@@ -121,6 +121,7 @@ get() {
 # asset_id NAME < release.json: the API id of the release asset called NAME. Each asset object lists its
 # ".../releases/assets/<id>" url before its name; the release's own url and name never match that pattern.
 asset_id() {
+  # shellcheck disable=SC2020 # each of the five characters becomes a newline, one by one, on purpose
   tr ',{}[]' '\n\n\n\n\n' | awk -v want="$1" '
     /"url": *"[^"]*\/releases\/assets\/[0-9]+"/ { s = $0; sub(/.*\/releases\/assets\//, "", s); sub(/".*/, "", s); id = s; next }
     /"name": *"/ { s = $0; sub(/^[^:]*: *"/, "", s); sub(/".*/, "", s); if (s == want && id != "") { print id; exit } }'
