@@ -19,6 +19,7 @@ We audited example-honest with Synaptext 0.1.0 (commit 151b88b) [@synaptext], wh
   year    = {2026},
   version = {0.1.0},
   url     = {https://github.com/OpenUploading/Synaptext},
+  doi     = {10.5281/zenodo.25258291},
   note    = {commit 151b88b}
 }
 ```
