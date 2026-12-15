@@ -76,3 +76,11 @@ fn recompute_reports_a_directory_it_cannot_read_and_exits_1() {
     assert!(row["error"].as_str().unwrap_or_default().contains("submission.toml"), "{doc}");
     assert_eq!(doc["counts"]["error"], 1, "{doc}");
 }
+
+#[test]
+fn stop_refuses_an_unknown_job_with_an_error_document() {
+    let (rc, doc) = json(&["stop", "no-such-job"]);
+    assert_eq!((rc, doc["command"].as_str(), doc["ok"].as_bool()), (1, Some("stop"), Some(false)), "{doc}");
+    assert_eq!(doc["schema_version"], 2, "{doc}");
+    assert!(doc["error"].as_str().unwrap_or_default().contains("no-such-job"), "{doc}");
+}

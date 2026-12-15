@@ -9,6 +9,10 @@ stable surface adds its line under "Unreleased".
 
 ## [Unreleased]
 
+### Added
+
+- `synaptext stop <job> --json`: one document with the job, the signals sent and `ended_within_grace`.
+
 ## [0.1.0] - 2026-12-15
 
 The first public release.

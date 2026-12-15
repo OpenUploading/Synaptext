@@ -590,6 +590,7 @@ fn json_main(cli: Cli) -> ! {
             Cmd::Check { strict } => report::json::check(&paths, &cfg, strict),
             Cmd::List => report::list_json(&paths, &cfg),
             Cmd::Status { all } => jobs::status_json(&paths, &cfg, all),
+            Cmd::Stop { job, grace } => jobs::stop_json(&paths, &cfg, &job, grace),
             Cmd::Report { out: Some(_) } => anyhow::bail!("--out writes Markdown; drop it with --json"),
             Cmd::Report { out: None } => report::json::report(&paths, &cfg),
             Cmd::Doctor => doctor::json(&paths, &cfg),
@@ -605,7 +606,7 @@ fn json_main(cli: Cli) -> ! {
             Cmd::Recompute(a) => submit::recompute::cmd(&paths, &a, true),
             _ => {
                 anyhow::bail!(
-                    "--json is supported by list, status, check, report, doctor, setup, measure, method, zoo, protocol, audit, data, \
+                    "--json is supported by list, status, stop, check, report, doctor, setup, measure, method, zoo, protocol, audit, data, \
                      pipeline, site, dev, train, test, compare, submit and recompute"
                 )
             }

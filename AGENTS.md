@@ -67,6 +67,7 @@ keys are sorted. Full field lists: [crates/bench-cli/README.md](crates/bench-cli
 | `synaptext report --json` | Read published vs measured for every comparison | `summary` {within_tolerance, outside_tolerance, not_run, ..., total, by_kind}; `rows`[{target_id, experiment, metric, held_out_unit, n, published, computed_from, measured, gap, gap_unit, tolerance, state, run_id, commit, kind, source}]; `notes` |
 | `synaptext list --json` | List experiments and datasets, with data state | `experiments`[{id, title, status, env, gpus, gpu_mem_mib, cores, datasets[{name, manifest {state}}]}]; `datasets`[{name, license, description, manifest}] |
 | `synaptext status --json` | See running or finished bench jobs | `jobs`[{id, experiment, live, state, exit_code, log}]; `cpu` {budget_cores, in_use}; `warnings` |
+| `synaptext stop <job> [--grace N] --json` | Stop a job `synaptext run` started: SIGTERM to its process group, SIGKILL after `--grace` seconds (default 30). Exit 1 with `ok: false` for an unknown job or one that is not running | `job` {the fields of one `jobs` entry of `status --json`, as the job ended}, `signals`[] (`SIGTERM`, then `SIGKILL` when the grace ran out), `grace_secs`, `ended_within_grace` (false after a SIGKILL or when processes are left), `warnings`[] |
 | `synaptext check --json` | Validate the pipeline files before a change | `errors`[], `warnings`[] (exit 1 when errors) |
 | `synaptext dashboard --check` | Check that results/README.md, results/index.*, README.md's results section and its figures (docs/figures/: the README figure and the detail figure), and docs/research.md's open-problems table are current | exit 1 when stale (no JSON) |
 | `synaptext site --out DIR --json` | **Experimental** (docs/stability.md): may change in any release. Build the results site (static HTML and its data, measured values only) from results/index.json and the run records, the community board (`community.html`) from results/submissions/, and the documentation pages under docs/ (the docs, a CLI reference and a Python API reference); exit 1 on a broken internal link | `out`, `quantities` (measured values the page shows), `not_run`, `experiments` (with a value on the page), `experiments_in_records` (run, values only in their records), `records` (smoke runs left out), `doc_pages`, `commands`, `doc_pages_left_out`, `commit` |
@@ -88,11 +89,10 @@ keys are sorted. Full field lists: [crates/bench-cli/README.md](crates/bench-cli
 | `synaptext recompute [SUBMISSION...] [--mark] --json` | Recompute each dev submission's comparison from its per-unit scores (default: every one under `results/submissions/`) in the core env, and check the result against its `compare.json`; `--mark` sets a matching one's tier to `recomputed` (docs/submit.md, "Recompute"). Audit submissions are not recomputed | `submissions[{dir, kind, tier, status, differences, n_differences, reasons, marked}]` with `status` `match`, `differs`, `not_applicable` or `error`; `counts` (exit 1 when one differs or cannot be recomputed) |
 | `synaptext dev drift <anchor run> --json` | Check an anchor's test cells against the protocol's measured `[drift]` record | `drift` {state, outside, rows} (exit 1 when a cell is outside the tolerance) |
 
-Three commands print text only (no `--json` document):
+Two commands print text only (no `--json` document):
 
 ```bash
 synaptext fetch DATASET --dry-run    # download a dataset with resume and checksums, and write its manifest; --dry-run lists and writes nothing
-synaptext stop JOB                   # stop a job `synaptext run` started (SIGTERM, then SIGKILL after --grace seconds)
 synaptext mcp                        # these commands as MCP tools on stdio (crates/bench-cli/MCP.md); --allow-launch adds run, stop and fetch
 ```
 
