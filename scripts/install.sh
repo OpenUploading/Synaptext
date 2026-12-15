@@ -186,6 +186,7 @@ mv -f "$dir/.synaptext.new.$$" "$dir/synaptext"
 # The older name, as a link: the binary shows the name it was started under (removed in a later release). Only
 # where nothing else has that name: a `bench` that is not already a link to synaptext (another tool's, say) is kept.
 linked=""
+# shellcheck disable=SC2043 # a list of the older names; there is one today
 for old in bench; do
   if [ -e "$dir/$old" ] || [ -L "$dir/$old" ]; then
     case $(readlink "$dir/$old" 2>/dev/null || true) in
