@@ -1,0 +1,8 @@
+# Upstream code for the foundation-encoder family, pinned to exact commits (docs/protocol.md §5).
+# Format: <owner>/<repo>@<sha>  <clone dir under $BENCH_ROOT/upstream/>
+# Cloned for reading and for numbered patches; the env installs the PyPI releases of the same versions
+# (universal-brain 0.1.1; neuralbench, neuralfetch, neuralset, neuraltrain 0.5.0). Never commit upstream code here.
+# Shas checked against GitHub on 2026-12-11 (families/foundation/SPEC.md section 1). universal-brain's `main` is a
+# squashed commit (8bb91c7) that does not contain its tags; the pin is the v0.1.1 tag, the PyPI 0.1.1 release.
+facebookresearch/universal-brain@8c70c6383f466d627f1efa59ae22bc38068f78ad  facebookresearch__universal-brain
+facebookresearch/neuroai@d275466cd2b5eba2bd4b874e0bcd2b9707d53538  facebookresearch__neuroai

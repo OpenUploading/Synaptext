@@ -1,0 +1,33 @@
+diff --git a/pnpl/datasets/libribrain2025/base.py b/pnpl/datasets/libribrain2025/base.py
+index b2ff801..83b0f45 100644
+--- a/pnpl/datasets/libribrain2025/base.py
++++ b/pnpl/datasets/libribrain2025/base.py
+@@ -256,12 +256,23 @@ class LibriBrainBase(Dataset):
+                 channel_means = hdf_dataset.attrs["channel_means"]
+                 channel_stds = hdf_dataset.attrs["channel_stds"]
+             else:
+-                channel_means = np.mean(data, axis=1)
+-                channel_stds = np.std(data, axis=1)
++                # Neural-to-Text-Research-Bench patch: upstream writes these stats back into the H5 file ("r+").
++                # Our H5 files are links into another project's read-only copy, so the same float32 values are
++                # cached under data_path/.pnpl_channel_stats/ instead. The numbers used for training are unchanged.
++                cache_dir = os.path.join(self.data_path, ".pnpl_channel_stats")
++                cache = os.path.join(cache_dir, os.path.basename(
++                    self._get_h5_path(subject, session, task, run)) + ".npz")
++                if os.path.exists(cache):
++                    with np.load(cache) as z:
++                        channel_means, channel_stds = z["channel_means"], z["channel_stds"]
++                else:
++                    channel_means = np.mean(data, axis=1)
++                    channel_stds = np.std(data, axis=1)
++                    os.makedirs(cache_dir, exist_ok=True)
++                    tmp = cache + f".{os.getpid()}.tmp.npz"
++                    np.savez(tmp, channel_means=channel_means, channel_stds=channel_stds)
++                    os.replace(tmp, cache)
+                 hdf_dataset.file.close()
+-                with h5py.File(self._ids_to_h5_path(subject, session, task, run), "r+") as f:
+-                    f["data"].attrs["channel_means"] = channel_means
+-                    f["data"].attrs["channel_stds"] = channel_stds
+                 hdf_dataset = h5py.File(self._ids_to_h5_path(
+                     subject, session, task, run), "r")["data"]
+                 print("calculated stats for: ", run_key)

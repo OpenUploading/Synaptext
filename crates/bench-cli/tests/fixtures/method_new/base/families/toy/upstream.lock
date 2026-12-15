@@ -1,0 +1,2 @@
+# Format: <owner>/<repo>@<sha>  <clone dir under $SYNAPTEXT_ROOT/upstream/>
+example/toy-decoder@1111111111111111111111111111111111111111  example__toy-decoder

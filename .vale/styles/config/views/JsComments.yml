@@ -1,0 +1,6 @@
+# JavaScript comments read as Markdown, so that code spans in them are code, not prose. The query is Vale's own for
+# JavaScript (internal/lint/code/js.go at v3.29.0) with `type: md` added.
+engine: tree-sitter
+scopes:
+  - expr: (comment) @comment
+    type: md

@@ -1,0 +1,14 @@
+name = "libribrain"
+description = "LibriBrain 2025 (PNPL), HF pnpl/LibriBrain at a pinned commit: serialised H5 derivatives of all Sherlock1-7 runs, their events TSVs, and metadata/ (sensor positions, channels), 59.7 GB. Raw .fif and preproc .fif are not fetched (families/listening_meg/SPEC.md)"
+license = "CC BY-NC 4.0 (non-commercial)"
+dest = "libribrain"
+
+[[source]]
+kind = "hf"
+repo = "pnpl/LibriBrain"
+revision = "5a7c332b34fc7be329c4df3e527a41f67bfd878f"
+include = [
+  '^Sherlock[0-9]+/derivatives/serialised/[^/]+\.h5$',
+  '^Sherlock[0-9]+/derivatives/events/[^/]+_events\.tsv$',
+  '^metadata/',
+]

@@ -1,0 +1,101 @@
+{
+  "card_problems": [
+    "protocols.allowed is empty",
+    "protocols.default \"\" is not in protocols.allowed"
+  ],
+  "card_status": "planned",
+  "command": "method check",
+  "experiment": "E7.4",
+  "items": [
+    {
+      "detail": "E7.4 in pipeline/experiments.toml",
+      "item": "experiment",
+      "ok": true
+    },
+    {
+      "detail": "families/toy/run_toy_wide.py is the stub: write run(), then delete SYNAPTEXT_METHOD_STUB",
+      "item": "run_module",
+      "ok": false
+    },
+    {
+      "detail": "families/toy/setup.sh does not name E7.4 (its env, data and prepare steps)",
+      "item": "setup",
+      "ok": false
+    },
+    {
+      "detail": "toy_eeg (synaptext fetch checks every file)",
+      "item": "data",
+      "ok": true
+    },
+    {
+      "detail": "example/toy-decoder pinned in families/toy/upstream.lock",
+      "item": "upstream_pin",
+      "ok": true
+    },
+    {
+      "detail": "every upstream licence is stated",
+      "item": "licence",
+      "ok": true
+    },
+    {
+      "detail": "families/toy/lock/toy.txt",
+      "item": "env_lock",
+      "ok": true
+    },
+    {
+      "detail": "noise, zero",
+      "item": "controls",
+      "ok": true
+    },
+    {
+      "detail": "E7.4 has no tolerance_points (fixed before the run, pipeline/experiments.toml); E7.4 has no setup_differences (one item per difference from the paper, or \"none\")",
+      "item": "targets",
+      "ok": false
+    },
+    {
+      "detail": "families/toy/SPEC.md: the toy_wide section is unfinished (its marker line is still there)",
+      "item": "spec",
+      "ok": false
+    },
+    {
+      "detail": "docs/experiments.md has no row for E7.4 (its source, compute and status)",
+      "item": "experiments_md",
+      "ok": false
+    },
+    {
+      "detail": "E7.4 is planned: set status = \"ready\" once the items above are done",
+      "item": "status",
+      "ok": false
+    }
+  ],
+  "method": "toy_wide",
+  "missing": [
+    {
+      "detail": "families/toy/run_toy_wide.py is the stub: write run(), then delete SYNAPTEXT_METHOD_STUB",
+      "item": "run_module"
+    },
+    {
+      "detail": "families/toy/setup.sh does not name E7.4 (its env, data and prepare steps)",
+      "item": "setup"
+    },
+    {
+      "detail": "E7.4 has no tolerance_points (fixed before the run, pipeline/experiments.toml); E7.4 has no setup_differences (one item per difference from the paper, or \"none\")",
+      "item": "targets"
+    },
+    {
+      "detail": "families/toy/SPEC.md: the toy_wide section is unfinished (its marker line is still there)",
+      "item": "spec"
+    },
+    {
+      "detail": "docs/experiments.md has no row for E7.4 (its source, compute and status)",
+      "item": "experiments_md"
+    },
+    {
+      "detail": "E7.4 is planned: set status = \"ready\" once the items above are done",
+      "item": "status"
+    }
+  ],
+  "ok": false,
+  "ready_to_measure": false,
+  "schema_version": 2
+}

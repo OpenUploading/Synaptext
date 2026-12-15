@@ -1,0 +1,26 @@
+# run_decoder: movie decoding uses the speech-ROI word-rate model (typo fix)
+# Span edits (docs/span-edits.md): our text only. Each anchor is a range of upstream lines found by line
+# number and checked by the sha256 of its bytes; the spans replace bytes inside it.
+format = "synaptext-span-edits@1"
+upstream = "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b"
+
+[[check]]
+file = "decoding/run_decoder.py"
+before = "c69f387627af257015f503d2899f5df468382d1169defc799ae665918813fe69"
+after = "6df09234519941acc9c8b429deee0287260862180f2b1402e53c44350ef61879"
+
+[[edit]]
+file = "decoding/run_decoder.py"
+line = 28
+lines = 1
+sha256 = "a3f2ec037f0842c09359de2849b428005eefe81a0901ae567011b7d9938f02ab"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    # bench: was "perceived_movies", which never matches the test experiment "perceived_movie"
+'''
+[[edit.span]]
+start = 62
+end = 63
+text = ""

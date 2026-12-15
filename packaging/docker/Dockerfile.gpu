@@ -1,0 +1,22 @@
+# The GPU image of synaptext (docs/docker.md): the CPU image on NVIDIA's CUDA 12.6 runtime base, for the runs that
+# fit on a GPU (`--gpu N`; start it with `docker run --gpus all`). Method envs bring their own torch wheels.
+# Build from the repository root:  docker build -f packaging/docker/Dockerfile.gpu -t synaptext:gpu .
+# Run:                             docker run --rm -it --gpus all -v "$PWD/work:/work" synaptext:gpu doctor
+# Both stages run packaging/docker/install.sh, whose steps the Azure ML test batch runs on a node (tests/docker_install_azure.sh);
+# the batch does not run `docker build`.
+
+FROM ubuntu:24.04 AS build
+COPY . /src
+RUN bash /src/packaging/docker/install.sh build && rm -rf /root/.cargo/registry /root/.cargo/git
+
+FROM nvidia/cuda:12.6.3-runtime-ubuntu24.04
+ENV SYNAPTEXT_REPO=/opt/synaptext \
+    SYNAPTEXT_ROOT=/work/.synaptext \
+    UV_CACHE_DIR=/tmp/uv-cache
+COPY . /opt/synaptext
+COPY --from=build /usr/local/bin/synaptext /usr/local/bin/synaptext
+# the core env lives under /opt, so a volume on /work does not hide it; the entrypoint links it into the workspace
+RUN SYNAPTEXT_ROOT=/opt/synaptext-root bash /opt/synaptext/packaging/docker/install.sh runtime && rm -rf /tmp/uv-cache
+WORKDIR /work
+ENTRYPOINT ["/opt/synaptext/packaging/docker/entrypoint.sh"]
+CMD ["--help"]

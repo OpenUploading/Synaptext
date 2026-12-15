@@ -1,0 +1,175 @@
+{
+ "family": "listening_meg",
+ "method": "libribrain_speech",
+ "run_id": "20261204T103328Z-speech",
+ "bench_commit": "40fd2d8",
+ "host": "<host>",
+ "written_utc": "2026-12-04T11:13:43Z",
+ "environment": {
+  "python": "3.10.22",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.5",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.6.1",
+  "mne": "1.9.0",
+  "torch": "2.7.1+cu126"
+ },
+ "dataset": "LibriBrain 2025, HF pnpl/LibriBrain@5a7c332 (serialised H5 + events), $BENCH_DATA/libribrain",
+ "upstream": {
+  "libribrain-experiments": "neural-processing-lab/libribrain-experiments@08e4d8feedf458c8b68e14472d4885a9e951c4dc",
+  "frozen-pnpl": "neural-processing-lab/frozen-pnpl@dc85ce06c60e8a5044c09f432261b1b2bff99b9a"
+ },
+ "patches": [
+  "families/listening_meg/patches/frozen_pnpl_readonly_stats.diff",
+  "families/listening_meg/patches/libribrain_experiments_validation.diff"
+ ],
+ "config": "configs/speech/full-training/base-config.yaml (paths substituted, general.wandb false)",
+ "metric": "F1 of the speech class (binary, per 0.5 s window, label = middle sample)",
+ "split_units": {
+  "test": "session: Sherlock1 ses-12 run-2 held out",
+  "val": "Sherlock1 ses-11 run-2"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "sub-0"
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "n_seeds": 3,
+ "device": "cuda",
+ "gpu": {
+  "bench_granted": [
+   4
+  ],
+  "bench_job": "20261204T103328Z-E4.1",
+  "mem_cap_mib": "8192"
+ },
+ "workers": 3,
+ "smoke": false,
+ "raw_dir": "<workspace>/runs/listening_meg/libribrain_speech/20261204T103328Z-speech",
+ "wall_secs": 2415,
+ "readonly_guard": {
+  "n_files": 182,
+  "changed": []
+ },
+ "summary": {
+  "all": {
+   "f1_speech": 0.9013460675875345,
+   "f1_speech_seed_sd": 0.002788945510734353,
+   "f1_speech_min": 0.8981562852859497,
+   "f1_speech_max": 0.9033246040344238,
+   "f1_speech_naive_chance": 0.773705005645752,
+   "f1_macro": 0.7481099565823873,
+   "f1_macro_naive_chance": 0.4959435264269511,
+   "bal_acc": 0.7231849431991577,
+   "circular_null_p_max": 0.000999000999000999
+  },
+  "per_seed": {
+   "0": {
+    "f1_speech": 0.8981562852859497,
+    "f1_speech_naive_chance": 0.769792377948761,
+    "f1_macro": 0.7396918535232544,
+    "f1_macro_naive_chance": 0.4910632371902466,
+    "f1_micro": 0.8361582159996033,
+    "bal_acc": 0.7155555486679077,
+    "bal_acc_naive_chance": 0.4912963807582855,
+    "acc_uniform_random": 0.4901129901409149,
+    "n_test_windows": 2832,
+    "label_counts_test": [
+     656,
+     2176
+    ],
+    "circular_null": {
+     "metric": "f1_speech",
+     "n": 1000,
+     "mean": 0.8028661106233538,
+     "sd": 0.0036698952902828293,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.7459847927093506,
+     "f1_micro": 0.840074896812439,
+     "bal_acc": 0.7292975187301636,
+     "n_windows": 2670
+    },
+    "secs": 806
+   },
+   "1": {
+    "f1_speech": 0.9033246040344238,
+    "f1_speech_naive_chance": 0.778761088848114,
+    "f1_macro": 0.7492813467979431,
+    "f1_macro_naive_chance": 0.501552402973175,
+    "f1_micro": 0.8439265489578247,
+    "bal_acc": 0.7222079038619995,
+    "bal_acc_naive_chance": 0.5017709732055664,
+    "acc_uniform_random": 0.4887005686759949,
+    "n_test_windows": 2832,
+    "label_counts_test": [
+     656,
+     2176
+    ],
+    "circular_null": {
+     "metric": "f1_speech",
+     "n": 1000,
+     "mean": 0.805245406824147,
+     "sd": 0.003647289877583891,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.748136043548584,
+     "f1_micro": 0.8426966071128845,
+     "bal_acc": 0.7297224998474121,
+     "n_windows": 2670
+    },
+    "secs": 811
+   },
+   "2": {
+    "f1_speech": 0.9025573134422302,
+    "f1_speech_naive_chance": 0.7725615501403809,
+    "f1_macro": 0.7553566694259644,
+    "f1_macro_naive_chance": 0.49521493911743164,
+    "f1_micro": 0.8439265489578247,
+    "bal_acc": 0.7317913770675659,
+    "bal_acc_naive_chance": 0.49542123079299927,
+    "acc_uniform_random": 0.49788135290145874,
+    "n_test_windows": 2832,
+    "label_counts_test": [
+     656,
+     2176
+    ],
+    "circular_null": {
+     "metric": "f1_speech",
+     "n": 1000,
+     "mean": 0.7994409171075838,
+     "sd": 0.0038176032130769217,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.7522921562194824,
+     "f1_micro": 0.8438202142715454,
+     "bal_acc": 0.7354353666305542,
+     "n_windows": 2670
+    },
+    "secs": 798
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "libribrain-speech-f1",
+   "condition": "all",
+   "metric": "f1_speech",
+   "split_unit": "session",
+   "published": 0.8989,
+   "measured": 0.9013,
+   "gap_points": 0.24,
+   "seed_sd_points": 0.28,
+   "meets_criterion": true,
+   "source": "arXiv 2506.02098v1 (LibriBrain), Table 3"
+  }
+ ]
+}

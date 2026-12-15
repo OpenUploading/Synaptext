@@ -1,0 +1,44 @@
+# Method card (docs/dev-layer.md 3.3), written by `synaptext method new` from toy_base's card. status = "planned" until the bench has
+# run and measured the method: `synaptext check` reports the card's gaps as warnings, and `synaptext method check toy_wide`
+# lists what `synaptext measure` still needs. Fill in the empty fields:
+#   paper                   an arXiv id or a DOI
+#   upstream.<name>         lock_key = OWNER/REPO as pinned in families/toy/upstream.lock; series = the numbered
+#                           patches applied in order; upstream_tree = `git rev-parse <sha>^{tree}` with them
+#                           applied; licence = the repository's licence, "none" when it states none
+#   env                     the Python and torch versions of the env lock
+#   controls                each control the run applies, as "<definition>@<version>" (SPEC.md, Controls)
+#   protocols, resources    for the dev layer once the method is measured (docs/dev-layer.md)
+
+id = "toy_wide"
+family = "toy"
+title = "Toy decoder with a wider head, participant held out"
+paper = "arXiv:0000.00001"
+adapter_api = 1
+version = 1
+status = "planned"
+measured_in = ["E7.4"]
+
+[controls]
+noise = "gaussian_like@1"
+zero = "zero@1"
+
+[env]
+lock = "families/toy/lock/toy.txt"
+name = "toy"
+python = "3.11.9"
+setup = ["families/toy/setup.sh", "E7.4"]
+torch = "2.4.0"
+
+[protocols]
+allowed = []
+default = ""
+
+[resources]
+gpu_mem_mib = 4096
+gpus_per_seed = 1
+
+[upstream.toy]
+licence = "MIT"
+lock_key = "example/toy-decoder"
+series = []
+upstream_tree = "2222222222222222222222222222222222222222"

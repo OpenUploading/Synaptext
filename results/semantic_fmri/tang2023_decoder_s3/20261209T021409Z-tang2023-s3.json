@@ -1,0 +1,236 @@
+{
+ "family": "semantic_fmri",
+ "method": "tang2023_decoder_s3",
+ "run_id": "20261209T021409Z-tang2023-s3",
+ "bench_commit": "3a6a586",
+ "host": "c2bf41b784ab41bf869c02964d81110b000003",
+ "written_utc": "2026-12-09T02:14:09Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "1.24.0",
+  "scipy": "1.11.3",
+  "torch": "2.0.0",
+  "transformers": "4.28.1"
+ },
+ "dataset": "Tang et al. 2023: OpenNeuro ds003020 (training responses, TextGrids) and ds004510 (test responses, TextGrids), plus the authors' Box zips data_train/data_test/data_lm (pipeline/datasets/tang2023.toml)",
+ "upstream": "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b",
+ "patches": [
+  "0001-config-cpu-default-and-output-dirs.patch",
+  "0002-utils_eval-wer-join-words.patch",
+  "0003-evaluate-story-score-mean-keep-nulls.patch",
+  "0004-evaluate-null-required.patch",
+  "0005-run_decoder-perceived-movie-typo.patch",
+  "0006-ridge-on-the-GPU-in-float64-torch-no-fit-decode-or-e.patch"
+ ],
+ "pipeline": "train_EM.py (GPT-1 perceived features, 82 stories, bootstrap ridge) -> train_WR.py -> run_decoder.py (beam 200) -> evaluate_predictions.py (20 s windows, --null 200)",
+ "split_units": {
+  "story": "perceived_speech/wheretheressmoke held out (not among the 82 training stories)"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "S3"
+ ],
+ "metric": "story-level mean over 20 s windows: WER (error rate), BLEU-1, METEOR, BERTScore (recall, roberta-large, IDF, not rescaled)",
+ "n_null": 200,
+ "null": "n_null sequences from the same language model and predicted word times without brain data (evaluate_predictions.py generate_null)",
+ "S3": {
+  "wer": {
+   "story": 0.935342,
+   "story_repo_scale": 0.064658,
+   "null_mean": 0.961679,
+   "null_sd": 0.003125,
+   "z": 8.4269,
+   "p_one_sided": 0.004975,
+   "n_windows": 563,
+   "frac_windows_q05": 0.0,
+   "frac_windows_p05": 0.2735,
+   "q_fdr": 0.004975
+  },
+  "bleu1": {
+   "story": 0.232289,
+   "story_repo_scale": 0.232289,
+   "null_mean": 0.192513,
+   "null_sd": 0.006963,
+   "z": 5.7125,
+   "p_one_sided": 0.004975,
+   "n_windows": 563,
+   "frac_windows_q05": 0.0,
+   "frac_windows_p05": 0.1989,
+   "q_fdr": 0.004975
+  },
+  "meteor": {
+   "story": 0.168049,
+   "story_repo_scale": 0.168049,
+   "null_mean": 0.138613,
+   "null_sd": 0.004464,
+   "z": 6.5947,
+   "p_one_sided": 0.004975,
+   "n_windows": 563,
+   "frac_windows_q05": 0.0,
+   "frac_windows_p05": 0.2309,
+   "q_fdr": 0.004975
+  },
+  "bertscore": {
+   "story": 0.810909,
+   "story_repo_scale": 0.810909,
+   "null_mean": 0.790049,
+   "null_sd": 0.001203,
+   "z": 17.3475,
+   "p_one_sided": 0.004975,
+   "n_windows": 563,
+   "frac_windows_q05": 0.7726,
+   "frac_windows_p05": 0.8028,
+   "q_fdr": 0.004975
+  }
+ },
+ "frac_windows_bertscore_q05": 0.7726,
+ "above_null_q05": {
+  "wer": true,
+  "bleu1": true,
+  "meteor": true,
+  "bertscore": true
+ },
+ "comparison": [
+  {
+   "target_id": "tang-s3-wer",
+   "condition": "S3",
+   "metric": "wer",
+   "split_unit": "story",
+   "published": 0.9243,
+   "measured": 0.9353,
+   "gap_points": 1.1,
+   "tolerance_points": 2.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-bleu1",
+   "condition": "S3",
+   "metric": "bleu1",
+   "split_unit": "story",
+   "published": 0.247,
+   "measured": 0.2323,
+   "gap_points": -1.47,
+   "tolerance_points": 2.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-meteor",
+   "condition": "S3",
+   "metric": "meteor",
+   "split_unit": "story",
+   "published": 0.1703,
+   "measured": 0.168,
+   "gap_points": -0.23,
+   "tolerance_points": 2.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-bertscore",
+   "condition": "S3",
+   "metric": "bertscore",
+   "split_unit": "story",
+   "published": 0.8116,
+   "measured": 0.8109,
+   "gap_points": -0.07,
+   "tolerance_points": 1.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-null-wer",
+   "condition": "S3",
+   "metric": "null_mean.wer",
+   "split_unit": "story",
+   "published": 0.9637,
+   "measured": 0.9617,
+   "gap_points": -0.2,
+   "tolerance_points": 2.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-null-bleu1",
+   "condition": "S3",
+   "metric": "null_mean.bleu1",
+   "split_unit": "story",
+   "published": 0.1908,
+   "measured": 0.1925,
+   "gap_points": 0.17,
+   "tolerance_points": 2.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-null-meteor",
+   "condition": "S3",
+   "metric": "null_mean.meteor",
+   "split_unit": "story",
+   "published": 0.1323,
+   "measured": 0.1386,
+   "gap_points": 0.63,
+   "tolerance_points": 2.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  },
+  {
+   "target_id": "tang-s3-null-bertscore",
+   "condition": "S3",
+   "metric": "null_mean.bertscore",
+   "split_unit": "story",
+   "published": 0.7899,
+   "measured": 0.79,
+   "gap_points": 0.01,
+   "tolerance_points": 1.0,
+   "meets_criterion": true,
+   "source": "Tang et al. 2023 Nat Neurosci 26:858-866, Table 1 (perceived speech, story wheretheressmoke, whole-story scores); transcribed in families/semantic_fmri/SPEC.md section 4a"
+  }
+ ],
+ "criterion": "each metric above its null with BH q < 0.05 across the four metrics; story scores and null means within 0.02 of Table 1 (BERTScore 0.01) (EXPERIMENTS.md E5.2)",
+ "reproduced": true,
+ "controls": "none in this record (E5.5)",
+ "decode_run": {
+  "dir": "/tmp/bench/runs/semantic_fmri/decode_S3_wheretheressmoke",
+  "run_info": [
+   "start     2026-12-08T22:35:17Z",
+   "cmd       /tmp/bench/envs/tang2023/bin/python /tmp/bench/repo/families/semantic_fmri/gpu_launch.py --card 1 --label 'E5.2/E5.3 run_decoder S3 perceived_speech/wheretheressmoke (beam 200)' --run-dir /tmp/bench/runs/semantic_fmri/decode_S3_wheretheressmoke /tmp/bench/work/semantic-decoding/decoding/run_decoder.py --subject S3 --experiment perceived_speech --task wheretheressmoke",
+   "work      /tmp/bench/work/semantic-decoding @ 6b25dd5720ced1c4199cd9b9149061683b77ba6b, patched: 7 files changed, 79 insertions(+), 17 deletions(-)",
+   "bench     3a6a586",
+   "gpu       card 1, expected peak 16384 MiB (BENCH_GPU_MEM_MIB), approved 0,1,2,3,4,5,6,7",
+   "niceness  10, threads 8",
+   "exit      0 2026-12-09T00:15:31Z"
+  ],
+  "gpu": [
+   "[gpu_launch] {'index': 1, 'shared': False, 'memory_used_mib_at_launch': 0, 'memory_total_mib': 81920, 'util_pct_at_launch': None, 'expected_peak_mib': 16384, 'foreign_procs': []}",
+   "[gpu_launch] device cuda: NVIDIA A100-SXM4-80GB (CUDA_VISIBLE_DEVICES=1), cap 16384 MiB = 0.2019 of the card, torch 2.0.0+cu117 (CUDA 11.7)",
+   "[gpu_launch] exit 0, peak allocated 1710 MiB, peak reserved 10240 MiB"
+  ]
+ },
+ "evaluate_run": {
+  "dir": "/tmp/bench/runs/semantic_fmri/evaluate_S3_wheretheressmoke",
+  "run_info": [
+   "start     2026-12-09T00:15:31Z",
+   "cmd       /tmp/bench/envs/tang2023/bin/python /tmp/bench/repo/families/semantic_fmri/gpu_launch.py --card 1 --label 'E5.2/E5.3 evaluate_predictions S3 perceived_speech/wheretheressmoke --null 200' --run-dir /tmp/bench/runs/semantic_fmri/evaluate_S3_wheretheressmoke /tmp/bench/work/semantic-decoding/decoding/evaluate_predictions.py --subject S3 --experiment perceived_speech --task wheretheressmoke --null 200",
+   "work      /tmp/bench/work/semantic-decoding @ 6b25dd5720ced1c4199cd9b9149061683b77ba6b, patched: 7 files changed, 79 insertions(+), 17 deletions(-)",
+   "bench     3a6a586",
+   "gpu       card 1, expected peak 16384 MiB (BENCH_GPU_MEM_MIB), approved 0,1,2,3,4,5,6,7",
+   "niceness  10, threads 8",
+   "exit      0 2026-12-09T02:14:09Z"
+  ],
+  "gpu": [
+   "[gpu_launch] {'index': 1, 'shared': False, 'memory_used_mib_at_launch': 0, 'memory_total_mib': 81920, 'util_pct_at_launch': None, 'expected_peak_mib': 16384, 'foreign_procs': []}",
+   "[gpu_launch] device cuda: NVIDIA A100-SXM4-80GB (CUDA_VISIBLE_DEVICES=1), cap 16384 MiB = 0.2019 of the card, torch 2.0.0+cu117 (CUDA 11.7)",
+   "[gpu_launch] exit 0, peak allocated 1457 MiB, peak reserved 2014 MiB"
+  ]
+ },
+ "scores_file": "/tmp/bench/runs/semantic_fmri/scores/S3/perceived_speech/wheretheressmoke.npz",
+ "scores_sha256": "80f35e332ca7dfcc2bbfad897d17ed772cb69fb6d7c82ac29dfa3a3dd1075cee",
+ "record_commit": "3a6a586",
+ "notes": [
+  "Run on Azure ML (<cloud-workspace>, one A100-SXM4-80GB per subject, node not shared), issue #92."
+ ]
+}

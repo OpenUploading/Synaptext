@@ -1,0 +1,45 @@
+# A repository with one family, for tests/method_cli.rs: `synaptext method new` scaffolds into a copy of it.
+
+[[experiment]]
+id = "E7.1"
+title = "Toy decoder on synthetic listening EEG, participant held out"
+name = "Toy decoder"
+family = "toy"
+env = "core"
+module = "families.toy.run_toy_base"
+args = []
+procs = 1
+datasets = ["toy_eeg"]
+methods = ["toy_base"]
+setup_differences = ["none"]
+tolerance_points = 2.0
+status = "done"
+
+[[experiment]]
+id = "E7.2"
+title = "Toy decoder, noise input only"
+name = "Toy decoder · noise input"
+family = "toy"
+env = "core"
+module = "families.toy.run_toy_noise"
+args = []
+procs = 1
+datasets = ["toy_eeg"]
+methods = ["toy_noise"]
+criterion = "measured_only"
+status = "planned"
+
+[[experiment]]
+id = "E8.1"
+title = "Ear decoder on synthetic ECoG, session held out"
+name = "Ear decoder"
+family = "toy_ecog"
+env = "toy_ecog"
+module = "families.toy_ecog.run_ear_dec"
+args = []
+procs = 1
+datasets = ["toy_eeg"]
+methods = ["ear_dec"]
+# Before the status leaves "planned": tolerance_points, fixed before the run, and
+# setup_differences, one item per way the setup differs from the paper's. `synaptext method check ear_dec` lists the rest.
+status = "planned"

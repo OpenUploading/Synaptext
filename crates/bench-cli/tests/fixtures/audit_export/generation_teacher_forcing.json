@@ -1,0 +1,317 @@
+{
+ "family": "audit",
+ "method": "example-generation-teacher-forcing",
+ "run_id": "20261211T083847Z-audit",
+ "bench_commit": "65ef293",
+ "written_utc": "2026-12-11T08:38:48Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "kind": "audit",
+ "audit_schema": 1,
+ "mode": "files",
+ "task": "generation",
+ "metric": "bleu1",
+ "higher_is_better": true,
+ "dataset": "synthetic: 60 sentences x 2 participants (examples/audit/make_synthetic.py)",
+ "alpha": 0.05,
+ "n_perm": 1000,
+ "seed": 0,
+ "aggregate": {
+  "per_fold": false,
+  "by": null,
+  "pooled": true,
+  "description": "bleu1 over all predictions of a seed (pooled)"
+ },
+ "thresholds": {
+  "alpha": 0.05,
+  "n_perm": 1000,
+  "seed": 0,
+  "perm_within": "participant",
+  "per_group": "participant",
+  "distinct_warn": 0.1,
+  "same_output_max": 0.5,
+  "null_vs_chance_points": 2.0,
+  "n_refit": null,
+  "split_comparison_points": null
+ },
+ "held_out_unit": "sentence",
+ "split_units": {
+  "audited": "sentence"
+ },
+ "n": {
+  "test_items": 120,
+  "rows": 120,
+  "seeds": 1,
+  "groups": {
+   "participant": 2,
+   "sentence": 60
+  },
+  "folds": 5
+ },
+ "chance": {
+  "null_mean": 0.13977513227513227
+ },
+ "summary": {
+  "real": {
+   "value": 0.8756613756613757,
+   "per_seed": {
+    "0": 0.8756613756613757
+   },
+   "per_fold": {
+    "0": 0.8846153846153846,
+    "1": 0.88125,
+    "2": 0.8888888888888888,
+    "3": 0.8493150684931506,
+    "4": 0.8733333333333333
+   }
+  },
+  "null": {
+   "kind": "pairing",
+   "within": "participant",
+   "n_perm": 1000,
+   "mean": 0.13977513227513227,
+   "sd": 0.01433392124301174,
+   "q05": 0.1177248677248677,
+   "q95": 0.1626984126984127,
+   "p": 0.000999000999000999
+  },
+  "controls": {
+   "noise": {
+    "value": 0.8703703703703703,
+    "per_seed": {
+     "0": 0.8703703703703703
+    },
+    "real_minus_control": 0.005291005291005346,
+    "swap_p": 0.13786213786213786,
+    "file": "/tmp/bench/examples/audit/data/tf_noise.csv",
+    "beyond_null": true
+   },
+   "shuffled_input": {
+    "value": 0.876984126984127,
+    "per_seed": {
+     "0": 0.876984126984127
+    },
+    "real_minus_control": -0.001322751322751281,
+    "swap_p": 0.6563436563436563,
+    "file": "/tmp/bench/examples/audit/data/tf_shuffled_input.csv",
+    "beyond_null": true
+   },
+   "zero": {
+    "value": 0.8756613756613757,
+    "per_seed": {
+     "0": 0.8756613756613757
+    },
+    "real_minus_control": 0.0,
+    "swap_p": 0.6053946053946054,
+    "file": "/tmp/bench/examples/audit/data/tf_zero.csv",
+    "beyond_null": true
+   }
+  },
+  "text_metrics": {
+   "real": {
+    "bleu1": 0.8756613756613757,
+    "bleu2": 0.8120958587942393,
+    "bleu3": 0.7522052747369616,
+    "bleu4": 0.7004715308133975,
+    "rouge1_f": 0.8756051587301584,
+    "wer": 0.12962962962962962
+   },
+   "noise": {
+    "bleu1": 0.8703703703703703,
+    "bleu2": 0.801996402533214,
+    "bleu3": 0.7384128068299212,
+    "bleu4": 0.6845639999248417,
+    "rouge1_f": 0.8704662698412695,
+    "wer": 0.1349206349206349
+   },
+   "shuffled_input": {
+    "bleu1": 0.876984126984127,
+    "bleu2": 0.816939677245732,
+    "bleu3": 0.7589543581847563,
+    "bleu4": 0.7083072052138814,
+    "rouge1_f": 0.8772420634920634,
+    "wer": 0.12698412698412698
+   },
+   "zero": {
+    "bleu1": 0.8756613756613757,
+    "bleu2": 0.8171662255899451,
+    "bleu3": 0.7628194274429413,
+    "bleu4": 0.7164064345745152,
+    "rouge1_f": 0.8752579365079362,
+    "wer": 0.1283068783068783
+   }
+  }
+ },
+ "per_group": {
+  "p1": {
+   "value": 0.8544973544973545,
+   "n": 60,
+   "null_mean": 0.13900264550264552,
+   "p": 0.000999000999000999
+  },
+  "p2": {
+   "value": 0.8968253968253969,
+   "n": 60,
+   "null_mean": 0.14090211640211642,
+   "p": 0.000999000999000999
+  }
+ },
+ "split_leakage": {
+  "n_folds": 5,
+  "n_test_rows": 120,
+  "held_out_unit": "sentence",
+  "per_unit": {
+   "item": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0,
+    "examples": []
+   },
+   "participant": {
+    "folds_with_overlap": 5,
+    "test_rows_affected": 120,
+    "shared_values": 10,
+    "examples": [
+     "p1",
+     "p2",
+     "p1"
+    ]
+   },
+   "sentence": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0,
+    "examples": []
+   },
+   "text": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0,
+    "examples": []
+   }
+  },
+  "predicted_ids_not_in_any_test_fold": 0
+ },
+ "checks": [
+  {
+   "id": "split_leakage",
+   "status": "pass",
+   "required": true,
+   "reason": "no sentence is in both train and test of a fold (5 folds)",
+   "detail": {
+    "other_units": {
+     "participant": 120
+    }
+   }
+  },
+  {
+   "id": "permutation_null",
+   "status": "pass",
+   "required": true,
+   "reason": "bleu1 0.8757 vs pairing null mean 0.1398 (q95 0.1627, 1000 permutations within participant); p = 0.000999"
+  },
+  {
+   "id": "per_group",
+   "status": "pass",
+   "required": false,
+   "reason": "2 of 2 participant groups have p < 0.05 on their own",
+   "detail": {
+    "n_sig": 2,
+    "n_groups": 2
+   }
+  },
+  {
+   "id": "control_noise",
+   "status": "fail",
+   "required": true,
+   "reason": "real 0.8757 vs noise input 0.8704: real does not beat it (paired swap test p = 0.138); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+  },
+  {
+   "id": "control_shuffled_input",
+   "status": "fail",
+   "required": true,
+   "reason": "real 0.8757 vs another item's input 0.8770: real does not beat it (paired swap test p = 0.656); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+  },
+  {
+   "id": "control_zero",
+   "status": "fail",
+   "required": true,
+   "reason": "real 0.8757 vs all-zero input 0.8757: real does not beat it (paired swap test p = 0.605); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+  },
+  {
+   "id": "same_output",
+   "status": "fail",
+   "required": true,
+   "reason": "108 of 120 items get the same text from noise input as from the real input; 110 of 120 items get the same text from all-zero input as from the real input; 108 of 120 items get the same text from another item's input as from the real input (case and spacing ignored; at most 50% allowed)",
+   "detail": {
+    "per_control": {
+     "noise": {
+      "same": 108,
+      "n": 120,
+      "share": 0.9
+     },
+     "zero": {
+      "same": 110,
+      "n": 120,
+      "share": 0.9166666666666666
+     },
+     "shuffled_input": {
+      "same": 108,
+      "n": 120,
+      "share": 0.9
+     }
+    },
+    "max_share": 0.5
+   }
+  },
+  {
+   "id": "distinct_outputs",
+   "status": "pass",
+   "required": false,
+   "reason": "110 to 110 distinct predictions for 120 test items per seed",
+   "detail": {
+    "distinct_per_seed": {
+     "0": 110
+    }
+   }
+  },
+  {
+   "id": "decoding",
+   "status": "fail",
+   "required": true,
+   "reason": "scored with teacher forcing; the reference text is an input"
+  }
+ ],
+ "verdict": "flagged",
+ "decoding": "teacher_forcing",
+ "inputs": {
+  "predictions": {
+   "path": "/tmp/bench/examples/audit/data/tf_predictions.csv",
+   "sha256": "c5d178657922c7413f2c4e272cfcd63a91f0483d9e2aca88ec5949aafdd8227e"
+  },
+  "controls": {
+   "noise": {
+    "path": "/tmp/bench/examples/audit/data/tf_noise.csv",
+    "sha256": "8bc0c0d418db1a874436aa79c7b65eaf456bf2660c3737b5264393c8e5e932b6"
+   },
+   "shuffled_input": {
+    "path": "/tmp/bench/examples/audit/data/tf_shuffled_input.csv",
+    "sha256": "71a70b9ec7cd2824551de3d88603578e6c7cdc382ebfe7e7629ac43712e7daa7"
+   },
+   "zero": {
+    "path": "/tmp/bench/examples/audit/data/tf_zero.csv",
+    "sha256": "f69bf8bca9ee6b841bd05f5225584834b55d2e79318c4e966b60ed2e18373e1a"
+   }
+  },
+  "split": "derived from the predictions' fold column (k-fold CV over exactly the predicted items)"
+ },
+ "n2t_version": "0.1.0"
+}

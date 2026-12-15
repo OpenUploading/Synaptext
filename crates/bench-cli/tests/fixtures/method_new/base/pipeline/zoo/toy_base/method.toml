@@ -1,0 +1,31 @@
+id = "toy_base"
+family = "toy"
+title = "Toy decoder"
+paper = "arXiv:0000.00000"
+adapter_api = 1
+measured_in = ["E7.1"]
+
+[upstream.toy]
+lock_key = "example/toy-decoder"
+series = []
+upstream_tree = "2222222222222222222222222222222222222222"
+licence = "MIT"
+
+[env]
+name = "toy"
+lock = "families/toy/lock/toy.txt"
+setup = ["families/toy/setup.sh", "E7.1"]
+python = "3.11.9"
+torch = "2.4.0"
+
+[controls]
+noise = "gaussian_like@1"
+zero = "zero@1"
+
+[protocols]
+allowed = []
+default = ""
+
+[resources]
+gpus_per_seed = 1
+gpu_mem_mib = 4096

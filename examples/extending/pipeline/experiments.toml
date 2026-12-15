@@ -1,0 +1,19 @@
+# Example for docs/extending.md: one experiment, as it would sit in pipeline/experiments.toml.
+# Check it from the repository root with
+#   SYNAPTEXT_PROFILE=pipeline/profiles/local.toml synaptext --repo examples/extending check
+
+[[experiment]]
+id = "X1.1"
+title = "Example: nearest-centroid decoder on synthetic two-class EEG-like data, participant held out"
+name = "Example · nearest-centroid decoder"
+family = "example_family"
+env = "core"
+module = "families.example_family.run_example"
+args = []
+procs = 1
+datasets = []
+methods = ["nearest_centroid"]
+setup_differences = ["none"]
+tolerance_points = 2.0
+status = "done"
+finding = "Example only: synthetic data, not a measurement of any published method."

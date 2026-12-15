@@ -1,0 +1,33 @@
+# A method card a plugin contributes (docs/plugins.md): the bench's Wang & Ji card with its own id and status
+# `planned`, so `synaptext zoo` lists it, marked as this plugin's, and checks it as a planned card (problems are warnings).
+id = "example_cer"
+family = "reading_eeg"
+title = "Example: Wang & Ji's BrainTranslator, scored by character error rate"
+paper = "arXiv:2112.02690"
+adapter_api = 1
+status = "planned"
+
+[upstream.wang]
+lock_key = "MikeWangWZHL/EEG-To-Text"
+series = []
+upstream_tree = "44a922ee5919f589cb3684fef8e81765872bc134"
+licence = "none"
+
+[env]
+name = "reading_eeg_wang"
+lock = "families/reading_eeg/lock/reading_eeg_wang.txt"
+setup = ["families/reading_eeg/setup.sh", "E2.2"]
+python = "3.8.20"
+torch = "1.9.0+cu111"
+
+[controls]
+zero = "zero@1"
+shuffled = "derange_within_participant@1"
+
+[protocols]
+allowed = ["zuco1-srnrtsr-disjoint@1"]
+default = "zuco1-srnrtsr-disjoint@1"
+
+[resources]
+gpus_per_seed = 1
+gpu_mem_mib = 15360

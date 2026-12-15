@@ -1,0 +1,368 @@
+{
+ "family": "listening_meg",
+ "method": "brainmagick_gwilliams_input_controls",
+ "run_id": "20261211T144255Z-input-controls",
+ "bench_commit": "bd8f54a",
+ "written_utc": "2026-12-11T15:03:55Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "experiment": "E4.4",
+ "reference_record": "results/listening_meg/brainmagick_gwilliams/20261209T045755Z-all.json",
+ "reference_run_id": "20261209T045755Z-all",
+ "seeds": [
+  2036,
+  2037,
+  2038
+ ],
+ "metric": [
+  "top1",
+  "top10"
+ ],
+ "split_units": {
+  "test": "segment: 20% of story blocks; same 27 participants in train, valid and test"
+ },
+ "controls": {
+  "real": "the test input as it is (re-evaluation of the saved model)",
+  "noise": "Gaussian noise with each test window's own per-channel mean and SD over time, after preprocessing",
+  "zero": "an all-zero input after preprocessing",
+  "time_shuffle": "each channel's samples permuted in time within its window, independently per window and channel, after preprocessing"
+ },
+ "control_seed": {
+  "real": "model seed + 0",
+  "noise": "model seed + 1000",
+  "zero": "model seed + 2000",
+  "time_shuffle": "model seed + 3000"
+ },
+ "gate": {
+  "what": "the real input re-evaluated must give back the reference record's value per seed, on the same test set",
+  "max_abs_diff": 0.002
+ },
+ "shuffled_pairing_note": "Whole test windows swapped within a participant were not run: each model scores every window on its own, so that equals permuting predictions against labels, the null the reference record holds; summary.shuffled_pairing cites it per seed. time_shuffle is the shuffled input run here.",
+ "upstream": {
+  "brainmagick": "facebookresearch/brainmagick@1aa77d2dbd801b4901aeadfd8606d26a89ee7e3e"
+ },
+ "device": "cuda for the evaluations, cpu for this aggregate",
+ "secs": {
+  "2036": {
+   "real": 283,
+   "noise": 290,
+   "zero": 286,
+   "time_shuffle": 304
+  },
+  "2037": {
+   "real": 315,
+   "noise": 282,
+   "zero": 301,
+   "time_shuffle": 306
+  },
+  "2038": {
+   "real": 284,
+   "noise": 306,
+   "zero": 311,
+   "time_shuffle": 320
+  }
+ },
+ "gpu": {
+  "2036": {
+   "real": {
+    "index": 3,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "noise": {
+    "index": 3,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "zero": {
+    "index": 3,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "time_shuffle": {
+    "index": 3,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   }
+  },
+  "2037": {
+   "real": {
+    "index": 4,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "noise": {
+    "index": 4,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "zero": {
+    "index": 4,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "time_shuffle": {
+    "index": 4,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   }
+  },
+  "2038": {
+   "real": {
+    "index": 5,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "noise": {
+    "index": 5,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "zero": {
+    "index": 5,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "time_shuffle": {
+    "index": 5,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   }
+  }
+ },
+ "summary": {
+  "real": {
+   "top1": 0.4007650713125865,
+   "top1_seed_sd": 0.0021620045288370747,
+   "top10": 0.6961165467898051,
+   "top10_seed_sd": 0.0030927639393332623
+  },
+  "noise": {
+   "top1": 0.0007526820215086142,
+   "top1_seed_sd": 7.871106174885311e-05,
+   "top10": 0.00738866984223326,
+   "top10_seed_sd": 0.0002646808997299384
+  },
+  "zero": {
+   "top1": 0.0007002801285125315,
+   "top1_seed_sd": 0.0,
+   "top10": 0.007002801168709993,
+   "top10_seed_sd": 0.0
+  },
+  "time_shuffle": {
+   "top1": 0.0007669734574543933,
+   "top1_seed_sd": 7.871106174885311e-05,
+   "top10": 0.007426780338088672,
+   "top10_seed_sd": 0.00031484431040741244
+  },
+  "shuffled_pairing": {
+   "2036": {
+    "what": "pairing null: true segments permuted across the test samples (bm_launch.py null)",
+    "n_perm": 1000,
+    "top1": 0.0007045675420667976,
+    "top10": 0.007011804723646492
+   },
+   "2037": {
+    "what": "pairing null: true segments permuted across the test samples (bm_launch.py null)",
+    "n_perm": 1000,
+    "top1": 0.0006959355179860722,
+    "top10": 0.007001429145690054
+   },
+   "2038": {
+    "what": "pairing null: true segments permuted across the test samples (bm_launch.py null)",
+    "n_perm": 1000,
+    "top1": 0.0006984936843218748,
+    "top10": 0.007013905562926084
+   }
+  },
+  "measured": {
+   "top1": 0.4007650713125865,
+   "top10": 0.6961165467898051
+  },
+  "per_seed": {
+   "2036": {
+    "real": {
+     "top1": 0.4027468264102936,
+     "top5": 0.6166609525680542,
+     "top10": 0.6984936594963074,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "f7a9cd64",
+     "gate": {
+      "metric_diffs": {
+       "top1": 0.0,
+       "top10": 0.0
+      },
+      "gate": 0.002,
+      "n_test_samples": 69972
+     }
+    },
+    "noise": {
+     "top1": 0.000757445814087987,
+     "top5": 0.004001600667834282,
+     "top10": 0.007588749751448631,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "f7a9cd64"
+    },
+    "zero": {
+     "top1": 0.0007002801285125315,
+     "top5": 0.0035014005843549967,
+     "top10": 0.007002801168709993,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "f7a9cd64"
+    },
+    "time_shuffle": {
+     "top1": 0.000771737250033766,
+     "top5": 0.003730063559487462,
+     "top10": 0.007217172533273697,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "f7a9cd64"
+    }
+   },
+   "2037": {
+    "real": {
+     "top1": 0.40108901262283325,
+     "top5": 0.6139312982559204,
+     "top10": 0.6972360610961914,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "8b7bc137",
+     "gate": {
+      "metric_diffs": {
+       "top1": 0.0,
+       "top10": 0.0
+      },
+      "gate": 0.002,
+      "n_test_samples": 69972
+     }
+    },
+    "noise": {
+     "top1": 0.0006716972566209733,
+     "top5": 0.0034871092066168785,
+     "top10": 0.00708854990079999,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "8b7bc137"
+    },
+    "zero": {
+     "top1": 0.0007002801285125315,
+     "top5": 0.0035014005843549967,
+     "top10": 0.007002801168709993,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "8b7bc137"
+    },
+    "time_shuffle": {
+     "top1": 0.0008431944297626615,
+     "top5": 0.003915851935744286,
+     "top10": 0.00778882997110486,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "8b7bc137"
+    }
+   },
+   "2038": {
+    "real": {
+     "top1": 0.39845937490463257,
+     "top5": 0.6113588213920593,
+     "top10": 0.6926199197769165,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "bdf68827",
+     "gate": {
+      "metric_diffs": {
+       "top1": 0.0,
+       "top10": 0.0
+      },
+      "gate": 0.002,
+      "n_test_samples": 69972
+     }
+    },
+    "noise": {
+     "top1": 0.0008289029938168824,
+     "top5": 0.003730063559487462,
+     "top10": 0.00748870987445116,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "bdf68827"
+    },
+    "zero": {
+     "top1": 0.0007002801285125315,
+     "top5": 0.0035014005843549967,
+     "top10": 0.007002801168709993,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "bdf68827"
+    },
+    "time_shuffle": {
+     "top1": 0.0006859886925667524,
+     "top5": 0.0035014005843549967,
+     "top10": 0.007274338509887457,
+     "n_test_samples": 69972,
+     "n_candidates": 1428,
+     "sig": "bdf68827"
+    }
+   }
+  }
+ },
+ "raw_dir": "/tmp/bench/runs/listening_meg/brainmagick_gwilliams_input_controls/20261211T144255Z-input-controls"
+}

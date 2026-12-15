@@ -1,0 +1,3 @@
+# Upstream code for the toy_ecog family, pinned to exact commits (docs/protocol.md §5).
+# Format: <owner>/<repo>@<sha>  <clone dir under $SYNAPTEXT_ROOT/upstream/>
+someone/ear-dec@0123456789abcdef0123456789abcdef01234567  someone__ear-dec

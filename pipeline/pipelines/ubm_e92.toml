@@ -1,0 +1,86 @@
+# E9.2 (Universal Brain Model Large on NeuralBench-EEG typing, DECOMEG EEG): the stages after node setup, run by
+# families/foundation/azure_ubm.sh with UBM_EXPERIMENT=E9.2 as `synaptext pipeline run pipeline/pipelines/ubm_e92.toml`.
+# The same stages, units and controls as pipeline/pipelines/ubm_e91.toml, under E9.2's arguments (--size large), its
+# own run id file and its own markers. The two CPU stages name the size themselves (`--size large`): they run no
+# experiment, so they get no experiment arguments. Until facebook/universal-brain-large is released, `setup.sh env E9.2` and
+# run_ubm.py --size large exit 3 (families/foundation/SPEC.md §2), so the step script stops before these stages.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E9.2 UBM Large: CPU prepare, one unit per card under one run id, CPU aggregate"
+
+[[run_id]]
+name = "R92"              # $SYNAPTEXT_RUNS/_azure/e92_run_id: R92=<UTC stamp>-ubm
+file = "e92_run_id"
+tag = "ubm"
+
+# NeuralBench's study and extractors for the task's split and the participant-held-out split fill the shared cache
+# ($SYNAPTEXT_RUNS/foundation/_nb_cache): the DECOMEG EEG read, filtered (0.1-75 Hz, notch 50/60 Hz), resampled to 200 Hz
+# and scaled as the model's YAML says. No model is trained.
+[[stage]]
+name = "e92-prepare"
+command = ["{core_python}", "-m", "families.foundation.run_ubm", "--stage", "prepare", "--device", "cpu", "--size", "large"]
+
+# One unit (adaptation, condition, seed) per card, all under one run id (run_ubm.py plan_units: both adaptations on
+# seeds 33, 34, 35, then the participant-held-out split and the shuffled-label training on the first adaptation and
+# seed). A unit cut off by a preemption starts again from scratch; finished units are skipped.
+
+[[stage]]
+name = "e92-apft-s33"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "lpft_no-agg_attentive:main:33", "--resume", "{run_id:R92}"]
+
+[[stage]]
+name = "e92-apft-s34"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "lpft_no-agg_attentive:main:34", "--resume", "{run_id:R92}"]
+start_delay_s = 30
+
+[[stage]]
+name = "e92-apft-s35"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "lpft_no-agg_attentive:main:35", "--resume", "{run_id:R92}"]
+start_delay_s = 60
+
+[[stage]]
+name = "e92-lp-s33"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "frozen_mean_linear:main:33", "--resume", "{run_id:R92}"]
+start_delay_s = 90
+
+[[stage]]
+name = "e92-lp-s34"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "frozen_mean_linear:main:34", "--resume", "{run_id:R92}"]
+start_delay_s = 120
+
+[[stage]]
+name = "e92-lp-s35"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "frozen_mean_linear:main:35", "--resume", "{run_id:R92}"]
+start_delay_s = 150
+
+[[stage]]
+name = "e92-apft-heldout-s33"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "lpft_no-agg_attentive:participant_heldout:33", "--resume", "{run_id:R92}"]
+start_delay_s = 180
+
+[[stage]]
+name = "e92-apft-shuffled-s33"
+needs = ["e92-prepare"]
+experiment = "E9.2"
+args = ["--units", "lpft_no-agg_attentive:shuffled_labels:33", "--resume", "{run_id:R92}"]
+start_delay_s = 210
+
+# The CPU aggregate pass: trains nothing, reads the eight finished units, writes the record and the audit files
+# (<raw>/audit/<adaptation>/spec.toml). Its marker `e92` means "E9.2's record is written".
+[[stage]]
+name = "e92"
+needs = ["e92-apft-s33", "e92-apft-s34", "e92-apft-s35", "e92-lp-s33", "e92-lp-s34", "e92-lp-s35", "e92-apft-heldout-s33", "e92-apft-shuffled-s33"]
+command = ["{core_python}", "-m", "families.foundation.run_ubm", "--aggregate", "--device", "cpu", "--size", "large", "--resume", "{run_id:R92}"]

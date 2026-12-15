@@ -1,0 +1,29 @@
+# Direct pins of envs/tang2023 (Tang et al. 2023, HuthLab/semantic-decoding). `bash families/semantic_fmri/setup.sh
+# lock <experiment>` installs them, in this order, with pip 24.2 (index: PYPI_INDEX, families/lib/workspace.sh; the
+# retired shared server used aliyun) and writes the result to lock/tang2023.txt, which `setup.sh env` installs. Every
+# E5.x run before `env` installed that file used an env installed from these pins directly (earlier still, the pins
+# sat in the retired server's setup script).
+# Torch 2.0.0 from PyPI is the CUDA 11.7 build; it runs on CPU too and on the A100s.
+#
+# The versions reported in upstream issue HuthLab/semantic-decoding#11 (no maintainer-published versions exist):
+numpy==1.24.0
+h5py==3.11.0
+torch==2.0.0
+jiwer==3.0.4
+datasets==2.7.0
+bert_score==0.3.13
+transformers==4.28.1
+tables==3.8.0
+scipy==1.11.3
+nltk==3.8.1
+# Not in that issue; pinned to releases of the same period (late 2022 - spring 2023), because current releases break
+# these old packages at import or call time:
+pyarrow==10.0.1
+pandas==1.5.3
+huggingface-hub==0.14.1
+tokenizers==0.13.3
+fsspec==2023.4.0
+dill==0.3.6
+multiprocess==0.70.14
+matplotlib==3.7.1
+pytest==7.4.4

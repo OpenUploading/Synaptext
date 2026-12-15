@@ -1,0 +1,179 @@
+{
+ "family": "inner_speech_eeg",
+ "method": "riemann_lr_h1",
+ "run_id": "20261203T232341Z-h1",
+ "bench_commit": "7d42d93-dirty",
+ "host": "<host>",
+ "written_utc": "2026-12-03T23:55:29Z",
+ "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
+ "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; OAS covariance -> tangent space -> LogisticRegression(C=1)",
+ "metric": "balanced accuracy, 4 classes, chance 0.25",
+ "split_units": {
+  "trial_cv": "trial (5-fold, sessions pooled)",
+  "session_holdout": "session (leave-one-out)",
+  "loso": "participant (leave-one-out)"
+ },
+ "n_participants": 10,
+ "subjects": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "n_perm": 1000,
+ "permutation": "labels permuted within session",
+ "raw_dir": "<workspace>/runs/inner_speech_eeg/riemann_lr_h1/20261203T232341Z-h1",
+ "wall_secs": 1908,
+ "summary": {
+  "inner": {
+   "trial_cv": 0.2224318181818182,
+   "session_holdout": 0.2633134920634921,
+   "loso": 0.25157407407407406,
+   "frac_sig_session_holdout": 0.1,
+   "per_subject_session_holdout": {
+    "1": 0.242,
+    "2": 0.271,
+    "3": 0.311,
+    "4": 0.25,
+    "5": 0.25,
+    "6": 0.239,
+    "7": 0.263,
+    "8": 0.279,
+    "9": 0.288,
+    "10": 0.242
+   },
+   "per_subject_p": {
+    "1": 0.608,
+    "2": 0.202,
+    "3": 0.045,
+    "4": 0.534,
+    "5": 0.52,
+    "6": 0.636,
+    "7": 0.37,
+    "8": 0.126,
+    "9": 0.097,
+    "10": 0.649
+   },
+   "session_null_mean": 0.2501972023809524
+  },
+  "pronounced": {
+   "trial_cv": 0.4121666666666666,
+   "session_holdout": 0.3214285714285714,
+   "loso": 0.25466666666666665,
+   "frac_sig_session_holdout": 0.7,
+   "per_subject_session_holdout": {
+    "1": 0.233,
+    "2": 0.308,
+    "3": 0.342,
+    "4": 0.375,
+    "5": 0.275,
+    "6": 0.373,
+    "7": 0.35,
+    "8": 0.3,
+    "9": 0.35,
+    "10": 0.308
+   },
+   "per_subject_p": {
+    "1": 0.724,
+    "2": 0.038,
+    "3": 0.032,
+    "4": 0.001,
+    "5": 0.278,
+    "6": 0.003,
+    "7": 0.011,
+    "8": 0.062,
+    "9": 0.005,
+    "10": 0.048
+   },
+   "session_null_mean": 0.2497807142857143
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "nieto-h1-inner-trialcv",
+   "condition": "inner",
+   "metric": "trial_cv",
+   "split_unit": "trial",
+   "published": 0.2224,
+   "measured": 0.2224,
+   "gap_points": 0.0,
+   "source": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h1-split-unit/results/h1_summary.json"
+  },
+  {
+   "target_id": "nieto-h1-inner-session",
+   "condition": "inner",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.2633,
+   "measured": 0.2633,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h1-inner-loso",
+   "condition": "inner",
+   "metric": "loso",
+   "split_unit": "participant",
+   "published": 0.252,
+   "measured": 0.2516,
+   "gap_points": -0.04,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h1-inner-fracsig",
+   "condition": "inner",
+   "metric": "frac_sig_session_holdout",
+   "split_unit": "session",
+   "published": 0.1,
+   "measured": 0.1,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h1-pron-trialcv",
+   "condition": "pronounced",
+   "metric": "trial_cv",
+   "split_unit": "trial",
+   "published": 0.4122,
+   "measured": 0.4122,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h1-pron-session",
+   "condition": "pronounced",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.3214,
+   "measured": 0.3214,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h1-pron-loso",
+   "condition": "pronounced",
+   "metric": "loso",
+   "split_unit": "participant",
+   "published": 0.2547,
+   "measured": 0.2547,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h1-pron-fracsig",
+   "condition": "pronounced",
+   "metric": "frac_sig_session_holdout",
+   "split_unit": "session",
+   "published": 0.7,
+   "measured": 0.7,
+   "gap_points": 0.0,
+   "source": "same file"
+  }
+ ]
+}

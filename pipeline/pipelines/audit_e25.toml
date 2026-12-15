@@ -1,0 +1,25 @@
+# The generation audit of E2.5's Wang BART test outputs (docs/audit.md, "Audit of a released method"). Run by
+# families/reading_eeg/azure_audit_e25.sh as `synaptext pipeline run pipeline/pipelines/audit_e25.toml`, after `setup.sh
+# env E2.5`; ZUCO_VIEW is E2.5's view, E25_RAW the E2.5 run's directory, both on the zuco job's state (read-only), and
+# AUDIT_WORK a directory on the node's own disk. Format: crates/bench-cli/README.md, `synaptext pipeline`.
+#
+# Two CPU stages: families/reading_eeg/audit_e25.py builds the audit inputs (Wang env: the upstream loader's test and
+# train units, matched to the decoded files), then runs `synaptext audit --no-text` once per decoding mode (core env). The
+# step script prints the records after the pipeline returns, each only once synaptext.text_free passes it.
+description = "synaptext audit (generation, metrics-only records) of E2.5's Wang BART outputs"
+
+[[stage]]
+name = "audit-e25-inputs"
+command = ["{python:reading_eeg_wang}", "{repo}/families/reading_eeg/audit_e25.py", "build",
+           "--view", "{env:ZUCO_VIEW}",
+           "--runs", "{env:E25_RAW}",
+           "--upstream", "{env:SYNAPTEXT_ROOT}/upstream/MikeWangWZHL__EEG-To-Text",
+           "--e25-record", "{repo}/results/reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json",
+           "--work", "{env:AUDIT_WORK}"]
+env = { HF_HUB_OFFLINE = "1", TRANSFORMERS_OFFLINE = "1", TOKENIZERS_PARALLELISM = "false" }
+
+[[stage]]
+name = "audit-e25-audit"
+needs = ["audit-e25-inputs"]
+command = ["{core_python}", "{repo}/families/reading_eeg/audit_e25.py", "audit",
+           "--work", "{env:AUDIT_WORK}", "--cli", "{env:SYNAPTEXT_ROOT}/bin/synaptext"]

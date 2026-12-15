@@ -1,0 +1,21 @@
+# The CPU image of synaptext (docs/docker.md): the CLI, this checkout and the core Python env, on Ubuntu 24.04.
+# Build from the repository root:  docker build -f packaging/docker/Dockerfile.cpu -t synaptext:cpu .
+# Run:                             docker run --rm -it -v "$PWD/work:/work" synaptext:cpu audit --example honest
+# Both stages run packaging/docker/install.sh, whose steps the Azure ML test batch runs on a node (tests/docker_install_azure.sh);
+# the batch does not run `docker build`.
+
+FROM ubuntu:24.04 AS build
+COPY . /src
+RUN bash /src/packaging/docker/install.sh build && rm -rf /root/.cargo/registry /root/.cargo/git
+
+FROM ubuntu:24.04
+ENV SYNAPTEXT_REPO=/opt/synaptext \
+    SYNAPTEXT_ROOT=/work/.synaptext \
+    UV_CACHE_DIR=/tmp/uv-cache
+COPY . /opt/synaptext
+COPY --from=build /usr/local/bin/synaptext /usr/local/bin/synaptext
+# the core env lives under /opt, so a volume on /work does not hide it; the entrypoint links it into the workspace
+RUN SYNAPTEXT_ROOT=/opt/synaptext-root bash /opt/synaptext/packaging/docker/install.sh runtime && rm -rf /tmp/uv-cache
+WORKDIR /work
+ENTRYPOINT ["/opt/synaptext/packaging/docker/entrypoint.sh"]
+CMD ["--help"]

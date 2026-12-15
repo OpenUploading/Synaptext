@@ -1,0 +1,17 @@
+# Demonstrates: a decoder that passes every check in model mode: refit null and the noise, zero and peripheral controls.
+# Model mode with the built-in Riemannian decoder (synaptext/protocols.py): a decoder that should pass every check.
+label = "example-honest"
+task = "classification"
+metric = "balanced_accuracy"
+held_out_unit = "trial"
+dataset = "synthetic: 2 classes with a covariance difference on channels 0-5; 6-7 are noise (examples/audit/make_synthetic.py)"
+
+[groups]
+trial = "trial"
+participant = "participant"
+
+[model]
+entry = "synaptext.audit_models:riemann_lr"
+data = "data/honest.npz"
+peripheral = [6, 7]
+n_refit = 50

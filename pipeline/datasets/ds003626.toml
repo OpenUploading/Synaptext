@@ -1,0 +1,10 @@
+name = "ds003626"
+description = "Nieto et al. 2022 inner-speech EEG, OpenNeuro ds003626, derivatives only (150 files, 6.8 GB)"
+license = "CC0"
+dest = "ds003626"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003626/derivatives/"
+strip_prefix = "ds003626/"

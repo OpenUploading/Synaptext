@@ -1,0 +1,19 @@
+# The split manifest of protocol zuco1-srnrtsr-disjoint@1 (dev layer M1a): the units Wang's loader builds
+# from E2.5's view, their roles and label hashes, without text. Run by families/reading_eeg/azure_units.sh as
+# `synaptext pipeline run pipeline/pipelines/zuco_units.toml`, after `setup.sh env E2.5`; ZUCO_VIEW is the view's root.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# One CPU stage in the Wang env: families/reading_eeg/dev/units.py builds upstream data.ZuCo_dataset for train, dev
+# and test with get_input_sample tagged, checks the view's pickles against the E2.5 record and writes the manifest.
+# azure_units.sh prints the file into the job log after the pipeline returns. No GPU, no training.
+description = "zuco1-srnrtsr-disjoint@1 split manifest: the units of E2.5's view as Wang's loader keeps them"
+
+[[stage]]
+name = "zuco-units-manifest"
+command = ["{python:reading_eeg_wang}", "{repo}/families/reading_eeg/dev/units.py",
+           "--view", "{env:ZUCO_VIEW}",
+           "--upstream", "{env:SYNAPTEXT_ROOT}/upstream/MikeWangWZHL__EEG-To-Text",
+           "--e25-record", "{repo}/results/reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json",
+           "--protocol", "zuco1-srnrtsr-disjoint@1",
+           "--out", "{env:SYNAPTEXT_RUNS}/_dev/protocols/zuco1-srnrtsr-disjoint@1.json"]
+env = { HF_HUB_OFFLINE = "1", TRANSFORMERS_OFFLINE = "1", TOKENIZERS_PARALLELISM = "false" }

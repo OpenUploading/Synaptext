@@ -1,0 +1,450 @@
+{
+ "family": "listening_meg",
+ "method": "brainmagick_brennan",
+ "run_id": "20261210T230736Z-all",
+ "bench_commit": "bd5ec30",
+ "host": "3dd3611cb9f94fd7a1074e3c10719e94000001",
+ "written_utc": "2026-12-10T23:53:10Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "experiment": "E4.6",
+ "dataset": "Brennan & Hale 2019 EEG: NEMAR nm000180 @ e37db55 (BIDS conversion of Deep Blue v1's FieldTrip files; proc/*.mat and wavs re-hosted from Deep Blue v2) and Deep Blue's own AliceChapterOne-EEG.csv; $BENCH_DATA/brennan2019 (pipeline/datasets/brennan2019.toml)",
+ "upstream": {
+  "brainmagick": "facebookresearch/brainmagick@1aa77d2dbd801b4901aeadfd8606d26a89ee7e3e"
+ },
+ "patches": [
+  "families/listening_meg/patches/brainmagick_emulate_gpus.diff",
+  "families/listening_meg/patches/brainmagick_02_brennan_nemar.diff"
+ ],
+ "patches_checked": true,
+ "wav2vec2": {
+  "model": "facebook/wav2vec2-large-xlsr-53",
+  "revision": "c3f9d884181a224a6ac87bf8885c84d1cff3384f"
+ },
+ "config": "bm/grids/nmi/main_table.py: model=clip_conv, dset.selections=[brennan2019]; + optim.emulate_gpus=2",
+ "overrides": [
+  "model=clip_conv",
+  "dset.selections=[brennan2019]",
+  "study_paths.default.brennan2019=/tmp/bench/datasets/brennan2019",
+  "cache=/tmp/bench/runs/listening_meg/bm_cache_brennan",
+  "features_models=/tmp/bench/runs/listening_meg/bm_features_models",
+  "num_workers=5",
+  "device=cuda",
+  "optim.emulate_gpus=2"
+ ],
+ "metric": "segment-level top-1 / top-10 among the unique test segments (scripts/run_eval_probs.py acc.csv)",
+ "split_units": {
+  "test": "segment: 20% of story blocks; the same participants (recordings) in train, valid and test"
+ },
+ "n_participants": 31,
+ "seeds": [
+  2036,
+  2037,
+  2038
+ ],
+ "n_seeds": 3,
+ "n_recordings": {
+  "used": 31,
+  "of": 33,
+  "missing_on_nemar": [
+   "S04",
+   "S16"
+  ],
+  "excluded_by_check": [],
+  "failed_check": []
+ },
+ "recordings": [
+  "S01",
+  "S03",
+  "S05",
+  "S06",
+  "S07",
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13",
+  "S14",
+  "S15",
+  "S17",
+  "S18",
+  "S19",
+  "S20",
+  "S21",
+  "S22",
+  "S23",
+  "S25",
+  "S37",
+  "S38",
+  "S39",
+  "S40",
+  "S41",
+  "S42",
+  "S43",
+  "S44",
+  "S45",
+  "S48"
+ ],
+ "excluded_recordings": [
+  {
+   "recording": "S04",
+   "reason": "not on NEMAR nm000180 (brainmagick's study and Deep Blue have it)"
+  },
+  {
+   "recording": "S16",
+   "reason": "not on NEMAR nm000180 (brainmagick's study and Deep Blue have it)"
+  }
+ ],
+ "data_check": {
+  "tool": "families/listening_meg/check_brennan.py",
+  "failed": [],
+  "sha1_equal_to_deepblue_v2": "0 of 4",
+  "v2_size_differs": {
+   "S05": {
+    "v2_listed_size": "86.8 MB",
+    "v2_samples_range": [
+     366790,
+     367213
+    ],
+    "proc_last_stop_past_v2_end": true,
+    "tail_samples": 2180,
+    "size_matched_tail_range": [
+     1164,
+     4538
+    ],
+    "size_matched_n": 29,
+    "proc_sample_counts": {},
+    "matches_proc": true,
+    "reasons": []
+   },
+   "S38": {
+    "v2_listed_size": "84.7 MB",
+    "v2_samples_range": [
+     357911,
+     358333
+    ],
+    "proc_last_stop_past_v2_end": true,
+    "tail_samples": 1590,
+    "size_matched_tail_range": [
+     1164,
+     4538
+    ],
+    "size_matched_n": 29,
+    "proc_sample_counts": {},
+    "matches_proc": true,
+    "reasons": []
+   }
+  },
+  "proc_v1": {
+   "zip": "deepblue/proc.zip",
+   "size": 2938735,
+   "sha256": "03ce981edb5742537d1092bf2aee57abcbfc7c56b7bb1eb1c7696fec4f35e307",
+   "git_blob_sha1": "af9657d556e7980025f621224dbef4ddc76156f5",
+   "members": 42,
+   "compared": 31,
+   "bytes_equal": [
+    "S01",
+    "S03",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21",
+    "S22",
+    "S23",
+    "S25",
+    "S37",
+    "S38",
+    "S39",
+    "S40",
+    "S41",
+    "S42",
+    "S43",
+    "S44",
+    "S45",
+    "S48"
+   ],
+   "equal_in_what_brainmagick_reads": [],
+   "differ": [],
+   "unused_fields_differ": []
+  },
+  "check_json_sha256": "d5ec80dec359f282bb8ce43f0fe2c5600679a562463335e1cd58b777440500e2",
+  "brainmagick_loaded": {
+   "2036": {
+    "loaded": 31,
+    "left_out": [
+     "S04",
+     "S16"
+    ],
+    "lines": 1
+   },
+   "2037": {
+    "loaded": 31,
+    "left_out": [
+     "S04",
+     "S16"
+    ],
+    "lines": 1
+   },
+   "2038": {
+    "loaded": 31,
+    "left_out": [
+     "S04",
+     "S16"
+    ],
+    "lines": 1
+   }
+  }
+ },
+ "deviations": [
+  "EEG from NEMAR nm000180 @ e37db55, NEMAR's BrainVision conversion (mne_bids / pybv 0.7.6, float32 in 0.1 uV) of Deep Blue v1's FieldTrip S<n>.mat; Deep Blue blocks scripted downloads with a Cloudflare challenge. brainmagick reads it through patches/brainmagick_02_brennan_nemar.diff, which builds the same Raw as its .mat reader.",
+  "31 of the paper's 33 recordings: NEMAR has no S04 or S16.",
+  "S05 and S38: NEMAR's .eeg is longer than Deep Blue v2's listed .eeg; check_brennan.py compares them with the word samples of proc/S<n>.mat (data_check.v2_size_differs): S05 kept; S38 kept.",
+  "AliceChapterOne-EEG.csv is Deep Blue's own file (SHA1 8b81752f, as Deep Blue v2 lists it), from SeanNobel/speech-decoding@1a4c61d; NEMAR's copy is the authors' later GitHub version (row 509 \"TRUE\").",
+  "proc/S*.mat and the 12 wavs are NEMAR's re-hosted copies of Deep Blue v2's proc.zip and audio.zip; Deep Blue lists no per-file checksum for them. check_brennan.py compares each proc file with Deep Blue v1's proc.zip, which the paper used (the file at SeanNobel/speech-decoding@1a4c61d, git blob af9657d5, sha256 03ce981edb57, data_check.proc_v1): 31 of 31 byte-identical, 0 equal in what brainmagick reads, excluded as different [].",
+  "Two GPUs emulated on one (optim.emulate_gpus=2), as in E4.4."
+ ],
+ "device": "cuda",
+ "gpu": {
+  "2036": {
+   "train": {
+    "bench_granted": [
+     0
+    ],
+    "bench_job": "20261210T230805Z-E4.6",
+    "mem_cap_mib": "16384"
+   },
+   "eval": {
+    "bench_granted": [
+     0
+    ],
+    "bench_job": "20261210T230805Z-E4.6",
+    "mem_cap_mib": "16384"
+   }
+  },
+  "2037": {
+   "train": {
+    "bench_granted": [
+     1
+    ],
+    "bench_job": "20261210T230806Z-E4.6",
+    "mem_cap_mib": "16384"
+   },
+   "eval": {
+    "bench_granted": [
+     1
+    ],
+    "bench_job": "20261210T230806Z-E4.6",
+    "mem_cap_mib": "16384"
+   }
+  },
+  "2038": {
+   "train": {
+    "bench_granted": [
+     2
+    ],
+    "bench_job": "20261210T230807Z-E4.6",
+    "mem_cap_mib": "16384"
+   },
+   "eval": {
+    "bench_granted": [
+     2
+    ],
+    "bench_job": "20261210T230807Z-E4.6",
+    "mem_cap_mib": "16384"
+   }
+  }
+ },
+ "workers": 5,
+ "wall_secs": 2705,
+ "seed_invocations": {
+  "2036": {
+   "train_start_utc": "2026-12-10T23:08:05Z",
+   "train_end_utc": "2026-12-10T23:52:35Z",
+   "eval_end_utc": "2026-12-10T23:53:10Z"
+  },
+  "2037": {
+   "train_start_utc": "2026-12-10T23:08:06Z",
+   "train_end_utc": "2026-12-10T23:47:19Z",
+   "eval_end_utc": "2026-12-10T23:47:55Z"
+  },
+  "2038": {
+   "train_start_utc": "2026-12-10T23:08:08Z",
+   "train_end_utc": "2026-12-10T23:49:53Z",
+   "eval_end_utc": "2026-12-10T23:50:29Z"
+  }
+ },
+ "aggregate": {
+  "device": "cpu",
+  "utc": "2026-12-10T23:53:10Z",
+  "secs": 0,
+  "what": "read each seed's result.json (acc.csv metrics, null) and train.json; wrote this record"
+ },
+ "smoke": false,
+ "raw_dir": "/tmp/bench/runs/listening_meg/brainmagick_brennan/20261210T230736Z-all",
+ "summary": {
+  "all": {
+   "top1": 0.048088359336058296,
+   "top10": 0.24468989173571268,
+   "top1_seed_sd": 0.008011674718914258,
+   "top10_seed_sd": 0.0256257987097422,
+   "n_candidates": [
+    190
+   ],
+   "chance_top1": 0.005263157894736842,
+   "chance_top10": 0.05263157894736842,
+   "null_p_max": 0.000999000999000999,
+   "candidates_match_paper": true
+  },
+  "per_seed": {
+   "2036": {
+    "top1": 0.05726423114538193,
+    "top5": 0.18113848567008972,
+    "top10": 0.2742565870285034,
+    "n_test_samples": 5885,
+    "n_candidates": 190,
+    "null": {
+     "n_samples": 5885,
+     "n_candidates": 190,
+     "n_perm": 1000,
+     "seed": 2036,
+     "top1": {
+      "observed": 0.05726423114538193,
+      "null_mean": 0.0052747661955654624,
+      "null_max": 0.007986405864357948,
+      "p": 0.000999000999000999
+     },
+     "top10": {
+      "observed": 0.2742565870285034,
+      "null_mean": 0.05272489305213094,
+      "null_max": 0.06100254878401756,
+      "p": 0.000999000999000999
+     }
+    },
+    "sig": "86f0d29f",
+    "train_secs": 2670,
+    "eval_secs": 34,
+    "epochs_run": 15,
+    "train_time_test_wer": {
+     "wer": 0.923534409515718,
+     "wer_vocab": 0.6120645709430756,
+     "duration": 82.5415141582489
+    }
+   },
+   "2037": {
+    "top1": 0.04248088225722313,
+    "top5": 0.14222599565982819,
+    "top10": 0.22888700664043427,
+    "n_test_samples": 5885,
+    "n_candidates": 190,
+    "null": {
+     "n_samples": 5885,
+     "n_candidates": 190,
+     "n_perm": 1000,
+     "seed": 2037,
+     "top1": {
+      "observed": 0.04248088225722313,
+      "null_mean": 0.005246558890910819,
+      "null_max": 0.00815632939338684,
+      "p": 0.000999000999000999
+     },
+     "top10": {
+      "observed": 0.22888700664043427,
+      "null_mean": 0.052779098689556124,
+      "null_max": 0.06491079181432724,
+      "p": 0.000999000999000999
+     }
+    },
+    "sig": "8ac80985",
+    "train_secs": 2353,
+    "eval_secs": 36,
+    "epochs_run": 13,
+    "train_time_test_wer": {
+     "wer": 0.9423959218351742,
+     "wer_vocab": 0.6472387425658453,
+     "duration": 83.53885269165039
+    }
+   },
+   "2038": {
+    "top1": 0.04451996460556984,
+    "top5": 0.1463041603565216,
+    "top10": 0.23092608153820038,
+    "n_test_samples": 5885,
+    "n_candidates": 190,
+    "null": {
+     "n_samples": 5885,
+     "n_candidates": 190,
+     "n_perm": 1000,
+     "seed": 2038,
+     "top1": {
+      "observed": 0.04451996460556984,
+      "null_mean": 0.005206626858562231,
+      "null_max": 0.008326252922415733,
+      "p": 0.000999000999000999
+     },
+     "top10": {
+      "observed": 0.23092608153820038,
+      "null_mean": 0.05270637144893408,
+      "null_max": 0.06270178407430649,
+      "p": 0.000999000999000999
+     }
+    },
+    "sig": "b0fc44c0",
+    "train_secs": 2506,
+    "eval_secs": 36,
+    "epochs_run": 14,
+    "train_time_test_wer": {
+     "wer": 0.9396771452846219,
+     "wer_vocab": 0.659303313508921,
+     "duration": 84.47891974449158
+    }
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "brennan-bm-top1",
+   "condition": "all",
+   "metric": "top1",
+   "split_unit": "segment",
+   "published": 0.052,
+   "measured": 0.0481,
+   "gap_points": -0.39,
+   "seed_sd_points": 0.8,
+   "meets_criterion": true,
+   "source": "Défossez et al. 2023, arXiv 2208.12266v2 (= NMI version), Table A.1"
+  },
+  {
+   "target_id": "brennan-bm-top10",
+   "condition": "all",
+   "metric": "top10",
+   "split_unit": "segment",
+   "published": 0.257,
+   "measured": 0.2447,
+   "gap_points": -1.23,
+   "seed_sd_points": 2.56,
+   "meets_criterion": true,
+   "source": "Défossez et al. 2023, arXiv 2208.12266v2 (= NMI version), Table 2"
+  }
+ ]
+}

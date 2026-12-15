@@ -1,0 +1,9 @@
+name = "toy_eeg"
+description = "Synthetic EEG for tests; never downloaded"
+license = "CC0"
+dest = "toy_eeg"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://example.invalid"
+prefix = "toy_eeg/"

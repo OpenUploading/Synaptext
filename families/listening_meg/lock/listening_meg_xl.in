@@ -1,0 +1,22 @@
+# envs/listening_meg_xl: MEG-XL (E4.3), neural-processing-lab/MEG-XL@97da041 (committed 2026-05-13).
+# The README creates the env with conda python=3.12.12; requirements.txt gives lower bounds only. We keep those
+# bounds, cap each package below its next major version, and freeze what resolved on the build date in
+# lock/listening_meg_xl.txt. (Resolving "as of the upstream commit" with uv --exclude-newer does not work here: the
+# aliyun mirror serves some files, e.g. pytorch-lightning and triton, without upload dates.) torch is the build
+# envs/listening_meg_pnpl already ran on the retired shared server's A100s (aliyun cu126 wheel index).
+torch==2.7.1+cu126
+pytorch-lightning>=2.0.0,<3
+hydra-core>=1.3.0,<2
+omegaconf>=2.3.0,<3
+numpy>=1.24.0,<3
+h5py>=3.8.0,<4
+mne>=1.4.0,<2
+pandas>=3.0.0,<4
+scikit-learn>=1.2.0,<2
+wandb>=0.15.0,<1         # imported at module level; runs set WANDB_MODE=disabled
+tqdm>=4.65.0,<5
+einops>=0.6.0,<1
+transformers>=5.0.0,<6   # T5EncoderModel / T5Tokenizer for the target word embeddings
+sentencepiece             # T5Tokenizer is the slow (sentencepiece) tokenizer
+# Not installed: ovmi (git+https://github.com/neural-processing-lab/OVMI.git, unpinned upstream). The evaluation
+# script imports it inside try/except and uses it only for OVMI metrics, which are not survey targets.

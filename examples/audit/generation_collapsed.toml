@@ -1,0 +1,20 @@
+# Demonstrates: text generation: the pairing null and the noise and zero controls flag a decoder that ignores its input.
+# File mode, text generation: a decoder that writes the same sentence whatever the input (E2.3's finding).
+label = "example-generation-collapsed"
+task = "generation"
+metric = "wer"
+held_out_unit = "sentence"       # sentence-disjoint folds (evaluation rule 5, docs/protocol.md §3)
+decoding = "autoregressive"
+dataset = "synthetic: 60 sentences x 2 participants (examples/audit/make_synthetic.py)"
+
+[groups]                         # role = column name in the files
+sentence = "sentence"
+participant = "participant"
+
+[files]
+predictions = "data/collapsed_predictions.csv"
+split_from_folds = true          # the fold column covers every item: train of fold f = the other folds
+
+[controls]
+noise = "data/collapsed_noise.csv"
+zero = "data/collapsed_zero.csv"

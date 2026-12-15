@@ -1,0 +1,11 @@
+# Results are measured values compared with published values: within tolerance, outside tolerance or not yet run.
+# Words that judge a paper by our run, or that claim more than a measurement, are not used.
+extends: existence
+message: "'%s': say what was run and measured (measured value, within or outside tolerance, run, compared with)."
+level: error
+ignorecase: true
+tokens:
+  - reproduc\w*
+  - replicat\w*
+  - first-hand
+  - verdicts?

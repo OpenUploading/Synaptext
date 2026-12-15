@@ -1,0 +1,27 @@
+# An example plugin package (docs/plugins.md). Install it into the core env with
+#   uv pip install --python <workspace>/envs/core/bin/python -e examples/plugin
+# then `synaptext plugins list` shows its contributions as example:<name> and `synaptext plugins check example`
+# runs their contract tests.
+[project]
+name = "synaptext-example-plugin"
+version = "0.1.0"
+description = "One contribution of each kind, to copy from"
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[project.entry-points."synaptext.plugins"]
+example = "synaptext_example_plugin.plugin:plugin"
+
+# Its controls, for method envs (synaptext_sdk.controls): the same plugin name, a module that needs no `synaptext`.
+[project.entry-points."synaptext_sdk.plugins"]
+example = "synaptext_example_plugin.controls:CONTROLS"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["synaptext_example_plugin"]
+
+[tool.setuptools.package-data]
+synaptext_example_plugin = ["templates/*.toml", "cards/*/*.toml"]

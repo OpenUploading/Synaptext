@@ -1,0 +1,560 @@
+{
+ "family": "inner_speech_eeg",
+ "method": "riemann_lr_h2",
+ "run_id": "20261204T043240Z-h2",
+ "bench_commit": "9ed173f",
+ "host": "<host>",
+ "written_utc": "2026-12-04T04:58:56Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
+ "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h2-window-leakage/run.py",
+ "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; 1.0 s sub-windows; OAS covariance -> tangent space -> LogisticRegression(C=1)",
+ "metric": "window-level balanced accuracy, 4 classes, chance 0.25; mean of 5 folds, then mean over participants",
+ "window_secs": 1.0,
+ "steps_secs": [
+  0.25,
+  0.5,
+  1.0
+ ],
+ "split_units": {
+  "leaky": "window (5-fold StratifiedKFold over windows; windows of one trial in train and test)",
+  "grouped": "trial (5-fold StratifiedGroupKFold, groups = trial)"
+ },
+ "fold_seed": "subject number",
+ "sessions": "all three pooled within participant",
+ "n_participants": 10,
+ "subjects": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "raw_dir": "<workspace>/runs/inner_speech_eeg/riemann_lr_h2/20261204T043240Z-h2",
+ "wall_secs": 1575,
+ "n_jobs": 10,
+ "summary": {
+  "inner": {
+   "leaky_step0.25": 0.977739097744361,
+   "grouped_step0.25": 0.23304256854256855,
+   "inflation_step0.25": 0.7446965292017924,
+   "windows_per_trial_step0.25": [
+    7
+   ],
+   "leaky_step0.5": 0.8431525281888653,
+   "grouped_step0.5": 0.2321401515151515,
+   "inflation_step0.5": 0.6110123766737139,
+   "windows_per_trial_step0.5": [
+    4
+   ],
+   "leaky_step1.0": 0.31235930735930734,
+   "grouped_step1.0": 0.2323358585858586,
+   "inflation_step1.0": 0.08002344877344875,
+   "windows_per_trial_step1.0": [
+    2
+   ]
+  },
+  "pronounced": {
+   "leaky_step0.25": 0.9908427148953465,
+   "grouped_step0.25": 0.4256666666666667,
+   "inflation_step0.25": 0.5651760482286798,
+   "windows_per_trial_step0.25": [
+    7
+   ],
+   "leaky_step0.5": 0.9144924242424244,
+   "grouped_step0.5": 0.4212916666666667,
+   "inflation_step0.5": 0.4932007575757577,
+   "windows_per_trial_step0.5": [
+    4
+   ],
+   "leaky_step1.0": 0.550969696969697,
+   "grouped_step1.0": 0.4345,
+   "inflation_step1.0": 0.116469696969697,
+   "windows_per_trial_step1.0": [
+    2
+   ]
+  }
+ },
+ "per_subject": {
+  "inner": {
+   "1": {
+    "0.25": {
+     "n_windows": 1400,
+     "leaky": 0.972857142857143,
+     "grouped": 0.24071428571428571
+    },
+    "0.5": {
+     "n_windows": 800,
+     "leaky": 0.83375,
+     "grouped": 0.23125
+    },
+    "1.0": {
+     "n_windows": 400,
+     "leaky": 0.32999999999999996,
+     "grouped": 0.24499999999999997
+    }
+   },
+   "2": {
+    "0.25": {
+     "n_windows": 1680,
+     "leaky": 0.9779761904761906,
+     "grouped": 0.24583333333333335
+    },
+    "0.5": {
+     "n_windows": 960,
+     "leaky": 0.8416666666666666,
+     "grouped": 0.24791666666666665
+    },
+    "1.0": {
+     "n_windows": 480,
+     "leaky": 0.30625,
+     "grouped": 0.2520833333333333
+    }
+   },
+   "3": {
+    "0.25": {
+     "n_windows": 1260,
+     "leaky": 0.9857142857142858,
+     "grouped": 0.25317460317460316
+    },
+    "0.5": {
+     "n_windows": 720,
+     "leaky": 0.8666666666666666,
+     "grouped": 0.2541666666666667
+    },
+    "1.0": {
+     "n_windows": 360,
+     "leaky": 0.3666666666666667,
+     "grouped": 0.24722222222222223
+    }
+   },
+   "4": {
+    "0.25": {
+     "n_windows": 1680,
+     "leaky": 0.9755952380952382,
+     "grouped": 0.225
+    },
+    "0.5": {
+     "n_windows": 960,
+     "leaky": 0.803125,
+     "grouped": 0.2302083333333333
+    },
+    "1.0": {
+     "n_windows": 480,
+     "leaky": 0.2875,
+     "grouped": 0.25625000000000003
+    }
+   },
+   "5": {
+    "0.25": {
+     "n_windows": 1680,
+     "leaky": 0.9648809523809524,
+     "grouped": 0.23928571428571432
+    },
+    "0.5": {
+     "n_windows": 960,
+     "leaky": 0.7854166666666667,
+     "grouped": 0.24583333333333335
+    },
+    "1.0": {
+     "n_windows": 480,
+     "leaky": 0.3083333333333333,
+     "grouped": 0.2458333333333334
+    }
+   },
+   "6": {
+    "0.25": {
+     "n_windows": 1512,
+     "leaky": 0.9847719298245614,
+     "grouped": 0.242012987012987
+    },
+    "0.5": {
+     "n_windows": 864,
+     "leaky": 0.8992336152219874,
+     "grouped": 0.23431818181818181
+    },
+    "1.0": {
+     "n_windows": 432,
+     "leaky": 0.2819264069264069,
+     "grouped": 0.21613636363636363
+    }
+   },
+   "7": {
+    "0.25": {
+     "n_windows": 1680,
+     "leaky": 0.9827380952380953,
+     "grouped": 0.2339285714285714
+    },
+    "0.5": {
+     "n_windows": 960,
+     "leaky": 0.8604166666666666,
+     "grouped": 0.22395833333333334
+    },
+    "1.0": {
+     "n_windows": 480,
+     "leaky": 0.31875,
+     "grouped": 0.21875
+    }
+   },
+   "8": {
+    "0.25": {
+     "n_windows": 1400,
+     "leaky": 0.9721428571428572,
+     "grouped": 0.21357142857142858
+    },
+    "0.5": {
+     "n_windows": 800,
+     "leaky": 0.82875,
+     "grouped": 0.20375000000000001
+    },
+    "1.0": {
+     "n_windows": 400,
+     "leaky": 0.29500000000000004,
+     "grouped": 0.20249999999999999
+    }
+   },
+   "9": {
+    "0.25": {
+     "n_windows": 1680,
+     "leaky": 0.9797619047619047,
+     "grouped": 0.23869047619047618
+    },
+    "0.5": {
+     "n_windows": 960,
+     "leaky": 0.8395833333333332,
+     "grouped": 0.2520833333333333
+    },
+    "1.0": {
+     "n_windows": 480,
+     "leaky": 0.32916666666666666,
+     "grouped": 0.2416666666666667
+    }
+   },
+   "10": {
+    "0.25": {
+     "n_windows": 1680,
+     "leaky": 0.980952380952381,
+     "grouped": 0.19821428571428573
+    },
+    "0.5": {
+     "n_windows": 960,
+     "leaky": 0.8729166666666668,
+     "grouped": 0.19791666666666666
+    },
+    "1.0": {
+     "n_windows": 480,
+     "leaky": 0.3,
+     "grouped": 0.19791666666666669
+    }
+   }
+  },
+  "pronounced": {
+   "1": {
+    "0.25": {
+     "n_windows": 700,
+     "leaky": 0.9857142857142858,
+     "grouped": 0.41999999999999993
+    },
+    "0.5": {
+     "n_windows": 400,
+     "leaky": 0.905,
+     "grouped": 0.39
+    },
+    "1.0": {
+     "n_windows": 200,
+     "leaky": 0.595,
+     "grouped": 0.47000000000000003
+    }
+   },
+   "2": {
+    "0.25": {
+     "n_windows": 840,
+     "leaky": 1.0,
+     "grouped": 0.49523809523809526
+    },
+    "0.5": {
+     "n_windows": 480,
+     "leaky": 0.9291666666666668,
+     "grouped": 0.5020833333333333
+    },
+    "1.0": {
+     "n_windows": 240,
+     "leaky": 0.6666666666666666,
+     "grouped": 0.5166666666666667
+    }
+   },
+   "3": {
+    "0.25": {
+     "n_windows": 700,
+     "leaky": 0.9928571428571429,
+     "grouped": 0.44571428571428573
+    },
+    "0.5": {
+     "n_windows": 400,
+     "leaky": 0.9000000000000001,
+     "grouped": 0.4325
+    },
+    "1.0": {
+     "n_windows": 200,
+     "leaky": 0.545,
+     "grouped": 0.425
+    }
+   },
+   "4": {
+    "0.25": {
+     "n_windows": 840,
+     "leaky": 0.9880952380952381,
+     "grouped": 0.48690476190476184
+    },
+    "0.5": {
+     "n_windows": 480,
+     "leaky": 0.9104166666666668,
+     "grouped": 0.4916666666666667
+    },
+    "1.0": {
+     "n_windows": 240,
+     "leaky": 0.5083333333333333,
+     "grouped": 0.4583333333333333
+    }
+   },
+   "5": {
+    "0.25": {
+     "n_windows": 840,
+     "leaky": 0.9916666666666668,
+     "grouped": 0.34404761904761905
+    },
+    "0.5": {
+     "n_windows": 480,
+     "leaky": 0.8979166666666668,
+     "grouped": 0.35000000000000003
+    },
+    "1.0": {
+     "n_windows": 240,
+     "leaky": 0.4958333333333334,
+     "grouped": 0.3625
+    }
+   },
+   "6": {
+    "0.25": {
+     "n_windows": 756,
+     "leaky": 0.9919985775248932,
+     "grouped": 0.4121428571428572
+    },
+    "0.5": {
+     "n_windows": 432,
+     "leaky": 0.9424242424242424,
+     "grouped": 0.4216666666666667
+    },
+    "1.0": {
+     "n_windows": 216,
+     "leaky": 0.5763636363636364,
+     "grouped": 0.4375
+    }
+   },
+   "7": {
+    "0.25": {
+     "n_windows": 840,
+     "leaky": 0.9916666666666668,
+     "grouped": 0.45476190476190476
+    },
+    "0.5": {
+     "n_windows": 480,
+     "leaky": 0.9395833333333334,
+     "grouped": 0.4416666666666666
+    },
+    "1.0": {
+     "n_windows": 240,
+     "leaky": 0.5416666666666667,
+     "grouped": 0.4666666666666666
+    }
+   },
+   "8": {
+    "0.25": {
+     "n_windows": 700,
+     "leaky": 0.9914285714285714,
+     "grouped": 0.38
+    },
+    "0.5": {
+     "n_windows": 400,
+     "leaky": 0.9225,
+     "grouped": 0.375
+    },
+    "1.0": {
+     "n_windows": 200,
+     "leaky": 0.51,
+     "grouped": 0.375
+    }
+   },
+   "9": {
+    "0.25": {
+     "n_windows": 840,
+     "leaky": 0.9857142857142858,
+     "grouped": 0.2642857142857143
+    },
+    "0.5": {
+     "n_windows": 480,
+     "leaky": 0.8625,
+     "grouped": 0.25625000000000003
+    },
+    "1.0": {
+     "n_windows": 240,
+     "leaky": 0.4083333333333334,
+     "grouped": 0.2833333333333333
+    }
+   },
+   "10": {
+    "0.25": {
+     "n_windows": 840,
+     "leaky": 0.9892857142857142,
+     "grouped": 0.5535714285714286
+    },
+    "0.5": {
+     "n_windows": 480,
+     "leaky": 0.9354166666666666,
+     "grouped": 0.5520833333333333
+    },
+    "1.0": {
+     "n_windows": 240,
+     "leaky": 0.6625000000000001,
+     "grouped": 0.55
+    }
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "nieto-h2-inner-leaky-step0.25",
+   "condition": "inner",
+   "metric": "leaky_step0.25",
+   "split_unit": "window",
+   "published": 0.9777,
+   "measured": 0.9777,
+   "gap_points": 0.0,
+   "source": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h2-window-leakage/results/h2_summary.json"
+  },
+  {
+   "target_id": "nieto-h2-inner-grouped-step0.25",
+   "condition": "inner",
+   "metric": "grouped_step0.25",
+   "split_unit": "trial",
+   "published": 0.2329,
+   "measured": 0.233,
+   "gap_points": 0.01,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-inner-leaky-step0.5",
+   "condition": "inner",
+   "metric": "leaky_step0.5",
+   "split_unit": "window",
+   "published": 0.8432,
+   "measured": 0.8432,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-inner-grouped-step0.5",
+   "condition": "inner",
+   "metric": "grouped_step0.5",
+   "split_unit": "trial",
+   "published": 0.2319,
+   "measured": 0.2321,
+   "gap_points": 0.02,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-inner-leaky-step1.0",
+   "condition": "inner",
+   "metric": "leaky_step1.0",
+   "split_unit": "window",
+   "published": 0.3124,
+   "measured": 0.3124,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-inner-grouped-step1.0",
+   "condition": "inner",
+   "metric": "grouped_step1.0",
+   "split_unit": "trial",
+   "published": 0.2323,
+   "measured": 0.2323,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-pron-leaky-step0.25",
+   "condition": "pronounced",
+   "metric": "leaky_step0.25",
+   "split_unit": "window",
+   "published": 0.9908,
+   "measured": 0.9908,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-pron-grouped-step0.25",
+   "condition": "pronounced",
+   "metric": "grouped_step0.25",
+   "split_unit": "trial",
+   "published": 0.4259,
+   "measured": 0.4257,
+   "gap_points": -0.02,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-pron-leaky-step0.5",
+   "condition": "pronounced",
+   "metric": "leaky_step0.5",
+   "split_unit": "window",
+   "published": 0.9145,
+   "measured": 0.9145,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-pron-grouped-step0.5",
+   "condition": "pronounced",
+   "metric": "grouped_step0.5",
+   "split_unit": "trial",
+   "published": 0.4213,
+   "measured": 0.4213,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-pron-leaky-step1.0",
+   "condition": "pronounced",
+   "metric": "leaky_step1.0",
+   "split_unit": "window",
+   "published": 0.551,
+   "measured": 0.551,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h2-pron-grouped-step1.0",
+   "condition": "pronounced",
+   "metric": "grouped_step1.0",
+   "split_unit": "trial",
+   "published": 0.4345,
+   "measured": 0.4345,
+   "gap_points": 0.0,
+   "source": "same file"
+  }
+ ]
+}

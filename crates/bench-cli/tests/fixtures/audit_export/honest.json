@@ -1,0 +1,346 @@
+{
+ "family": "audit",
+ "method": "example-honest",
+ "run_id": "20261211T081506Z-audit",
+ "bench_commit": "151b88b",
+ "written_utc": "2026-12-11T08:15:14Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "kind": "audit",
+ "audit_schema": 1,
+ "mode": "model",
+ "task": "classification",
+ "metric": "balanced_accuracy",
+ "higher_is_better": true,
+ "dataset": "synthetic: 2 classes with a covariance difference on channels 0-5; 6-7 are noise (examples/audit/make_synthetic.py)",
+ "alpha": 0.05,
+ "n_perm": 1000,
+ "seed": 0,
+ "aggregate": {
+  "per_fold": false,
+  "by": null,
+  "pooled": true,
+  "description": "balanced_accuracy over all predictions of a seed (pooled)"
+ },
+ "thresholds": {
+  "alpha": 0.05,
+  "n_perm": 1000,
+  "seed": 0,
+  "perm_within": "participant",
+  "per_group": "participant",
+  "distinct_warn": null,
+  "null_vs_chance_points": 2.0,
+  "n_refit": 50,
+  "split_comparison_points": 2.0
+ },
+ "held_out_unit": "trial",
+ "split_units": {
+  "audited": "trial"
+ },
+ "n": {
+  "test_items": 160,
+  "rows": 160,
+  "seeds": 1,
+  "groups": {
+   "participant": 2,
+   "trial": 160
+  },
+  "folds": 5
+ },
+ "chance": {
+  "nominal": 0.5,
+  "n_classes": 2,
+  "null_mean": 0.4999625,
+  "refit_null_mean": 0.47174999999999995
+ },
+ "summary": {
+  "real": {
+   "value": 1.0,
+   "per_seed": {
+    "0": 1.0
+   },
+   "per_fold": {
+    "0": 1.0,
+    "1": 1.0,
+    "2": 1.0,
+    "3": 1.0,
+    "4": 1.0
+   }
+  },
+  "null": {
+   "kind": "pairing",
+   "within": "participant",
+   "n_perm": 1000,
+   "mean": 0.4999625,
+   "sd": 0.038924381192270756,
+   "q05": 0.4375,
+   "q95": 0.5625,
+   "p": 0.000999000999000999
+  },
+  "controls": {
+   "noise": {
+    "value": 0.5,
+    "per_seed": {
+     "0": 0.5
+    },
+    "real_minus_control": 0.5,
+    "swap_p": 0.000999000999000999,
+    "file": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/controls/noise.csv",
+    "beyond_null": false
+   },
+   "zero": {
+    "value": 0.5,
+    "per_seed": {
+     "0": 0.5
+    },
+    "real_minus_control": 0.5,
+    "swap_p": 0.000999000999000999,
+    "file": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/controls/zero.csv",
+    "beyond_null": false
+   },
+   "peripheral_only": {
+    "value": 0.425,
+    "per_seed": {
+     "0": 0.425
+    },
+    "real_minus_control": 0.575,
+    "swap_p": 0.000999000999000999,
+    "file": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/controls/peripheral_only.csv",
+    "beyond_null": false
+   }
+  }
+ },
+ "per_group": {
+  "s0": {
+   "value": 1.0,
+   "n": 80,
+   "null_mean": 0.49777499999999997,
+   "p": 0.000999000999000999
+  },
+  "s1": {
+   "value": 1.0,
+   "n": 80,
+   "null_mean": 0.49639999999999995,
+   "p": 0.000999000999000999
+  }
+ },
+ "split_leakage": {
+  "n_folds": 5,
+  "n_test_rows": 160,
+  "held_out_unit": "trial",
+  "per_unit": {
+   "item": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0,
+    "examples": []
+   },
+   "participant": {
+    "folds_with_overlap": 5,
+    "test_rows_affected": 160,
+    "shared_values": 10,
+    "examples": [
+     "s0",
+     "s1",
+     "s0"
+    ]
+   },
+   "trial": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0,
+    "examples": []
+   }
+  },
+  "predicted_ids_not_in_any_test_fold": 0
+ },
+ "checks": [
+  {
+   "id": "split_leakage",
+   "status": "pass",
+   "required": true,
+   "reason": "no trial is in both train and test of a fold (5 folds)",
+   "detail": {
+    "other_units": {
+     "participant": 160
+    }
+   }
+  },
+  {
+   "id": "permutation_null",
+   "status": "pass",
+   "required": true,
+   "reason": "balanced_accuracy 1.0000 vs pairing null mean 0.5000 (q95 0.5625, 1000 permutations within participant); p = 0.000999"
+  },
+  {
+   "id": "per_group",
+   "status": "pass",
+   "required": false,
+   "reason": "2 of 2 participant groups have p < 0.05 on their own",
+   "detail": {
+    "n_sig": 2,
+    "n_groups": 2
+   }
+  },
+  {
+   "id": "control_noise",
+   "status": "pass",
+   "required": true,
+   "reason": "real 1.0000 vs noise input 0.5000: real beats it (paired swap test p = 0.000999)"
+  },
+  {
+   "id": "control_zero",
+   "status": "pass",
+   "required": true,
+   "reason": "real 1.0000 vs all-zero input 0.5000: real beats it (paired swap test p = 0.000999)"
+  },
+  {
+   "id": "control_peripheral_only",
+   "status": "pass",
+   "required": true,
+   "reason": "real 1.0000 vs peripheral (EOG/EMG) channels alone 0.4250: real beats it (paired swap test p = 0.000999)"
+  },
+  {
+   "id": "refit_null",
+   "status": "pass",
+   "required": true,
+   "reason": "balanced_accuracy 1.0000 vs refit null mean 0.4717 (50 refits on permuted labels); p = 0.0196"
+  }
+ ],
+ "verdict": "pass",
+ "model": {
+  "entry": "n2t_bench.audit_models:riemann_lr",
+  "folds": "StratifiedGroupKFold, 5 folds (corrected shuffle)",
+  "n_folds": 5,
+  "fit_within": null,
+  "controls_run": [
+   "noise",
+   "peripheral_only",
+   "zero"
+  ],
+  "peripheral_channels": [
+   6,
+   7
+  ],
+  "fits": 270,
+  "wall_secs": 6.3,
+  "refit_null": {
+   "kind": "refit",
+   "within": "participant",
+   "n_perm": 50,
+   "mean": 0.47174999999999995,
+   "sd": 0.05659953756932316,
+   "q05": 0.38749999999999996,
+   "q95": 0.5596874999999999,
+   "p": 0.0196078431372549,
+   "values": [
+    0.42500000000000004,
+    0.41874999999999996,
+    0.5,
+    0.44999999999999996,
+    0.5,
+    0.425,
+    0.53125,
+    0.38749999999999996,
+    0.46875,
+    0.375,
+    0.4,
+    0.54375,
+    0.525,
+    0.525,
+    0.475,
+    0.48124999999999996,
+    0.41875,
+    0.44375,
+    0.4375,
+    0.44375,
+    0.49375,
+    0.44375,
+    0.56875,
+    0.5562499999999999,
+    0.4125,
+    0.56875,
+    0.46875,
+    0.38749999999999996,
+    0.46249999999999997,
+    0.5625,
+    0.3875,
+    0.54375,
+    0.5125,
+    0.53125,
+    0.36875,
+    0.48125,
+    0.39375,
+    0.5249999999999999,
+    0.425,
+    0.525,
+    0.53125,
+    0.525,
+    0.5125,
+    0.40625,
+    0.4875,
+    0.43125,
+    0.48125,
+    0.4375,
+    0.4625,
+    0.51875
+   ],
+   "per_group": {
+    "s0": {
+     "value": 1.0,
+     "mean": 0.46375,
+     "p": 0.0196078431372549
+    },
+    "s1": {
+     "value": 1.0,
+     "mean": 0.47974999999999995,
+     "p": 0.0196078431372549
+    }
+   }
+  },
+  "split_comparison": null,
+  "data": {
+   "path": "/tmp/bench/examples/audit/data/honest.npz",
+   "sha256": "e0501617f431d44028277336af6ba57c57a98d2fb72a338497479efb05beca4c",
+   "X_shape": [
+    160,
+    8,
+    64
+   ]
+  }
+ },
+ "raw_dir": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit",
+ "inputs": {
+  "predictions": {
+   "path": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/predictions.csv",
+   "sha256": "f73ab0c0ea1aae2edbebaf333c1e3ac6def5f3b42fd67a8721518add11caa7d6"
+  },
+  "split": {
+   "path": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/split.csv",
+   "sha256": "256c3acadc259f5ed6798d457a46b3556f3c4f8133754188cae132817a2844d8"
+  },
+  "controls": {
+   "noise": {
+    "path": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/controls/noise.csv",
+    "sha256": "37d21b1280bd342d69a3e879f872224b5d1b495ab0013bc7e957d43aba4d5615"
+   },
+   "zero": {
+    "path": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/controls/zero.csv",
+    "sha256": "37d21b1280bd342d69a3e879f872224b5d1b495ab0013bc7e957d43aba4d5615"
+   },
+   "peripheral_only": {
+    "path": "/tmp/bench/tmp/audit-export/audit/example-honest/20261211T081506Z-audit/controls/peripheral_only.csv",
+    "sha256": "fd0a20c8c81ada35bae75e09759966d3791950dddef3a35117bed7e8676dbff8"
+   }
+  }
+ },
+ "n2t_version": "0.1.0"
+}

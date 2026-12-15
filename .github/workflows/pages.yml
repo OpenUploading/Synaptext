@@ -1,0 +1,72 @@
+# The results site on GitHub Pages (docs/site/README.md). It builds the page from results/index.json with
+# `synaptext site` and deploys it, on every push to main that changes what the page shows, and by hand. Both jobs
+# run only in a public repository (a private copy skips them). Pages is set to Settings → Pages → Source: GitHub
+# Actions.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - results/**
+      - pipeline/**
+      - docs/site/**
+      - crates/bench-cli/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push replaces a waiting one, never one that is deploying.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Keep it equal to ci.yml's.
+  RUST_TOOLCHAIN: "1.98.1"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: crates/bench-cli
+          save-if: false
+      - name: cargo build
+        working-directory: crates/bench-cli
+        run: cargo build --locked --release --bin synaptext
+      - name: generated files are current
+        run: crates/bench-cli/target/release/synaptext dashboard --check
+      - name: synaptext site
+        run: crates/bench-cli/target/release/synaptext site --out _site
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

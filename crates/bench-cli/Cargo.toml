@@ -1,0 +1,53 @@
+[package]
+name = "synaptext"
+version = "0.1.0"
+edition = "2021"
+description = "Synaptext: measure published brain-to-text methods with controls, and build on them for research and applications"
+license = "Apache-2.0"
+publish = false
+
+# One library and two thin binaries, so the code is compiled and unit-tested once. `synaptext` is the CLI's name (the
+# Synaptext rename); `bench`, its older name, stays until a later change removes it. The library is `synaptext`.
+# `bench` is built only with the feature `legacy-name`, so `cargo install` gives `synaptext` alone by default and never
+# collides with another crate's `bench`. The wheel turns the feature on (packaging/synaptext/pyproject.toml).
+[features]
+legacy-name = []
+
+[lib]
+path = "src/lib.rs"
+doctest = false
+
+[[bin]]
+name = "synaptext"
+path = "src/bin/synaptext.rs"
+test = false
+
+[[bin]]
+name = "bench"
+path = "src/bin/bench.rs"
+test = false
+required-features = ["legacy-name"]
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+clap = { version = "4", features = ["derive"] }
+csv = "1"
+flate2 = "1"
+hex = "0.4"
+libc = "0.2"
+md-5 = "0.10"
+percent-encoding = "2"
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"  # RUSTSEC-2026-0649, -0650, -0659 are fixed from 1.0.157 on
+sha2 = "0.10"
+toml = "0.8"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"

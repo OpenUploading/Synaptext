@@ -1,0 +1,83 @@
+# E4.5, brainmagick side: run by families/listening_meg/azure_e45.sh as
+# `synaptext pipeline run pipeline/pipelines/e45_brainmagick.toml`, after node setup, the MEG-MASC download and the
+# restore of E4.4's preprocessing cache from E4.4's run state (read-only, $AZ_IN_brainmagick).
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E4.5 brainmagick: patch check, E4.4 re-scored, five controls trained on a card each, CPU aggregate"
+
+[[run_id]]
+name = "R45"              # $SYNAPTEXT_RUNS/_azure/e45_run_id: R45=<UTC stamp>-controls
+file = "e45_run_id"
+tag = "controls"
+
+# Patch 03's two controls on fake datasets in brainmagick's env, and Hydra composing every variant's overrides to the
+# values that variant means; nothing trains before this passes.
+[[stage]]
+name = "e45-check"
+command = ["{core_python}", "-m", "families.listening_meg.run_e45_brainmagick", "--stage", "check-patch",
+           "--resume", "{run_id:R45}"]
+
+# The tests that need this node (SYNAPTEXT_REQUIRE_BM_CLONE=1: a missing clone or env fails them instead of skipping):
+# on the pinned clone, the trees with and without patch 03 differ in bm/conf/config.yaml and bm/dataset.py only and
+# E4.4's study class is untouched; bm_launch.py's null and sweep in brainmagick's env; and every E4.5 unit test.
+[[stage]]
+name = "e45-tests"
+command = ["{core_python}", "-m", "pytest", "-q", "-rs", "-s", "-p", "no:cacheprovider",
+           "{repo}/tests/test_listening_meg_e45.py",
+           "{repo}/tests/test_listening_meg_brennan.py::test_e44_reads_every_file_as_before_patch_02",
+           "{repo}/tests/test_listening_meg.py::test_bm_launch_null_recomputes_top1_and_shuffled_pairs_fall_to_chance"]
+env = { SYNAPTEXT_REQUIRE_BM_CLONE = "1" }
+
+# E4.4's three seeds re-scored from the probabilities their evaluation saved (CPU, no model): the 100-permutation
+# null at test, the candidate-set sizes, every participant. Each must give back E4.4's recorded top-1 / top-10.
+[[stage]]
+name = "e45-sweep-e44"
+command = ["{core_python}", "-m", "families.listening_meg.run_e45_brainmagick", "--stage", "sweep-e44",
+           "--resume", "{run_id:R45}", "--e44-state", "{env:AZ_IN_brainmagick}"]
+
+# E4.4's prepare stage on the cache restored from E4.4's state: computes whatever is missing (nothing, if the copy
+# is whole) and rewrites <cache>/PREPARED.json, which training requires. Trains nothing.
+[[stage]]
+name = "e45-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--stage", "prepare", "--device", "cpu"]
+
+# The controls (run_brainmagick.VARIANTS), seed 2036, one card each: train, run_eval_probs and the 1,000-permutation
+# null into <raw>/<variant>/seed2036/. A variant with train.json is not trained again, one with result.json not
+# evaluated again.
+[[stage]]
+name = "e45-shuffled-pairing"
+needs = ["e45-check", "e45-tests", "e45-prepare"]
+experiment = "E4.5"
+args = ["--device", "cuda", "--resume", "{run_id:R45}", "--variant", "shuffled_pairing", "--seeds", "2036", "--no-record"]
+
+[[stage]]
+name = "e45-heldout-f0"
+needs = ["e45-check", "e45-tests", "e45-prepare"]
+experiment = "E4.5"
+args = ["--device", "cuda", "--resume", "{run_id:R45}", "--variant", "heldout_f0", "--seeds", "2036", "--no-record"]
+
+[[stage]]
+name = "e45-heldout-f1"
+needs = ["e45-check", "e45-tests", "e45-prepare"]
+experiment = "E4.5"
+args = ["--device", "cuda", "--resume", "{run_id:R45}", "--variant", "heldout_f1", "--seeds", "2036", "--no-record"]
+
+[[stage]]
+name = "e45-heldout-f2"
+needs = ["e45-check", "e45-tests", "e45-prepare"]
+experiment = "E4.5"
+args = ["--device", "cuda", "--resume", "{run_id:R45}", "--variant", "heldout_f2", "--seeds", "2036", "--no-record"]
+
+[[stage]]
+name = "e45-no-subject-layers"
+needs = ["e45-check", "e45-tests", "e45-prepare"]
+experiment = "E4.5"
+args = ["--device", "cuda", "--resume", "{run_id:R45}", "--variant", "no_subject_layers", "--seeds", "2036", "--no-record"]
+
+# CPU: re-scores each control's saved probabilities the same way, checks the held-out folds' test participants, and
+# writes the record results/listening_meg/brainmagick_gwilliams_controls/<run id>.json.
+[[stage]]
+name = "e45"
+needs = ["e45-sweep-e44", "e45-shuffled-pairing", "e45-heldout-f0", "e45-heldout-f1", "e45-heldout-f2",
+         "e45-no-subject-layers"]
+command = ["{core_python}", "-m", "families.listening_meg.run_e45_brainmagick", "--stage", "aggregate",
+           "--resume", "{run_id:R45}", "--e44-state", "{env:AZ_IN_brainmagick}"]

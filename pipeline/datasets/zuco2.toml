@@ -1,0 +1,35 @@
+name = "zuco2"
+description = "ZuCo 2.0 (Hollenstein et al. 2020), OSF 2urht: the Matlab files of task1 NR and task2 TSR (36 files, 67.34 GB; subject YMH has none) plus task_materials (21 CSVs). Raw data and Preprocessed are not fetched. Canonical source OSF; Matlab-file bytes may come from the HF mirror usst-ziyi/ZuCo2.0, identity checked against the OSF API sha256, size and md5 (see the comment below)."
+license = "unverified: the OSF project is public, licence terms not located; its Hugging Face mirror usst-ziyi/ZuCo2.0, where most bytes come from, is public and not gated and declares no licence either (families/reading_eeg/SPEC.md)"
+dest = "zuco/ZuCo2"
+
+# Folder ids from the OSF API (listed on 2026-12-04; the same ids as families/reading_eeg/SPEC.md). The local
+# layout is the one `families/reading_eeg/download.sh zuco2` writes. Wang/NeuSpeech's NRv2 recipe reads task1 NR only;
+# GLIM reads both tasks.
+
+# Provenance (lead's approval, 2026-12-04): OSF is the canonical source, and its URLs are the `url` / `source` column
+# of both manifests (`synaptext fetch --verify-only`, download.sh). The bytes of the Matlab files may instead come from the
+# public Hugging Face mirror usst-ziyi/ZuCo2.0 (families/reading_eeg/hf_fill.py): only files whose mirror LFS sha256
+# and size equal the OSF API's sha256 and size, and each must then match the OSF md5. Which files came from the mirror
+# is listed per file in $SYNAPTEXT_DATA/zuco/hf_mirror_zuco2.tsv. task_materials always comes from OSF. The mirror is read
+# from huggingface.co, or from ZUCO_HF_MIRROR (such as hf-mirror.com); the description, licence and sizes above hold for
+# either host, so `synaptext reproduce`'s preview is the same whichever serves the bytes. The mirror repo declares no licence
+# and is not gated (Hugging Face API, 2026-12-09); the licence line above says so.
+
+[[source]]
+kind = "osf"
+node = "2urht"
+folder = "5ddea2baab905e0009e77b0d"   # /task1 - NR/Matlab files/   (18 files, 34.59 GB)
+dest_subdir = "task1-NR/Matlab_files"
+
+[[source]]
+kind = "osf"
+node = "2urht"
+folder = "5ddea32684c479000b6fd31a"   # /task2 - TSR/Matlab files/  (18 files, 32.75 GB)
+dest_subdir = "task2-TSR/Matlab_files"
+
+[[source]]
+kind = "osf"
+node = "2urht"
+folder = "5de509d784c479000b746d99"   # /task_materials/            (21 CSVs)
+dest_subdir = "task_materials"

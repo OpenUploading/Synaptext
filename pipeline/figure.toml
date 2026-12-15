@@ -1,0 +1,539 @@
+# The results figures, written by `synaptext dashboard`: our own measured values against the controls we ran
+# ourselves, on the same split (docs/protocol.md §1: the README shows no published values). Each has a light and a
+# dark version:
+# - the README figure (docs/figures/results.svg, results-dark.svg): one headline row per panel, drawn on one shared
+#   0-1 axis from its strongest control (a ring: the control with the highest value, chance included) to our measured
+#   value (a dot), with the signed difference at the right;
+# - the detail figure (docs/figures/results-detail.svg, results-detail-dark.svg): every row, with every control.
+#
+# One [[panel]] per experiment, in any order (the figure follows the plan's order). `record` is a directory under
+# results/ (`<family>/<method>`); the panel reads its latest non-smoke record, or, with `tag`, the latest whose file
+# name ends in `-<tag>.json`. A panel whose directory has no record yet is drawn as "not yet run". Every value is a
+# JSON pointer into that record (RFC 6901: "/summary/all/top10"); a list of pointers is drawn as their mean. A
+# pointer that does not resolve to a number in an existing record is an error, so `synaptext dashboard --check` fails
+# instead of drawing a guess. The one value that may be written here is a nominal chance level (`value`), which
+# follows from the task (number of classes or candidates), not from a run; say where it comes from in `note`.
+#
+# Row fields: label, metric (as the record names it), direction ("higher" or "lower": which way is better; the
+# detail figure turns lower-is-better axes around so better is always to the right), measured, spread (one seed SD, when
+# there are several seeds), held_out (overrides the panel's), condition (the row reads the latest record whose
+# `summary` has this key, e.g. "train13", so two rows of one directory can read two runs; its controls read the same
+# record unless they name their own), headline (true on the panel's row in the README figure; at most one per panel,
+# the first row when none is marked; it must be higher-is-better, or `synaptext dashboard` and its --check fail),
+# controls. Control kinds: chance, null (permutation
+# null mean), null_sentence (a permutation null within a smaller group, E9.1: participant and typed
+# sentence), noise / zero / shuffled (that input to the trained model at test time), noise_trained (a model trained
+# and tested on noise), shuffled_labels (the same model trained on
+# shuffled labels), constant (always predicts the most frequent class), substitute (another story's responses).
+# above_null = { share, of }: pointers to the fraction of participants above their own permutation null (p < 0.05)
+# and to the number of participants; the figures, the README and docs/research.md show "k of n participants above the
+# permutation null" beside the row. A control may read another record (`record`, `tag`). A `note` on a null names it in docs/research.md's open-problems
+# summary ("pairing null within participant"); without one it is "permutation null".
+
+# The plan phases the figure covers; their experiments that have not started are listed as "not yet run".
+phases = [1, 2, 3, 4, 5, 9]
+
+# --- Inner-speech EEG -------------------------------------------------------------------------------------------
+
+[[panel]]
+experiment = "E1.1"
+record = "inner_speech_eeg/riemann_lr_h1"
+held_out = "trial"
+
+[[panel.row]]
+label = "inner · trial CV"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/inner/trial_cv"
+held_out = "trial"
+controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
+
+[[panel.row]]
+label = "inner · session held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/inner/session_holdout"
+held_out = "session"
+# The README figure's row: trial CV, the first row, is the split the bench warns about as leaky.
+headline = true
+controls = [
+  { kind = "chance", value = 0.25, note = "4 classes" },
+  { kind = "null", at = "/summary/inner/session_null_mean" },
+]
+above_null = { share = "/summary/inner/frac_sig_session_holdout", of = "/n_participants" }
+
+[[panel.row]]
+label = "inner · participant held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/inner/loso"
+held_out = "participant"
+controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
+
+[[panel.row]]
+label = "pronounced · trial CV"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/pronounced/trial_cv"
+held_out = "trial"
+controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
+
+[[panel.row]]
+label = "pronounced · session held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/pronounced/session_holdout"
+held_out = "session"
+controls = [
+  { kind = "chance", value = 0.25, note = "4 classes" },
+  { kind = "null", at = "/summary/pronounced/session_null_mean" },
+]
+above_null = { share = "/summary/pronounced/frac_sig_session_holdout", of = "/n_participants" }
+
+[[panel.row]]
+label = "pronounced · participant held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/pronounced/loso"
+held_out = "participant"
+controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
+
+# --- Reading EEG to text ------------------------------------------------------------------------------------------
+
+[[panel]]
+experiment = "E2.1"
+record = "reading_eeg/glim_e21"
+held_out = "sentence"
+
+[[panel.row]]
+label = "24-way identification"
+metric = "nway24"
+direction = "higher"
+measured = "/summary/eeg/nway24"
+controls = [
+  { kind = "chance", value = 0.041667, note = "1 of 24 sentences" },
+  { kind = "null", at = "/summary/eeg/perm_null_mean_nway24" },
+  { kind = "noise", at = "/summary/noise/nway24" },
+  { kind = "zero", at = "/summary/zero/nway24" },
+  { kind = "shuffled", at = "/summary/shuffled/nway24" },
+]
+
+[[panel.row]]
+label = "BLEU-1 (MTV)"
+metric = "bleu1_mtv"
+direction = "higher"
+measured = "/summary/eeg/bleu1_mtv"
+controls = [
+  { kind = "noise", at = "/summary/noise/bleu1_mtv" },
+  { kind = "zero", at = "/summary/zero/bleu1_mtv" },
+  { kind = "shuffled", at = "/summary/shuffled/bleu1_mtv" },
+]
+
+[[panel]]
+experiment = "E2.2"
+record = "reading_eeg/eeg_to_text_wang_e22"
+# The record's cross_task_overlap: 7 of the 112 test sentences are in another task's training split (NR and TSR).
+held_out = "sentence within task (partial overlap: 7 of 112 test sentences in another task's training split)"
+
+# Two BLEU-1s in phase 2, named in the labels: `bleu1_nltk_bpe` is NLTK corpus BLEU on BART subword tokens
+# (bleu_matched.py, NeuSpeech's scoring), `bleu1` of the Wang model (E2.5) is torchmetrics BLEU on words.
+[[panel.row]]
+label = "teacher forcing · BLEU-1, NLTK on subwords"
+metric = "bleu1_nltk_bpe"
+direction = "higher"
+measured = "/summary/tf_eeg/bleu1_nltk_bpe"
+spread = "/summary/tf_eeg/bleu1_nltk_bpe_seed_sd"
+controls = [
+  { kind = "noise", at = "/summary/tf_noise/bleu1_nltk_bpe" },
+  { kind = "zero", at = "/summary/tf_zero/bleu1_nltk_bpe" },
+  { kind = "shuffled", at = "/summary/tf_shuffled/bleu1_nltk_bpe" },
+]
+
+[[panel.row]]
+label = "generation · BLEU-1, NLTK on subwords"
+metric = "bleu1_nltk_bpe"
+direction = "higher"
+measured = "/summary/ar_eeg/bleu1_nltk_bpe"
+spread = "/summary/ar_eeg/bleu1_nltk_bpe_seed_sd"
+controls = [
+  { kind = "noise", at = "/summary/ar_noise/bleu1_nltk_bpe" },
+  { kind = "zero", at = "/summary/ar_zero/bleu1_nltk_bpe" },
+  { kind = "shuffled", at = "/summary/ar_shuffled/bleu1_nltk_bpe" },
+]
+
+[[panel]]
+experiment = "E2.3"
+record = "reading_eeg/eeg_to_text_wang_e23"
+# The record's cross_task_overlap: 4 of the 106 test sentences are in training, 3 of NR v2.0's 36 in its own split.
+held_out = "sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own)"
+
+[[panel.row]]
+label = "teacher forcing · BLEU-1, NLTK on subwords"
+metric = "bleu1_nltk_bpe"
+direction = "higher"
+measured = "/summary/tf_eeg/bleu1_nltk_bpe"
+spread = "/summary/tf_eeg/bleu1_nltk_bpe_seed_sd"
+controls = [
+  { kind = "noise", at = "/summary/tf_noise/bleu1_nltk_bpe" },
+  { kind = "zero", at = "/summary/tf_zero/bleu1_nltk_bpe" },
+  { kind = "shuffled", at = "/summary/tf_shuffled/bleu1_nltk_bpe" },
+]
+
+[[panel]]
+experiment = "E2.4"
+record = "reading_eeg/neuspeech_e24"
+# E2.2's split: the same Wang v1 pickles, task set (task1_task2_task3), participants and unique_sent 80/10/10 per task
+# (families/reading_eeg/SPEC.md §2.2, verified; both records give n_test 1198). E2.4's record has no
+# cross_task_overlap of its own, so the count is E2.2's.
+held_out = "sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2)"
+
+[[panel.row]]
+label = "BART · teacher forcing · BLEU-1"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/bart_eeg_eeg_tf/bleu1"
+spread = "/summary/bart_eeg_eeg_tf/bleu1_seed_sd"
+controls = [
+  { kind = "noise", at = "/summary/bart_eeg_noise_tf/bleu1" },
+  { kind = "zero", at = "/summary/bart_eeg_zero_tf/bleu1" },
+  { kind = "shuffled", at = "/summary/bart_eeg_shuffled_tf/bleu1" },
+  { kind = "noise_trained", at = "/summary/bart_noise_noise_tf/bleu1" },
+]
+
+[[panel.row]]
+label = "T5 · teacher forcing · BLEU-1"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/t5_eeg_eeg_tf/bleu1"
+spread = "/summary/t5_eeg_eeg_tf/bleu1_seed_sd"
+controls = [
+  { kind = "noise", at = "/summary/t5_eeg_noise_tf/bleu1" },
+  { kind = "zero", at = "/summary/t5_eeg_zero_tf/bleu1" },
+  { kind = "shuffled", at = "/summary/t5_eeg_shuffled_tf/bleu1" },
+  { kind = "noise_trained", at = "/summary/t5_noise_noise_tf/bleu1" },
+]
+
+[[panel]]
+experiment = "E2.5"
+record = "reading_eeg/disjoint_split_e25"
+held_out = "sentence (disjoint across tasks)"
+
+[[panel.row]]
+label = "Wang BART · teacher forcing · word BLEU-1"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/wang_eeg_tf/bleu1"
+spread = "/summary/wang_eeg_tf/bleu1_seed_sd"
+controls = [
+  { kind = "noise", at = "/summary/wang_noise_tf/bleu1" },
+  { kind = "zero", at = "/summary/wang_zero_tf/bleu1" },
+  { kind = "shuffled", at = "/summary/wang_shuffled_tf/bleu1" },
+]
+
+[[panel]]
+experiment = "E2.6"
+record = "reading_eeg/glim_e26"
+held_out = "sentence"
+
+[[panel.row]]
+label = "24-way identification"
+metric = "nway24"
+direction = "higher"
+measured = "/summary/eeg/nway24"
+controls = [
+  { kind = "chance", value = 0.041667, note = "1 of 24 sentences" },
+  { kind = "null", at = "/summary/eeg/perm_null_mean_nway24" },
+  { kind = "noise", at = "/summary/noise/nway24" },
+  { kind = "zero", at = "/summary/zero/nway24" },
+  { kind = "shuffled", at = "/summary/shuffled/nway24" },
+]
+
+[[panel.row]]
+label = "BLEU-1 (MTV)"
+metric = "bleu1_mtv"
+direction = "higher"
+measured = "/summary/eeg/bleu1_mtv"
+controls = [
+  { kind = "noise", at = "/summary/noise/bleu1_mtv" },
+  { kind = "zero", at = "/summary/zero/bleu1_mtv" },
+  { kind = "shuffled", at = "/summary/shuffled/bleu1_mtv" },
+]
+
+# --- Speech-listening MEG/EEG -------------------------------------------------------------------------------------
+
+[[panel]]
+experiment = "E4.1"
+record = "listening_meg/libribrain_speech"
+held_out = "session"
+
+# The latest record is the run trained again on an Azure node, whose saved models took noise, zero and
+# time-shuffled input at test time (run_input_controls.py) after the real input re-evaluated gave it back on every seed.
+# (M4a's drift reference, r2, used the earlier record, 0.9013; this one is 0.9004.)
+# Zero input is not drawn: per seed 0.869, 0.869, 0.000 (speech predicted for every window, or for none; see the
+# finding), so their mean, 0.579, is a value no seed gave, and the figure draws one value per control.
+[[panel.row]]
+label = "speech vs silence · F1"
+metric = "f1_speech"
+direction = "higher"
+measured = "/summary/all/f1_speech"
+spread = "/summary/all/f1_speech_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/all/f1_speech_naive_chance" },
+  { kind = "constant", at = "/summary/all/f1_speech_constant" },
+  { kind = "noise", record = "listening_meg/libribrain_speech_input_controls", at = "/summary/noise/f1_speech" },
+  { kind = "shuffled", record = "listening_meg/libribrain_speech_input_controls", at = "/summary/time_shuffle/f1_speech", note = "each channel's samples permuted in time within its window" },
+]
+
+[[panel]]
+experiment = "E4.2"
+record = "listening_meg/libribrain_phoneme"
+held_out = "session"
+
+# Noise, zero and time-shuffled input: the same saved models at test time, after the real input re-evaluated
+# gave back this record on every seed.
+
+[[panel.row]]
+label = "39 phonemes · micro-F1"
+metric = "f1_micro"
+direction = "higher"
+measured = "/summary/all/f1_micro"
+spread = "/summary/all/f1_micro_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/all/f1_micro_naive_chance" },
+  { kind = "constant", at = "/summary/all/f1_micro_constant" },
+  { kind = "noise", record = "listening_meg/libribrain_phoneme_input_controls", at = "/summary/noise/f1_micro" },
+  { kind = "zero", record = "listening_meg/libribrain_phoneme_input_controls", at = "/summary/zero/f1_micro" },
+  { kind = "shuffled", record = "listening_meg/libribrain_phoneme_input_controls", at = "/summary/time_shuffle/f1_micro", note = "each channel's samples permuted in time within its window" },
+]
+
+[[panel]]
+experiment = "E4.3"
+record = "listening_meg/megxl_word_retrieval"
+held_out = "segment"
+
+[[panel.row]]
+label = "100% of training · top-10 of 50"
+metric = "balanced_top10_accuracy_retrieval50"
+direction = "higher"
+condition = "train100"
+measured = "/summary/train100/balanced_top10_accuracy_retrieval50"
+spread = "/summary/train100/balanced_top10_accuracy_retrieval50_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/train100/chance" },
+  { kind = "null", at = "/summary/train100/label_permutation_null_mean" },
+  { kind = "noise", at = "/summary/train100/random_noise_input_mean" },
+]
+
+[[panel.row]]
+label = "13% of training · top-10 of 50"
+metric = "balanced_top10_accuracy_retrieval50"
+direction = "higher"
+condition = "train13"
+measured = "/summary/train13/balanced_top10_accuracy_retrieval50"
+spread = "/summary/train13/balanced_top10_accuracy_retrieval50_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/train13/chance" },
+  { kind = "null", at = "/summary/train13/label_permutation_null_mean" },
+  { kind = "noise", at = "/summary/train13/random_noise_input_mean" },
+]
+
+[[panel]]
+experiment = "E4.4"
+record = "listening_meg/brainmagick_gwilliams"
+held_out = "segment"
+
+# Noise, zero and time-shuffled input: the same saved models at test time (run_input_controls.py), after the
+# real input re-evaluated gave back this record on every seed.
+[[panel.row]]
+label = "segment retrieval · top-10"
+metric = "top10"
+direction = "higher"
+measured = "/summary/all/top10"
+spread = "/summary/all/top10_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/all/chance_top10" },
+  { kind = "null", at = [
+    "/summary/per_seed/2036/null/top10/null_mean",
+    "/summary/per_seed/2037/null/top10/null_mean",
+    "/summary/per_seed/2038/null/top10/null_mean",
+  ] },
+  { kind = "noise", record = "listening_meg/brainmagick_gwilliams_input_controls", at = "/summary/noise/top10" },
+  { kind = "zero", record = "listening_meg/brainmagick_gwilliams_input_controls", at = "/summary/zero/top10" },
+  { kind = "shuffled", record = "listening_meg/brainmagick_gwilliams_input_controls", at = "/summary/time_shuffle/top10", note = "each channel's samples permuted in time within its window" },
+]
+
+[[panel]]
+experiment = "E4.6"
+record = "listening_meg/brainmagick_brennan"
+held_out = "segment"
+
+[[panel.row]]
+label = "segment retrieval · top-10"
+metric = "top10"
+direction = "higher"
+measured = "/summary/all/top10"
+spread = "/summary/all/top10_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/all/chance_top10" },
+  { kind = "null", at = [
+    "/summary/per_seed/2036/null/top10/null_mean",
+    "/summary/per_seed/2037/null/top10/null_mean",
+    "/summary/per_seed/2038/null/top10/null_mean",
+  ] },
+]
+
+# --- fMRI semantic decoding ---------------------------------------------------------------------------------------
+
+[[panel]]
+experiment = "E5.2"
+record = "semantic_fmri/tang2023_decoder_s1"
+held_out = "story"
+
+[[panel.row]]
+label = "S1 · BERTScore"
+metric = "bertscore"
+direction = "higher"
+measured = "/S1/bertscore/story"
+controls = [{ kind = "null", at = "/S1/bertscore/null_mean" }]
+
+[[panel.row]]
+label = "S1 · WER"
+metric = "wer"
+direction = "lower"
+measured = "/S1/wer/story"
+controls = [{ kind = "null", at = "/S1/wer/null_mean" }]
+
+# S1's input controls ran on the models the secondary experiments' job refitted on the GPU, not on the models above:
+# the control job decoded S1 unaltered on those models too, and this row is that decode with its two controls.
+[[panel.row]]
+label = "S1 · BERTScore · models refit on the GPU"
+metric = "bertscore"
+direction = "higher"
+record = "semantic_fmri/tang2023_controls"
+tag = "controls-s1"
+measured = "/uncontrolled/story/bertscore"
+controls = [
+  { kind = "shuffled", at = "/S1/shuffle/metrics/bertscore/story" },
+  { kind = "substitute", at = "/S1/substitute/metrics/bertscore/story" },
+]
+
+[[panel]]
+experiment = "E5.3"
+record = "semantic_fmri/tang2023_decoder_s2"
+held_out = "story"
+
+[[panel.row]]
+label = "S2 · BERTScore"
+metric = "bertscore"
+direction = "higher"
+measured = "/S2/bertscore/story"
+controls = [
+  { kind = "null", at = "/S2/bertscore/null_mean" },
+  { kind = "shuffled", at = "/S2/shuffle/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s2" },
+  { kind = "substitute", at = "/S2/substitute/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s2" },
+]
+
+[[panel.row]]
+label = "S3 · BERTScore"
+metric = "bertscore"
+direction = "higher"
+record = "semantic_fmri/tang2023_decoder_s3"
+measured = "/S3/bertscore/story"
+controls = [
+  { kind = "null", at = "/S3/bertscore/null_mean", record = "semantic_fmri/tang2023_decoder_s3" },
+  { kind = "shuffled", at = "/S3/shuffle/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s3" },
+  { kind = "substitute", at = "/S3/substitute/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s3" },
+]
+
+# --- Foundation models -------------------------------------------------------------------------------------------
+
+[[panel]]
+experiment = "E9.1"
+record = "foundation/ubm_base_eeg_typing"
+held_out = "sentence"
+
+[[panel.row]]
+label = "AP-FT · sentence held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/lpft_no-agg_attentive/balanced_accuracy/mean"
+spread = "/summary/lpft_no-agg_attentive/balanced_accuracy/sd"
+controls = [
+  { kind = "chance", value = 0.0344828, note = "29 keys" },
+  { kind = "null", at = "/summary/lpft_no-agg_attentive/pairing_null_mean/mean", note = "pairing null within participant" },
+  { kind = "null_sentence", at = "/summary/lpft_no-agg_attentive/pairing_null_sentence_mean/mean" },
+  { kind = "noise", at = "/summary/lpft_no-agg_attentive/noise/mean" },
+  { kind = "zero", at = "/summary/lpft_no-agg_attentive/zero/mean" },
+  { kind = "shuffled_labels", at = "/summary/lpft_no-agg_attentive/shuffled_labels" },
+]
+
+[[panel.row]]
+label = "linear probe · sentence held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/frozen_mean_linear/balanced_accuracy/mean"
+spread = "/summary/frozen_mean_linear/balanced_accuracy/sd"
+controls = [
+  { kind = "chance", value = 0.0344828, note = "29 keys" },
+  { kind = "null", at = "/summary/frozen_mean_linear/pairing_null_mean/mean", note = "pairing null within participant" },
+  { kind = "null_sentence", at = "/summary/frozen_mean_linear/pairing_null_sentence_mean/mean" },
+  { kind = "noise", at = "/summary/frozen_mean_linear/noise/mean" },
+  { kind = "zero", at = "/summary/frozen_mean_linear/zero/mean" },
+]
+
+[[panel.row]]
+label = "AP-FT · participant held out"
+metric = "balanced accuracy"
+direction = "higher"
+measured = "/summary/lpft_no-agg_attentive/participant_heldout"
+held_out = "participant"
+controls = [
+  { kind = "chance", value = 0.0344828, note = "29 keys" },
+  { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean" },
+]
+
+[[panel]]
+experiment = "E9.3"
+record = "foundation/ubm_base_eeg_speech"
+held_out = "story position"
+
+[[panel.row]]
+label = "AP-FT · story's last part held out"
+metric = "retrieval AUC"
+direction = "higher"
+measured = "/summary/lpft_no-agg_attentive/inv_norm_rank_mean/mean"
+spread = "/summary/lpft_no-agg_attentive/inv_norm_rank_mean/sd"
+controls = [
+  { kind = "chance", value = 0.5, note = "random ranking" },
+  { kind = "null", at = "/summary/lpft_no-agg_attentive/pairing_null_mean/mean", note = "pairing null within participant" },
+  { kind = "null_sentence", at = "/summary/lpft_no-agg_attentive/pairing_null_sentence_mean/mean" },
+  { kind = "noise", at = "/summary/lpft_no-agg_attentive/noise/mean" },
+  { kind = "zero", at = "/summary/lpft_no-agg_attentive/zero/mean" },
+  { kind = "shuffled_labels", at = "/summary/lpft_no-agg_attentive/shuffled_labels" },
+]
+
+[[panel.row]]
+label = "linear probe · story's last part held out"
+metric = "retrieval AUC"
+direction = "higher"
+measured = "/summary/frozen_mean_linear/inv_norm_rank_mean/mean"
+spread = "/summary/frozen_mean_linear/inv_norm_rank_mean/sd"
+controls = [
+  { kind = "chance", value = 0.5, note = "random ranking" },
+  { kind = "null", at = "/summary/frozen_mean_linear/pairing_null_mean/mean", note = "pairing null within participant" },
+  { kind = "null_sentence", at = "/summary/frozen_mean_linear/pairing_null_sentence_mean/mean" },
+  { kind = "noise", at = "/summary/frozen_mean_linear/noise/mean" },
+  { kind = "zero", at = "/summary/frozen_mean_linear/zero/mean" },
+]
+
+[[panel.row]]
+label = "AP-FT · participant held out"
+metric = "retrieval AUC"
+direction = "higher"
+measured = "/summary/lpft_no-agg_attentive/participant_heldout"
+held_out = "participant"
+controls = [
+  { kind = "chance", value = 0.5, note = "random ranking" },
+  { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean" },
+  { kind = "null_sentence", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/pairing_null_sentence/mean" },
+]

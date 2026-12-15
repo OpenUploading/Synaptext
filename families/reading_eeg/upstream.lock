@@ -1,0 +1,6 @@
+# Upstream code for the reading-EEG (ZuCo) family, pinned to exact commits (docs/protocol.md §5).
+# Format: <owner>/<repo>@<sha>  <clone dir under $BENCH_ROOT/upstream/>
+# setup.sh clones each repo at exactly this sha. Never commit upstream code into this repo.
+MikeWangWZHL/EEG-To-Text@a07cf91452a4ee67eb413c38ff7bab56c6987545  MikeWangWZHL__EEG-To-Text
+NeuSpeech/EEG-To-Text@01582402809aa4fd8079dfb397faf04babc5d9e8  NeuSpeech__EEG-To-Text
+justin-xzliu/GLIM@e1f202cb793cfe7292fbc0072a4c26a7dd0660d9  justin-xzliu__GLIM

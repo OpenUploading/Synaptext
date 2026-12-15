@@ -1,0 +1,37 @@
+# E4.2 (LibriBrain phoneme classification, 3 seeds): the stages after node setup, run by
+# families/listening_meg/azure_libribrain.sh as `synaptext pipeline run pipeline/pipelines/libribrain.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E4.2 LibriBrain phoneme: one seed per card under one run id, CPU aggregate"
+
+[[run_id]]
+name = "R42"              # $SYNAPTEXT_RUNS/_azure/e42_run_id: R42=<UTC stamp>-phoneme
+file = "e42_run_id"
+tag = "phoneme"
+
+# Each seed on its own card and its own `synaptext run` (pipeline/experiments.toml E4.2: --seeds 0,1,2); --procs 1 turns
+# the experiment's --jobs 3 into --jobs 1. A seed cut off mid-way trains again from epoch 0.
+[[stage]]
+name = "e42-seed0"
+experiment = "E4.2"
+procs = 1
+args = ["--device", "cuda", "--resume", "{run_id:R42}", "--seeds", "0", "--no-record"]
+
+[[stage]]
+name = "e42-seed1"
+experiment = "E4.2"
+procs = 1
+args = ["--device", "cuda", "--resume", "{run_id:R42}", "--seeds", "1", "--no-record"]
+
+[[stage]]
+name = "e42-seed2"
+experiment = "E4.2"
+procs = 1
+args = ["--device", "cuda", "--resume", "{run_id:R42}", "--seeds", "2", "--no-record"]
+
+# The aggregate pass: CPU, reads the saved outputs only (no model, no upstream code), draws the circular nulls in seed
+# order as a single invocation does, writes the record. Its marker `e42` means "E4.2's record is written".
+[[stage]]
+name = "e42"
+needs = ["e42-seed0", "e42-seed1", "e42-seed2"]
+command = ["{core_python}", "-m", "families.listening_meg.run_libribrain", "--task", "phoneme", "--seeds", "0,1,2",
+           "--device", "cpu", "--resume", "{run_id:R42}"]

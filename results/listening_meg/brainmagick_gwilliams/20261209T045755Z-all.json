@@ -1,0 +1,271 @@
+{
+ "family": "listening_meg",
+ "method": "brainmagick_gwilliams",
+ "run_id": "20261209T045755Z-all",
+ "bench_commit": "40666d9",
+ "host": "1f86bb309e864e86b2fbf275592a986a000000",
+ "written_utc": "2026-12-10T10:37:35Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "dataset": "Gwilliams et al. 2022 MEG-MASC (OSF ag3kj, h2tzn, u5327), $BENCH_DATA/gwilliams2022",
+ "upstream": {
+  "brainmagick": "facebookresearch/brainmagick@1aa77d2dbd801b4901aeadfd8606d26a89ee7e3e"
+ },
+ "patches": [
+  "families/listening_meg/patches/brainmagick_emulate_gpus.diff"
+ ],
+ "config": "bm/grids/nmi/main_table.py: model=clip_conv, dset.selections=[gwilliams2022]; + optim.emulate_gpus=2",
+ "overrides": [
+  "model=clip_conv",
+  "dset.selections=[gwilliams2022]",
+  "study_paths.default.gwilliams2022=/tmp/bench/datasets/gwilliams2022",
+  "cache=/tmp/bench/runs/listening_meg/bm_cache",
+  "features_models=/tmp/bench/runs/listening_meg/bm_features_models",
+  "num_workers=5",
+  "device=cuda",
+  "optim.emulate_gpus=2"
+ ],
+ "metric": "segment-level top-1 / top-10 among the unique test segments (scripts/run_eval_probs.py acc.csv)",
+ "split_units": {
+  "test": "segment: 20% of story blocks; same 27 participants in train, valid and test"
+ },
+ "n_participants": 27,
+ "seeds": [
+  2036,
+  2037,
+  2038
+ ],
+ "n_seeds": 3,
+ "device": "cuda",
+ "gpu": {
+  "2036": {
+   "train": {
+    "bench_granted": [
+     0
+    ],
+    "bench_job": "20261210T060010Z-E4.4",
+    "mem_cap_mib": "16384"
+   },
+   "eval": {
+    "bench_granted": [
+     0
+    ],
+    "bench_job": "20261210T060010Z-E4.4",
+    "mem_cap_mib": "16384"
+   }
+  },
+  "2037": {
+   "train": {
+    "bench_granted": [
+     1
+    ],
+    "bench_job": "20261210T060011Z-E4.4",
+    "mem_cap_mib": "16384"
+   },
+   "eval": {
+    "bench_granted": [
+     1
+    ],
+    "bench_job": "20261210T060011Z-E4.4",
+    "mem_cap_mib": "16384"
+   }
+  },
+  "2038": {
+   "train": {
+    "bench_granted": [
+     2
+    ],
+    "bench_job": "20261210T060012Z-E4.4",
+    "mem_cap_mib": "16384"
+   },
+   "eval": {
+    "bench_granted": [
+     2
+    ],
+    "bench_job": "20261210T060012Z-E4.4",
+    "mem_cap_mib": "16384"
+   }
+  }
+ },
+ "workers": 5,
+ "wall_secs": 16644,
+ "seed_invocations": {
+  "2036": {
+   "train_start_utc": "2026-12-10T06:00:11Z",
+   "train_end_utc": "2026-12-10T10:04:36Z",
+   "eval_end_utc": "2026-12-10T10:14:41Z"
+  },
+  "2037": {
+   "train_start_utc": "2026-12-10T06:00:11Z",
+   "train_end_utc": "2026-12-10T09:59:06Z",
+   "eval_end_utc": "2026-12-10T10:14:36Z"
+  },
+  "2038": {
+   "train_start_utc": "2026-12-10T06:00:12Z",
+   "train_end_utc": "2026-12-10T10:32:35Z",
+   "eval_end_utc": "2026-12-10T10:37:35Z"
+  }
+ },
+ "aggregate": {
+  "device": "cpu",
+  "utc": "2026-12-10T10:37:35Z",
+  "secs": 0,
+  "what": "read each seed's result.json (acc.csv metrics, null) and train.json; wrote this record"
+ },
+ "smoke": false,
+ "raw_dir": "/tmp/bench/runs/listening_meg/brainmagick_gwilliams/20261209T045755Z-all",
+ "summary": {
+  "all": {
+   "top1": 0.4007650713125865,
+   "top10": 0.6961165467898051,
+   "top1_seed_sd": 0.0021620045288370747,
+   "top10_seed_sd": 0.0030927639393332623,
+   "n_candidates": [
+    1428
+   ],
+   "chance_top1": 0.0007002801120448179,
+   "chance_top10": 0.0070028011204481795,
+   "null_p_max": 0.000999000999000999,
+   "meets_one_sided_top1": true,
+   "candidates_match_paper": false
+  },
+  "per_seed": {
+   "2036": {
+    "top1": 0.4027468264102936,
+    "top5": 0.6166609525680542,
+    "top10": 0.6984936594963074,
+    "n_test_samples": 69972,
+    "n_candidates": 1428,
+    "null": {
+     "n_samples": 69972,
+     "n_candidates": 1428,
+     "n_perm": 1000,
+     "seed": 2036,
+     "top1": {
+      "observed": 0.4027468264102936,
+      "null_mean": 0.0007045675420667976,
+      "null_max": 0.0010575659107416868,
+      "p": 0.000999000999000999
+     },
+     "top10": {
+      "observed": 0.6984936594963074,
+      "null_mean": 0.007011804723646492,
+      "null_max": 0.00798891019076109,
+      "p": 0.000999000999000999
+     }
+    },
+    "sig": "f7a9cd64",
+    "train_secs": 14665,
+    "eval_secs": 605,
+    "epochs_run": 14,
+    "train_time_test_wer": {
+     "wer": 0.45266106442577025,
+     "wer_vocab": 0.22401960784313724,
+     "duration": 297.9532904624939
+    }
+   },
+   "2037": {
+    "top1": 0.40108901262283325,
+    "top5": 0.6139312982559204,
+    "top10": 0.6972360610961914,
+    "n_test_samples": 69972,
+    "n_candidates": 1428,
+    "null": {
+     "n_samples": 69972,
+     "n_candidates": 1428,
+     "n_perm": 1000,
+     "seed": 2037,
+     "top1": {
+      "observed": 0.40108901262283325,
+      "null_mean": 0.0006959355179860722,
+      "null_max": 0.0009861086728051305,
+      "p": 0.000999000999000999
+     },
+     "top10": {
+      "observed": 0.6972360610961914,
+      "null_mean": 0.007001429145690054,
+      "null_max": 0.008046075701713562,
+      "p": 0.000999000999000999
+     }
+    },
+    "sig": "8b7bc137",
+    "train_secs": 14335,
+    "eval_secs": 930,
+    "epochs_run": 14,
+    "train_time_test_wer": {
+     "wer": 0.459733893557423,
+     "wer_vocab": 0.22990196078431369,
+     "duration": 305.60891580581665
+    }
+   },
+   "2038": {
+    "top1": 0.39845937490463257,
+    "top5": 0.6113588213920593,
+    "top10": 0.6926199197769165,
+    "n_test_samples": 69972,
+    "n_candidates": 1428,
+    "null": {
+     "n_samples": 69972,
+     "n_candidates": 1428,
+     "n_perm": 1000,
+     "seed": 2038,
+     "top1": {
+      "observed": 0.39845937490463257,
+      "null_mean": 0.0006984936843218748,
+      "null_max": 0.0009861086728051305,
+      "p": 0.000999000999000999
+     },
+     "top10": {
+      "observed": 0.6926199197769165,
+      "null_mean": 0.007013905562926084,
+      "null_max": 0.008303320966660976,
+      "p": 0.000999000999000999
+     }
+    },
+    "sig": "bdf68827",
+    "train_secs": 16342,
+    "eval_secs": 300,
+    "epochs_run": 16,
+    "train_time_test_wer": {
+     "wer": 0.45161064425770303,
+     "wer_vocab": 0.22422969187675068,
+     "duration": 306.5794744491577
+    }
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "gwilliams-bm-top1",
+   "condition": "all",
+   "metric": "top1",
+   "split_unit": "segment",
+   "published": 0.413,
+   "measured": 0.4008,
+   "gap_points": -1.22,
+   "seed_sd_points": 0.22,
+   "meets_criterion": true,
+   "source": "Défossez et al. 2023, arXiv 2208.12266v2 (= NMI version), Table A.1"
+  },
+  {
+   "target_id": "gwilliams-bm-top10",
+   "condition": "all",
+   "metric": "top10",
+   "split_unit": "segment",
+   "published": 0.707,
+   "measured": 0.6961,
+   "gap_points": -1.09,
+   "seed_sd_points": 0.31,
+   "meets_criterion": true,
+   "source": "Défossez et al. 2023, arXiv 2208.12266v2 (= NMI version), Table 2"
+  }
+ ]
+}

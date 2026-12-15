@@ -1,0 +1,6 @@
+0001-config-cpu-default-and-output-dirs.toml
+0002-utils_eval-wer-join-words.toml
+0003-evaluate-story-score-mean-keep-nulls.toml
+0004-evaluate-null-required.toml
+0005-run_decoder-perceived-movie-typo.toml
+0006-ridge-on-the-GPU-in-float64-torch-no-fit-decode-or-e.toml

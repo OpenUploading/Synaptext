@@ -1,0 +1,8 @@
+scaffolded method toy_wide (family toy, experiment E7.4):
+  create  pipeline/zoo/toy_wide/method.toml
+  create  families/toy/run_toy_wide.py
+  append  families/toy/SPEC.md
+  insert  pipeline/experiments.toml
+  append  pipeline/published/targets.csv
+next: synaptext method check toy_wide   (what `synaptext measure` still needs)
+      synaptext dashboard              (the generated pages list the new experiment)

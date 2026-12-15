@@ -1,0 +1,35 @@
+# Resource rules of an Azure ML node: scripts/azure/entry.sh selects this file with SYNAPTEXT_PROFILE (the
+# `local` profile, pipeline/profiles/local.toml, applies otherwise; crates/bench-cli/src/profile.rs). Same keys.
+# The reservations file is an empty file of our own in the workspace, created by entry.sh; `synaptext run` and
+# synaptext/gpu.py append their notes to it.
+
+[cpu]
+budget_cores = 88        # the node has 96 cores and no other user; 8 stay free for downloads and the state sync
+threads_per_proc = 2     # thread cap per pool: OMP/OPENBLAS/MKL/NUMEXPR_NUM_THREADS (the env only, not the count)
+cores_per_proc = 3       # cores one worker process counts against the budget (2 threads per pool)
+nice = 10
+
+[gpu]
+reservations = "GPU_RESERVATIONS.md"   # relative: under SYNAPTEXT_ROOT, where synaptext/gpu.py notes too
+idle_mib = 1000          # a card with this much memory in use (or any compute process) counts as busy
+# The job owns the node, so every card is approved and idle at launch; the share rules below never come into play.
+approved = [0, 1, 2, 3, 4, 5, 6, 7]
+note_tag = "synaptext"
+
+# When a card other users' processes are on counts as "not full", so a bench job may share it.
+[gpu.share]
+min_free_mib = 20480     # never share a card with less than 20 GiB free at launch
+headroom_mib = 10240     # free memory needed = max(min_free_mib, the experiment's gpu_mem_mib + this)
+max_util_pct = 90        # mean utilization over the launch sample above this means the card is full
+util_samples = 5         # readings averaged at launch ...
+util_interval_ms = 2000  # ... this far apart (10 s in all)
+
+[disk]
+# GiB free on the node's local disk (2.7 TB when empty).
+min_free_gb = 150
+
+[fetch]
+jobs = 16                # parallel transfers per dataset
+retries = 6              # per file, with exponential backoff
+connect_timeout_s = 30
+read_timeout_s = 300

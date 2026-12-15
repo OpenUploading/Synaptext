@@ -1,0 +1,8 @@
+# Rust comments read as Markdown, so that code spans in them are code, not prose. The queries are Vale's own for
+# Rust (internal/lint/code/rs.go at v3.29.0) with `type: md` added.
+engine: tree-sitter
+scopes:
+  - expr: (line_comment)+ @comment
+    type: md
+  - expr: (block_comment) @comment
+    type: md

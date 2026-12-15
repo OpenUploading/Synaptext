@@ -1,0 +1,17 @@
+[project]
+name = "synaptext-dev"  # the repository's own env; the wheel is packaging/synaptext
+version = "0.1.0"
+description = "Brain-to-text decoding (EEG, MEG, fMRI): published methods re-run with their authors' code, each result with the controls run for it: leakage, noise, shuffle. A CLI to measure them, audit your own decoder and build on the baselines."
+requires-python = ">=3.10"
+# core env ($SYNAPTEXT_ROOT/envs/core); each method family has its own env for upstream code (docs/protocol.md §2)
+dependencies = ["numpy", "scipy", "scikit-learn", "mne", "pyriemann", "joblib", "pandas",
+                "tomli; python_version < '3.11'"]  # synaptext/targets.py reads pipeline/experiments.toml
+
+[project.optional-dependencies]
+test = ["pytest"]
+# readers of the core env that need more than MNE (synaptext setup core --extra <name>, docs/data.md)
+nibabel = ["nibabel"]  # fMRI NIfTI headers
+h5py = ["h5py"]        # H5 recordings and .hf5 fMRI response arrays
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

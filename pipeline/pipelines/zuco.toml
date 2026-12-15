@@ -1,0 +1,148 @@
+# E2.3, E2.4 and E2.5 (ZuCo) on one node: the stages after node setup, data and pickles, run by
+# families/reading_eeg/azure_zuco.sh as `synaptext pipeline run pipeline/pipelines/zuco.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# 15 GPU jobs (seed x model of each experiment), one per card, handed out in the order below (T5 jobs first: they are
+# the longest) as cards come free; card k is first used 30 s x k after the start, because jobs of one run id set up
+# the same stand-in home. All jobs of an experiment share one run id (--resume), so each experiment ends as one
+# record, written by the runner's CPU aggregate stage once every GPU job has finished, in the order E2.3, E2.4, E2.5.
+description = "E2.3-E2.5 ZuCo: 15 GPU jobs over the approved cards, then the three CPU aggregate passes in order"
+card_stagger_s = 30
+
+[select]
+env = "ZUCO_EXPERIMENTS"  # a subset, e.g. ZUCO_EXPERIMENTS="E2.4 E2.5"
+default = ["E2.3", "E2.4", "E2.5"]
+
+# One file, one timestamp: R3=<stamp>-e23 R4=<stamp>-e24 R5=<stamp>-e25
+[[run_id]]
+name = "R3"
+file = "zuco_run_ids"
+tag = "e23"
+
+[[run_id]]
+name = "R4"
+file = "zuco_run_ids"
+tag = "e24"
+
+[[run_id]]
+name = "R5"
+file = "zuco_run_ids"
+tag = "e25"
+
+[[stage]]
+name = "zuco-e24-t5-312"
+select = "E2.4"
+experiment = "E2.4"
+args = ["--device", "cuda", "--resume", "{run_id:R4}", "--grad-ckpt", "t5", "--seeds", "312", "--models", "t5"]
+
+[[stage]]
+name = "zuco-e25-t5-312"
+select = "E2.5"
+experiment = "E2.5"
+args = ["--device", "cuda", "--resume", "{run_id:R5}", "--grad-ckpt", "t5", "--seeds", "312", "--methods", "t5"]
+
+[[stage]]
+name = "zuco-e24-t5-1312"
+select = "E2.4"
+experiment = "E2.4"
+args = ["--device", "cuda", "--resume", "{run_id:R4}", "--grad-ckpt", "t5", "--seeds", "1312", "--models", "t5"]
+
+[[stage]]
+name = "zuco-e25-t5-1312"
+select = "E2.5"
+experiment = "E2.5"
+args = ["--device", "cuda", "--resume", "{run_id:R5}", "--grad-ckpt", "t5", "--seeds", "1312", "--methods", "t5"]
+
+[[stage]]
+name = "zuco-e24-t5-2312"
+select = "E2.4"
+experiment = "E2.4"
+args = ["--device", "cuda", "--resume", "{run_id:R4}", "--grad-ckpt", "t5", "--seeds", "2312", "--models", "t5"]
+
+[[stage]]
+name = "zuco-e25-t5-2312"
+select = "E2.5"
+experiment = "E2.5"
+args = ["--device", "cuda", "--resume", "{run_id:R5}", "--grad-ckpt", "t5", "--seeds", "2312", "--methods", "t5"]
+
+[[stage]]
+name = "zuco-e23-312"
+select = "E2.3"
+experiment = "E2.3"
+args = ["--device", "cuda", "--resume", "{run_id:R3}", "--seeds", "312"]
+
+[[stage]]
+name = "zuco-e24-bart-312"
+select = "E2.4"
+experiment = "E2.4"
+args = ["--device", "cuda", "--resume", "{run_id:R4}", "--grad-ckpt", "t5", "--seeds", "312", "--models", "bart"]
+
+[[stage]]
+name = "zuco-e25-wang-312"
+select = "E2.5"
+experiment = "E2.5"
+args = ["--device", "cuda", "--resume", "{run_id:R5}", "--grad-ckpt", "t5", "--seeds", "312", "--methods", "wang"]
+
+[[stage]]
+name = "zuco-e23-1312"
+select = "E2.3"
+experiment = "E2.3"
+args = ["--device", "cuda", "--resume", "{run_id:R3}", "--seeds", "1312"]
+
+[[stage]]
+name = "zuco-e24-bart-1312"
+select = "E2.4"
+experiment = "E2.4"
+args = ["--device", "cuda", "--resume", "{run_id:R4}", "--grad-ckpt", "t5", "--seeds", "1312", "--models", "bart"]
+
+[[stage]]
+name = "zuco-e25-wang-1312"
+select = "E2.5"
+experiment = "E2.5"
+args = ["--device", "cuda", "--resume", "{run_id:R5}", "--grad-ckpt", "t5", "--seeds", "1312", "--methods", "wang"]
+
+[[stage]]
+name = "zuco-e23-2312"
+select = "E2.3"
+experiment = "E2.3"
+args = ["--device", "cuda", "--resume", "{run_id:R3}", "--seeds", "2312"]
+
+[[stage]]
+name = "zuco-e24-bart-2312"
+select = "E2.4"
+experiment = "E2.4"
+args = ["--device", "cuda", "--resume", "{run_id:R4}", "--grad-ckpt", "t5", "--seeds", "2312", "--models", "bart"]
+
+[[stage]]
+name = "zuco-e25-wang-2312"
+select = "E2.5"
+experiment = "E2.5"
+args = ["--device", "cuda", "--resume", "{run_id:R5}", "--grad-ckpt", "t5", "--seeds", "2312", "--methods", "wang"]
+
+# The records: the runners' CPU aggregate stage (re-reads finished outputs, re-scores, writes the record). Each waits
+# for every GPU job, and they run one after another. E2.5's reads E2.4's record for the T5 drop.
+[[stage]]
+name = "zuco-e23-record"
+select = "E2.3"
+needs = ["zuco-e24-t5-312", "zuco-e25-t5-312", "zuco-e24-t5-1312", "zuco-e25-t5-1312", "zuco-e24-t5-2312",
+         "zuco-e25-t5-2312", "zuco-e23-312", "zuco-e24-bart-312", "zuco-e25-wang-312", "zuco-e23-1312",
+         "zuco-e24-bart-1312", "zuco-e25-wang-1312", "zuco-e23-2312", "zuco-e24-bart-2312", "zuco-e25-wang-2312"]
+command = ["{core_python}", "-m", "families.reading_eeg.run_e23", "--device", "cpu", "--resume", "{run_id:R3}"]
+
+[[stage]]
+name = "zuco-e24-record"
+select = "E2.4"
+needs = ["zuco-e24-t5-312", "zuco-e25-t5-312", "zuco-e24-t5-1312", "zuco-e25-t5-1312", "zuco-e24-t5-2312",
+         "zuco-e25-t5-2312", "zuco-e23-312", "zuco-e24-bart-312", "zuco-e25-wang-312", "zuco-e23-1312",
+         "zuco-e24-bart-1312", "zuco-e25-wang-1312", "zuco-e23-2312", "zuco-e24-bart-2312", "zuco-e25-wang-2312",
+         "zuco-e23-record"]
+command = ["{core_python}", "-m", "families.reading_eeg.run_e24", "--device", "cpu", "--resume", "{run_id:R4}"]
+
+[[stage]]
+name = "zuco-e25-record"
+select = "E2.5"
+needs = ["zuco-e24-t5-312", "zuco-e25-t5-312", "zuco-e24-t5-1312", "zuco-e25-t5-1312", "zuco-e24-t5-2312",
+         "zuco-e25-t5-2312", "zuco-e23-312", "zuco-e24-bart-312", "zuco-e25-wang-312", "zuco-e23-1312",
+         "zuco-e24-bart-1312", "zuco-e25-wang-1312", "zuco-e23-2312", "zuco-e24-bart-2312", "zuco-e25-wang-2312",
+         "zuco-e24-record"]
+command = ["{core_python}", "-m", "families.reading_eeg.run_e25", "--device", "cpu", "--resume", "{run_id:R5}"]

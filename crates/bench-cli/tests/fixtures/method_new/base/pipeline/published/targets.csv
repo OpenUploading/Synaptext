@@ -1,0 +1,2 @@
+target_id,family,method,dataset,condition,metric_key,split_unit,n,value,tolerance_points,kind,source,notes,computed_from
+toy-base-accuracy,toy,toy_base,toy_eeg,heard,accuracy,participant,8 participants,0.5500,,published,"Example et al. 2026, Table 1",,

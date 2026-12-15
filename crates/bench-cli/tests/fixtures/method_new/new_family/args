@@ -1,0 +1,15 @@
+method
+new
+ear_dec
+--family
+toy_ecog
+--experiment
+E8.1
+--title
+Ear decoder on synthetic ECoG, session held out
+--display-name
+Ear decoder
+--dataset
+toy_eeg
+--upstream
+someone/ear-dec@0123456789abcdef0123456789abcdef01234567

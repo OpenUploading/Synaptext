@@ -1,0 +1,16 @@
+# Public text says what was run and what it measured. It names no roles, people or internal process; a decision
+# is cited by its issue number, or not at all. Phrases only: `<owner>/<repo>` and "repository owner" are fine.
+extends: existence
+message: "'%s' names a role or an internal process: say what was run or decided, and cite the issue if needed."
+level: error
+ignorecase: true
+tokens:
+  - owner rulings?
+  - the owner
+  - owner['’]s words
+  - the lead
+  - lead sessions?
+  - helper agents?
+  - captains?
+  - handovers?
+  - JS5

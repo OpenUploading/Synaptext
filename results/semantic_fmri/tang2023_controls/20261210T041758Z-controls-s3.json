@@ -1,0 +1,357 @@
+{
+ "family": "semantic_fmri",
+ "method": "tang2023_controls",
+ "run_id": "20261210T041758Z-controls-s3",
+ "bench_commit": "f091bb8",
+ "host": "1f86bb309e864e86b2fbf275592a986a000002",
+ "written_utc": "2026-12-10T04:17:58Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "1.24.0",
+  "scipy": "1.11.3",
+  "torch": "2.0.0",
+  "transformers": "4.28.1"
+ },
+ "dataset": "Tang et al. 2023: OpenNeuro ds003020 (training responses) and ds004510 (test responses, TextGrids), plus the authors' Box zips (pipeline/datasets/tang2023.toml)",
+ "upstream": "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b",
+ "patches": [
+  "0001-config-cpu-default-and-output-dirs.patch",
+  "0002-utils_eval-wer-join-words.patch",
+  "0003-evaluate-story-score-mean-keep-nulls.patch",
+  "0004-evaluate-null-required.patch",
+  "0005-run_decoder-perceived-movie-typo.patch",
+  "0006-ridge-on-the-GPU-in-float64-torch-no-fit-decode-or-e.patch"
+ ],
+ "pipeline": "control response -> run_decoder.py (beam 200, the subject's E5.2/E5.3 models) -> evaluate_predictions.py (20 s windows, fresh nulls for the control's predicted word times)",
+ "split_units": {
+  "story": "perceived_speech/wheretheressmoke held out; the substitute is a training story of the same subject"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "S3"
+ ],
+ "metric": "story-level z = (score - null mean) / null sd on the repo's similarity scale (1 - WER for WER), per control, for WER, BLEU-1, METEOR, BERTScore",
+ "S3": {
+  "shuffle": {
+   "control": {
+    "control": "shuffle",
+    "subject": "S3",
+    "experiment": "perceived_speech",
+    "task": "wheretheressmoke",
+    "seed": 0,
+    "original_response": "/tmp/bench/work/semantic-decoding/data_test/test_response/S3/perceived_speech/wheretheressmoke.hf5",
+    "original_shape": [
+     291,
+     95556
+    ],
+    "original_sha256": "2b957d5229ef409ecd8c2784a4900dba0645e7641bdeb8621a2ae4244430c3a2",
+    "permutation": "numpy.random.default_rng(seed).permutation(n_trs)",
+    "permutation_sha256": "2440984876fd15d107b3d7bff300c47fd8b2a2b33214559d17f395bfb7ba5601",
+    "permutation_head": [
+     90,
+     159,
+     103,
+     63,
+     31,
+     214,
+     148,
+     5,
+     279,
+     285
+    ],
+    "fixed_points": 2,
+    "control_response_sha256": "251bd0c5c4eae001a8b8fd14915230f64f6c2291c47152429c2c9102481c1099",
+    "control_shape": [
+     291,
+     95556
+    ],
+    "written_utc": "2026-12-10T00:36:16Z"
+   },
+   "n_null": 200,
+   "metrics": {
+    "wer": {
+     "story": 0.972369,
+     "story_repo_scale": 0.027631,
+     "null_mean": 0.979696,
+     "null_sd": 0.003212,
+     "z": 2.2807,
+     "p_one_sided": 0.014925,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.032,
+     "q_fdr": 0.014925
+    },
+    "bleu1": {
+     "story": 0.203704,
+     "story_repo_scale": 0.203704,
+     "null_mean": 0.186507,
+     "null_sd": 0.006779,
+     "z": 2.5369,
+     "p_one_sided": 0.004975,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.0799,
+     "q_fdr": 0.014925
+    },
+    "meteor": {
+     "story": 0.148565,
+     "story_repo_scale": 0.148565,
+     "null_mean": 0.137786,
+     "null_sd": 0.004746,
+     "z": 2.2712,
+     "p_one_sided": 0.00995,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.0959,
+     "q_fdr": 0.014925
+    },
+    "bertscore": {
+     "story": 0.793616,
+     "story_repo_scale": 0.793616,
+     "null_mean": 0.789815,
+     "null_sd": 0.001284,
+     "z": 2.9595,
+     "p_one_sided": 0.014925,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.0977,
+     "q_fdr": 0.014925
+    }
+   },
+   "z_below_2": {
+    "wer": false,
+    "bleu1": false,
+    "meteor": false,
+    "bertscore": false
+   },
+   "falls_to_null": false,
+   "decode_run": {
+    "dir": "/tmp/bench/runs/semantic_fmri/controls/S3/shuffle/decode",
+    "run_info": [
+     "start     2026-12-10T00:36:12Z",
+     "cmd       /tmp/bench/envs/tang2023/bin/python /tmp/bench/repo/families/semantic_fmri/gpu_launch.py --card 0 --label 'E5.5 control shuffle run_decoder S3 perceived_speech/wheretheressmoke (beam 200)' --run-dir /tmp/bench/runs/semantic_fmri/controls/S3/shuffle/decode /tmp/bench/repo/families/semantic_fmri/run_controls.py _decode --control shuffle --subject S3 --seed 0 --out /tmp/bench/runs/semantic_fmri/controls/S3/shuffle",
+     "work      /tmp/bench/work/semantic-decoding @ 6b25dd5720ced1c4199cd9b9149061683b77ba6b, patched: 7 files changed, 79 insertions(+), 17 deletions(-)",
+     "bench     f091bb8",
+     "gpu       card 0, expected peak 4096 MiB (BENCH_GPU_MEM_MIB), approved 0,1,2,3,4,5,6,7",
+     "niceness  10, threads 8",
+     "exit      0 2026-12-10T02:18:06Z"
+    ]
+   },
+   "evaluate_run": {
+    "dir": "/tmp/bench/runs/semantic_fmri/controls/S3/shuffle/evaluate",
+    "run_info": [
+     "start     2026-12-10T02:18:07Z",
+     "cmd       /tmp/bench/envs/tang2023/bin/python /tmp/bench/repo/families/semantic_fmri/gpu_launch.py --card 0 --label 'E5.5 control shuffle evaluate_predictions S3 perceived_speech/wheretheressmoke --null 200' --run-dir /tmp/bench/runs/semantic_fmri/controls/S3/shuffle/evaluate /tmp/bench/work/semantic-decoding/decoding/evaluate_predictions.py --subject S3 --experiment perceived_speech --task wheretheressmoke --null 200",
+     "work      /tmp/bench/work/semantic-decoding @ 6b25dd5720ced1c4199cd9b9149061683b77ba6b, patched: 7 files changed, 79 insertions(+), 17 deletions(-)",
+     "bench     f091bb8",
+     "gpu       card 0, expected peak 4096 MiB (BENCH_GPU_MEM_MIB), approved 0,1,2,3,4,5,6,7",
+     "niceness  10, threads 8",
+     "exit      0 2026-12-10T04:17:37Z"
+    ]
+   },
+   "scores_file": "/tmp/bench/runs/semantic_fmri/controls/S3/shuffle/scores/S3/perceived_speech/wheretheressmoke.npz",
+   "scores_sha256": "ba0b061b0fb9b75f38aeccfaad4e380183c9305e2da7af8820f4715127424df3"
+  },
+  "substitute": {
+   "control": {
+    "control": "substitute",
+    "subject": "S3",
+    "experiment": "perceived_speech",
+    "task": "wheretheressmoke",
+    "seed": 0,
+    "original_response": "/tmp/bench/work/semantic-decoding/data_test/test_response/S3/perceived_speech/wheretheressmoke.hf5",
+    "original_shape": [
+     291,
+     95556
+    ],
+    "original_sha256": "2b957d5229ef409ecd8c2784a4900dba0645e7641bdeb8621a2ae4244430c3a2",
+    "substitute_story": "thepostmanalwayscalls",
+    "picked": "numpy.random.default_rng(seed) uniform among substitute_candidates()",
+    "candidates": [
+     "adventuresinsayingyes",
+     "afatherscover",
+     "alternateithicatom",
+     "avatar",
+     "backsideofthestorm",
+     "becomingindian",
+     "beneaththemushroomcloud",
+     "bluehope",
+     "breakingupintheageofgoogle",
+     "buck",
+     "catfishingstrangerstofindmyself",
+     "cautioneating",
+     "cocoonoflove",
+     "comingofageondeathrow",
+     "exorcism",
+     "eyespy",
+     "firetestforlove",
+     "food",
+     "goingthelibertyway",
+     "goldiethegoldfish",
+     "gpsformylostidentity",
+     "hangtime",
+     "haveyoumethimyet",
+     "howtodraw",
+     "itsabox",
+     "kiksuya",
+     "leavingbaghdad",
+     "legacy",
+     "life",
+     "lifeanddeathontheoregontrail",
+     "lifereimagined",
+     "listo",
+     "mayorofthefreaks",
+     "mybackseatviewofagreatromance",
+     "myfirstdaywiththeyankees",
+     "naked",
+     "odetostepfather",
+     "onlyonewaytofindout",
+     "quietfire",
+     "reachingoutbetweenthebars",
+     "shoppinginchina",
+     "singlewomanseekingmanwich",
+     "sloth",
+     "souls",
+     "stagefright",
+     "stumblinginthedark",
+     "superheroesjustforeachother",
+     "swimmingwithastronauts",
+     "thatthingonmyarm",
+     "theadvancedbeginner",
+     "theclosetthatateeverything",
+     "thecurse",
+     "thefreedomridersandme",
+     "thepostmanalwayscalls",
+     "theshower",
+     "threemonths",
+     "thumbsup",
+     "tildeath",
+     "treasureisland",
+     "undertheinfluence",
+     "vixenandtheussr",
+     "waitingtogo",
+     "whenmothersbullyback"
+    ],
+    "substitute_response": "/tmp/bench/work/semantic-decoding/data_train/train_response/S3/thepostmanalwayscalls.hf5",
+    "substitute_trs": 454,
+    "control_response_sha256": "b3bab9fe9c085752c743819451a5c2846bc0ac198b3019632288d38085bb1dae",
+    "control_shape": [
+     291,
+     95556
+    ],
+    "written_utc": "2026-12-10T00:36:16Z"
+   },
+   "n_null": 200,
+   "metrics": {
+    "wer": {
+     "story": 0.988031,
+     "story_repo_scale": 0.011969,
+     "null_mean": 0.995739,
+     "null_sd": 0.003258,
+     "z": 2.3662,
+     "p_one_sided": 0.00995,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.0728,
+     "q_fdr": 0.039801
+    },
+    "bleu1": {
+     "story": 0.194293,
+     "story_repo_scale": 0.194293,
+     "null_mean": 0.182316,
+     "null_sd": 0.006627,
+     "z": 1.8074,
+     "p_one_sided": 0.039801,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.0551,
+     "q_fdr": 0.079602
+    },
+    "meteor": {
+     "story": 0.141639,
+     "story_repo_scale": 0.141639,
+     "null_mean": 0.138414,
+     "null_sd": 0.004852,
+     "z": 0.6648,
+     "p_one_sided": 0.288557,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.0835,
+     "q_fdr": 0.288557
+    },
+    "bertscore": {
+     "story": 0.791217,
+     "story_repo_scale": 0.791217,
+     "null_mean": 0.789636,
+     "null_sd": 0.001217,
+     "z": 1.2985,
+     "p_one_sided": 0.104478,
+     "n_windows": 563,
+     "frac_windows_q05": 0.0,
+     "frac_windows_p05": 0.1137,
+     "q_fdr": 0.139303
+    }
+   },
+   "z_below_2": {
+    "wer": false,
+    "bleu1": true,
+    "meteor": true,
+    "bertscore": true
+   },
+   "falls_to_null": false,
+   "decode_run": {
+    "dir": "/tmp/bench/runs/semantic_fmri/controls/S3/substitute/decode",
+    "run_info": [
+     "start     2026-12-10T00:36:12Z",
+     "cmd       /tmp/bench/envs/tang2023/bin/python /tmp/bench/repo/families/semantic_fmri/gpu_launch.py --card 1 --label 'E5.5 control substitute run_decoder S3 perceived_speech/wheretheressmoke (beam 200)' --run-dir /tmp/bench/runs/semantic_fmri/controls/S3/substitute/decode /tmp/bench/repo/families/semantic_fmri/run_controls.py _decode --control substitute --subject S3 --seed 0 --out /tmp/bench/runs/semantic_fmri/controls/S3/substitute",
+     "work      /tmp/bench/work/semantic-decoding @ 6b25dd5720ced1c4199cd9b9149061683b77ba6b, patched: 7 files changed, 79 insertions(+), 17 deletions(-)",
+     "bench     f091bb8",
+     "gpu       card 1, expected peak 4096 MiB (BENCH_GPU_MEM_MIB), approved 0,1,2,3,4,5,6,7",
+     "niceness  10, threads 8",
+     "exit      0 2026-12-10T02:18:14Z"
+    ]
+   },
+   "evaluate_run": {
+    "dir": "/tmp/bench/runs/semantic_fmri/controls/S3/substitute/evaluate",
+    "run_info": [
+     "start     2026-12-10T02:18:15Z",
+     "cmd       /tmp/bench/envs/tang2023/bin/python /tmp/bench/repo/families/semantic_fmri/gpu_launch.py --card 1 --label 'E5.5 control substitute evaluate_predictions S3 perceived_speech/wheretheressmoke --null 200' --run-dir /tmp/bench/runs/semantic_fmri/controls/S3/substitute/evaluate /tmp/bench/work/semantic-decoding/decoding/evaluate_predictions.py --subject S3 --experiment perceived_speech --task wheretheressmoke --null 200",
+     "work      /tmp/bench/work/semantic-decoding @ 6b25dd5720ced1c4199cd9b9149061683b77ba6b, patched: 7 files changed, 79 insertions(+), 17 deletions(-)",
+     "bench     f091bb8",
+     "gpu       card 1, expected peak 4096 MiB (BENCH_GPU_MEM_MIB), approved 0,1,2,3,4,5,6,7",
+     "niceness  10, threads 8",
+     "exit      0 2026-12-10T04:17:58Z"
+    ]
+   },
+   "scores_file": "/tmp/bench/runs/semantic_fmri/controls/S3/substitute/scores/S3/perceived_speech/wheretheressmoke.npz",
+   "scores_sha256": "c06f11b4991177820bdd22531ac1c68b2144c96482a30be44d649709ec449f3d"
+  }
+ },
+ "uncontrolled": {
+  "scores_file": "/tmp/bench/runs/semantic_fmri/scores/S3/perceived_speech/wheretheressmoke.npz",
+  "scores_sha256": "80f35e332ca7dfcc2bbfad897d17ed772cb69fb6d7c82ac29dfa3a3dd1075cee",
+  "n_null": 200,
+  "z": {
+   "wer": 8.4269,
+   "bleu1": 5.7125,
+   "meteor": 6.5947,
+   "bertscore": 17.3475
+  },
+  "story": {
+   "wer": 0.935342,
+   "bleu1": 0.232289,
+   "meteor": 0.168049,
+   "bertscore": 0.810909
+  }
+ },
+ "criterion": "each control falls to the null: all four story-level z < 2 (EXPERIMENTS.md E5.5)",
+ "passed": false,
+ "comparison": [],
+ "comparison_note": "no published values for these controls (bench-added, SPEC.md section 5)",
+ "record_commit": "f091bb8",
+ "notes": [
+  "Run on Azure ML (<cloud-workspace>, A100-SXM4-80GB, node not shared), issue #92; inputs from the E5.3 run state."
+ ]
+}

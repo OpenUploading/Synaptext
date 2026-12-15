@@ -1,0 +1,18 @@
+--- a/brainstorm/evaluate_criss_cross_word_classification.py	2026-12-09 10:51:39
++++ b/brainstorm/evaluate_criss_cross_word_classification.py	2026-12-09 10:51:39
+@@ -79,6 +79,15 @@
+ 
+ def _load_model_state_dict(model: nn.Module, state_dict: Dict[str, torch.Tensor]):
+     base_model = _base_model_for_state_dict(model)
++    # Bench patch (megxl_resume_rope.diff). The RoPE table `rotate` is a cache that grows to the longest sequence seen,
++    # so a checkpoint written after training holds more rows than a freshly built model and a strict load fails with
++    # a size mismatch. Its rows depend only on the position index: keep the model's own table (it grows again on the
++    # first forward pass), as this file already does for the pretrained checkpoint. Everything else stays strict.
++    own = {**base_model.state_dict(), **model.state_dict()}
++    state_dict = {
++        key: own[key] if "rope_embedding_layer.rotate" in key and key in own and own[key].shape != value.shape else value
++        for key, value in state_dict.items()
++    }
+     has_compile_prefix = any(key.startswith("_orig_mod.") for key in state_dict)
+ 
+     if base_model is not model:

@@ -1,0 +1,44 @@
+# Secret scan of the tree (https://github.com/gitleaks/gitleaks): gitleaks' default rules, minus paths that are
+# generated or vendored. tests/test_gitleaks.py runs `gitleaks dir` with this file when gitleaks is installed;
+# scripts/azure/pytest.sh installs a pinned release. A finding that is not a secret is allowlisted here, by path or
+# by the exact value, with the reason; never by turning a rule off.
+title = "Synaptext"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "build output, environments and caches on a developer machine, and lock files of checksums"
+paths = [
+  '''(^|/)target/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.pytest_cache/''',
+  '''(^|/)\.vale/styles/''',
+  '''(^|/)Cargo\.lock$''',
+  '''(^|/)uv\.lock$''',
+]
+
+# Each entry below names the line it lets through; the rest of the file is still scanned.
+[[allowlists]]
+description = "a Python import of transformers classes (\"T5Tokenizer, T5ForConditionalGeneration\") is not a key"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''from transformers import [A-Za-z0-9_, ]+''']
+
+[[allowlists]]
+description = "metric_key in pipeline/published/targets.csv rows and their test fixtures is a column name"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''"metric_key": "[A-Za-z0-9_.-]+"''']
+
+[[allowlists]]
+description = "split manifests under pipeline/protocols/splits/ are generated: each row names a sample of public data by the sha256 of its label and text key, and gitleaks' generic-api-key rule reads those digests as keys"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)protocols/splits/[^/]+\.json$''']
+
+[[allowlists]]
+description = "anchor_key in dev records and their test fixtures is the anchor's id: method, protocol and the first 12 hex digits of a sha256 of the anchor's recipe (crates/bench-cli/src/dev/resolve.rs anchor_key), not a key"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''"anchor_key": "[A-Za-z0-9_-]+_[0-9a-f]{12}"''']

@@ -1,0 +1,37 @@
+# Dev layer M4a, the manifest job (docs/dev-layer.md section 6, M4a): the split manifest of protocol
+# libribrain-speech-ses12@1, built from upstream's own window labels on E4.1's partitions (families/listening_meg/dev/
+# prep.py, windows.py). Started by families/listening_meg/azure_m4a_manifest.sh after the node setup. CPU only.
+# The manifest is printed to the log between M4A-MANIFEST-BEGIN and M4A-MANIFEST-END (gzip, base64), with its sha256.
+description = "dev layer M4a: the split manifest of libribrain-speech-ses12@1, printed to the log"
+
+[[stage]]
+name = "m4a-config"
+command = ["{python:listening_meg_pnpl}", "{repo}/families/listening_meg/dev/prep.py", "config",
+           "--exp", "{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__libribrain-experiments",
+           "--tree", "{env:SYNAPTEXT_DATA}/libribrain", "--out", "{env:SYNAPTEXT_RUNS}/_dev_m4a/config"]
+env = { PYTHONPATH = "{repo}:{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__frozen-pnpl:{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__libribrain-experiments", CUDA_VISIBLE_DEVICES = "" }
+
+[[stage]]
+name = "m4a-manifest"
+needs = ["m4a-config"]
+command = ["{python:listening_meg_pnpl}", "{repo}/families/listening_meg/dev/prep.py", "manifest",
+           "--config", "{env:SYNAPTEXT_RUNS}/_dev_m4a/config/e41.yaml", "--protocol", "libribrain-speech-ses12@1",
+           "--out", "{env:SYNAPTEXT_RUNS}/_dev_m4a/libribrain-speech-ses12@1.json"]
+env = { PYTHONPATH = "{repo}:{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__frozen-pnpl:{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__libribrain-experiments", CUDA_VISIBLE_DEVICES = "" }
+
+# The label store built back from the manifest: every val and test block's labels must hash to its label_sha256.
+[[stage]]
+name = "m4a-labels"
+needs = ["m4a-manifest"]
+command = ["{python:listening_meg_pnpl}", "{repo}/families/listening_meg/dev/prep.py", "labels",
+           "--config", "{env:SYNAPTEXT_RUNS}/_dev_m4a/config/e41.yaml",
+           "--manifest", "{env:SYNAPTEXT_RUNS}/_dev_m4a/libribrain-speech-ses12@1.json",
+           "--out", "{env:SYNAPTEXT_RUNS}/_dev_m4a/labels"]
+env = { PYTHONPATH = "{repo}:{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__frozen-pnpl:{env:SYNAPTEXT_ROOT}/upstream/_patched/neural-processing-lab__libribrain-experiments", CUDA_VISIBLE_DEVICES = "" }
+
+[[stage]]
+name = "m4a-print"
+needs = ["m4a-labels"]
+command = ["bash", "-c", """f="$SYNAPTEXT_RUNS/_dev_m4a/libribrain-speech-ses12@1.json" \
+&& echo "M4A-MANIFEST sha256 $(sha256sum < "$f" | cut -c1-64) bytes $(stat -c %s "$f")" \
+&& echo M4A-MANIFEST-BEGIN && gzip -9 -n -c "$f" | base64 -w 160 && echo M4A-MANIFEST-END"""]

@@ -1,0 +1,43 @@
+# E4.4 (brainmagick segment retrieval on Gwilliams MEG-MASC, 3 seeds): the stages after node setup and the data
+# download, run by families/listening_meg/azure_brainmagick.sh as
+# `synaptext pipeline run pipeline/pipelines/brainmagick.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E4.4 brainmagick: CPU prepare, one seed per card under one run id, CPU aggregate"
+
+[[run_id]]
+name = "R44"              # $SYNAPTEXT_RUNS/_azure/e44_run_id: R44=<UTC stamp>-all
+file = "e44_run_id"
+tag = "all"
+
+# download_only=true: preprocessing and wav2vec features into $SYNAPTEXT_RUNS/listening_meg/bm_cache; trains nothing.
+[[stage]]
+name = "e44-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--stage", "prepare", "--device", "cpu"]
+
+# The three seeds of the paper grid (bm/grids/nmi/main_table.py), one card each: train, run_eval_probs and the
+# permutation null of that seed into <raw>/seed<s>/. run_brainmagick skips a seed's training once train.json exists
+# and its eval once result.json exists.
+[[stage]]
+name = "e44-seed2036"
+needs = ["e44-prepare"]
+experiment = "E4.4"
+args = ["--device", "cuda", "--resume", "{run_id:R44}", "--seeds", "2036", "--no-record"]
+
+[[stage]]
+name = "e44-seed2037"
+needs = ["e44-prepare"]
+experiment = "E4.4"
+args = ["--device", "cuda", "--resume", "{run_id:R44}", "--seeds", "2037", "--no-record"]
+
+[[stage]]
+name = "e44-seed2038"
+needs = ["e44-prepare"]
+experiment = "E4.4"
+args = ["--device", "cuda", "--resume", "{run_id:R44}", "--seeds", "2038", "--no-record"]
+
+# The aggregate pass: CPU, reads each seed's result.json and train.json only, writes the record.
+[[stage]]
+name = "e44"
+needs = ["e44-seed2036", "e44-seed2037", "e44-seed2038"]
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--stage", "aggregate", "--device", "cpu",
+           "--resume", "{run_id:R44}", "--seeds", "2036,2037,2038"]

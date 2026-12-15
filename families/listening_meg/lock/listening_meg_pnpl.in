@@ -1,0 +1,29 @@
+# envs/listening_meg_pnpl: neural-processing-lab/libribrain-experiments@08e4d8f (2025-05-14) on
+# neural-processing-lab/frozen-pnpl@dc85ce0 (2025-05-16), for E4.1 (speech detection) and E4.2 (phoneme classification).
+# Direct requirements. `setup.sh lock <experiment>` installs these in a scratch env and freezes the result to
+# listening_meg_pnpl.txt.
+# Python 3.10.22 (uv): frozen-pnpl's setup.py classifier says 3.10, and both repos use `X | None` annotations (>= 3.10).
+#
+# Upstream gives no version pins at all (requirements.txt / setup.py list bare names). We take the release current
+# at the experiments repo's commit (2025-05-14) for each, so the run is close to what the authors had; the freeze
+# records what resolved. The upstream code is not installed: run_libribrain.py puts the patched clones on PYTHONPATH.
+torch==2.7.1+cu126        # 2.7.1 (2025-06-04) is the bug-fix release of 2.7.0 (2025-04-23, current at the commit).
+                          # Chosen because the retired shared server's uv cache held 2.7.1+cu126 and its nvidia-* wheels
+                          # (envs/attempted_speech_train), so the env installs without a ~2 GB download over the
+                          # saturated link. cu126 wheel from the aliyun mirror (download.pytorch.org answered 403
+                          # there); CUDA 12.6 ran on that server's driver (570, CUDA <= 12.8).
+lightning==2.5.1          # 2025-03-18; hpo.py imports both `lightning` and `pytorch_lightning`
+pytorch-lightning==2.5.1
+torchmetrics==1.7.1       # 2025-04-07
+numpy==2.2.5
+pandas==2.2.3
+h5py==3.13.0
+mne==1.9.0
+mne-bids==0.16.0
+scikit-learn==1.6.1
+matplotlib==3.10.1
+huggingface_hub==0.31.1   # imported by pnpl (hf_hub_download); never called, every file is present locally
+wandb==0.19.11            # imported unconditionally (utils.run_validation builds a wandb confusion-matrix object);
+                          # run_libribrain.py sets general.wandb = false and WANDB_MODE=offline, nothing is uploaded
+pyyaml==6.0.2
+# Not installed: torchvision, torchaudio (listed in requirements.txt but imported nowhere in either repo).

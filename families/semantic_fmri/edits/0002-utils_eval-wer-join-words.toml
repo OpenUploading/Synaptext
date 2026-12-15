@@ -1,0 +1,51 @@
+# utils_eval: WER scores word windows as strings; fix use_score=False
+# Span edits (docs/span-edits.md): our text only. Each anchor is a range of upstream lines found by line
+# number and checked by the sha256 of its bytes; the spans replace bytes inside it.
+format = "synaptext-span-edits@1"
+upstream = "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b"
+
+[[check]]
+file = "decoding/utils_eval.py"
+before = "180e637e194f1d480d374f59f9080ce4f5d03523d6e46dc6a38711983d6e5096"
+after = "f33632fa70b297b52caf67a1157679b7f66ea6e86dec9d1c556063331aadd57a"
+
+[[edit]]
+file = "decoding/utils_eval.py"
+line = 83
+lines = 1
+sha256 = "9f4a796e50354feca1372c236790a74bcc006cd43175563ca569418c2605bd75"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+            # bench: segments are word lists. jiwer reads a list as a list of sentences and needs
+            # equal lengths (issue #9), so join each window into one string first.
+'''
+[[edit.span]]
+start = 30
+end = 30
+text = "\" \".join("
+[[edit.span]]
+start = 37
+end = 39
+text = "), \" \".join("
+[[edit.span]]
+start = 48
+end = 49
+text = '''
+)
+'''
+
+[[edit]]
+file = "decoding/utils_eval.py"
+line = 85
+lines = 1
+sha256 = "0516532b2a497d3be358db2a8bc2dea0d04736e94527fabbe79de918f7d264fd"
+[[edit.span]]
+start = 18
+end = 18
+text = "scores.append(error) # bench: was "
+[[edit.span]]
+start = 34
+end = 36
+text = " (NameE"

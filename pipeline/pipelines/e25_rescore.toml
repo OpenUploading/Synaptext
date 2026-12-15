@@ -1,0 +1,27 @@
+# The re-score of E2.5's Wang BART test outputs without the test rows tied to the units protocol
+# zuco1-srnrtsr-disjoint@1 leaves out (families/reading_eeg/SPEC.md 4.1, docs/audit.md "Audit of a released
+# method"). Run by families/reading_eeg/azure_e25_rescore.sh as `synaptext pipeline run pipeline/pipelines/e25_rescore.toml`,
+# after `setup.sh env E2.5`; ZUCO_VIEW, E25_RAW and AUDIT_WORK as in pipeline/pipelines/audit_e25.toml.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`.
+#
+# Two CPU stages, no retraining: families/reading_eeg/audit_e25.py builds the audit inputs (Wang env; it also writes
+# the sentence keys of the excluded units, as hashes), then scores every cell on the full test set and on the three
+# subsets (core env). The step script prints the result after the pipeline returns, once synaptext.text_free passes it.
+description = "E2.5 Wang BART outputs re-scored without the test rows tied to @1's excluded units (no retraining)"
+
+[[stage]]
+name = "e25-rescore-inputs"
+command = ["{python:reading_eeg_wang}", "{repo}/families/reading_eeg/audit_e25.py", "build",
+           "--view", "{env:ZUCO_VIEW}",
+           "--runs", "{env:E25_RAW}",
+           "--upstream", "{env:SYNAPTEXT_ROOT}/upstream/MikeWangWZHL__EEG-To-Text",
+           "--e25-record", "{repo}/results/reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json",
+           "--work", "{env:AUDIT_WORK}"]
+env = { HF_HUB_OFFLINE = "1", TRANSFORMERS_OFFLINE = "1", TOKENIZERS_PARALLELISM = "false" }
+
+[[stage]]
+name = "e25-rescore"
+needs = ["e25-rescore-inputs"]
+command = ["{core_python}", "{repo}/families/reading_eeg/audit_e25.py", "rescore",
+           "--work", "{env:AUDIT_WORK}",
+           "--e25-record", "{repo}/results/reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json"]

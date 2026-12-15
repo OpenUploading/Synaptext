@@ -1,0 +1,78 @@
+diff --git a/bm/conf/config.yaml b/bm/conf/config.yaml
+index 6cd6641..379b911 100644
+--- a/bm/conf/config.yaml
++++ b/bm/conf/config.yaml
+@@ -49,6 +49,8 @@ optim:
+   loss: l1
+   use_weighting: false  # Use weighting for loss on categorical features
+   max_batches:          # maximum number of updates per epoch.
++  emulate_gpus: 1       # Neural-to-Text-Research-Bench: accumulate this many micro-batches per update, as if
++                        #   training on that many GPUs (the batch is split as on GPUs, gradients are averaged).
+   svd: 0.
+   negatives:            # number of negatives to use in clip loss. If None, batch samples are used
+   negative_pool_size:   # size of the pool we sample negatives from
+diff --git a/bm/solver.py b/bm/solver.py
+index 96fabc4..8100254 100644
+--- a/bm/solver.py
++++ b/bm/solver.py
+@@ -333,9 +333,13 @@ class Solver(flashy.BaseSolver):
+             # going back to 0-based here for compat.
+             data_loader.sampler.set_epoch(self.epoch - 1)
+ 
++        # Neural-to-Text-Research-Bench: with optim.emulate_gpus = k, every update averages the gradients of k
++        # micro-batches (as DDP averages k GPUs' gradients), so max_batches still counts updates: k * max_batches
++        # micro-batches per epoch, in training and in validation (each GPU used to run max_batches of its own).
++        k = self.args.optim.emulate_gpus
+         total = len(data_loader)
+         if self.args.optim.max_batches:
+-            total = min(total, self.args.optim.max_batches)
++            total = min(total, k * self.args.optim.max_batches)
+         logprog = self.log_progress(self.current_stage, data_loader,
+                                     updates=self.args.num_prints, total=total)
+         last_batch = None
+@@ -381,17 +385,22 @@ class Solver(flashy.BaseSolver):
+ 
+             # optimize model in training mode
+             if training:
+-                self.optimizer.zero_grad()
+-                loss.backward()
+-                flashy.distrib.sync_model(self.all_models)
+-                self.optimizer.step()
++                if idx % k == 0:
++                    self.optimizer.zero_grad()
++                (loss / k).backward()
++                if (idx + 1) % k == 0:
++                    flashy.distrib.sync_model(self.all_models)
++                    self.optimizer.step()
+ 
+             metrics = averager({'loss': loss})
+             logprog.update(**metrics)
+             # Just in case, clear some memory
+             del loss, estimate
+-            if idx + 1 == self.args.optim.max_batches:
++            if idx + 1 == total:
+                 break
++        if training and (idx + 1) % k:  # the loader ended inside an update: apply the partial one
++            flashy.distrib.sync_model(self.all_models)
++            self.optimizer.step()
+         metrics = flashy.distrib.average_metrics(metrics, idx + 1)
+         if not training and metrics['loss'] < self.best_loss:
+             self.best_loss = metrics['loss']
+diff --git a/bm/train.py b/bm/train.py
+index 42de2c3..8f696db 100755
+--- a/bm/train.py
++++ b/bm/train.py
+@@ -34,9 +34,11 @@ def model_hash(model: torch.nn.Module) -> str:
+ 
+ def get_solver(args: tp.Any, training=True):
+     # Dataset and loading
+-    assert args.optim.batch_size % flashy.distrib.world_size() == 0
++    # Neural-to-Text-Research-Bench: optim.emulate_gpus splits the batch like extra GPUs would (see solver).
++    n_split = flashy.distrib.world_size() * args.optim.emulate_gpus
++    assert args.optim.batch_size % n_split == 0
+     logger.debug("Building datasets")
+-    args.optim.batch_size //= flashy.distrib.world_size()
++    args.optim.batch_size //= n_split
+ 
+     if args.num_workers is None:
+         args.num_workers = min(10, 2 * args.optim.batch_size)

@@ -1,0 +1,30 @@
+# A repository with one family, for tests/method_cli.rs: `synaptext method new` scaffolds into a copy of it.
+
+[[experiment]]
+id = "E7.1"
+title = "Toy decoder on synthetic listening EEG, participant held out"
+name = "Toy decoder"
+family = "toy"
+env = "core"
+module = "families.toy.run_toy_base"
+args = []
+procs = 1
+datasets = ["toy_eeg"]
+methods = ["toy_base"]
+setup_differences = ["none"]
+tolerance_points = 2.0
+status = "done"
+
+[[experiment]]
+id = "E7.2"
+title = "Toy decoder, noise input only"
+name = "Toy decoder · noise input"
+family = "toy"
+env = "core"
+module = "families.toy.run_toy_noise"
+args = []
+procs = 1
+datasets = ["toy_eeg"]
+methods = ["toy_noise"]
+criterion = "measured_only"
+status = "planned"

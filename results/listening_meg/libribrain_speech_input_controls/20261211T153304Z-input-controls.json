@@ -1,0 +1,333 @@
+{
+ "family": "listening_meg",
+ "method": "libribrain_speech_input_controls",
+ "run_id": "20261211T153304Z-input-controls",
+ "bench_commit": "60573de",
+ "written_utc": "2026-12-11T17:05:22Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "experiment": "E4.1",
+ "reference_record": "results/listening_meg/libribrain_speech/20261211T153304Z-speech.json",
+ "reference_run_id": "20261211T153304Z-speech",
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "metric": [
+  "f1_speech"
+ ],
+ "split_units": {
+  "test": "session: Sherlock1 ses-12 run-2 held out",
+  "val": "Sherlock1 ses-11 run-2"
+ },
+ "controls": {
+  "real": "the test input as it is (re-evaluation of the saved model)",
+  "noise": "Gaussian noise with each test window's own per-channel mean and SD over time, after preprocessing",
+  "zero": "an all-zero input after preprocessing",
+  "time_shuffle": "each channel's samples permuted in time within its window, independently per window and channel, after preprocessing"
+ },
+ "control_seed": {
+  "real": "model seed + 0",
+  "noise": "model seed + 1000",
+  "zero": "model seed + 2000",
+  "time_shuffle": "model seed + 3000"
+ },
+ "gate": {
+  "what": "the real input re-evaluated must give back the reference record's value per seed, on the same test set",
+  "max_abs_diff": 0.002
+ },
+ "shuffled_pairing_note": "Whole test windows swapped within a participant were not run: each model scores every window on its own, so that equals permuting predictions against labels, the null the reference record holds; summary.shuffled_pairing cites it per seed. time_shuffle is the shuffled input run here.",
+ "upstream": {
+  "libribrain-experiments": "neural-processing-lab/libribrain-experiments@08e4d8feedf458c8b68e14472d4885a9e951c4dc",
+  "frozen-pnpl": "neural-processing-lab/frozen-pnpl@dc85ce06c60e8a5044c09f432261b1b2bff99b9a"
+ },
+ "device": "cuda for the evaluations, cpu for this aggregate",
+ "secs": {
+  "0": {
+   "real": 36,
+   "noise": 38,
+   "zero": 36,
+   "time_shuffle": 39
+  },
+  "1": {
+   "real": 35,
+   "noise": 37,
+   "zero": 36,
+   "time_shuffle": 39
+  },
+  "2": {
+   "real": 36,
+   "noise": 37,
+   "zero": 36,
+   "time_shuffle": 39
+  }
+ },
+ "gpu": {
+  "0": {
+   "real": {
+    "index": 0,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "noise": {
+    "index": 0,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "zero": {
+    "index": 0,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "time_shuffle": {
+    "index": 0,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   }
+  },
+  "1": {
+   "real": {
+    "index": 1,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "noise": {
+    "index": 1,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "zero": {
+    "index": 1,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "time_shuffle": {
+    "index": 1,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   }
+  },
+  "2": {
+   "real": {
+    "index": 2,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "noise": {
+    "index": 2,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "zero": {
+    "index": 2,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   },
+   "time_shuffle": {
+    "index": 2,
+    "shared": false,
+    "memory_used_mib_at_launch": 0,
+    "memory_total_mib": 81920,
+    "util_pct_at_launch": null,
+    "expected_peak_mib": 0,
+    "foreign_procs": []
+   }
+  }
+ },
+ "summary": {
+  "real": {
+   "f1_speech": 0.9004058142003801,
+   "f1_speech_seed_sd": 0.0008737633528309768
+  },
+  "noise": {
+   "f1_speech": 0.8792080529131848,
+   "f1_speech_seed_sd": 0.0015896009022736725
+  },
+  "zero": {
+   "f1_speech": 0.5793397231096912,
+   "f1_speech_seed_sd": 0.5017229176344352
+  },
+  "time_shuffle": {
+   "f1_speech": 0.8779039866756356,
+   "f1_speech_seed_sd": 0.002917001946739355
+  },
+  "shuffled_pairing": {
+   "0": {
+    "what": "circular-shift null: predictions rotated against the labels (run_libribrain.py)",
+    "n_perm": 1000,
+    "f1_speech": 0.8074442748091604
+   },
+   "1": {
+    "what": "circular-shift null: predictions rotated against the labels (run_libribrain.py)",
+    "n_perm": 1000,
+    "f1_speech": 0.7974783377541999
+   },
+   "2": {
+    "what": "circular-shift null: predictions rotated against the labels (run_libribrain.py)",
+    "n_perm": 1000,
+    "f1_speech": 0.7995154320987654
+   }
+  },
+  "measured": {
+   "f1_speech": 0.9004058241844177
+  },
+  "per_seed": {
+   "0": {
+    "real": {
+     "f1_micro": 0.8379237288135594,
+     "f1_macro": 0.7372485327603511,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8998909487459106,
+     "same_predictions_as_measured": 1.0,
+     "gate": {
+      "metric_diffs": {
+       "f1_speech": -1.0516937321014552e-08
+      },
+      "gate": 0.002,
+      "n_test_windows": 2832
+     }
+    },
+    "noise": {
+     "f1_micro": 0.8054378531073446,
+     "f1_macro": 0.6944149225233165,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8786076228244106
+    },
+    "zero": {
+     "f1_micro": 0.768361581920904,
+     "f1_macro": 0.43450479233226835,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8690095846645367
+    },
+    "time_shuffle": {
+     "f1_micro": 0.8043785310734464,
+     "f1_macro": 0.6887756518951635,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8784554629223343
+    }
+   },
+   "1": {
+    "real": {
+     "f1_micro": 0.8425141242937854,
+     "f1_macro": 0.7550933035506538,
+     "n_test_windows": 2832,
+     "f1_speech": 0.9014146772767463,
+     "same_predictions_as_measured": 1.0,
+     "gate": {
+      "metric_diffs": {
+       "f1_speech": -1.5125139696259282e-08
+      },
+      "gate": 0.002,
+      "n_test_windows": 2832
+     }
+    },
+    "noise": {
+     "f1_micro": 0.8029661016949152,
+     "f1_macro": 0.6830397580260186,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8780061215566244
+    },
+    "zero": {
+     "f1_micro": 0.768361581920904,
+     "f1_macro": 0.43450479233226835,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8690095846645367
+    },
+    "time_shuffle": {
+     "f1_micro": 0.806497175141243,
+     "f1_macro": 0.686078546710283,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8805058874836459
+    }
+   },
+   "2": {
+    "real": {
+     "f1_micro": 0.8396892655367232,
+     "f1_macro": 0.7487147735374686,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8999118165784833,
+     "same_predictions_as_measured": 1.0,
+     "gate": {
+      "metric_diffs": {
+       "f1_speech": -4.3100359947700895e-09
+      },
+      "gate": 0.002,
+      "n_test_windows": 2832
+     }
+    },
+    "noise": {
+     "f1_micro": 0.8103813559322034,
+     "f1_macro": 0.7072297944946379,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8810104143585198
+    },
+    "zero": {
+     "f1_micro": 0.23163841807909605,
+     "f1_macro": 0.18807339449541285,
+     "n_test_windows": 2832,
+     "f1_speech": 0.0
+    },
+    "time_shuffle": {
+     "f1_micro": 0.8004943502824858,
+     "f1_macro": 0.6923622952701338,
+     "n_test_windows": 2832,
+     "f1_speech": 0.8747506096209267
+    }
+   }
+  }
+ },
+ "raw_dir": "/tmp/bench/runs/listening_meg/libribrain_speech_input_controls/20261211T153304Z-input-controls"
+}

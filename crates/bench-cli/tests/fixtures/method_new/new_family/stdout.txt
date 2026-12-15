@@ -1,0 +1,9 @@
+scaffolded method ear_dec (family toy_ecog, experiment E8.1):
+  create  pipeline/zoo/ear_dec/method.toml
+  create  families/toy_ecog/__init__.py
+  create  families/toy_ecog/upstream.lock
+  create  families/toy_ecog/run_ear_dec.py
+  create  families/toy_ecog/SPEC.md
+  insert  pipeline/experiments.toml
+next: synaptext method check ear_dec   (what `synaptext measure` still needs)
+      synaptext dashboard              (the generated pages list the new experiment)

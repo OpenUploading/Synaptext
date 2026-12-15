@@ -1,0 +1,52 @@
+# E4.3 (MEG-XL word retrieval on LibriBrain, 3 seeds): the stages after node setup, run by
+# families/listening_meg/azure_megxl.sh as `synaptext pipeline run pipeline/pipelines/megxl.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E4.3 MEG-XL: CPU prepare, one seed per card under one run id, CPU aggregate"
+
+[[run_id]]
+name = "R43"              # $SYNAPTEXT_RUNS/_azure/e43_run_id: R43=<UTC stamp>-megxl
+file = "e43_run_id"
+tag = "megxl"
+
+# Upstream with zero epochs fills the preprocessing cache (0.1-40 Hz, 50 Hz) and the T5 embedding cache under
+# $SYNAPTEXT_RUNS, which the state mount keeps. No model is trained.
+[[stage]]
+name = "e43-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_megxl", "--stage", "prepare", "--device", "cpu"]
+
+# One seed per card, all three under one run id (pipeline/experiments.toml E4.3: --seeds 42,43,44). A seed cut off by
+# a preemption continues from upstream's checkpoint_latest.pt. E43_EXTRA: extra run_megxl arguments for the seeds
+# (e.g. --grad-ckpt). The first seed writes run.json and the others read it, so they start 60 s apart.
+[[stage]]
+name = "e43-seed42"
+needs = ["e43-prepare"]
+experiment = "E4.3"
+args = ["--seeds", "42", "--resume", "{run_id:R43}"]
+extra_args_env = "E43_EXTRA"
+
+[[stage]]
+name = "e43-seed43"
+needs = ["e43-prepare"]
+experiment = "E4.3"
+args = ["--seeds", "43", "--resume", "{run_id:R43}"]
+extra_args_env = "E43_EXTRA"
+start_delay_s = 60
+
+[[stage]]
+name = "e43-seed44"
+needs = ["e43-prepare"]
+experiment = "E4.3"
+args = ["--seeds", "44", "--resume", "{run_id:R43}"]
+extra_args_env = "E43_EXTRA"
+start_delay_s = 120
+
+# The CPU aggregate pass: trains nothing, reads the three finished seeds, writes the one record. Its marker `e43`
+# means "E4.3's record is written": once it exists, nothing above runs again. It takes E43_EXTRA too, so that a run of
+# another training level (E43_EXTRA="--train-pct 0.13", the 13% column) aggregates the seed directories it trained
+# (pct0.13_seed<s>); without it the aggregate would look for the 100% ones. --grad-ckpt and --resume-only, the other
+# words E43_EXTRA may carry, change nothing in the aggregate pass.
+[[stage]]
+name = "e43"
+needs = ["e43-seed42", "e43-seed43", "e43-seed44"]
+command = ["{core_python}", "-m", "families.listening_meg.run_megxl", "--device", "cpu", "--resume", "{run_id:R43}"]
+extra_args_env = "E43_EXTRA"

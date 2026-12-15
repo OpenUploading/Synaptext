@@ -1,0 +1,34 @@
+# E9.3 smoke: run by families/foundation/azure_ubm.sh in place of ubm_e93.toml when UBM_SMOKE=1 and UBM_EXPERIMENT=E9.3,
+# after the same env, data and `setup.sh prepare E9.3`. First the run's own prepare stage, unchanged: NeuralBench's full
+# data preparation for both splits, with its worker processes, so that a green smoke means the run's setup works (the
+# first E9.3 run, shy_frog_cdgmc48y2z, stopped there on a study class its workers could not unpickle, which the
+# debug-mode unit alone never reached). Then NeuralBench's debug mode (a small subset, one seed) on the first
+# adaptation, with the noise and zero passes: it checks that the NEMAR layout loads through Brennan2019Nemar, that the
+# w2v-BERT targets are extracted on the card, and that the retrieval files are written. No record; its numbers are not
+# results.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E9.3 smoke: the run's prepare stage, then NeuralBench debug mode, one unit, noise and zero passes, no record"
+
+[[run_id]]
+name = "R93S"             # $SYNAPTEXT_RUNS/_azure/e93_smoke_run_id: R93S=<UTC stamp>-smoke
+file = "e93_smoke_run_id"
+tag = "smoke"
+
+# The prepare stage of pipeline/pipelines/ubm_e93.toml, the same command (a test keeps the two equal).
+[[stage]]
+name = "e93-smoke-prepare"
+experiment = "E9.3"
+args = ["--stage", "prepare", "--device", "cuda"]
+
+[[stage]]
+name = "e93-smoke"
+needs = ["e93-smoke-prepare"]
+experiment = "E9.3"
+args = ["--smoke", "--no-record", "--resume", "{run_id:R93S}"]
+
+# What the smoke did, in the job log (the unit's own log stays on the node): the bench job's log, with run_ubm's
+# summary line, and the last lines of nb_driver's log.
+[[stage]]
+name = "e93-smoke-show"
+needs = ["e93-smoke"]
+command = ["bash", "-c", "tail -n 40 \"$SYNAPTEXT_RUNS\"/_jobs/*-E9.3/log; tail -n 80 \"$SYNAPTEXT_RUNS\"/foundation/ubm_base_eeg_speech/{run_id:R93S}/units/*/main/seed*/log"]

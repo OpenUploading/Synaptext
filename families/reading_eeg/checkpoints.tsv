@@ -1,0 +1,6 @@
+# Third-party weights used by this family. Files live in the workspace only (never in git).
+# figshare (api and ndownloader) may answer 403 from a server: download on another machine with
+#   curl -L -o <name> <download_url>, rsync to $BENCH_DATA/<path>, then check the sha256 (check_glim_ckpt.py does).
+# path is relative to $BENCH_DATA. md5 = figshare computed_md5; sha256 computed after download (two machines, identical).
+name	source	download_url	bytes	md5	sha256	path	licence
+glim-zuco-epoch=199-step=49600.ckpt	figshare doi:10.6084/m9.figshare.29115161.v1 (file id 54689960)	https://ndownloader.figshare.com/files/54689960	226695792	870fad5d482ecbfb355387e04fe2ec55	25fcd31d1d6cafc9a0656c50a4916ba6ee106884b269d347284784cc0522c8ba	zuco/checkpoints/glim/glim-zuco-epoch=199-step=49600.ckpt	figshare licence field empty; GLIM code is CC BY-NC-SA 4.0

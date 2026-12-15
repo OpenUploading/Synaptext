@@ -1,0 +1,68 @@
+# Method card: LibriBrain speech detection (libribrain-experiments' speech classifier on frozen-pnpl), as the bench ran
+# and measured it in E4.1 (docs/dev-layer.md 3.3; M4a). A dev run builds on this: the same pinned code, env,
+# config and controls as our measured run, under a protocol the card allows.
+#
+# Its protocol libribrain-speech-ses12@1 pins a split manifest built on a node from upstream's own window labels
+# (dev/prep.py manifest, job teal_pillow_xwsz5rv3rc).
+id = "libribrain_speech"
+family = "listening_meg"
+title = "LibriBrain speech detection (PNPL 2025): libribrain-experiments' speech classifier"
+paper = "arXiv:2506.02098"
+adapter_api = 1
+version = 1                    # what its anchors measure is frozen per version (pipeline/frozen.toml, docs/stability.md)
+measured_in = ["E4.1"]
+seeds = [0, 1, 2]              # E4.1's seeds (hpo.py --run-index); anchor and variant pair by seed
+
+[upstream.experiments]
+lock_key = "neural-processing-lab/libribrain-experiments"   # the pin (08e4d8f) is read from upstream.lock
+series = ["families/listening_meg/patches/libribrain_experiments_validation.diff"]   # E4.1's patch (patches/series)
+upstream_tree = "7a8601e4c2e1ac7dca6cf173d93d180969942478"  # the tree of 08e4d8f with the series applied
+licence = "BSD-3-Clause"
+# frozen-pnpl@dc85ce0 (+ frozen_pnpl_readonly_stats.diff) is a fixed dependency, not a fork: its dataset classes
+# hold the split and the window labels. The driver puts its patched worktree on PYTHONPATH (dev/libribrain.py).
+
+[env]
+name = "listening_meg_pnpl"
+lock = "families/listening_meg/lock/listening_meg_pnpl.txt"
+setup = ["families/listening_meg/setup.sh", "E4.1"]
+python = "3.10.22"
+torch = "2.7.1+cu126"
+cuda_archs = ["sm_50", "sm_60", "sm_70", "sm_75", "sm_80", "sm_86", "sm_90"]
+
+[driver]                       # synaptext train / synaptext test start the driver's stages; hpo_launch runs hpo.py with --dev-spec
+module = "families.listening_meg.dev.libribrain"
+shim = "families/listening_meg/hpo_launch.py"
+
+[knobs]                        # bench name = [YAML key of the config, the value of E4.1's config] (base-config.yaml)
+lr = ["yaml:optimizer.config.lr", 0.0003]
+epochs = ["yaml:trainer.max_epochs", 10]
+batch = ["yaml:data.dataloader.batch_size", 256]
+
+[hooks]
+reference_at_test = false      # a window's input is MEG only; its label never reaches the model at test
+
+[protected]
+keys = ["yaml:data.datasets", "yaml:general.seed", "yaml:general.output_path", "yaml:general.checkpoint_path"]
+paths = ["libribrain_experiments/hpo.py", "libribrain_experiments/utils.py"]   # training loop, datasets, scoring
+
+[controls]                     # applied by dev/evaluate.py to the role's standardised windows, labels untouched
+noise = "gauss_clip10@1"       # standard Gaussian noise of the window's shape, clipped at upstream's +-10
+shuffled = "circshift_half@1"  # the role's windows rotated against their labels by half the role
+
+[protocols]
+allowed = ["libribrain-speech-ses12@1"]   # E4.1's split (val Sherlock1 ses-11, test ses-12)
+default = "libribrain-speech-ses12@1"
+
+[resources]
+gpus_per_seed = 1
+gpu_mem_mib = 2048             # E4.1's gpu_mem_mib
+
+# Local protocols (docs/views.md): MEG speech datasets added with `synaptext data add`. Equivalence on a fresh node
+# (job maroon_boniato_qbrkknvqwj, main cb36fb4): LibriBrain's Sherlock1 sessions 1, 11 and 12 added through
+# `synaptext data add` and built into this view give the same windows and labels, block by block, as the
+# libribrain-speech-ses12@1 manifest: val 134 of 134 blocks, test 142 of 142, train 1 of 1, no mismatch.
+[data]
+accepts = [{ modality = "meg", task = "speech" }]
+view_builder = "families.listening_meg.dev.views:libribrain_h5"
+view_builder_version = 1
+manifest_builder = "families.listening_meg.dev.views:manifest"

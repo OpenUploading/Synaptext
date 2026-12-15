@@ -1,0 +1,6 @@
+# Upstream code for the attempted-speech family (SPEC.md section 3). One owner/repo@sha per line.
+# Cloned to $SYNAPTEXT_ROOT/upstream/<repo> at exactly this commit by the family's setup; never committed here.
+# Local changes are kept as diffs in patches/ and applied to copies, never to the pristine clones.
+fwillett/speechBCI@522a9605ccf0818def80b6fd80007598e790408e
+cffan/neural_seq_decoder@e01c313fb88c2158e55724bef0922e795eb81f55
+Neuroprosthetics-Lab/nejm-brain-to-text@980a5b7e96392210edf976d76bdb5d15d2e0e62b

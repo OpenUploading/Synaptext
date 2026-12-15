@@ -1,0 +1,39 @@
+# Resource rules of the built-in "local" profile: a machine that one person owns (src/profile.rs in crates/bench-cli).
+# `synaptext` uses this file unless SYNAPTEXT_PROFILE names another profile (a name under pipeline/profiles/ or a path); a
+# shared machine opts in to its own limits that way. Every profile has the same keys and the same gates; only the
+# numbers differ.
+
+[cpu]
+# The CPU gate counts the cores of running bench jobs against this budget. On your own machine it limits how many bench
+# jobs run at once; it does not measure the machine. 64 fits every experiment alone (the largest, E1.1, counts 30).
+# `synaptext doctor` warns when an experiment starts more threads than the machine has cores.
+budget_cores = 64
+threads_per_proc = 2     # thread cap per pool: OMP/OPENBLAS/MKL/NUMEXPR_NUM_THREADS
+cores_per_proc = 3       # what one worker process counts against the budget (2 threads per pool)
+nice = 10
+
+[gpu]
+# Relative path: under the workspace root (SYNAPTEXT_ROOT, default ~/.synaptext). `synaptext reproduce` creates it; `synaptext run`
+# appends one line when it takes or releases a card.
+reservations = "GPU_RESERVATIONS.md"
+idle_mib = 1000          # a card with this much memory in use (or any compute process) counts as busy
+approved = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]   # every card of the machine; SYNAPTEXT_GPU_APPROVED narrows it
+note_tag = "synaptext"
+
+# A card that other processes are on may still be used when it is not full. The thresholds are lower than on the shared
+# server: here they only keep a job from starting into an out-of-memory error.
+[gpu.share]
+min_free_mib = 4096      # never use a busy card with less than 4 GiB free
+headroom_mib = 2048      # free memory needed = max(min_free_mib, the experiment's gpu_mem_mib + this)
+max_util_pct = 90        # mean utilization over the launch sample above this means the card is full
+util_samples = 5
+util_interval_ms = 2000
+
+[disk]
+min_free_gb = 20         # GiB; fetch and run refuse to take the workspace disk below this
+
+[fetch]
+jobs = 4                 # parallel transfers per dataset
+retries = 6              # per file, with exponential backoff
+connect_timeout_s = 30
+read_timeout_s = 300

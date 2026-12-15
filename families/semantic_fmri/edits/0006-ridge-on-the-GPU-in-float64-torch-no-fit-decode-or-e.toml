@@ -1,0 +1,228 @@
+# ridge on the GPU in float64 torch; no fit, decode or evaluation on CPU
+# Span edits (docs/span-edits.md): our text only. Each anchor is a range of upstream lines found by line
+# number and checked by the sha256 of its bytes; the spans replace bytes inside it.
+format = "synaptext-span-edits@1"
+upstream = "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b"
+
+[[check]]
+file = "decoding/config.py"
+before = "e97ce52490242d5165568f70e9568a70b27efaf7eafeecaa919a819c5da3a769"
+after = "b207c65104e63b9e2259bf9f4e452eaea1b42fd774c7092d9eb961883b0df568"
+
+[[check]]
+file = "decoding/evaluate_predictions.py"
+before = "83b4f0ce9ccd0a0ab31b5b69bff000055962dadb2c63eb1aceb4cd03281ebb9a"
+after = "e03ebc858daca820efa19d8d1d748a9b163be92b8772fde6ce00ffde03a8d976"
+
+[[check]]
+file = "decoding/run_decoder.py"
+before = "6df09234519941acc9c8b429deee0287260862180f2b1402e53c44350ef61879"
+after = "85b3d3cda50ec6bd5e7d59f1a31ecf17cd366b0c15d5bdcaec830580731e2633"
+
+[[check]]
+file = "decoding/train_EM.py"
+before = "52f277d2a41e840321f06e9204527d7afa7162cc8021731c270c3cfb2f469ada"
+after = "e913a63acc8c1f065c10ac2a07f8a80859cc4e224635d38e91fc914f2113e030"
+
+[[check]]
+file = "decoding/train_WR.py"
+before = "19c18e6d844a5b65761967a75728efad7d0d51a212268633dbd5525dfb9ee088"
+after = "43426d15c93c8c318f271c2997e67cb921c1c269614c50dd232064ce751a74c0"
+
+[[check]]
+file = "decoding/utils_ridge/ridge.py"
+before = "91ce703fea97142484983b24da97724944f6639d64b7fc9c11aa48ef0d2e6852"
+after = "a2db956e41776c7e118e50ad6bc98a158cc091eb8af979a27004951b9199753d"
+
+[[edit]]
+file = "decoding/config.py"
+line = 47
+lines = 1
+sha256 = "deb4c7e664cc06f5cddcc5beb7cb9a71010d018255270d53d65a6d964e2c9dea"
+[[edit.span]]
+start = 51
+end = 51
+text = '''
+
+# bench patch 0006: no model training and no decoding on CPU (every model fit runs on a GPU; see SPEC.md). train_EM.py, train_WR.py,
+# run_decoder.py and evaluate_predictions.py call this right after parsing their arguments: it exits non-zero unless
+# SEMDEC_DEVICE is a CUDA device and torch sees one, so the CPU default above never reaches a fit, a decode or an
+# evaluation, and a job that lost its card fails instead of falling back to CPU.
+def require_cuda(script):
+    import torch
+    device = os.environ.get("SEMDEC_DEVICE", "")
+    available = torch.cuda.is_available()
+    if not device.startswith("cuda") or not available:
+        raise SystemExit("%s: refusing to run on CPU (a CUDA device is required; see SPEC.md): needs SEMDEC_DEVICE=cuda and a "
+                         "visible CUDA device, got SEMDEC_DEVICE=%s and torch.cuda.is_available()=%s. Run it on a "
+                         "gated GPU (bench: run_models.sh, run_decode.sh)." % (script, device or "unset", available))
+    return device
+'''
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 20
+lines = 1
+sha256 = "63ad8e85349fe11819885976ef96cbe3f6f65c288b290713acadbdf9a9280388"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    config.require_cuda("evaluate_predictions.py")  # bench patch 0006: null decoding and BERTScore need the GPU
+'''
+
+[[edit]]
+file = "decoding/run_decoder.py"
+line = 22
+lines = 1
+sha256 = "63ad8e85349fe11819885976ef96cbe3f6f65c288b290713acadbdf9a9280388"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    config.require_cuda("run_decoder.py")  # bench patch 0006: no decoding on CPU
+'''
+
+[[edit]]
+file = "decoding/train_EM.py"
+line = 11
+lines = 1
+sha256 = "851a8ac4913cc34f3f433e7eefac8ffdc966a55ce5410357a2ed239f58812e49"
+[[edit.span]]
+start = 52
+end = 53
+text = '''
+, resid_cov
+'''
+
+[[edit]]
+file = "decoding/train_EM.py"
+line = 21
+lines = 1
+sha256 = "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    config.require_cuda("train_EM.py")  # bench patch 0006: no model training on CPU
+'''
+
+[[edit]]
+file = "decoding/train_EM.py"
+line = 53
+lines = 2
+sha256 = "f2bc8ab71f5dd869cf95584a95bf64ac322bfdacb552834e4d1cf631bacbe4cb"
+[[edit.span]]
+start = 0
+end = 47
+text = ""
+[[edit.span]]
+start = 77
+end = 85
+text = "_cov(h"
+[[edit.span]]
+start = 88
+end = 93
+text = '''
+p, hstim, bs_weights)  # bench patch 0006: on the GPU
+'''
+
+[[edit]]
+file = "decoding/train_WR.py"
+line = 20
+lines = 1
+sha256 = "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    config.require_cuda("train_WR.py")  # bench patch 0006: no model training on CPU
+'''
+
+[[edit]]
+file = "decoding/utils_ridge/ridge.py"
+line = 8
+lines = 1
+sha256 = "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+import os
+'''
+
+[[edit]]
+file = "decoding/utils_ridge/ridge.py"
+line = 11
+lines = 1
+sha256 = "df0e9ca8a6e35dad615ddf35bb782a631daa646e4af7b38979ae4ef1dc8f6533"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+def on_gpu():
+    """bench patch 0006: SEMDEC_DEVICE=cuda (or cuda:N) sends ridge(), ridge_corr(), bootstrap_ridge() and
+    resid_cov() to utils_ridge/ridge_torch.py, the same algorithm in float64 torch on the GPU. Unset or "cpu" keeps
+    the numpy code below, unchanged."""
+    return os.environ.get("SEMDEC_DEVICE", "cpu").startswith("cuda")
+
+def resid_cov(hresp, hstim, wt):
+    """bench patch 0006: train_EM's noise-model step, resids.T.dot(resids) with resids = hresp - hstim.dot(wt)."""
+    if on_gpu():
+        from utils_ridge import ridge_torch
+        return ridge_torch.resid_cov(hresp, hstim, wt)
+    resids = hresp - hstim.dot(wt)
+    return resids.T.dot(resids)
+
+'''
+
+[[edit]]
+file = "decoding/utils_ridge/ridge.py"
+line = 31
+lines = 1
+sha256 = "ada5c66e17b145397834b8c854dc4193e2125180a8996a14c31883326b2efbcf"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    if on_gpu():  # bench patch 0006
+        from utils_ridge import ridge_torch
+        return ridge_torch.ridge(stim, resp, alpha, singcutoff=singcutoff, normalpha=normalpha)
+'''
+
+[[edit]]
+file = "decoding/utils_ridge/ridge.py"
+line = 109
+lines = 1
+sha256 = "e60ee54f7d8d397c07a29d030afefdb036509f39c20116eec3522274397212f5"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    if on_gpu():  # bench patch 0006
+        from utils_ridge import ridge_torch
+        return ridge_torch.ridge_corr(Rstim, Pstim, Rresp, Presp, alphas, normalpha=normalpha, dtype=dtype,
+                                      corrmin=corrmin, singcutoff=singcutoff, use_corr=use_corr, logger=logger)
+'''
+
+[[edit]]
+file = "decoding/utils_ridge/ridge.py"
+line = 262
+lines = 1
+sha256 = "9cfea3ddf8111dd558f998e1f9e3824867e4c8ab1f389f1d4c7d56050deac4f2"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    if on_gpu():  # bench patch 0006
+        from utils_ridge import ridge_torch
+        return ridge_torch.bootstrap_ridge(Rstim, Rresp, alphas, nboots, chunklen, nchunks, dtype=dtype,
+                                           corrmin=corrmin, joined=joined, singcutoff=singcutoff,
+                                           normalpha=normalpha, single_alpha=single_alpha, use_corr=use_corr,
+                                           logger=logger)
+'''
+
+[[add]]
+file = "decoding/utils_ridge/ridge_torch.py"
+# Ours alone: the family's own families/semantic_fmri/ridge_torch.py. No sha256, so it can change without this file.
+from = "../ridge_torch.py"

@@ -1,0 +1,88 @@
+# Dev layer M1a on a fresh machine (docs/dev-layer.md section 6): `wang_bart` under
+# `zuco1-srnrtsr-disjoint@1`, the whole M1 sequence once. Started by families/reading_eeg/azure_m1a.sh after the node
+# setup. The variant is the starter config of `synaptext dev new --fork` with its delta empty: the fork's code is the
+# measured tree, so the comparison checks the loop end to end. The anchor is checked against E2.5's Wang cells by
+# `synaptext compare --split test` (the drift rows, 2.0 points).
+#
+# The train and test stages are command stages that name their cards (anchor 0-2, variant 3-5, one seed per card):
+# `synaptext train` / `synaptext test` launch one `synaptext run`-style job per seed themselves, behind the same gates, so the pipeline
+# hands them no card. The node is the job's alone (scripts/azure/bench.azure.toml approves every card). The run ids are
+# fixed up front, so a stage restarted after a preemption continues its run (`--run-id`), and the test stages name it.
+description = "dev layer M1a: dev new --fork, anchor and empty-delta variant (3 seeds each), val and test compare"
+
+[[run_id]]
+name = "RA"
+file = "dev_m1a_run_ids"
+tag = "anchor"
+
+[[run_id]]
+name = "RV"
+file = "dev_m1a_run_ids"
+tag = "dev"
+
+[[stage]]
+name = "m1a-new"
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "new", "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a",
+           "--from", "wang_bart", "--fork"]
+
+[[stage]]
+name = "m1a-check-anchor"
+needs = ["m1a-new"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check", "--anchor",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+
+[[stage]]
+name = "m1a-check-variant"
+needs = ["m1a-new"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+
+[[stage]]
+name = "m1a-train-anchor"
+needs = ["m1a-check-anchor"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--anchor", "--run-id", "{run_id:RA}",
+           "--gpu", "0", "--gpu", "1", "--gpu", "2",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+
+[[stage]]
+name = "m1a-train-variant"
+needs = ["m1a-check-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--run-id", "{run_id:RV}",
+           "--gpu", "3", "--gpu", "4", "--gpu", "5",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+
+[[stage]]
+name = "m1a-compare-val"
+needs = ["m1a-train-anchor", "m1a-train-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "val",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/records/wang_bart_zuco1-srnrtsr-disjoint-1/{run_id:RV}"]
+
+[[stage]]
+name = "m1a-test-anchor"
+needs = ["m1a-train-anchor"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--anchor", "--run", "{run_id:RA}",
+           "--gpu", "0", "--gpu", "1", "--gpu", "2",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+
+[[stage]]
+name = "m1a-test-variant"
+needs = ["m1a-train-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--run", "{run_id:RV}",
+           "--gpu", "3", "--gpu", "4", "--gpu", "5",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+
+[[stage]]
+name = "m1a-compare-test"
+needs = ["m1a-test-anchor", "m1a-test-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "test",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/records/wang_bart_zuco1-srnrtsr-disjoint-1/{run_id:RV}"]
+
+# The dev records never go to results/, so entry.sh does not print them: this stage prints their record.json and
+# resolved.json files (no sidecars, no raw outputs) into the job log as one checksummed tar.gz in base64.
+[[stage]]
+name = "m1a-evidence"
+needs = ["m1a-test-anchor", "m1a-test-variant"]
+command = ["bash", "-c", """cd "$SYNAPTEXT_RUNS" && f="$SYNAPTEXT_ROOT/tmp/m1a-evidence.tgz" && mkdir -p "$SYNAPTEXT_ROOT/tmp" \
+&& find _dev_projects/m1a/records _dev/_anchors -maxdepth 4 \\( -name record.json -o -name resolved.json \\) | sort \
+| tar czf "$f" -T - && tar tzf "$f" && echo "M1A-EVIDENCE sha256 $(sha256sum < "$f" | cut -c1-64) bytes $(stat -c %s "$f")" \
+&& echo M1A-EVIDENCE-BEGIN && base64 -w 160 "$f" && echo M1A-EVIDENCE-END"""]

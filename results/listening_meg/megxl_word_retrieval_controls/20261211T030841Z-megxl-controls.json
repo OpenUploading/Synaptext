@@ -1,0 +1,449 @@
+{
+ "family": "listening_meg",
+ "method": "megxl_word_retrieval_controls",
+ "run_id": "20261211T030841Z-megxl-controls",
+ "bench_commit": "6c1666a",
+ "written_utc": "2026-12-11T03:08:41Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "experiment": "E4.5",
+ "side": "MEG-XL",
+ "dataset": "LibriBrain 2025, HF pnpl/LibriBrain@5a7c332 (serialised H5 + events), $BENCH_DATA/libribrain",
+ "upstream": {
+  "MEG-XL": "neural-processing-lab/MEG-XL@97da04171d22e8fe4822cfeb3047a57ecf86b318"
+ },
+ "models": {
+  "MEG-XL": "pnpl/MEG-XL@79838987b0fea6bd55bb9b4cccbe1e6f59e97362",
+  "T5": "google-t5/t5-large@150ebc2c4b72291e770f58e6057481c8d2ed331a"
+ },
+ "checkpoint": "meg-xl-med.ckpt",
+ "e43": {
+  "record": "results/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl.json",
+  "run_id": "20261208T233757Z-megxl",
+  "bench_commit": "1a69ec6",
+  "seeds": [
+   42,
+   43,
+   44
+  ],
+  "train_pct": [
+   1.0
+  ]
+ },
+ "metric": "balanced top-10 among the N most frequent words (upstream compute_balanced_top_k_accuracy_with_retrieval_set, run_megxl.balanced_topk), from E4.3's saved best-epoch test predictions",
+ "split_units": {
+  "test": "segment: 150 s / 50-word segments, 80/10/10 by a seed-salted hash of the segment text",
+  "val": "same"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "sub-0"
+ ],
+ "candidate_sets": {
+  "sizes": [
+   20,
+   50,
+   100,
+   250
+  ],
+  "how": "the N most frequent words of the vocabulary, as upstream; the samples whose word is among them",
+  "n_perm": 1000
+ },
+ "upstream_evaluation_note": "upstream's evaluation is random: SelfAttention passes dropout_p=0.1 to F.scaled_dot_product_attention in eval mode too (brainstorm/models/attentional/attn.py at 97da041), so final_results.txt and best_test_predictions.npz are two separate forward passes over the same best-epoch weights and differ by chance (recompute_minus_upstream per seed). Each seed's provenance shows both come from the same epoch and test samples. The comparison uses the value recomputed from the npz. The code is run as the authors wrote it; no patch changes this.",
+ "setup_differences": [
+  "re-scored from E4.3's saved best-epoch test predictions; upstream's evaluation passes are random (dropout active in eval), so these are the predictions of one such pass, the one E4.3 measured",
+  "label permutations drawn again here (1,000 per seed and size, generator [4500, seed]); E4.3's record holds its own 1,000 at N = 50",
+  "N = 20 and 100 use upstream's retrieval-set definition (the N most frequent words), of which upstream prints 50 and 250 only"
+ ],
+ "criterion": "shuffled MEG-XL lands at 20% +- 2 points (EXPERIMENTS.md E4.5, MEG-XL side): at N = 50, the mean of each seed's word-label permutation null (balanced top-10, chance 20%) within [18%, 22%]",
+ "criterion_band": [
+  0.18,
+  0.22
+ ],
+ "criterion_values": {
+  "pct1_seed42": 0.19988406880721035,
+  "pct1_seed43": 0.2001314377619661,
+  "pct1_seed44": 0.19998149980423088
+ },
+ "passed": true,
+ "sizes": [
+  {
+   "N": 20,
+   "chance": 0.5,
+   "n_seeds": 3,
+   "balanced_top10_mean": 0.8223907766796978,
+   "balanced_top10_sd": 0.003471932264344675,
+   "label_permutation_null_mean": 0.5000340583420384,
+   "label_permutation_null_p_max": 0.000999000999000999,
+   "noise_input_mean": 0.5016385824633703,
+   "n_samples": [
+    12647,
+    13513,
+    14148
+   ],
+   "n_words_present": [
+    20
+   ]
+  },
+  {
+   "N": 50,
+   "chance": 0.2,
+   "n_seeds": 3,
+   "balanced_top10_mean": 0.6174903736200338,
+   "balanced_top10_sd": 0.002176973064534208,
+   "label_permutation_null_mean": 0.1999990021244691,
+   "label_permutation_null_p_max": 0.000999000999000999,
+   "noise_input_mean": 0.19990901239892947,
+   "n_samples": [
+    17399,
+    18553,
+    19350
+   ],
+   "n_words_present": [
+    50
+   ]
+  },
+  {
+   "N": 100,
+   "chance": 0.1,
+   "n_seeds": 3,
+   "balanced_top10_mean": 0.4399839973669903,
+   "balanced_top10_sd": 0.005647075132078746,
+   "label_permutation_null_mean": 0.10002465499338621,
+   "label_permutation_null_p_max": 0.000999000999000999,
+   "noise_input_mean": 0.09925678806133864,
+   "n_samples": [
+    21007,
+    22288,
+    23337
+   ],
+   "n_words_present": [
+    100
+   ]
+  },
+  {
+   "N": 250,
+   "chance": 0.04,
+   "n_seeds": 3,
+   "balanced_top10_mean": 0.25298635355654475,
+   "balanced_top10_sd": 0.006634264897959865,
+   "label_permutation_null_mean": 0.03999266315117241,
+   "label_permutation_null_p_max": 0.000999000999000999,
+   "noise_input_mean": 0.040888962257373235,
+   "n_samples": [
+    24979,
+    26377,
+    27633
+   ],
+   "n_words_present": [
+    250
+   ]
+  }
+ ],
+ "per_seed": {
+  "pct1_seed42": {
+   "seed_dir": "pct1_seed42",
+   "n_test_words": 38921,
+   "sizes": [
+    {
+     "N": 20,
+     "k": 10,
+     "chance": 0.5,
+     "n_samples": 13513,
+     "n_words_present": 20,
+     "balanced_top10": 0.8263998071209022,
+     "top10": 0.7869459039443499,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.5001552522347986,
+      "sd": 0.004771215697414953,
+      "max": 0.5198672761972277,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 50,
+     "k": 10,
+     "chance": 0.2,
+     "n_samples": 18553,
+     "n_words_present": 50,
+     "balanced_top10": 0.6179387819141348,
+     "top10": 0.6205465423381663,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.19988406880721035,
+      "sd": 0.0036764102610580794,
+      "max": 0.2117316580644756,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 100,
+     "k": 10,
+     "chance": 0.1,
+     "n_samples": 22288,
+     "n_words_present": 100,
+     "balanced_top10": 0.4334699417244735,
+     "top10": 0.5083452979181622,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.10003872987447322,
+      "sd": 0.002459987997328802,
+      "max": 0.10843905038715658,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 250,
+     "k": 10,
+     "chance": 0.04,
+     "n_samples": 26377,
+     "n_words_present": 250,
+     "balanced_top10": 0.24608761677532925,
+     "top10": 0.4150964855745536,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.0400103183776789,
+      "sd": 0.0015720152905051418,
+      "max": 0.044774690729945985,
+      "p": 0.000999000999000999
+     }
+    }
+   ],
+   "upstream_function_n50": 0.6179387819141348,
+   "noise_input": [
+    {
+     "N": 20,
+     "n_samples": 13513,
+     "balanced_top10": 0.5030334462825095,
+     "chance": 0.5
+    },
+    {
+     "N": 50,
+     "n_samples": 18553,
+     "balanced_top10": 0.19804677839580231,
+     "chance": 0.2
+    },
+    {
+     "N": 100,
+     "n_samples": 22288,
+     "balanced_top10": 0.10001366736490393,
+     "chance": 0.1
+    },
+    {
+     "N": 250,
+     "n_samples": 26377,
+     "balanced_top10": 0.04229498848121064,
+     "chance": 0.04
+    }
+   ]
+  },
+  "pct1_seed43": {
+   "seed_dir": "pct1_seed43",
+   "n_test_words": 36606,
+   "sizes": [
+    {
+     "N": 20,
+     "k": 10,
+     "chance": 0.5,
+     "n_samples": 12647,
+     "n_words_present": 20,
+     "balanced_top10": 0.8203779044667854,
+     "top10": 0.8053293271131494,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.5000239282747467,
+      "sd": 0.004808899145389598,
+      "max": 0.5159958997540357,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 50,
+     "k": 10,
+     "chance": 0.2,
+     "n_samples": 17399,
+     "n_words_present": 50,
+     "balanced_top10": 0.6151241122316746,
+     "top10": 0.6325076153801943,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.2001314377619661,
+      "sd": 0.0036479538290825953,
+      "max": 0.21122630359429562,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 100,
+     "k": 10,
+     "chance": 0.1,
+     "n_samples": 21007,
+     "n_words_present": 100,
+     "balanced_top10": 0.44349551853195107,
+     "top10": 0.523872994716047,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.10003968918112748,
+      "sd": 0.0025649920261041383,
+      "max": 0.10942312801786323,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 250,
+     "k": 10,
+     "chance": 0.04,
+     "n_samples": 24979,
+     "n_words_present": 250,
+     "balanced_top10": 0.25355144667354723,
+     "top10": 0.4236758877457064,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.04003791690726348,
+      "sd": 0.0015926553797328679,
+      "max": 0.04583215419940389,
+      "p": 0.000999000999000999
+     }
+    }
+   ],
+   "upstream_function_n50": 0.6151241122316746,
+   "noise_input": [
+    {
+     "N": 20,
+     "n_samples": 12647,
+     "balanced_top10": 0.5016804099602571,
+     "chance": 0.5
+    },
+    {
+     "N": 50,
+     "n_samples": 17399,
+     "balanced_top10": 0.20090473901338535,
+     "chance": 0.2
+    },
+    {
+     "N": 100,
+     "n_samples": 21007,
+     "balanced_top10": 0.09760240973816177,
+     "chance": 0.1
+    },
+    {
+     "N": 250,
+     "n_samples": 24979,
+     "balanced_top10": 0.0422743265729994,
+     "chance": 0.04
+    }
+   ]
+  },
+  "pct1_seed44": {
+   "seed_dir": "pct1_seed44",
+   "n_test_words": 40744,
+   "sizes": [
+    {
+     "N": 20,
+     "k": 10,
+     "chance": 0.5,
+     "n_samples": 14148,
+     "n_words_present": 20,
+     "balanced_top10": 0.8203946184514062,
+     "top10": 0.8003958156629912,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.49992299451657,
+      "sd": 0.004477661110004741,
+      "max": 0.5124069034307259,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 50,
+     "k": 10,
+     "chance": 0.2,
+     "n_samples": 19350,
+     "n_words_present": 50,
+     "balanced_top10": 0.6194082267142923,
+     "top10": 0.6278036175710594,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.19998149980423088,
+      "sd": 0.0034482087160679275,
+      "max": 0.20983859261621748,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 100,
+     "k": 10,
+     "chance": 0.1,
+     "n_samples": 23337,
+     "n_words_present": 100,
+     "balanced_top10": 0.4429865318445462,
+     "top10": 0.5170330376655097,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.09999554592455795,
+      "sd": 0.0024162250935408454,
+      "max": 0.10731553309847784,
+      "p": 0.000999000999000999
+     }
+    },
+    {
+     "N": 250,
+     "k": 10,
+     "chance": 0.04,
+     "n_samples": 27633,
+     "n_words_present": 250,
+     "balanced_top10": 0.25931999722075777,
+     "top10": 0.4219230630043788,
+     "label_permutation_null": {
+      "n": 1000,
+      "mean": 0.039929754168574874,
+      "sd": 0.0014833128833878911,
+      "max": 0.044365954248421074,
+      "p": 0.000999000999000999
+     }
+    }
+   ],
+   "upstream_function_n50": 0.6194082267142923,
+   "noise_input": [
+    {
+     "N": 20,
+     "n_samples": 14148,
+     "balanced_top10": 0.5002018911473445,
+     "chance": 0.5
+    },
+    {
+     "N": 50,
+     "n_samples": 19350,
+     "balanced_top10": 0.20077551978760075,
+     "chance": 0.2
+    },
+    {
+     "N": 100,
+     "n_samples": 23337,
+     "balanced_top10": 0.10015428708095024,
+     "chance": 0.1
+    },
+    {
+     "N": 250,
+     "n_samples": 27633,
+     "balanced_top10": 0.038097571717909666,
+     "chance": 0.04
+    }
+   ]
+  }
+ },
+ "comparison": [],
+ "comparison_note": "E4.5 has no published values: its criterion is a control (EXPERIMENTS.md E4.5).",
+ "not_in_this_record": "a MEG-XL training with shuffled word labels (needs retraining; not run); the brainmagick side (results/listening_meg/brainmagick_gwilliams_controls/)",
+ "device": "cpu (re-scoring of saved predictions)",
+ "e43_run_dir": "/mnt/azureml/cr/j/cc539dadefc049a98403f5dc84c845ae/cap/data-capability/wd/INPUT_xin0/runs/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl"
+}

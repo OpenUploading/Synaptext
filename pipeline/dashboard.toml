@@ -1,0 +1,193 @@
+# How the results surfaces present the comparisons: README.md's results section and results/README.md (`synaptext dashboard`)
+# and the results site (`synaptext site`, from docs/site/; published on GitHub Pages).
+
+# The results site. `synaptext dashboard` links `url` in the last line of README.md's results section; `repository` is
+# where the site links run records, docs and issues. Without this table README.md links no page.
+[site]
+url = "https://openuploading.github.io/Synaptext/"
+repository = "https://github.com/OpenUploading/Synaptext"
+
+# The comparisons with our own earlier values (`kind = own_prior` in pipeline/published/targets.csv). README.md's results
+# section, results/README.md and the site list them apart from published values, under this title, with this note and
+# source. Without this table they are titled "Comparisons with our own earlier values".
+[own_prior]
+title = "Inner-speech leakage audit (ours)"
+note = "These rows compare our runs with our own earlier values on Nieto et al.'s public data (OpenNeuro ds003626), not with values from Nieto et al."
+source = "unpublished analysis; code in families/inner_speech_eeg"
+
+# Families as the site's sections, in this order: a name, and the data their experiments use. A family that is not
+# listed comes last, under its id.
+[[family]]
+id = "reading_eeg"
+name = "Reading · EEG → text"
+data = "ZuCo 1.0 and 2.0"
+
+[[family]]
+id = "listening_meg"
+name = "Listening · MEG / EEG"
+data = "LibriBrain, MEG-MASC, Brennan and Hale 2019"
+
+[[family]]
+id = "semantic_fmri"
+name = "Listening · fMRI → meaning"
+data = "Tang et al. 2023"
+
+[[family]]
+id = "inner_speech_eeg"
+name = "Inner speech · EEG"
+data = "Nieto et al. 2022"
+
+[[family]]
+id = "foundation"
+name = "Foundation models"
+data = "NeuralBench-EEG typing (DECOMEG)"
+
+# What each experiment runs, as the site's group headers show it: the method and its paper. An experiment that is
+# not listed is shown by the short form of its title in pipeline/experiments.toml.
+# `[[experiment."<id>".quantity]]`: a measured value results/README.md shows from the experiment's latest run record,
+# beside its rows (label, `at`: a JSON pointer into the record, `scale`: "value" or "points", 100 times the value).
+# For quantities with no published value that are not a figure row. `tag` reads the latest record whose file name ends
+# in `-<tag>.json` instead; `below` is a control's preregistered bound, and the page says per value whether it held. An
+# experiment with such values and no published value gets a section of its own.
+# `null`: how the experiment's null is built, one line, as its run records and run module state it; results/README.md
+# prints it under the experiment's heading.
+[experiment."E1.1"]
+null = "the labels permuted within each session, 1,000 times per participant, with the session held out"
+[experiment."E1.2"]
+null = "the labels permuted within each session, 200 times per participant"
+[experiment."E1.3"]
+null = "the labels permuted within each session, 200 times per participant"
+[experiment."E1.7"]
+null = "the labels permuted within each session, 1,000 times per participant, for the peripheral channels"
+[experiment."E2.1"]
+method = "GLIM, released checkpoint (Liu, Shen & Liu 2025)"
+null = "the pairing of generated text and reference sentence deranged within each participant, 1,000 times, for BLEU-1 on the original reference and 24-way identification"
+[experiment."E2.2"]
+method = "EEG-To-Text, trained on ZuCo 1.0 (Wang & Ji 2022)"
+[experiment."E2.3"]
+method = "EEG-To-Text, the paper's recipe (Wang & Ji 2022)"
+[experiment."E2.4"]
+method = "NeuSpeech BART and T5 (Jo et al. 2026)"
+[experiment."E2.5"]
+method = "Sentence-disjoint split (Yin et al. 2025)"
+# The compared row is a difference, not a score: name it so in its condition cell.
+conditions = { wang_drop_tf = "Wang BART · teacher forcing · word BLEU-1: E2.2 split minus sentence-disjoint split (a difference)" }
+# BLEU-1 (`bleu1`) of the model trained and tested on E2.2's split (E2.4's for T5) minus the same model trained and
+# tested on the sentence-disjoint split (run_e25.py `summary/<model>_drop_<mode>`). `bleu1` is torchmetrics BLEU on
+# words for Wang BART and NeuSpeech's NLTK corpus BLEU on subwords for T5 (families/reading_eeg/SPEC.md).
+[[experiment."E2.5".quantity]]
+label = "Wang BART · teacher forcing · word BLEU-1: E2.2 split minus sentence-disjoint split"
+at = "/summary/wang_drop_tf/bleu1"
+scale = "points"
+[[experiment."E2.5".quantity]]
+label = "T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus sentence-disjoint split"
+at = "/summary/t5_drop_tf/bleu1"
+scale = "points"
+[[experiment."E2.5".quantity]]
+label = "Wang BART · generation · word BLEU-1: E2.2 split minus sentence-disjoint split"
+at = "/summary/wang_drop_ar/bleu1"
+scale = "points"
+[[experiment."E2.5".quantity]]
+label = "T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus sentence-disjoint split"
+at = "/summary/t5_drop_ar/bleu1"
+scale = "points"
+[experiment."E2.6"]
+method = "GLIM, trained from scratch (Liu, Shen & Liu 2025)"
+null = "the pairing of generated text and reference sentence deranged within each participant, 1,000 times, for BLEU-1 on the original reference and 24-way identification"
+[experiment."E4.1"]
+method = "LibriBrain speech detection baseline (Özdogan et al. 2025)"
+null = "the saved test predictions circularly shifted against the labels by 1,000 random offsets of at least 10% of the test length, per seed"
+[experiment."E4.2"]
+method = "LibriBrain phoneme classification baseline (Özdogan et al. 2025)"
+null = "the saved test predictions circularly shifted against the labels by 1,000 random offsets of at least 10% of the test length, per seed"
+[experiment."E4.3"]
+method = "MEG-XL word retrieval (Jayalath & Parker Jones 2026)"
+null = "the test words permuted across test samples, the predictions fixed, 1,000 times"
+[experiment."E4.4"]
+method = "brainmagick segment retrieval, MEG (Défossez et al. 2023)"
+null = "the true segment labels permuted across test samples, the saved probabilities fixed, 1,000 times per seed"
+[experiment."E4.6"]
+method = "brainmagick segment retrieval, EEG (Défossez et al. 2023)"
+null = "the true segment labels permuted across test samples, the saved probabilities fixed, 1,000 times per seed"
+[experiment."E5.2"]
+method = "Semantic decoder, subject S1 (Tang et al. 2023)"
+null = "200 word sequences from the same language model at the predicted word times, without brain data (upstream evaluate_predictions.py)"
+[experiment."E5.3"]
+method = "Semantic decoder, subjects S2 and S3 (Tang et al. 2023)"
+null = "200 word sequences from the same language model at the predicted word times, without brain data (upstream evaluate_predictions.py)"
+[experiment."E9.1"]
+null = "the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and typed sentence, and over all test windows"
+[experiment."E9.3"]
+null = "the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and sentence, and over all test windows"
+
+# E5.5: the preregistered control (seed 0 per control), every story-level z below 2, from each subject's seed-0 record
+# (S2 and S3 on E5.3's models, S1 on the E5.6 S1 job's). Seeds 1-3 are exploratory and in their records.
+[experiment."E5.5"]
+null = "200 fresh word sequences from the same language model at each control's predicted word times, without brain data; z = (score − null mean) / null SD"
+quantity = [
+  { label = "S1 · unaltered decode on the E5.6 S1 models · WER z", at = "/uncontrolled/z/wer", tag = "controls-s1" },
+  { label = "S1 · unaltered decode on the E5.6 S1 models · BLEU-1 z", at = "/uncontrolled/z/bleu1", tag = "controls-s1" },
+  { label = "S1 · unaltered decode on the E5.6 S1 models · METEOR z", at = "/uncontrolled/z/meteor", tag = "controls-s1" },
+  { label = "S1 · unaltered decode on the E5.6 S1 models · BERTScore z", at = "/uncontrolled/z/bertscore", tag = "controls-s1" },
+  { label = "S1 · TR order shuffled · WER z", at = "/S1/shuffle/metrics/wer/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · TR order shuffled · BLEU-1 z", at = "/S1/shuffle/metrics/bleu1/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · TR order shuffled · METEOR z", at = "/S1/shuffle/metrics/meteor/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · TR order shuffled · BERTScore z", at = "/S1/shuffle/metrics/bertscore/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · another story's responses · WER z", at = "/S1/substitute/metrics/wer/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · another story's responses · BLEU-1 z", at = "/S1/substitute/metrics/bleu1/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · another story's responses · METEOR z", at = "/S1/substitute/metrics/meteor/z", tag = "controls-s1", below = 2.0 },
+  { label = "S1 · another story's responses · BERTScore z", at = "/S1/substitute/metrics/bertscore/z", tag = "controls-s1", below = 2.0 },
+  { label = "S2 · unaltered decode · WER z", at = "/uncontrolled/z/wer", tag = "controls-s2" },
+  { label = "S2 · unaltered decode · BLEU-1 z", at = "/uncontrolled/z/bleu1", tag = "controls-s2" },
+  { label = "S2 · unaltered decode · METEOR z", at = "/uncontrolled/z/meteor", tag = "controls-s2" },
+  { label = "S2 · unaltered decode · BERTScore z", at = "/uncontrolled/z/bertscore", tag = "controls-s2" },
+  { label = "S2 · TR order shuffled · WER z", at = "/S2/shuffle/metrics/wer/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · TR order shuffled · BLEU-1 z", at = "/S2/shuffle/metrics/bleu1/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · TR order shuffled · METEOR z", at = "/S2/shuffle/metrics/meteor/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · TR order shuffled · BERTScore z", at = "/S2/shuffle/metrics/bertscore/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · another story's responses · WER z", at = "/S2/substitute/metrics/wer/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · another story's responses · BLEU-1 z", at = "/S2/substitute/metrics/bleu1/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · another story's responses · METEOR z", at = "/S2/substitute/metrics/meteor/z", tag = "controls-s2", below = 2.0 },
+  { label = "S2 · another story's responses · BERTScore z", at = "/S2/substitute/metrics/bertscore/z", tag = "controls-s2", below = 2.0 },
+  { label = "S3 · unaltered decode · WER z", at = "/uncontrolled/z/wer", tag = "controls-s3" },
+  { label = "S3 · unaltered decode · BLEU-1 z", at = "/uncontrolled/z/bleu1", tag = "controls-s3" },
+  { label = "S3 · unaltered decode · METEOR z", at = "/uncontrolled/z/meteor", tag = "controls-s3" },
+  { label = "S3 · unaltered decode · BERTScore z", at = "/uncontrolled/z/bertscore", tag = "controls-s3" },
+  { label = "S3 · TR order shuffled · WER z", at = "/S3/shuffle/metrics/wer/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · TR order shuffled · BLEU-1 z", at = "/S3/shuffle/metrics/bleu1/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · TR order shuffled · METEOR z", at = "/S3/shuffle/metrics/meteor/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · TR order shuffled · BERTScore z", at = "/S3/shuffle/metrics/bertscore/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · another story's responses · WER z", at = "/S3/substitute/metrics/wer/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · another story's responses · BLEU-1 z", at = "/S3/substitute/metrics/bleu1/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · another story's responses · METEOR z", at = "/S3/substitute/metrics/meteor/z", tag = "controls-s3", below = 2.0 },
+  { label = "S3 · another story's responses · BERTScore z", at = "/S3/substitute/metrics/bertscore/z", tag = "controls-s3", below = 2.0 },
+]
+
+# Display names of experiments that are in the plan (docs/experiments.md) but not yet in pipeline/experiments.toml, for the
+# README figure's "Not yet run" lines. An experiment in pipeline/experiments.toml takes its `name` from there.
+[experiment."E3.0"]
+name = "Download the B2T'24 and B2T'25 data"
+[experiment."E3.1"]
+name = "Build the training and decoding environments"
+[experiment."E3.2"]
+name = "B2T'25 baseline GRU · phoneme error rate"
+[experiment."E3.3"]
+name = "B2T'25 · word error rate with language models"
+[experiment."E3.4"]
+name = "Willett 2023 GRU · phoneme and word error rate"
+[experiment."E3.5"]
+name = "Input controls"
+[experiment."E3.6"]
+name = "Hidden-test-set submissions"
+[experiment."E4.5"]
+name = "Input controls"
+[experiment."E4.7"]
+name = "brainmagick · Broderick EEG segment retrieval"
+[experiment."E4.8"]
+name = "brainmagick · MOUS MEG segment retrieval"
+[experiment."E4.9"]
+name = "d'Ascoli 2025 · word retrieval"
+[experiment."E5.7"]
+name = "CogReader · Narratives fMRI"
+[experiment."E9.4"]
+name = "Universal Brain Model (Meta) · fMRI speech and word, Base"

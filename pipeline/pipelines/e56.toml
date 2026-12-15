@@ -1,0 +1,501 @@
+# E5.6 (Tang 2023 secondary experiments: imagined speech, perceived movies, multi-speaker; SPEC.md section 9): the
+# stages after node setup and the data download, run by families/semantic_fmri/azure_e56.sh as
+# `synaptext pipeline run pipeline/pipelines/e56.toml`. Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names
+# are the markers in $SYNAPTEXT_RUNS/_azure/. Generated once by hand from the scan list below; edit it as a file.
+#
+# One subject per Azure job (E53_SUBJECTS selects). S2 and S3 run in their E5.3 job's state, which holds their
+# word-rate and perceived encoding models; S1 fits both first (e56-s1-wr, e56-s1-em: run_models.sh on the GPU, as E5.3).
+# Every subject fits the imagined encoding model (run_models.sh em-imagined), which only the imagined scans need.
+# The 15 scored scans are split into eight card chains of similar length (TRs: laluna 175, attend-F and attend-M 167
+# each, partlycloudy 141, presto 127, imagined 30 per scan): each chain decodes its scans on one card
+# (run_tang2023.py --stage decode, beam 200), then evaluates them on the same card (--stage evaluate --null 200:
+# BERTScore against run_tang2023.REFERENCES). sintel is not decoded: it has no reference transcript. The record
+# (secondary.py, CPU) waits for every evaluate. A stage has no checkpoint of its own, so a preempted stage starts
+# again from zero. Decode and evaluate run with --peak-mib 4096 (decode peaked at 1.7 GiB and evaluate at 1.5 GiB in
+# E5.3); the model fits keep E5.3's cap (run_models.sh reads E5.3's gpu_mem_mib, or E53_PEAK_MIB).
+description = "E5.6 Tang 2023: per subject (S1: wr, em) em-imagined; eight decode -> evaluate card chains; record (CPU)"
+
+[select]
+env = "E53_SUBJECTS"      # one subject per job, e.g. E53_SUBJECTS="S2"
+default = ["S2", "S3"]
+
+# --- S1 ---
+[[stage]]
+name = "e56-s1-wr"
+select = "S1"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S1", "{gpu}", "wr"]
+
+[[stage]]
+name = "e56-s1-em"
+select = "S1"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S1", "{gpu}", "em"]
+
+[[stage]]
+name = "e56-s1-em-imagined"
+select = "S1"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S1", "{gpu}", "em-imagined"]
+
+[[stage]]
+name = "e56-s1-laluna-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_movie", "--tasks", "laluna", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s1-laluna-evaluate"
+select = "S1"
+needs = ["e56-s1-laluna-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_movie", "--tasks", "laluna", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate",
+           "--null", "200"]
+
+[[stage]]
+name = "e56-s1-attend-f-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-F", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s1-attend-f-evaluate"
+select = "S1"
+needs = ["e56-s1-attend-f-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-F", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s1-attend-m-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-M", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s1-attend-m-evaluate"
+select = "S1"
+needs = ["e56-s1-attend-m-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-M", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s1-partlycloudy-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_movie", "--tasks", "partlycloudy", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s1-partlycloudy-evaluate"
+select = "S1"
+needs = ["e56-s1-partlycloudy-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_movie", "--tasks", "partlycloudy", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s1-presto-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_movie", "--tasks", "presto", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s1-presto-evaluate"
+select = "S1"
+needs = ["e56-s1-presto-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "perceived_movie", "--tasks", "presto", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate",
+           "--null", "200"]
+
+[[stage]]
+name = "e56-s1-imagined-ab-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em", "e56-s1-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "imagined_speech", "--tasks", "alpha_repeat-1", "alpha_repeat-2", "bravo_repeat-1", "bravo_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s1-imagined-ab-evaluate"
+select = "S1"
+needs = ["e56-s1-imagined-ab-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "imagined_speech", "--tasks", "alpha_repeat-1", "alpha_repeat-2", "bravo_repeat-1", "bravo_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s1-imagined-cd-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em", "e56-s1-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "imagined_speech", "--tasks", "charlie_repeat-1", "charlie_repeat-2", "delta_repeat-1", "delta_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s1-imagined-cd-evaluate"
+select = "S1"
+needs = ["e56-s1-imagined-cd-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "imagined_speech", "--tasks", "charlie_repeat-1", "charlie_repeat-2", "delta_repeat-1", "delta_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s1-imagined-e-decode"
+select = "S1"
+needs = ["e56-s1-wr", "e56-s1-em", "e56-s1-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "imagined_speech", "--tasks", "echo_repeat-1", "echo_repeat-2", "--card", "{gpu}", "--peak-mib", "4096",
+           "--stage", "decode"]
+
+[[stage]]
+name = "e56-s1-imagined-e-evaluate"
+select = "S1"
+needs = ["e56-s1-imagined-e-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--experiments",
+           "imagined_speech", "--tasks", "echo_repeat-1", "echo_repeat-2", "--card", "{gpu}", "--peak-mib", "4096",
+           "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s1-record"
+select = "S1"
+needs = ["e56-s1-laluna-evaluate", "e56-s1-attend-f-evaluate", "e56-s1-attend-m-evaluate",
+         "e56-s1-partlycloudy-evaluate", "e56-s1-presto-evaluate", "e56-s1-imagined-ab-evaluate",
+         "e56-s1-imagined-cd-evaluate", "e56-s1-imagined-e-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.secondary", "--subjects", "S1", "--note",
+           "Azure ML, A100-SXM4-80GB, node not shared. All S1 models fitted on the GPU in this job."]
+
+# --- S2 ---
+[[stage]]
+name = "e56-s2-em-imagined"
+select = "S2"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S2", "{gpu}", "em-imagined"]
+
+[[stage]]
+name = "e56-s2-laluna-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_movie", "--tasks", "laluna", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s2-laluna-evaluate"
+select = "S2"
+needs = ["e56-s2-laluna-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_movie", "--tasks", "laluna", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate",
+           "--null", "200"]
+
+[[stage]]
+name = "e56-s2-attend-f-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-F", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s2-attend-f-evaluate"
+select = "S2"
+needs = ["e56-s2-attend-f-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-F", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s2-attend-m-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-M", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s2-attend-m-evaluate"
+select = "S2"
+needs = ["e56-s2-attend-m-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-M", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s2-partlycloudy-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_movie", "--tasks", "partlycloudy", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s2-partlycloudy-evaluate"
+select = "S2"
+needs = ["e56-s2-partlycloudy-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_movie", "--tasks", "partlycloudy", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s2-presto-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_movie", "--tasks", "presto", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s2-presto-evaluate"
+select = "S2"
+needs = ["e56-s2-presto-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "perceived_movie", "--tasks", "presto", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate",
+           "--null", "200"]
+
+[[stage]]
+name = "e56-s2-imagined-ab-decode"
+select = "S2"
+needs = ["e56-s2-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "imagined_speech", "--tasks", "alpha_repeat-1", "alpha_repeat-2", "bravo_repeat-1", "bravo_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s2-imagined-ab-evaluate"
+select = "S2"
+needs = ["e56-s2-imagined-ab-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "imagined_speech", "--tasks", "alpha_repeat-1", "alpha_repeat-2", "bravo_repeat-1", "bravo_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s2-imagined-cd-decode"
+select = "S2"
+needs = ["e56-s2-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "imagined_speech", "--tasks", "charlie_repeat-1", "charlie_repeat-2", "delta_repeat-1", "delta_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s2-imagined-cd-evaluate"
+select = "S2"
+needs = ["e56-s2-imagined-cd-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "imagined_speech", "--tasks", "charlie_repeat-1", "charlie_repeat-2", "delta_repeat-1", "delta_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s2-imagined-e-decode"
+select = "S2"
+needs = ["e56-s2-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "imagined_speech", "--tasks", "echo_repeat-1", "echo_repeat-2", "--card", "{gpu}", "--peak-mib", "4096",
+           "--stage", "decode"]
+
+[[stage]]
+name = "e56-s2-imagined-e-evaluate"
+select = "S2"
+needs = ["e56-s2-imagined-e-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--experiments",
+           "imagined_speech", "--tasks", "echo_repeat-1", "echo_repeat-2", "--card", "{gpu}", "--peak-mib", "4096",
+           "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s2-record"
+select = "S2"
+needs = ["e56-s2-laluna-evaluate", "e56-s2-attend-f-evaluate", "e56-s2-attend-m-evaluate",
+         "e56-s2-partlycloudy-evaluate", "e56-s2-presto-evaluate", "e56-s2-imagined-ab-evaluate",
+         "e56-s2-imagined-cd-evaluate", "e56-s2-imagined-e-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.secondary", "--subjects", "S2", "--note",
+           "Azure ML, A100-SXM4-80GB, node not shared. E5.3's models; imagined encoding model fitted here."]
+
+# --- S3 ---
+[[stage]]
+name = "e56-s3-em-imagined"
+select = "S3"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S3", "{gpu}", "em-imagined"]
+
+[[stage]]
+name = "e56-s3-laluna-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_movie", "--tasks", "laluna", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s3-laluna-evaluate"
+select = "S3"
+needs = ["e56-s3-laluna-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_movie", "--tasks", "laluna", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate",
+           "--null", "200"]
+
+[[stage]]
+name = "e56-s3-attend-f-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-F", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s3-attend-f-evaluate"
+select = "S3"
+needs = ["e56-s3-attend-f-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-F", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s3-attend-m-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-M", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s3-attend-m-evaluate"
+select = "S3"
+needs = ["e56-s3-attend-m-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_multispeaker", "--tasks", "attend-M", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s3-partlycloudy-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_movie", "--tasks", "partlycloudy", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "decode"]
+
+[[stage]]
+name = "e56-s3-partlycloudy-evaluate"
+select = "S3"
+needs = ["e56-s3-partlycloudy-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_movie", "--tasks", "partlycloudy", "--card", "{gpu}", "--peak-mib", "4096", "--stage",
+           "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s3-presto-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_movie", "--tasks", "presto", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s3-presto-evaluate"
+select = "S3"
+needs = ["e56-s3-presto-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "perceived_movie", "--tasks", "presto", "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate",
+           "--null", "200"]
+
+[[stage]]
+name = "e56-s3-imagined-ab-decode"
+select = "S3"
+needs = ["e56-s3-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "imagined_speech", "--tasks", "alpha_repeat-1", "alpha_repeat-2", "bravo_repeat-1", "bravo_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s3-imagined-ab-evaluate"
+select = "S3"
+needs = ["e56-s3-imagined-ab-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "imagined_speech", "--tasks", "alpha_repeat-1", "alpha_repeat-2", "bravo_repeat-1", "bravo_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s3-imagined-cd-decode"
+select = "S3"
+needs = ["e56-s3-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "imagined_speech", "--tasks", "charlie_repeat-1", "charlie_repeat-2", "delta_repeat-1", "delta_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "decode"]
+
+[[stage]]
+name = "e56-s3-imagined-cd-evaluate"
+select = "S3"
+needs = ["e56-s3-imagined-cd-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "imagined_speech", "--tasks", "charlie_repeat-1", "charlie_repeat-2", "delta_repeat-1", "delta_repeat-2",
+           "--card", "{gpu}", "--peak-mib", "4096", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s3-imagined-e-decode"
+select = "S3"
+needs = ["e56-s3-em-imagined"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "imagined_speech", "--tasks", "echo_repeat-1", "echo_repeat-2", "--card", "{gpu}", "--peak-mib", "4096",
+           "--stage", "decode"]
+
+[[stage]]
+name = "e56-s3-imagined-e-evaluate"
+select = "S3"
+needs = ["e56-s3-imagined-e-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--experiments",
+           "imagined_speech", "--tasks", "echo_repeat-1", "echo_repeat-2", "--card", "{gpu}", "--peak-mib", "4096",
+           "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e56-s3-record"
+select = "S3"
+needs = ["e56-s3-laluna-evaluate", "e56-s3-attend-f-evaluate", "e56-s3-attend-m-evaluate",
+         "e56-s3-partlycloudy-evaluate", "e56-s3-presto-evaluate", "e56-s3-imagined-ab-evaluate",
+         "e56-s3-imagined-cd-evaluate", "e56-s3-imagined-e-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.secondary", "--subjects", "S3", "--note",
+           "Azure ML, A100-SXM4-80GB, node not shared. E5.3's models; imagined encoding model fitted here."]

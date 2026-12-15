@@ -1,0 +1,75 @@
+# config: CPU by default, env overrides for device and output dirs
+# Span edits (docs/span-edits.md): our text only. Each anchor is a range of upstream lines found by line
+# number and checked by the sha256 of its bytes; the spans replace bytes inside it.
+format = "synaptext-span-edits@1"
+upstream = "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b"
+
+[[check]]
+file = "decoding/config.py"
+before = "eb20a2592130cb0514638cc0373b1346a3f00d6b3ef607aeb59ec888e8ac43e5"
+after = "e97ce52490242d5165568f70e9568a70b27efaf7eafeecaa919a819c5da3a769"
+
+[[edit]]
+file = "decoding/config.py"
+line = 10
+lines = 3
+sha256 = "7403c5bfeac0d0fdcd762394ad8a34d8c994739651a482a3eefcc9d387bbb020"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+# bench: output dirs can be redirected (e.g. smoke runs) without touching the repo layout
+'''
+[[edit.span]]
+start = 11
+end = 11
+text = " os.environ.get(\"SEMDEC_MODEL_DIR\","
+[[edit.span]]
+start = 44
+end = 44
+text = ")"
+[[edit.span]]
+start = 57
+end = 57
+text = " os.environ.get(\"SEMDEC_RESULT_DIR\","
+[[edit.span]]
+start = 91
+end = 91
+text = ")"
+[[edit.span]]
+start = 103
+end = 103
+text = " os.environ.get(\"SEMDEC_SCORE_DIR\","
+[[edit.span]]
+start = 136
+end = 137
+text = '''
+)
+'''
+
+[[edit]]
+file = "decoding/config.py"
+line = 42
+lines = 3
+sha256 = "e52b3b2273ea345c7601083f98312a6f865f3959c5f6563f72a06249f009cb46"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+# bench: upstream hard-codes "cuda". The default device here is CPU, so nothing lands on a
+# GPU by accident; a GPU run must opt in with SEMDEC_DEVICE=cuda (and an approved CUDA_VISIBLE_DEVICES).
+'''
+[[edit.span]]
+start = 13
+end = 19
+text = "os.environ.get(\"SEMDEC_DEVICE\", \"cpu\")"
+[[edit.span]]
+start = 32
+end = 38
+text = "os.environ.get(\"SEMDEC_DEVICE\", \"cpu\")"
+[[edit.span]]
+start = 51
+end = 57
+text = '''
+os.environ.get("SEMDEC_DEVICE", "cpu")
+'''

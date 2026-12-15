@@ -1,0 +1,15 @@
+# E9.1 (Universal Brain Model Base v0.1 on NeuralBench-EEG typing): the record written again from the saved units of
+# an earlier run, run by families/foundation/azure_ubm_aggregate.sh. CPU only; trains nothing, reads no data.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E9.1 UBM Base: the CPU aggregate again, from the saved units of run R91"
+
+# The same run id file as pipeline/pipelines/ubm_e91.toml: the step script copies it from the earlier job's state, so
+# {run_id:R91} names that run.
+[[run_id]]
+name = "R91"
+file = "e91_run_id"
+tag = "ubm"
+
+[[stage]]
+name = "e91-aggregate"
+command = ["{core_python}", "-m", "families.foundation.run_ubm", "--aggregate", "--device", "cpu", "--resume", "{run_id:R91}"]

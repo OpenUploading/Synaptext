@@ -1,0 +1,19 @@
+diff --git a/libribrain_experiments/hpo.py b/libribrain_experiments/hpo.py
+index d433871..d955780 100644
+--- a/libribrain_experiments/hpo.py
++++ b/libribrain_experiments/hpo.py
+@@ -154,9 +154,12 @@ def main(args):
+     print("LOGGED LAST RESULTS in ", time.time() - start_time, " seconds")"""
+     del module
+ 
+-    best_module = best_module.to(find_usable_cuda_devices()[0])
++    # Neural-to-Text-Research-Bench patch: CPU fallback for smoke tests (find_usable_cuda_devices raises without
++    # a GPU); on a GPU this is the upstream call.
++    best_module = best_module.to(find_usable_cuda_devices()[0] if torch.cuda.is_available() else "cpu")
++    # Neural-to-Text-Research-Bench patch: run_validation() takes no avg_evals at this commit (TypeError upstream).
+     result, y, preds, logits = run_validation(
+-        val_loader, best_module, labels, avg_evals=[], samples_per_class=samples_per_class)
++        val_loader, best_module, labels, samples_per_class=samples_per_class)
+     start_time = time.time()
+     print("VALIDATED MODEL in ", time.time() - start_time, " seconds")
+     log_results(result, y, preds, logits,

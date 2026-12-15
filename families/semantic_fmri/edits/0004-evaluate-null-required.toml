@@ -1,0 +1,33 @@
+# evaluate_predictions: --null has no default (paper: 200, upstream default: 10)
+# Span edits (docs/span-edits.md): our text only. Each anchor is a range of upstream lines found by line
+# number and checked by the sha256 of its bytes; the spans replace bytes inside it.
+format = "synaptext-span-edits@1"
+upstream = "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b"
+
+[[check]]
+file = "decoding/evaluate_predictions.py"
+before = "e1f8bc0c9834774e7eb099e455d4a44a3007964c6f58abced3fab3e3ab18cf6d"
+after = "83b4f0ce9ccd0a0ab31b5b69bff000055962dadb2c63eb1aceb4cd03281ebb9a"
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 16
+lines = 1
+sha256 = "d6333510a9528929bc53d77358e903a98a87ff6bfdddf4bce3637f3360bb5566"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    # bench: the paper scores against 200 null sequences; upstream defaulted to 10. No default,
+    # so every run has to state the number (use --null 200 for anything reported).
+'''
+[[edit.span]]
+start = 46
+end = 53
+text = "required"
+[[edit.span]]
+start = 56
+end = 60
+text = '''
+True)
+'''

@@ -1,0 +1,20 @@
+# Demonstrates: text generation that passes: sentence-disjoint folds, distinct outputs, controls below the real score.
+# File mode, text generation: predictions that follow the input, scored against noise and zero input.
+label = "example-generation-honest"
+task = "generation"
+metric = "wer"
+held_out_unit = "sentence"
+decoding = "autoregressive"
+dataset = "synthetic: 60 sentences x 2 participants (examples/audit/make_synthetic.py)"
+
+[groups]
+sentence = "sentence"
+participant = "participant"
+
+[files]
+predictions = "data/honest_predictions.csv"
+split_from_folds = true
+
+[controls]
+noise = "data/honest_noise.csv"
+zero = "data/honest_zero.csv"

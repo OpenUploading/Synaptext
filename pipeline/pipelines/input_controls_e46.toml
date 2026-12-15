@@ -1,0 +1,63 @@
+# Input controls of E4.6 with its recording order recovered: run by
+# families/listening_meg/azure_input_controls_e46.sh as `synaptext pipeline run pipeline/pipelines/input_controls_e46.toml`,
+# after node setup, Brennan 2019 and its preprocessing cache restored from the measured run's state (read-only:
+# $AZ_IN_brennan_full_bd5ec30). For each seed, on one card: the training node's recording order is recovered from the
+# checkpoint (bm_launch.py recording-order; the seed stops when the match is not one to one and clear), then the real
+# input, mapped to that order, must give back the record (run_input_controls.py, GATE), then noise, zero and
+# time_shuffle. Nothing trains. Format: crates/bench-cli/README.md, `synaptext pipeline`.
+description = "Input controls of E4.6: recording order recovered per seed, real-input gate, controls, CPU record"
+
+[[run_id]]
+name = "RC46"             # $SYNAPTEXT_RUNS/_azure/ic46_run_id: RC46=<UTC stamp>-input-controls
+file = "ic46_run_id"
+tag = "input-controls"
+
+# The four transforms' properties, in brainmagick's env (torch), before anything is evaluated.
+[[stage]]
+name = "ic-check-bm"
+command = ["{python:listening_meg_bm}", "{repo}/families/listening_meg/input_controls.py", "--check"]
+
+# The unit tests that need this node: bm_launch.py's wiring, the order match, and the module's pure parts.
+[[stage]]
+name = "ic-tests-bm"
+command = ["{core_python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider",
+           "{repo}/tests/test_listening_meg_input_controls.py"]
+
+# The measured run's seed folders (train.json, result.json, the XP with its checkpoint.th) from its state.
+[[stage]]
+name = "ic46-restore"
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "restore", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--state", "{env:AZ_IN_brennan_full_bd5ec30}"]
+
+# The prepare stage on the restored cache: computes whatever is missing (nothing, if the copy is whole). Trains nothing.
+[[stage]]
+name = "ic46-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--study", "brennan2019",
+           "--stage", "prepare", "--device", "cpu"]
+
+[[stage]]
+name = "ic46-seed2036"
+needs = ["ic-check-bm", "ic-tests-bm", "ic46-restore", "ic46-prepare"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--run", "{run_id:RC46}", "--seed", "2036", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic46-seed2037"
+needs = ["ic-check-bm", "ic-tests-bm", "ic46-restore", "ic46-prepare"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--run", "{run_id:RC46}", "--seed", "2037", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic46-seed2038"
+needs = ["ic-check-bm", "ic-tests-bm", "ic46-restore", "ic46-prepare"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--run", "{run_id:RC46}", "--seed", "2038", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic46"
+needs = ["ic46-seed2036", "ic46-seed2037", "ic46-seed2038"]
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "aggregate", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--run", "{run_id:RC46}"]

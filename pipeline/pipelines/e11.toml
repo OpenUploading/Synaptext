@@ -1,0 +1,10 @@
+# E1.1 (H1 split unit on Nieto et al. 2022 inner-speech EEG): the stage after node setup and `synaptext fetch ds003626`,
+# run by families/inner_speech_eeg/azure_e11.sh as `synaptext pipeline run pipeline/pipelines/e11.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E1.1 Riemannian tangent space + logistic regression under three held-out units, CPU"
+
+# synaptext run E1.1 --foreground, with the experiment's own arguments (--perm 1000 --jobs 10): trial CV, session held out
+# and participant held out, for inner and pronounced speech, with 1000 within-session permutations; writes the record.
+[[stage]]
+name = "e11"
+experiment = "E1.1"

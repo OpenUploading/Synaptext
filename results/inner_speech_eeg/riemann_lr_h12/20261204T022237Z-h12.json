@@ -1,0 +1,569 @@
+{
+ "family": "inner_speech_eeg",
+ "method": "riemann_lr_h12",
+ "run_id": "20261204T022237Z-h12",
+ "bench_commit": "b47030a",
+ "host": "<host>",
+ "written_utc": "2026-12-04T02:52:16Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
+ "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h1.2-balanced-folds/run.py",
+ "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; OAS covariance -> tangent space -> LogisticRegression(C)",
+ "metric": "balanced accuracy, 4 classes, chance 0.25",
+ "split_units": {
+  "balanced_*": "trial (5 folds with equal per-class counts, classes trimmed to a multiple of 5, sessions pooled, seed = participant number)",
+  "imbalanced_C001": "trial (balanced folds + 4 training trials of one class moved into each test fold)"
+ },
+ "condition": "inner",
+ "n_participants": 10,
+ "subjects": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "n_perm": 200,
+ "permutation": "labels permuted within session; seed = participant number; p = (1 + #null >= obs) / (1 + n_perm)",
+ "n_sig": "participants with p < 0.05 against their own null",
+ "n_jobs": 2,
+ "blas_threads": "2",
+ "raw_dir": "<workspace>/runs/inner_speech_eeg/riemann_lr_h12/20261204T022237Z-h12",
+ "wall_secs": 1779,
+ "summary": {
+  "inner": {
+   "balanced_C1": {
+    "obs": 0.22608333333333333,
+    "null_mean": 0.22669238076537454,
+    "obs_minus_null": -0.0006090474320412404,
+    "n_sig": 0
+   },
+   "balanced_C001": {
+    "obs": 0.1983888888888889,
+    "null_mean": 0.2047372878033559,
+    "obs_minus_null": -0.006348398914467024,
+    "n_sig": 1
+   },
+   "imbalanced_C001": {
+    "obs": 0.19764590964590964,
+    "null_mean": 0.20630631309973996,
+    "obs_minus_null": -0.008660403453830321,
+    "n_sig": 0
+   }
+  }
+ },
+ "per_subject": {
+  "inner": {
+   "1": {
+    "balanced_C1": {
+     "obs": 0.26499999999999996,
+     "null_mean": 0.22764743093378928,
+     "p": 0.15422885572139303,
+     "obs_minus_null": 0.03735256906621068
+    },
+    "balanced_C001": {
+     "obs": 0.19,
+     "null_mean": 0.20302170125089047,
+     "p": 0.6368159203980099,
+     "obs_minus_null": -0.013021701250890472
+    },
+    "imbalanced_C001": {
+     "obs": 0.19285714285714284,
+     "null_mean": 0.20517976977550312,
+     "p": 0.6318407960199005,
+     "obs_minus_null": -0.01232262691836028
+    }
+   },
+   "2": {
+    "balanced_C1": {
+     "obs": 0.25,
+     "null_mean": 0.23057658724466967,
+     "p": 0.2885572139303483,
+     "obs_minus_null": 0.019423412755330327
+    },
+    "balanced_C001": {
+     "obs": 0.20833333333333331,
+     "null_mean": 0.20706311358275364,
+     "p": 0.5174129353233831,
+     "obs_minus_null": 0.0012702197505796708
+    },
+    "imbalanced_C001": {
+     "obs": 0.21041666666666664,
+     "null_mean": 0.20756513756818518,
+     "p": 0.4577114427860697,
+     "obs_minus_null": 0.0028515290984814645
+    }
+   },
+   "3": {
+    "balanced_C1": {
+     "obs": 0.21666666666666665,
+     "null_mean": 0.21798462570925803,
+     "p": 0.48756218905472637,
+     "obs_minus_null": -0.0013179590425913823
+    },
+    "balanced_C001": {
+     "obs": 0.22222222222222224,
+     "null_mean": 0.19974759729649436,
+     "p": 0.263681592039801,
+     "obs_minus_null": 0.022474624925727882
+    },
+    "imbalanced_C001": {
+     "obs": 0.18931623931623928,
+     "null_mean": 0.20176762855200356,
+     "p": 0.6318407960199005,
+     "obs_minus_null": -0.012451389235764276
+    }
+   },
+   "4": {
+    "balanced_C1": {
+     "obs": 0.19999999999999998,
+     "null_mean": 0.22677732091717193,
+     "p": 0.7661691542288557,
+     "obs_minus_null": -0.026777320917171943
+    },
+    "balanced_C001": {
+     "obs": 0.16666666666666666,
+     "null_mean": 0.19427837430564793,
+     "p": 0.8258706467661692,
+     "obs_minus_null": -0.02761170763898127
+    },
+    "imbalanced_C001": {
+     "obs": 0.16770833333333332,
+     "null_mean": 0.19504350049567734,
+     "p": 0.845771144278607,
+     "obs_minus_null": -0.02733516716234402
+    }
+   },
+   "5": {
+    "balanced_C1": {
+     "obs": 0.2375,
+     "null_mean": 0.23168739113268913,
+     "p": 0.4427860696517413,
+     "obs_minus_null": 0.005812608867310859
+    },
+    "balanced_C001": {
+     "obs": 0.17916666666666664,
+     "null_mean": 0.2149067661172247,
+     "p": 0.8706467661691543,
+     "obs_minus_null": -0.03574009945055806
+    },
+    "imbalanced_C001": {
+     "obs": 0.1791666666666667,
+     "null_mean": 0.21686710013842364,
+     "p": 0.8805970149253731,
+     "obs_minus_null": -0.037700433471756944
+    }
+   },
+   "6": {
+    "balanced_C1": {
+     "obs": 0.265,
+     "null_mean": 0.22231022866882,
+     "p": 0.16417910447761194,
+     "obs_minus_null": 0.042689771331180015
+    },
+    "balanced_C001": {
+     "obs": 0.265,
+     "null_mean": 0.21197893231531972,
+     "p": 0.04975124378109453,
+     "obs_minus_null": 0.05302106768468029
+    },
+    "imbalanced_C001": {
+     "obs": 0.26642857142857146,
+     "null_mean": 0.21427154260643036,
+     "p": 0.05472636815920398,
+     "obs_minus_null": 0.0521570288221411
+    }
+   },
+   "7": {
+    "balanced_C1": {
+     "obs": 0.20416666666666666,
+     "null_mean": 0.22598397028845355,
+     "p": 0.7611940298507462,
+     "obs_minus_null": -0.021817303621786882
+    },
+    "balanced_C001": {
+     "obs": 0.1875,
+     "null_mean": 0.20504163357389946,
+     "p": 0.7263681592039801,
+     "obs_minus_null": -0.017541633573899457
+    },
+    "imbalanced_C001": {
+     "obs": 0.190625,
+     "null_mean": 0.20673150503284987,
+     "p": 0.7263681592039801,
+     "obs_minus_null": -0.016106505032849883
+    }
+   },
+   "8": {
+    "balanced_C1": {
+     "obs": 0.20999999999999996,
+     "null_mean": 0.22615479422001286,
+     "p": 0.6716417910447762,
+     "obs_minus_null": -0.016154794220012897
+    },
+    "balanced_C001": {
+     "obs": 0.16499999999999998,
+     "null_mean": 0.1984146959604293,
+     "p": 0.8009950248756219,
+     "obs_minus_null": -0.033414695960429314
+    },
+    "imbalanced_C001": {
+     "obs": 0.17785714285714285,
+     "null_mean": 0.20060507184808657,
+     "p": 0.7562189054726368,
+     "obs_minus_null": -0.022747928990943717
+    }
+   },
+   "9": {
+    "balanced_C1": {
+     "obs": 0.24166666666666664,
+     "null_mean": 0.23161978130228902,
+     "p": 0.4129353233830846,
+     "obs_minus_null": 0.010046885364377617
+    },
+    "balanced_C001": {
+     "obs": 0.2125,
+     "null_mean": 0.21030467583134957,
+     "p": 0.4925373134328358,
+     "obs_minus_null": 0.0021953241686504255
+    },
+    "imbalanced_C001": {
+     "obs": 0.2114583333333333,
+     "null_mean": 0.2097687488648692,
+     "p": 0.5323383084577115,
+     "obs_minus_null": 0.0016895844684640948
+    }
+   },
+   "10": {
+    "balanced_C1": {
+     "obs": 0.17083333333333334,
+     "null_mean": 0.22618167723659213,
+     "p": 0.9552238805970149,
+     "obs_minus_null": -0.055348343903258795
+    },
+    "balanced_C001": {
+     "obs": 0.1875,
+     "null_mean": 0.20261538779954993,
+     "p": 0.6616915422885572,
+     "obs_minus_null": -0.015115387799549934
+    },
+    "imbalanced_C001": {
+     "obs": 0.190625,
+     "null_mean": 0.20526312611537073,
+     "p": 0.6716417910447762,
+     "obs_minus_null": -0.014638126115370742
+    }
+   }
+  }
+ },
+ "subject_meta": {
+  "1": {
+   "n_trials": 200,
+   "n_kept_balanced": 200,
+   "trials_per_session": [
+    80,
+    80,
+    40
+   ],
+   "class_counts": [
+    50,
+    50,
+    50,
+    50
+   ],
+   "secs": 284.4
+  },
+  "2": {
+   "n_trials": 240,
+   "n_kept_balanced": 240,
+   "trials_per_session": [
+    80,
+    80,
+    80
+   ],
+   "class_counts": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "secs": 380.2
+  },
+  "3": {
+   "n_trials": 180,
+   "n_kept_balanced": 180,
+   "trials_per_session": [
+    40,
+    80,
+    60
+   ],
+   "class_counts": [
+    45,
+    45,
+    45,
+    45
+   ],
+   "secs": 190.8
+  },
+  "4": {
+   "n_trials": 240,
+   "n_kept_balanced": 240,
+   "trials_per_session": [
+    80,
+    80,
+    80
+   ],
+   "class_counts": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "secs": 313.9
+  },
+  "5": {
+   "n_trials": 240,
+   "n_kept_balanced": 240,
+   "trials_per_session": [
+    80,
+    80,
+    80
+   ],
+   "class_counts": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "secs": 376.7
+  },
+  "6": {
+   "n_trials": 216,
+   "n_kept_balanced": 200,
+   "trials_per_session": [
+    80,
+    80,
+    56
+   ],
+   "class_counts": [
+    54,
+    54,
+    54,
+    54
+   ],
+   "secs": 241.2
+  },
+  "7": {
+   "n_trials": 240,
+   "n_kept_balanced": 240,
+   "trials_per_session": [
+    80,
+    80,
+    80
+   ],
+   "class_counts": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "secs": 255.3
+  },
+  "8": {
+   "n_trials": 200,
+   "n_kept_balanced": 200,
+   "trials_per_session": [
+    80,
+    80,
+    40
+   ],
+   "class_counts": [
+    50,
+    50,
+    50,
+    50
+   ],
+   "secs": 389.5
+  },
+  "9": {
+   "n_trials": 240,
+   "n_kept_balanced": 240,
+   "trials_per_session": [
+    80,
+    80,
+    80
+   ],
+   "class_counts": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "secs": 307.7
+  },
+  "10": {
+   "n_trials": 240,
+   "n_kept_balanced": 240,
+   "trials_per_session": [
+    80,
+    80,
+    80
+   ],
+   "class_counts": [
+    60,
+    60,
+    60,
+    60
+   ],
+   "secs": 333.5
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "nieto-h12-inner-balanced-c1-obs",
+   "condition": "inner",
+   "metric": "balanced_C1.obs",
+   "split_unit": "trial",
+   "published": 0.2261,
+   "measured": 0.2261,
+   "gap_points": -0.0,
+   "meets_criterion": true,
+   "source": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h1.2-balanced-folds/results/h12_summary.json"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c1-null",
+   "condition": "inner",
+   "metric": "balanced_C1.null_mean",
+   "split_unit": "trial",
+   "published": 0.2267,
+   "measured": 0.2267,
+   "gap_points": -0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c1-obsminusnull",
+   "condition": "inner",
+   "metric": "balanced_C1.obs_minus_null",
+   "split_unit": "trial",
+   "published": -0.0006,
+   "measured": -0.0006,
+   "gap_points": -0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c1-nsig",
+   "condition": "inner",
+   "metric": "balanced_C1.n_sig",
+   "split_unit": "trial",
+   "published": 0.0,
+   "measured": 0,
+   "gap": 0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c001-obs",
+   "condition": "inner",
+   "metric": "balanced_C001.obs",
+   "split_unit": "trial",
+   "published": 0.1984,
+   "measured": 0.1984,
+   "gap_points": -0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c001-null",
+   "condition": "inner",
+   "metric": "balanced_C001.null_mean",
+   "split_unit": "trial",
+   "published": 0.2047,
+   "measured": 0.2047,
+   "gap_points": 0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c001-obsminusnull",
+   "condition": "inner",
+   "metric": "balanced_C001.obs_minus_null",
+   "split_unit": "trial",
+   "published": -0.0063,
+   "measured": -0.0063,
+   "gap_points": -0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-balanced-c001-nsig",
+   "condition": "inner",
+   "metric": "balanced_C001.n_sig",
+   "split_unit": "trial",
+   "published": 1.0,
+   "measured": 1,
+   "gap": 0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-imbalanced-c001-obs",
+   "condition": "inner",
+   "metric": "imbalanced_C001.obs",
+   "split_unit": "trial",
+   "published": 0.1976,
+   "measured": 0.1976,
+   "gap_points": 0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-imbalanced-c001-null",
+   "condition": "inner",
+   "metric": "imbalanced_C001.null_mean",
+   "split_unit": "trial",
+   "published": 0.2063,
+   "measured": 0.2063,
+   "gap_points": 0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-imbalanced-c001-obsminusnull",
+   "condition": "inner",
+   "metric": "imbalanced_C001.obs_minus_null",
+   "split_unit": "trial",
+   "published": -0.0087,
+   "measured": -0.0087,
+   "gap_points": 0.0,
+   "meets_criterion": true,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h12-inner-imbalanced-c001-nsig",
+   "condition": "inner",
+   "metric": "imbalanced_C001.n_sig",
+   "split_unit": "trial",
+   "published": 0.0,
+   "measured": 0,
+   "gap": 0,
+   "meets_criterion": true,
+   "source": "same file"
+  }
+ ]
+}

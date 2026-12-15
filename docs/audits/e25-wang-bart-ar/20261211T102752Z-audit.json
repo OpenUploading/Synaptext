@@ -1,0 +1,388 @@
+{
+ "family": "audit",
+ "method": "e25-wang-bart-ar",
+ "run_id": "20261211T102752Z-audit",
+ "bench_commit": "09ca0f3",
+ "written_utc": "2026-12-11T10:28:15Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "kind": "audit",
+ "audit_schema": 1,
+ "mode": "files",
+ "task": "generation",
+ "metric": "bleu1",
+ "higher_is_better": true,
+ "dataset": "ZuCo 1.0 SR, NR and TSR (Wang's pickles), E2.5's sentence-disjoint split: 1068 test items, 12 participants; Wang BART retrained by E2.5 (run 20261208T224706Z-e25), seeds 312, 1312, 2312",
+ "alpha": 0.05,
+ "n_perm": 1000,
+ "seed": 0,
+ "aggregate": {
+  "per_fold": false,
+  "by": null,
+  "pooled": true,
+  "description": "bleu1 over all predictions of a seed (pooled)"
+ },
+ "thresholds": {
+  "alpha": 0.05,
+  "n_perm": 1000,
+  "seed": 0,
+  "perm_within": "participant",
+  "per_group": "participant",
+  "distinct_warn": 0.1,
+  "same_output_max": 0.5,
+  "null_vs_chance_points": 2.0,
+  "n_refit": null,
+  "split_comparison_points": null
+ },
+ "held_out_unit": "sentence",
+ "split_units": {
+  "audited": "sentence"
+ },
+ "n": {
+  "test_items": 1068,
+  "rows": 3204,
+  "seeds": 3,
+  "groups": {
+   "participant": 12,
+   "sentence": 99
+  }
+ },
+ "chance": {
+  "null_mean": 0.08777286332177338
+ },
+ "summary": {
+  "real": {
+   "value": 0.0887128978105637,
+   "per_seed": {
+    "312": 0.08851377937428696,
+    "1312": 0.07985649957550651,
+    "2312": 0.09776841448189764
+   }
+  },
+  "null": {
+   "kind": "pairing",
+   "within": "participant",
+   "n_perm": 1000,
+   "mean": 0.08777286332177338,
+   "sd": 0.00023786623054825374,
+   "q05": 0.08739135086333837,
+   "q95": 0.08818891046038868,
+   "p": 0.000999000999000999
+  },
+  "controls": {
+   "noise": {
+    "value": 0.09483257193714702,
+    "per_seed": {
+     "312": 0.10474909471964164,
+     "1312": 0.08190768812268824,
+     "2312": 0.09784093296911117
+    },
+    "real_minus_control": -0.006119674126583319,
+    "swap_p": 1.0,
+    "file": "/tmp/bench/tmp/audit_e25/ar/noise.csv",
+    "gap_per_seed": [
+     -0.016235315345354676,
+     -0.002051188547181726,
+     -7.251848721352705e-05
+    ],
+    "gap_seed_sd": 0.008816089368406683,
+    "beyond_null": true
+   },
+   "shuffled_input": {
+    "value": 0.08739821560942816,
+    "per_seed": {
+     "312": 0.08746004390554542,
+     "1312": 0.07696618844084138,
+     "2312": 0.09776841448189764
+    },
+    "real_minus_control": 0.0013146822011355364,
+    "swap_p": 0.00999000999000999,
+    "file": "/tmp/bench/tmp/audit_e25/ar/shuffled_input.csv",
+    "gap_per_seed": [
+     0.0010537354687415457,
+     0.002890311134665133,
+     0.0
+    ],
+    "gap_seed_sd": 0.0014627181928357376,
+    "beyond_null": false
+   },
+   "zero": {
+    "value": 0.08149167117563917,
+    "per_seed": {
+     "312": 0.06246801484598877,
+     "1312": 0.0842385841990311,
+     "2312": 0.09776841448189764
+    },
+    "real_minus_control": 0.007221226634924527,
+    "swap_p": 0.000999000999000999,
+    "file": "/tmp/bench/tmp/audit_e25/ar/zero.csv",
+    "gap_per_seed": [
+     0.026045764528298196,
+     -0.0043820846235245875,
+     0.0
+    ],
+    "gap_seed_sd": 0.016449105950969746,
+    "beyond_null": false
+   }
+  },
+  "text_metrics": {
+   "real": {
+    "bleu1": 0.0887128978105637,
+    "bleu2": 0.02777630134581097,
+    "bleu3": 0.007352259899358855,
+    "bleu4": 0.0,
+    "rouge1_f": 0.1225796916238721,
+    "wer": 1.2936659305360367
+   },
+   "noise": {
+    "bleu1": 0.09483257193714702,
+    "bleu2": 0.028852787785316764,
+    "bleu3": 0.007178010905318121,
+    "bleu4": 0.0,
+    "rouge1_f": 0.12527999242176727,
+    "wer": 1.3194639630596268
+   },
+   "shuffled_input": {
+    "bleu1": 0.08739821560942816,
+    "bleu2": 0.027286683188570884,
+    "bleu3": 0.0072821120157618305,
+    "bleu4": 0.0,
+    "rouge1_f": 0.12168580119265687,
+    "wer": 1.2996553570233553
+   },
+   "zero": {
+    "bleu1": 0.08149167117563917,
+    "bleu2": 0.02614340612744881,
+    "bleu3": 0.007621309573280373,
+    "bleu4": 0.0,
+    "rouge1_f": 0.11720230102141273,
+    "wer": 1.2923442414508466
+   }
+  }
+ },
+ "per_group": {
+  "ZAB": {
+   "value": 0.08662762831300773,
+   "n": 294,
+   "null_mean": 0.08696094608225365,
+   "p": 0.6813186813186813
+  },
+  "ZDM": {
+   "value": 0.09253131059618049,
+   "n": 291,
+   "null_mean": 0.09061653419550827,
+   "p": 0.01898101898101898
+  },
+  "ZDN": {
+   "value": 0.08302469201172408,
+   "n": 288,
+   "null_mean": 0.08259549930543827,
+   "p": 0.3176823176823177
+  },
+  "ZGW": {
+   "value": 0.09517817245321486,
+   "n": 279,
+   "null_mean": 0.0926000694427278,
+   "p": 0.005994005994005994
+  },
+  "ZJM": {
+   "value": 0.08564037221055514,
+   "n": 294,
+   "null_mean": 0.08549702201759869,
+   "p": 0.44755244755244755
+  },
+  "ZJN": {
+   "value": 0.09491842074231026,
+   "n": 267,
+   "null_mean": 0.09167012709084815,
+   "p": 0.000999000999000999
+  },
+  "ZJS": {
+   "value": 0.08123711361711085,
+   "n": 258,
+   "null_mean": 0.08238006712918518,
+   "p": 0.961038961038961
+  },
+  "ZKB": {
+   "value": 0.07856448353542424,
+   "n": 195,
+   "null_mean": 0.07965041426941734,
+   "p": 0.9210789210789211
+  },
+  "ZKH": {
+   "value": 0.08823581865447977,
+   "n": 255,
+   "null_mean": 0.08810014528985531,
+   "p": 0.45854145854145856
+  },
+  "ZKW": {
+   "value": 0.09697313230135705,
+   "n": 297,
+   "null_mean": 0.0941338366572078,
+   "p": 0.000999000999000999
+  },
+  "ZMG": {
+   "value": 0.08928608593721891,
+   "n": 291,
+   "null_mean": 0.08811414547436663,
+   "p": 0.08091908091908091
+  },
+  "ZPH": {
+   "value": 0.08979275516588098,
+   "n": 195,
+   "null_mean": 0.08898541972672165,
+   "p": 0.22377622377622378
+  }
+ },
+ "split_leakage": {
+  "n_folds": 1,
+  "n_test_rows": 1068,
+  "held_out_unit": "sentence",
+  "per_unit": {
+   "item": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0
+   },
+   "participant": {
+    "folds_with_overlap": 1,
+    "test_rows_affected": 1068,
+    "shared_values": 12
+   },
+   "sentence": {
+    "folds_with_overlap": 1,
+    "test_rows_affected": 27,
+    "shared_values": 3
+   }
+  },
+  "predicted_ids_not_in_any_test_fold": 0
+ },
+ "checks": [
+  {
+   "id": "split_leakage",
+   "status": "fail",
+   "required": true,
+   "reason": "27 of 1068 test rows share their sentence with the training set of the same fold (1 of 1 folds)",
+   "detail": {
+    "other_units": {
+     "participant": 1068
+    }
+   }
+  },
+  {
+   "id": "permutation_null",
+   "status": "pass",
+   "required": true,
+   "reason": "bleu1 0.0887 vs pairing null mean 0.0878 (q95 0.0882, 1000 permutations within participant); p = 0.000999"
+  },
+  {
+   "id": "per_group",
+   "status": "pass",
+   "required": false,
+   "reason": "4 of 12 participant groups have p < 0.05 on their own",
+   "detail": {
+    "n_sig": 4,
+    "n_groups": 12
+   }
+  },
+  {
+   "id": "control_noise",
+   "status": "fail",
+   "required": true,
+   "reason": "real 0.0887 vs noise input 0.0948: real does not beat it (paired swap test p = 1); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+  },
+  {
+   "id": "control_shuffled_input",
+   "status": "pass",
+   "required": true,
+   "reason": "real 0.0887 vs another item's input 0.0874: real beats it (paired swap test p = 0.00999)"
+  },
+  {
+   "id": "control_zero",
+   "status": "pass",
+   "required": true,
+   "reason": "real 0.0887 vs all-zero input 0.0815: real beats it (paired swap test p = 0.000999)"
+  },
+  {
+   "id": "same_output",
+   "status": "fail",
+   "required": true,
+   "reason": "1883 of 3204 items get the same text from noise input as from the real input; 2058 of 3204 items get the same text from all-zero input as from the real input; 2070 of 3204 items get the same text from another item's input as from the real input (case and spacing ignored; at most 50% allowed)",
+   "detail": {
+    "per_control": {
+     "noise": {
+      "same": 1883,
+      "n": 3204,
+      "share": 0.5877028714107366
+     },
+     "zero": {
+      "same": 2058,
+      "n": 3204,
+      "share": 0.6423220973782772
+     },
+     "shuffled_input": {
+      "same": 2070,
+      "n": 3204,
+      "share": 0.6460674157303371
+     }
+    },
+    "max_share": 0.5
+   }
+  },
+  {
+   "id": "distinct_outputs",
+   "status": "warn",
+   "required": false,
+   "reason": "1 to 13 distinct predictions for 1068 test items per seed (a decoder that emits a few fixed sentences, as in E2.3)",
+   "detail": {
+    "distinct_per_seed": {
+     "312": 13,
+     "1312": 2,
+     "2312": 1
+    }
+   }
+  },
+  {
+   "id": "decoding",
+   "status": "pass",
+   "required": false,
+   "reason": "autoregressive decoding declared"
+  }
+ ],
+ "verdict": "flagged",
+ "decoding": "autoregressive",
+ "inputs": {
+  "predictions": {
+   "path": "/tmp/bench/tmp/audit_e25/ar/predictions.csv",
+   "sha256": "a8513fc8a59a2f1042ed2f60dbf56bac8431552cea52c4d5927887c2ea143fce"
+  },
+  "split": {
+   "path": "/tmp/bench/tmp/audit_e25/split.csv",
+   "sha256": "1707373c90919326a19c99d2ab07997513b544c0c2b44858816445236e56b04b"
+  },
+  "controls": {
+   "noise": {
+    "path": "/tmp/bench/tmp/audit_e25/ar/noise.csv",
+    "sha256": "ec373fa07602b15cc5709eedbf8ab68bbc459dd0bbf13d0ad80bd69a5263e0e1"
+   },
+   "shuffled_input": {
+    "path": "/tmp/bench/tmp/audit_e25/ar/shuffled_input.csv",
+    "sha256": "1016a137ec6566c1d0f782ce79a78ba29b53ec0014311b9091cb13d54d4ec43e"
+   },
+   "zero": {
+    "path": "/tmp/bench/tmp/audit_e25/ar/zero.csv",
+    "sha256": "09ffce7b870b1ca903712bd390a4e38468ab648437dbcca0b63f7983762a2e6d"
+   }
+  }
+ },
+ "text_free": true,
+ "n2t_version": "0.1.0"
+}

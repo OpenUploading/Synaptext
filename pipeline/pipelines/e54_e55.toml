@@ -1,0 +1,156 @@
+# E5.4 and E5.5 (Tang 2023) on E5.3's saved run state: the stages after node setup and the data download, run by
+# families/semantic_fmri/azure_e54_e55.sh as `synaptext pipeline run pipeline/pipelines/e54_e55.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# Per subject (E53_SUBJECTS selects; one subject per Azure job, whose state holds that subject's E5.3 run):
+#   e54-<id>                      timepoints.py: CPU recompute from E5.3's saved decode and scores (no model, no GPU)
+#   e55-<id>-<control>-decode     run_controls.py --stage decode on one card; shuffle and substitute side by side
+#   e55-<id>-<control>-evaluate   run_controls.py --stage evaluate --null 200, after its decode, on the same card
+#   e55-<id>-record               run_controls.py --stage record (CPU), both controls in one record
+# E5.4 and E5.5 do not depend on each other. E5.5 writes only under $SYNAPTEXT_RUNS/semantic_fmri/controls/<id>/, never into
+# E5.3's dirs. The cards come from SYNAPTEXT_GPU_APPROVED; shuffle is listed first, so it takes the first free card. A stage
+# has no checkpoint of its own, so a preempted stage starts again from zero (a decode takes about 1.7 h).
+# E5.4 alone: pipeline/pipelines/e54.toml (same stage names, so the two files share their markers).
+description = "E5.4 + E5.5 Tang 2023: per subject e54 (CPU); per control decode -> evaluate on one card; record (CPU)"
+
+[select]
+env = "E53_SUBJECTS"      # e.g. E53_SUBJECTS="S2"
+default = ["S2", "S3"]
+
+# --- S1 ---
+[[stage]]
+name = "e54-s1"
+select = "S1"
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.timepoints", "--subjects", "S1",
+           "--source-experiment", "E5.2", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+[[stage]]
+name = "e55-s1-shuffle-decode"
+select = "S1"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--controls",
+           "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s1-substitute-decode"
+select = "S1"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--controls",
+           "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s1-shuffle-evaluate"
+select = "S1"
+needs = ["e55-s1-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--controls",
+           "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s1-substitute-evaluate"
+select = "S1"
+needs = ["e55-s1-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--controls",
+           "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s1-record"
+select = "S1"
+needs = ["e55-s1-shuffle-evaluate", "e55-s1-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--controls",
+           "shuffle", "substitute", "--stage", "record", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+# --- S2 ---
+[[stage]]
+name = "e54-s2"
+select = "S2"
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.timepoints", "--subjects", "S2",
+           "--source-experiment", "E5.3", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+[[stage]]
+name = "e55-s2-shuffle-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--controls",
+           "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-substitute-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--controls",
+           "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-shuffle-evaluate"
+select = "S2"
+needs = ["e55-s2-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--controls",
+           "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-substitute-evaluate"
+select = "S2"
+needs = ["e55-s2-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--controls",
+           "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-record"
+select = "S2"
+needs = ["e55-s2-shuffle-evaluate", "e55-s2-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--controls",
+           "shuffle", "substitute", "--stage", "record", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+# --- S3 ---
+[[stage]]
+name = "e54-s3"
+select = "S3"
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.timepoints", "--subjects", "S3",
+           "--source-experiment", "E5.3", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+[[stage]]
+name = "e55-s3-shuffle-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--controls",
+           "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-substitute-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--controls",
+           "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-shuffle-evaluate"
+select = "S3"
+needs = ["e55-s3-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--controls",
+           "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-substitute-evaluate"
+select = "S3"
+needs = ["e55-s3-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--controls",
+           "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-record"
+select = "S3"
+needs = ["e55-s3-shuffle-evaluate", "e55-s3-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--controls",
+           "shuffle", "substitute", "--stage", "record", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]

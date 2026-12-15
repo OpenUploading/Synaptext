@@ -1,0 +1,29 @@
+name = "gwilliams2022"
+description = "Gwilliams et al. MEG-MASC (208-channel KIT MEG, 27 participants listening to stories), OSF projects ag3kj, h2tzn, u5327 merged into one BIDS tree under download/ (1,265 files, 107.24 GB), the layout brainmagick's gwilliams2022 study reads (families/listening_meg/SPEC.md)"
+license = "CC0 per OSF (unverified, families/listening_meg/SPEC.md)"
+dest = "gwilliams2022"
+
+# Downloaded by families/listening_meg/fetch_megmasc.py: OSF allowed ~15-22 KiB/s per connection from the earlier
+# shared server, so that script splits files into HTTP ranges over 16 streams (synaptext fetch uses one stream per
+# file). These sources list the same files, so `synaptext fetch gwilliams2022 --verify-only` writes the manifest the
+# bench run data gate reads.
+[[source]]
+kind = "osf"
+node = "ag3kj"   # MASC-MEG: top-level BIDS files, stimuli/, sub-01..sub-11
+folder = ""
+recursive = true
+dest_subdir = "download"
+
+[[source]]
+kind = "osf"
+node = "h2tzn"   # MASC-MEG Part 2: sub-12..sub-23
+folder = ""
+recursive = true
+dest_subdir = "download"
+
+[[source]]
+kind = "osf"
+node = "u5327"   # MASC-MEG Part 3: sub-24..sub-27
+folder = ""
+recursive = true
+dest_subdir = "download"

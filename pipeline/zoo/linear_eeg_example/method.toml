@@ -1,0 +1,47 @@
+# Example card: a band-power + logistic-regression example baseline that the bench wrote to show the dev loop on a
+# CPU. It is NOT a published method: no paper, no upstream code, no measured run. It is never measured, never enters
+# results/, and `synaptext measure` refuses it (docs/dev-layer.md, "Example cards").
+#
+# Log band power (theta, alpha, beta; Welch) of each EEG channel over an item, standardised on the training items, then
+# scikit-learn's LogisticRegression. A light linear fit, so it runs on CPU (gpus_per_seed = 0, allowed for example
+# cards only). Code: synaptext/examples/linear_eeg.py, in the core env.
+id = "linear_eeg_example"
+family = "example"
+title = "Example baseline: EEG band power + logistic regression (not a published method)"
+paper = "none (an example baseline of the bench)"
+adapter_api = 1
+status = "example"
+seeds = [0, 1, 2]
+
+[env]                          # the core env: the bench's own pyproject.toml pins it
+name = "core"
+lock = "pyproject.toml"
+setup = []
+python = "3.10"
+torch = "none"
+
+[driver]                       # synaptext dev setup / train / test start the driver's stages
+module = "synaptext.examples.linear_eeg"
+shim = "synaptext/examples/linear_eeg.py"
+
+[knobs]                        # bench name = [the driver's flag, the example's default]
+c = ["--c", 1.0]               # inverse L2 strength of the logistic regression
+max_iter = ["--max-iter", 1000]
+
+[controls]                     # applied by the driver to the role's epochs, labels untouched
+noise = "example_gauss@1"      # Gaussian noise of each item's shape, each channel's SD pooled over the role
+shuffled = "example_derange@1" # each item's input from another item of the same participant
+
+[protocols]                    # local protocols only (synaptext protocol new, template classes@1)
+allowed = []
+default = ""
+
+[resources]
+gpus_per_seed = 0              # a fit on CPU: example cards only
+gpu_mem_mib = 0
+
+[data]                         # EEG datasets of task classes, added with `synaptext data add`
+accepts = [{ modality = "eeg", task = "classes" }]
+view_builder = "synaptext.examples.linear_eeg:epochs"
+view_builder_version = 1
+manifest_builder = "synaptext.examples.linear_eeg:manifest"

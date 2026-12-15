@@ -1,0 +1,2026 @@
+//! The results figures, written by `synaptext dashboard`, each in a light version and a dark one for GitHub's dark
+//! theme:
+//!
+//! - the README figure at the top of README.md's results section (docs/figures/results.svg, results-dark.svg): one
+//!   headline value per experiment, a dumbbell on one shared 0–1 axis from the strongest control we ran to our
+//!   measured value, with the signed difference written at the right;
+//! - the detail figure (docs/figures/results-detail.svg, results-detail-dark.svg), linked from the README and
+//!   results/README.md: every measured quantity against every control.
+//!
+//! Both show only our own measured values, each against the controls we ran ourselves on the same split
+//! (docs/protocol.md §1: no human-facing page shows published values). What they
+//! draw is declared in `pipeline/figure.toml`: one panel per experiment, one row per measured quantity, each value a
+//! JSON pointer into a record under results/. Panels are grouped by family (the plan's phase) in plan order; a panel
+//! whose record does not exist yet is "not yet run", and each family lists the plan's experiments that have
+//! not started.
+//!
+//! In the detail figure a row is a strip over its metric's whole scale, 0 to 1 (every metric drawn is a fraction),
+//! oriented so that better is to the right (a lower-is-better metric's axis is turned around, and the row says so):
+//! the measured value is a dot (with ±1 seed SD where the record has one), each control has its own mark, and the
+//! values are written out at the right. The whole scale keeps a small difference looking small; the written values
+//! give the detail.
+//!
+//! In the README figure each experiment has one row, its headline: the row marked `headline = true` in its panel, or
+//! the first. A headline row must be higher-is-better, so that one axis serves every row; `pipeline/figure.toml`
+//! is refused otherwise. The ring is the row's strongest control, the one with the highest value among all its
+//! controls, chance included; the filled dot is our measured value; the number at the right is measured minus that
+//! control.
+//!
+//! The SVG is text with no timestamp, so the same inputs give the same bytes and `synaptext dashboard --check` can tell
+//! when a committed figure is stale. Text widths are estimated from character counts (no font is read), so long
+//! labels are cut with an ellipsis rather than overflowing.
+
+use super::plan::{Phase, Status};
+use super::readme;
+use super::records;
+use super::verdict::Report;
+use crate::config::{Dataset, Experiment};
+use anyhow::{bail, Context, Result};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
+use std::path::{Path, PathBuf};
+
+/// What the figure draws, relative to the repository root.
+pub const SPEC: &str = "pipeline/figure.toml";
+/// The README figure for GitHub's light theme, relative to the repository root.
+pub const LIGHT: &str = "docs/figures/results.svg";
+/// The README figure for GitHub's dark theme.
+pub const DARK: &str = "docs/figures/results-dark.svg";
+/// The detail figure (every quantity, every control) for GitHub's light theme.
+pub const DETAIL_LIGHT: &str = "docs/figures/results-detail.svg";
+/// The detail figure for GitHub's dark theme.
+pub const DETAIL_DARK: &str = "docs/figures/results-detail-dark.svg";
+
+// ---------------------------------------------------------------------------------------------------------------
+// pipeline/figure.toml
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SpecFile {
+    /// The plan phases (families) the figure covers; all phases with a panel or a not-started experiment when absent.
+    phases: Option<Vec<u32>>,
+    #[serde(default)]
+    panel: Vec<PanelSpec>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PanelSpec {
+    experiment: String,
+    record: String,
+    tag: Option<String>,
+    held_out: String,
+    #[serde(default)]
+    row: Vec<RowSpec>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RowSpec {
+    label: String,
+    metric: String,
+    direction: Direction,
+    measured: Pointer,
+    spread: Option<Pointer>,
+    held_out: Option<String>,
+    record: Option<String>,
+    tag: Option<String>,
+    /// The row reads the latest record whose `summary` has this key (a condition such as `train13`), so two rows of
+    /// one directory can read the records of two runs: the rule `synaptext report` applies to a target's condition.
+    condition: Option<String>,
+    /// The panel's row in the README figure (at most one per panel; the first row when none is marked).
+    #[serde(default)]
+    headline: bool,
+    #[serde(default)]
+    controls: Vec<ControlSpec>,
+    /// How many participants score above their own permutation null (p < 0.05), read from the row's record.
+    above_null: Option<AboveNullSpec>,
+}
+
+/// `share` points to the fraction of participants above their permutation null, `of` to the number of participants;
+/// their product must be a whole number.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AboveNullSpec {
+    share: String,
+    of: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ControlSpec {
+    kind: Kind,
+    at: Option<Pointer>,
+    /// A nominal chance level, from the task rather than a run (chance only, with a `note`).
+    value: Option<f64>,
+    note: Option<String>,
+    record: Option<String>,
+    tag: Option<String>,
+}
+
+/// One JSON pointer, or several whose mean is drawn.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Pointer {
+    One(String),
+    Mean(Vec<String>),
+}
+
+/// Which way is better.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Direction {
+    Higher,
+    Lower,
+}
+
+impl Direction {
+    pub fn text(self) -> &'static str {
+        match self {
+            Direction::Higher => "higher is better",
+            Direction::Lower => "lower is better",
+        }
+    }
+}
+
+/// A control we ran ourselves. The order is the legend's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Chance,
+    Null,
+    /// A permutation null within a smaller group than the row's null (E9.1: within participant and typed sentence).
+    NullSentence,
+    Noise,
+    Zero,
+    Shuffled,
+    NoiseTrained,
+    /// The same model trained on shuffled labels.
+    ShuffledLabels,
+    Constant,
+    Substitute,
+}
+
+impl Kind {
+    /// The short word written next to the value.
+    pub fn word(self) -> &'static str {
+        match self {
+            Kind::Chance => "chance",
+            Kind::Null => "null",
+            Kind::NullSentence => "sentence null",
+            Kind::Noise => "noise",
+            Kind::Zero => "zero",
+            Kind::Shuffled => "shuffled",
+            Kind::NoiseTrained => "noise-trained",
+            Kind::ShuffledLabels => "shuffled-label",
+            Kind::Constant => "constant",
+            Kind::Substitute => "substitute",
+        }
+    }
+    /// The legend's words.
+    fn legend(self) -> &'static str {
+        match self {
+            Kind::Chance => "chance",
+            Kind::Null => "permutation null mean",
+            Kind::NullSentence => "permutation null within sentence",
+            Kind::Noise => "noise input",
+            Kind::Zero => "zero input",
+            Kind::Shuffled => "shuffled input",
+            Kind::NoiseTrained => "trained and tested on noise",
+            Kind::ShuffledLabels => "trained on shuffled labels",
+            Kind::Constant => "constant prediction",
+            Kind::Substitute => "another story's responses",
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The figure's data, resolved from the records.
+
+/// The control with the best value in the row's better direction (the highest when higher is better), chance
+/// included; the first of equal ones. None when the row has no control.
+pub fn strongest(r: &Row) -> Option<(Kind, f64)> {
+    let better = |a: f64, b: f64| match r.direction {
+        Direction::Higher => a > b,
+        Direction::Lower => a < b,
+    };
+    r.controls.iter().copied().fold(None, |best, (k, x)| match best {
+        Some((_, b)) if !better(x, b) => best,
+        _ => Some((k, x)),
+    })
+}
+
+/// "+0.689", "−0.004" (a minus sign, not a hyphen), "0.000": a difference on a 0–1 scale, three decimals.
+pub fn signed(d: f64) -> String {
+    let s = format!("{:.3}", d.abs());
+    if s == "0.000" {
+        s
+    } else if d > 0.0 {
+        format!("+{s}")
+    } else {
+        format!("\u{2212}{s}")
+    }
+}
+
+/// One measured quantity and its controls.
+#[derive(Debug, Clone)]
+pub struct Row {
+    pub label: String,
+    pub metric: String,
+    pub direction: Direction,
+    pub held_out: String,
+    pub measured: f64,
+    pub spread: Option<f64>,
+    pub controls: Vec<(Kind, f64)>,
+    /// The `note` of each control that has one, by kind (docs/research.md names a null by it).
+    pub notes: Vec<(Kind, String)>,
+    /// The record the measured value comes from: its run id, and its directory under results/ (`<family>/<method>`).
+    pub run_id: String,
+    pub record: String,
+    /// Every non-smoke run record of that directory (and tag) that measured this quantity: the measured value's
+    /// pointer resolves in it (and, with `condition`, its summary has that key). Oldest first; `run_id` is among them.
+    /// The "Runs" of the README table and the "runs" of results/README.md count the same thing.
+    pub runs: Vec<String>,
+    /// Participants above their own permutation null (p < 0.05), of how many: `above_null` in pipeline/figure.toml.
+    pub above_null: Option<(u64, u64)>,
+}
+
+impl Row {
+    /// "1 of 10 participants above the permutation null (p < 0.05, each)", when the row counts them.
+    pub fn above_null_text(&self) -> Option<String> {
+        self.above_null.map(|(k, n)| {
+            format!(
+                "{k} of {n} {} above the permutation null (p < 0.05, each)",
+                plural_word(n, "participant", "participants")
+            )
+        })
+    }
+}
+
+fn plural_word(n: u64, one: &'static str, many: &'static str) -> &'static str {
+    if n == 1 {
+        one
+    } else {
+        many
+    }
+}
+
+/// One experiment.
+#[derive(Debug, Clone)]
+pub struct Panel {
+    pub experiment: String,
+    /// The experiment's display name ("GLIM · released checkpoint"); the id is a small tag beside it.
+    pub name: String,
+    pub phase: Option<u32>,
+    pub datasets: Vec<String>,
+    pub participants: Option<u64>,
+    pub seeds: Option<usize>,
+    /// Empty when the panel's record does not exist yet: not yet run.
+    pub rows: Vec<Row>,
+    /// The index in `rows` of the README figure's row: the one marked `headline = true`, else 0.
+    pub headline: usize,
+}
+
+impl Panel {
+    /// The README figure's row; None while the panel is not yet run.
+    pub fn headline_row(&self) -> Option<&Row> {
+        self.rows.get(self.headline)
+    }
+
+    /// The run records that measured any of the panel's quantities.
+    pub fn runs(&self) -> usize {
+        self.rows.iter().flat_map(|r| r.runs.iter().chain([&r.run_id])).collect::<BTreeSet<_>>().len()
+    }
+    pub fn held_out(&self) -> String {
+        let mut seen = BTreeSet::new();
+        let units: Vec<&str> = self.rows.iter().map(|r| r.held_out.as_str()).filter(|u| seen.insert(*u)).collect();
+        units.join(", ")
+    }
+}
+
+/// A family: the plan phase, its panels, and the plan's experiments that have not started.
+#[derive(Debug, Clone)]
+pub struct Family {
+    pub name: String,
+    pub panels: Vec<Panel>,
+    /// Display names of the phase's plan experiments that have not started.
+    pub not_started: Vec<String>,
+}
+
+/// Everything the figure and the README's measured table show.
+#[derive(Debug, Clone, Default)]
+pub struct Figure {
+    pub families: Vec<Family>,
+    /// Display names of the experiments with measured values that the figure does not draw (results/README.md has them).
+    pub elsewhere: Vec<String>,
+}
+
+impl Figure {
+    pub fn rows(&self) -> impl Iterator<Item = (&Panel, &Row)> {
+        self.families.iter().flat_map(|f| &f.panels).flat_map(|p| p.rows.iter().map(move |r| (p, r)))
+    }
+
+    /// The figure `pipeline/figure.toml` declares, read from the records; None when the file does not exist.
+    pub fn load(
+        repo: &Path,
+        phases: &[Phase],
+        experiments: &[Experiment],
+        datasets: &BTreeMap<String, Dataset>,
+        rep: &Report,
+    ) -> Result<Option<Figure>> {
+        let p = repo.join(SPEC);
+        let Ok(text) = std::fs::read_to_string(&p) else { return Ok(None) };
+        let spec: SpecFile = toml::from_str(&text).with_context(|| format!("reading {SPEC}"))?;
+        let page = readme::Page::load(repo)?;
+        let names = Names::new(phases, experiments, &page);
+        let mut cache = Records { repo: repo.to_path_buf(), loaded: BTreeMap::new(), every: BTreeMap::new() };
+        let mut panels = Vec::new();
+        for ps in &spec.panel {
+            let mut p = panel(&mut cache, ps, phases, experiments, datasets)
+                .with_context(|| format!("{SPEC}: panel {}", ps.experiment))?;
+            p.name = names.experiment(&p.experiment);
+            panels.push(p);
+        }
+        Ok(Some(assemble(phases, spec.phases.as_deref(), rep, panels, &names)))
+    }
+}
+
+/// The panels with values whose experiment has no measured comparison: experiments measured only (no published
+/// value, `criterion = "measured_only"`). No row of results/index.json carries their values, so results/README.md and the site
+/// show them from these panels.
+pub fn measured_only<'a>(fig: Option<&'a Figure>, rep: &Report) -> Vec<&'a Panel> {
+    let compared = |id: &str| rep.rows.iter().any(|r| r.experiment.as_deref() == Some(id) && r.measured.is_some());
+    fig.map(|f| {
+        f.families.iter().flat_map(|x| &x.panels).filter(|p| !p.rows.is_empty() && !compared(&p.experiment)).collect()
+    })
+    .unwrap_or_default()
+}
+
+/// What the figure calls experiments and families: names, not ids, on the results surfaces.
+#[derive(Debug, Default)]
+pub struct Names {
+    /// Experiment id -> display name: `name` in pipeline/experiments.toml, else `name` in pipeline/dashboard.toml's
+    /// `[experiment."<id>"]` (for an experiment that is only in the plan so far).
+    experiments: BTreeMap<String, String>,
+    /// Phase number -> the name pipeline/dashboard.toml gives the family of the phase's experiments.
+    families: BTreeMap<u32, String>,
+}
+
+impl Names {
+    fn new(phases: &[Phase], experiments: &[Experiment], page: &readme::Page) -> Names {
+        let mut names = Names::default();
+        for (id, e) in &page.experiments {
+            if let Some(n) = &e.name {
+                names.experiments.insert(id.clone(), n.clone());
+            }
+        }
+        for e in experiments {
+            if let Some(n) = &e.name {
+                names.experiments.insert(e.id.clone(), n.clone());
+            }
+        }
+        for ph in phases {
+            let family = experiments.iter().find(|e| ph.items.iter().any(|i| i.id == e.id)).map(|e| &e.family);
+            if let Some(f) = family.and_then(|f| page.families.iter().find(|x| &x.id == f)) {
+                names.families.insert(ph.number, f.name.clone());
+            }
+        }
+        names
+    }
+
+    /// The display name of an experiment, its id when it has none.
+    pub fn experiment(&self, id: &str) -> String {
+        self.experiments.get(id).cloned().unwrap_or_else(|| id.to_string())
+    }
+}
+
+/// A record's run id and JSON.
+type Loaded = (String, serde_json::Value);
+
+/// Records read once each, keyed by directory, tag and condition.
+struct Records {
+    repo: PathBuf,
+    loaded: BTreeMap<(String, Option<String>, Option<String>), Option<Loaded>>,
+    /// Every non-smoke record of a directory (and tag), oldest first.
+    every: BTreeMap<(String, Option<String>), Vec<Loaded>>,
+}
+
+impl Records {
+    /// The run ids of the records in results/<dir>/ (with `tag`, as `get`) that measured `p`: it resolves to a number
+    /// in them, and, with `condition`, their summary has that key. Oldest first.
+    fn measured_in(
+        &mut self,
+        dir: &str,
+        tag: Option<&str>,
+        condition: Option<&str>,
+        p: &Pointer,
+    ) -> Result<Vec<String>> {
+        let key = (dir.to_string(), tag.map(str::to_string));
+        if !self.every.contains_key(&key) {
+            let mut all = Vec::new();
+            for f in records::all(&self.repo.join("results").join(dir))? {
+                if tag.is_some_and(|t| !f.to_string_lossy().ends_with(&format!("-{t}.json"))) {
+                    continue;
+                }
+                let text = std::fs::read_to_string(&f).with_context(|| format!("reading {}", f.display()))?;
+                let v = records::parse_value(&text).with_context(|| format!("parsing {}", f.display()))?;
+                let id = f.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                all.push((id, v));
+            }
+            self.every.insert(key.clone(), all);
+        }
+        Ok(self.every[&key]
+            .iter()
+            .filter(|(_, v)| condition.is_none_or(|c| v.pointer("/summary").and_then(|s| s.get(c)).is_some()))
+            .filter(|(id, v)| resolve(v, p, id).is_ok())
+            .map(|(id, _)| id.clone())
+            .collect())
+    }
+
+    /// The latest non-smoke record in results/<dir>/ (with `tag`: whose file name ends in `-<tag>.json`; with
+    /// `condition`: whose `summary` has that key), as its run id and JSON; None when there is none.
+    fn get(&mut self, dir: &str, tag: Option<&str>, condition: Option<&str>) -> Result<Option<Loaded>> {
+        let key = (dir.to_string(), tag.map(str::to_string), condition.map(str::to_string));
+        if !self.loaded.contains_key(&key) {
+            if dir.contains("..") || dir.starts_with('/') {
+                bail!("record {dir:?} must be a directory under results/");
+            }
+            let files = records::all(&self.repo.join("results").join(dir))?;
+            let mut value = None;
+            for f in files.iter().rev() {
+                if tag.is_some_and(|t| !f.to_string_lossy().ends_with(&format!("-{t}.json"))) {
+                    continue;
+                }
+                let text = std::fs::read_to_string(f).with_context(|| format!("reading {}", f.display()))?;
+                let v = records::parse_value(&text).with_context(|| format!("parsing {}", f.display()))?;
+                if condition.is_some_and(|c| v.pointer("/summary").and_then(|s| s.get(c)).is_none()) {
+                    continue;
+                }
+                let id = f.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                value = Some((id, v));
+                break;
+            }
+            self.loaded.insert(key.clone(), value);
+        }
+        Ok(self.loaded[&key].clone())
+    }
+}
+
+/// The number at `p` in `v` (the mean of several).
+fn resolve(v: &serde_json::Value, p: &Pointer, run: &str) -> Result<f64> {
+    let one = |ptr: &str| -> Result<f64> {
+        v.pointer(ptr)
+            .and_then(serde_json::Value::as_f64)
+            .filter(|x| x.is_finite())
+            .with_context(|| format!("{ptr} is not a number in record {run}"))
+    };
+    match p {
+        Pointer::One(ptr) => one(ptr),
+        Pointer::Mean(ptrs) if ptrs.is_empty() => bail!("an empty list of pointers"),
+        Pointer::Mean(ptrs) => {
+            let xs = ptrs.iter().map(|q| one(q)).collect::<Result<Vec<f64>>>()?;
+            Ok(xs.iter().sum::<f64>() / xs.len() as f64)
+        }
+    }
+}
+
+/// The index of the panel's headline row: the one marked `headline = true`, else the first. It must be
+/// higher-is-better, so that the README figure's one axis serves every row. Checked from the spec alone, so a panel
+/// not yet run is checked too.
+fn headline(ps: &PanelSpec) -> Result<usize> {
+    let marked: Vec<usize> = ps.row.iter().enumerate().filter(|(_, r)| r.headline).map(|(i, _)| i).collect();
+    if marked.len() > 1 {
+        bail!("{} rows are marked `headline = true`; a panel has at most one headline row", marked.len());
+    }
+    let i = marked.first().copied().unwrap_or(0);
+    if let Some(r) = ps.row.get(i).filter(|r| r.direction != Direction::Higher) {
+        bail!(
+            "the headline row {:?} is lower-is-better, but the README figure draws every headline on one \
+             higher-is-better axis: mark a higher-is-better row of this panel with `headline = true`",
+            r.label
+        );
+    }
+    Ok(i)
+}
+
+fn panel(
+    cache: &mut Records,
+    ps: &PanelSpec,
+    phases: &[Phase],
+    experiments: &[Experiment],
+    datasets: &BTreeMap<String, Dataset>,
+) -> Result<Panel> {
+    let headline = headline(ps)?;
+    let exp = experiments.iter().find(|e| e.id == ps.experiment);
+    let phase = phases.iter().find(|p| p.items.iter().any(|i| i.id == ps.experiment)).map(|p| p.number);
+    let names: Vec<String> = exp.map(|e| readme::dataset_names(&e.datasets, datasets)).unwrap_or_default();
+    let mut out = Panel {
+        experiment: ps.experiment.clone(),
+        name: ps.experiment.clone(),
+        phase,
+        datasets: names,
+        participants: None,
+        seeds: None,
+        rows: Vec::new(),
+        headline,
+    };
+    let Some((_, main)) = cache.get(&ps.record, ps.tag.as_deref(), None)? else {
+        return Ok(out); // not yet run
+    };
+    out.participants = main.get("n_participants").and_then(serde_json::Value::as_u64);
+    out.seeds = main
+        .get("seeds")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::len)
+        .or_else(|| main.get("n_seeds").and_then(serde_json::Value::as_u64).map(|n| n as usize));
+    for rs in &ps.row {
+        let what = || format!("row {:?}", rs.label);
+        let (dir, tag) = match &rs.record {
+            Some(d) => (d.as_str(), rs.tag.as_deref()),
+            None => (ps.record.as_str(), ps.tag.as_deref()),
+        };
+        let cond = rs.condition.as_deref();
+        let Some((run, v)) = cache.get(dir, tag, cond)? else {
+            match cond {
+                Some(c) => bail!("{}: no record in results/{dir} has `{c}` in its summary", what()),
+                None => bail!("{}: no record in results/{dir}", what()),
+            }
+        };
+        let measured = resolve(&v, &rs.measured, &run).with_context(what)?;
+        let runs = cache.measured_in(dir, tag, cond, &rs.measured)?;
+        let spread = match &rs.spread {
+            Some(p) => Some(resolve(&v, p, &run).with_context(what)?),
+            None => None,
+        };
+        let mut controls = Vec::new();
+        let mut notes = Vec::new();
+        for c in &rs.controls {
+            if let Some(n) = c.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+                notes.push((c.kind, n.to_string()));
+            }
+            let x = match (&c.at, c.value) {
+                (Some(p), None) => {
+                    let (cdir, ctag, ccond) = match &c.record {
+                        Some(d) => (d.as_str(), c.tag.as_deref(), None),
+                        None => (dir, tag, cond),
+                    };
+                    let Some((crun, cv)) = cache.get(cdir, ctag, ccond)? else {
+                        bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word());
+                    };
+                    resolve(&cv, p, &crun).with_context(what)?
+                }
+                (None, Some(x))
+                    if c.kind == Kind::Chance
+                        && c.note.as_deref().is_some_and(|n| !n.trim().is_empty())
+                        && x.is_finite() =>
+                {
+                    x
+                }
+                (None, Some(_)) => bail!("{}: only a chance control may give a `value`, with a `note`", what()),
+                _ => bail!("{}: a control needs exactly one of `at` and `value`", what()),
+            };
+            controls.push((c.kind, x));
+        }
+        let above_null = match &rs.above_null {
+            Some(a) => {
+                let share = resolve(&v, &Pointer::One(a.share.clone()), &run).with_context(what)?;
+                let of = resolve(&v, &Pointer::One(a.of.clone()), &run).with_context(what)?;
+                let k = (share * of).round();
+                if !(0.0..=1.0).contains(&share) || of < 1.0 || of.fract() != 0.0 || (share * of - k).abs() > 1e-6 {
+                    bail!(
+                        "{}: above_null: {} × {} = {} is not a whole number of participants",
+                        what(),
+                        a.share,
+                        a.of,
+                        share * of
+                    );
+                }
+                Some((k as u64, of as u64))
+            }
+            None => None,
+        };
+        out.rows.push(Row {
+            label: rs.label.clone(),
+            metric: rs.metric.clone(),
+            direction: rs.direction,
+            held_out: rs.held_out.clone().unwrap_or_else(|| ps.held_out.clone()),
+            measured,
+            spread,
+            controls,
+            notes,
+            run_id: run,
+            record: dir.to_string(),
+            runs,
+            above_null,
+        });
+    }
+    Ok(out)
+}
+
+/// The family's name in pipeline/dashboard.toml, else the phase name without its parentheticals: "Reading EEG → text
+/// (ZuCo 1 and 2)" -> "Reading EEG → text".
+fn family_name(phases: &[Phase], phase: Option<u32>, names: &Names) -> String {
+    if let Some(n) = phase.and_then(|n| names.families.get(&n)) {
+        return n.clone();
+    }
+    phase
+        .and_then(|n| phases.iter().find(|p| p.number == n))
+        .map(|p| p.name.split(" (").next().unwrap_or(&p.name).trim().to_string())
+        .unwrap_or_else(|| "Not in the plan".into())
+}
+
+/// The panels in plan order, grouped by phase, with each phase's experiments that have not started.
+fn assemble(phases: &[Phase], only: Option<&[u32]>, rep: &Report, mut panels: Vec<Panel>, names: &Names) -> Figure {
+    let drawn: BTreeSet<String> = panels.iter().map(|p| p.experiment.clone()).collect();
+    let mut families = Vec::new();
+    for ph in phases {
+        let mut fam = Family { name: family_name(phases, Some(ph.number), names), panels: vec![], not_started: vec![] };
+        for it in &ph.items {
+            if let Some(i) = panels.iter().position(|p| p.experiment == it.id) {
+                fam.panels.push(panels.remove(i));
+            } else if it.id.starts_with('E')
+                && matches!(it.status, Status::NotStarted | Status::Blocked)
+                && only.is_none_or(|o| o.contains(&ph.number))
+            {
+                fam.not_started.push(names.experiment(&it.id));
+            }
+        }
+        if !fam.panels.is_empty() || !fam.not_started.is_empty() {
+            families.push(fam);
+        }
+    }
+    if !panels.is_empty() {
+        families.push(Family { name: family_name(phases, None, names), panels, not_started: vec![] });
+    }
+    let order: Vec<&str> = phases.iter().flat_map(|p| &p.items).map(|i| i.id.as_str()).collect();
+    let mut elsewhere: Vec<String> = rep
+        .rows
+        .iter()
+        .filter(|r| r.state.is_measured())
+        .filter_map(|r| r.experiment.clone())
+        .filter(|e| !drawn.contains(e))
+        .collect::<BTreeSet<String>>()
+        .into_iter()
+        .collect();
+    elsewhere.sort_by_key(|e| order.iter().position(|o| o == e).unwrap_or(usize::MAX));
+    let elsewhere = elsewhere.iter().map(|e| names.experiment(e)).collect();
+    Figure { families, elsewhere }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The SVG.
+
+// Geometry, in SVG user units (= CSS pixels at 100 %). 880 wide fits GitHub's README column with little scaling.
+const W: f64 = 880.0;
+const MARGIN: f64 = 16.0;
+const LABEL_W: f64 = 214.0;
+/// The plot, between the labels of its two ends.
+const PLOT_X0: f64 = MARGIN + 238.0;
+const PLOT_W: f64 = 270.0;
+const VALUES_X: f64 = PLOT_X0 + PLOT_W + 26.0;
+const VALUES_W: f64 = W - MARGIN - VALUES_X;
+/// A row's text lines: the label and its metric on the left, the measured value and its controls on the right.
+const ROW_LINE: f64 = 11.0;
+const FAMILY_H: f64 = 26.0;
+const PANEL_H: f64 = 17.0;
+const DETAIL_H: f64 = 13.0;
+const PANEL_GAP: f64 = 8.0;
+const LINE_H: f64 = 14.0;
+
+const FONT: &str = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif";
+
+/// GitHub's light or dark theme. The background stays transparent in both; only the inks change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Theme {
+    Light,
+    Dark,
+}
+
+struct Palette {
+    ink: &'static str,
+    muted: &'static str,
+    grid: &'static str,
+    measured: &'static str,
+}
+
+impl Theme {
+    fn palette(self) -> Palette {
+        match self {
+            Theme::Light => Palette { ink: "#1f2328", muted: "#59636e", grid: "#d1d9e0", measured: "#257de0" },
+            Theme::Dark => Palette { ink: "#e6edf3", muted: "#9198a1", grid: "#3d444d", measured: "#338ced" },
+        }
+    }
+}
+
+/// Both figures in both themes, as `synaptext dashboard` writes them.
+pub fn outputs(repo: &Path, fig: &Figure) -> Vec<(PathBuf, String)> {
+    vec![
+        (repo.join(LIGHT), svg(fig, Theme::Light)),
+        (repo.join(DARK), svg(fig, Theme::Dark)),
+        (repo.join(DETAIL_LIGHT), detail_svg(fig, Theme::Light)),
+        (repo.join(DETAIL_DARK), detail_svg(fig, Theme::Dark)),
+    ]
+}
+
+fn plural(k: usize, one: &str, many: &str) -> String {
+    format!("{k} {}", if k == 1 { one } else { many })
+}
+
+/// "ZuCo 1.0 + ZuCo 2.0 · held out: sentence · 30 participants · 1 run, 3 seeds".
+pub fn details(p: &Panel) -> String {
+    let mut parts = Vec::new();
+    if !p.datasets.is_empty() {
+        parts.push(p.datasets.join(" + "));
+    }
+    if !p.rows.is_empty() {
+        parts.push(format!("held out: {}", p.held_out()));
+    }
+    if let Some(k) = p.participants {
+        parts.push(plural(k as usize, "participant", "participants"));
+    }
+    if !p.rows.is_empty() {
+        let mut runs = plural(p.runs(), "run", "runs");
+        if let Some(s) = p.seeds.filter(|s| *s > 1) {
+            let _ = write!(runs, ", {s} seeds");
+        }
+        parts.push(runs);
+    }
+    parts.join(" · ")
+}
+
+/// A value of a 0–1 metric: three decimals, four below 0.01.
+pub fn value(x: f64) -> String {
+    if x.abs() < 0.01 && x != 0.0 {
+        format!("{x:.4}")
+    } else {
+        format!("{x:.3}")
+    }
+}
+
+/// "0.263 ± 0.004" (the spread only when there is one).
+pub fn measured_text(r: &Row) -> String {
+    match r.spread {
+        Some(sd) => format!("{} ± {}", value(r.measured), value(sd)),
+        None => value(r.measured),
+    }
+}
+
+/// "chance 0.250 · null 0.250".
+pub fn controls_text(r: &Row) -> String {
+    r.controls.iter().map(|(k, x)| format!("{} {}", k.word(), value(*x))).collect::<Vec<_>>().join(" · ")
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The README figure: one headline row per experiment, a dumbbell on one shared 0–1 axis.
+
+/// The labels: the experiment's name, then its headline quantity in a smaller muted size.
+const C_LABEL_W: f64 = 410.0;
+const C_PLOT_X0: f64 = 440.0;
+const C_PLOT_W: f64 = 280.0;
+/// The difference ends here (right-aligned); the control's kind starts at C_KIND_X.
+const C_DIFF_X: f64 = 782.0;
+const C_KIND_X: f64 = 788.0;
+const C_ROW_H: f64 = 16.0;
+const C_FAMILY_H: f64 = 19.0;
+const C_DOT_R: f64 = 4.5;
+
+/// The README figure as SVG text.
+pub fn svg(fig: &Figure, theme: Theme) -> String {
+    let pal = theme.palette();
+    let title = "Our measured values against the strongest control we ran, one headline value per experiment";
+    let explain =
+        "Every row shares one axis, 0 to 1, with higher better. The ring is the strongest of the controls we \
+                   ran on the same split, chance included; the dot is our measured value; the number at the right is \
+                   the dot minus the ring, then the ring's kind.";
+    let mut head = String::new();
+    let mut y = MARGIN + 15.0;
+    let _ = writeln!(head, r#"<text class="t1" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(title));
+    for l in wrap(explain, 11.0, W - 2.0 * MARGIN) {
+        y += LINE_H;
+        let _ = writeln!(head, r#"<text class="t2" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(&l));
+    }
+    // The legend: dot, ring, and the line between them.
+    y += 20.0;
+    let cy = y - 3.5;
+    let mut x = MARGIN;
+    let items: [(&str, &str); 3] = [
+        ("dot", "our measured value"),
+        ("ring", "strongest control on the same split"),
+        ("line", "the difference between them, written at the right"),
+    ];
+    for (what, text) in items {
+        match what {
+            "dot" => {
+                let _ = writeln!(head, r#"<circle class="m" cx="{}" cy="{}" r="{}"/>"#, n(x + 5.0), n(cy), n(C_DOT_R));
+            }
+            "ring" => {
+                let _ =
+                    writeln!(head, r#"<circle class="ring" cx="{}" cy="{}" r="{}"/>"#, n(x + 5.0), n(cy), n(C_DOT_R));
+            }
+            _ => {
+                let _ = writeln!(
+                    head,
+                    r#"<line class="dl" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+                    n(x),
+                    n(cy),
+                    n(x + 12.0),
+                    n(cy)
+                );
+            }
+        }
+        let _ = writeln!(head, r#"<text class="lg" x="{}" y="{}">{}</text>"#, n(x + 16.0), n(y), esc(text));
+        x += 16.0 + text_w(text, 11.0) * 0.86 + 22.0;
+    }
+
+    // The rows, grouped by family; families with nothing measured are only in the "Not yet run" line.
+    let px = |v: f64, hi: f64| C_PLOT_X0 + C_PLOT_W * v / hi;
+    let hi = fig
+        .families
+        .iter()
+        .flat_map(|f| &f.panels)
+        .filter_map(|p| p.headline_row())
+        .flat_map(|r| std::iter::once(r.measured).chain(r.controls.iter().map(|(_, x)| *x)))
+        .fold(1.0_f64, f64::max);
+    y += 22.0;
+    let axis_y = y;
+    y += 6.0;
+    let rows_top = y;
+    let mut rows = String::new();
+    let mut drawn = 0usize;
+    let mut waiting: Vec<(String, usize)> = Vec::new();
+    for fam in &fig.families {
+        let measured: Vec<(&Panel, &Row)> =
+            fam.panels.iter().filter_map(|p| p.headline_row().map(|r| (p, r))).collect();
+        let idle = fam.not_started.len() + fam.panels.iter().filter(|p| p.rows.is_empty()).count();
+        if idle > 0 {
+            waiting.push((fam.name.clone(), idle));
+        }
+        if measured.is_empty() {
+            continue;
+        }
+        let _ = writeln!(
+            rows,
+            r#"<line class="rule" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+            n(MARGIN),
+            n(y + 3.0),
+            n(W - MARGIN),
+            n(y + 3.0)
+        );
+        let _ = writeln!(rows, r#"<text class="fh" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y + 15.0), esc(&fam.name));
+        y += C_FAMILY_H;
+        for (p, r) in measured {
+            headline_svg(&mut rows, p, r, y, |v| px(v, hi));
+            y += C_ROW_H;
+            drawn += 1;
+        }
+    }
+    let rows_bottom = y;
+
+    // The shared axis: labels at the top, recessive grid lines through every row.
+    let mut axis = String::new();
+    if drawn > 0 {
+        for q in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let x = px(q * hi, hi);
+            let label = if q == 0.0 || q == 1.0 { end_label(q * hi) } else { format!("{}", q * hi) };
+            let _ = writeln!(
+                axis,
+                r#"<text class="ax" x="{}" y="{}" text-anchor="middle">{}</text>"#,
+                n(x),
+                n(axis_y),
+                label
+            );
+            let _ = writeln!(
+                axis,
+                r#"<line class="grid" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+                n(x),
+                n(rows_top),
+                n(x),
+                n(rows_bottom)
+            );
+        }
+    } else {
+        let _ =
+            writeln!(axis, r#"<text class="t2" x="{}" y="{}">No measured values yet.</text>"#, n(MARGIN), n(axis_y));
+    }
+
+    let mut notes = Vec::new();
+    for (p, r) in fig.families.iter().flat_map(|f| &f.panels).filter_map(|p| p.headline_row().map(|r| (p, r))) {
+        if let (Some(t), Some((k, x))) = (r.above_null_text(), strongest(r)) {
+            notes.push(format!(
+                "{}, {}: {} against the {} control; {t}.",
+                p.name,
+                r.label,
+                signed(r.measured - x),
+                k.word()
+            ));
+        }
+    }
+    if !waiting.is_empty() {
+        let list: Vec<String> = waiting.iter().map(|(f, k)| format!("{f} ({k})")).collect();
+        notes.push(format!("Not yet run, experiments by family: {}.", list.join(", ")));
+    }
+    let mut more = format!(
+        "Every measured quantity, each with all its controls, is in the detail figure, {DETAIL_LIGHT}. Every experiment \
+         run, with its run records, is in results/README.md"
+    );
+    if !fig.elsewhere.is_empty() {
+        let _ = write!(
+            more,
+            ", including {} that neither figure draws",
+            plural(fig.elsewhere.len(), "more experiment", "more experiments")
+        );
+    }
+    more.push('.');
+    notes.push(more);
+    notes.push(format!("Generated by `synaptext dashboard` from the records under results/, read as {SPEC} declares."));
+    let mut fy = rows_bottom + 6.0;
+    let mut foot = String::new();
+    for note in &notes {
+        for l in wrap(note, 10.0, W - 2.0 * MARGIN) {
+            fy += 13.0;
+            let _ = writeln!(foot, r#"<text class="ft" x="{}" y="{}">{}</text>"#, n(MARGIN), n(fy), esc(&l));
+        }
+    }
+    let height = (fy + MARGIN).ceil();
+
+    let desc = format!(
+        "{title}: {}, grouped by family, each on one shared axis from 0 to 1 where higher is better. For each, the \
+         filled dot is our measured value and the ring is the strongest of the controls we ran on the same split: the \
+         one with the highest value among them, chance included (chance, a permutation null, or the same model given \
+         noise, zero or shuffled input, as each experiment ran them). A line joins the two, and the number at the right \
+         is the measured value minus that control, with the control's kind. Every measured quantity with all its \
+         controls is in the detail figure, {DETAIL_LIGHT}.",
+        plural(drawn, "experiment", "experiments"),
+    );
+    let mut s = String::new();
+    let _ = writeln!(
+        s,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title desc">"#,
+        w = n(W),
+        h = n(height)
+    );
+    let _ = writeln!(s, r#"<title id="title">{}</title>"#, esc(title));
+    let _ = writeln!(s, r#"<desc id="desc">{}</desc>"#, esc(&desc));
+    let _ = writeln!(
+        s,
+        "<!-- Generated by `synaptext dashboard` from {SPEC} and the records under results/; do not edit by hand. -->"
+    );
+    let _ = writeln!(
+        s,
+        "<style>text{{font-family:{FONT};fill:{ink}}}.t1{{font-size:15px;font-weight:600}}.t2,.lg{{font-size:11px;fill:{mu}}}\
+         .fh{{font-size:10.5px;font-weight:600;letter-spacing:.04em;fill:{mu}}}.r{{font-size:10.5px}}.q{{font-size:9.5px;fill:{mu}}}\
+         .v{{font-size:10.5px;font-variant-numeric:tabular-nums}}.k{{font-size:9px;fill:{mu}}}\
+         .ax{{font-size:8.5px;fill:{mu};font-variant-numeric:tabular-nums}}.ft{{font-size:10px;fill:{mu}}}\
+         .rule,.grid{{stroke:{grid};stroke-width:1}}.m{{fill:{me}}}.ring{{fill:none;stroke:{ink};stroke-width:1.5}}\
+         .dl{{stroke:{mu};stroke-width:2;stroke-linecap:round}}</style>",
+        ink = pal.ink,
+        mu = pal.muted,
+        grid = pal.grid,
+        me = pal.measured,
+    );
+    s.push_str(&head);
+    s.push_str(&axis);
+    s.push_str(&rows);
+    s.push_str(&foot);
+    s.push_str("</svg>\n");
+    s
+}
+
+/// One headline row at `y`: the experiment's name and headline quantity, the dumbbell from the strongest control
+/// (ring) to the measured value (dot), and the signed difference with the control's kind.
+fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> f64) {
+    let cy = y + 8.0;
+    let strong = strongest(r);
+    let tip = format!(
+        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        p.name,
+        r.label,
+        r.metric,
+        r.direction.text(),
+        r.held_out,
+        measured_text(r),
+        match strong {
+            Some((k, x)) =>
+                format!("strongest control: {} {} · difference {}", k.word(), value(x), signed(r.measured - x)),
+            None => "no control in the record".to_string(),
+        },
+        r.above_null_text().map(|t| format!(" · {t}")).unwrap_or_default(),
+        r.run_id
+    );
+    let _ = writeln!(s, r#"<g class="row" data-experiment="{}">"#, esc(&p.experiment));
+    let _ = writeln!(s, "<title>{}</title>", esc(&tip));
+    // The name first; the quantity in what is left of the column, or not at all when too little is left.
+    let name = fit(&p.name, 10.5, C_LABEL_W);
+    let left = C_LABEL_W - text_w(&name, 10.5) - 7.0;
+    let quantity = if left >= 40.0 {
+        format!(r#"<tspan class="q" dx="7">{}</tspan>"#, esc(&fit(&r.label, 9.5, left)))
+    } else {
+        String::new()
+    };
+    let _ = writeln!(s, r#"<text class="r" x="{}" y="{}">{}{quantity}</text>"#, n(MARGIN), n(cy + 3.5), esc(&name));
+    let xm = px(r.measured);
+    match strong {
+        Some((k, x)) => {
+            let xc = px(x);
+            // The line runs between the two marks' edges, and only when there is room for it.
+            if (xm - xc).abs() > 2.0 * C_DOT_R + 1.0 {
+                let dir = (xm - xc).signum();
+                let _ = writeln!(
+                    s,
+                    r#"<line class="dl" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+                    n(xc + dir * C_DOT_R),
+                    n(cy),
+                    n(xm - dir * C_DOT_R),
+                    n(cy)
+                );
+            }
+            // The ring over the dot, so that its outline shows where the two coincide.
+            let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="{}"/>"#, n(xm), n(cy), n(C_DOT_R));
+            let _ = writeln!(s, r#"<circle class="ring" cx="{}" cy="{}" r="{}"/>"#, n(xc), n(cy), n(C_DOT_R));
+            let _ = writeln!(
+                s,
+                r#"<text class="v" x="{}" y="{}" text-anchor="end">{}</text>"#,
+                n(C_DIFF_X),
+                n(cy + 3.5),
+                signed(r.measured - x)
+            );
+            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">{}</text>"#, n(C_KIND_X), n(cy + 3.5), esc(k.word()));
+        }
+        None => {
+            let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="{}"/>"#, n(xm), n(cy), n(C_DOT_R));
+            let _ = writeln!(
+                s,
+                r#"<text class="v" x="{}" y="{}" text-anchor="end">{}</text>"#,
+                n(C_DIFF_X),
+                n(cy + 3.5),
+                value(r.measured)
+            );
+            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">no control</text>"#, n(C_KIND_X), n(cy + 3.5));
+        }
+    }
+    s.push_str("</g>\n");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The detail figure: every quantity, every control.
+
+/// The detail figure as SVG text.
+pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
+    let pal = theme.palette();
+    let mut body = String::new();
+    let title = "Every measured quantity, each against all the controls we ran on the same split";
+    let explain = "Each row is one measured quantity over its metric's whole scale, 0 to 1, with better always to the \
+                   right (the axes of lower-is-better metrics are turned around). The dot is our measured value, the \
+                   bar ±1 SD over seeds where there are several; the other marks are our controls. The values are \
+                   written at the right.";
+    let mut y = MARGIN + 15.0;
+    let _ = writeln!(body, r#"<text class="t1" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(title));
+    for l in wrap(explain, 11.0, W - 2.0 * MARGIN) {
+        y += LINE_H;
+        let _ = writeln!(body, r#"<text class="t2" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(&l));
+    }
+    y += 22.0;
+    y = legend(&mut body, fig, MARGIN, y);
+    if fig.rows().next().is_none() {
+        y += LINE_H;
+        let _ = writeln!(body, r#"<text class="t2" x="{}" y="{}">No measured values yet.</text>"#, n(MARGIN), n(y));
+    }
+    for fam in &fig.families {
+        y = family(&mut body, fam, y);
+    }
+
+    let mut notes = Vec::new();
+    if fig.elsewhere.is_empty() {
+        notes.push("Every experiment run, with its run records, is in results/README.md.".to_string());
+    } else {
+        notes.push(format!(
+            "Also measured, not drawn here: {}. Every experiment run, with its run records, is in results/README.md.",
+            fig.elsewhere.join(", ")
+        ));
+    }
+    notes.push(format!(
+        "Generated by `synaptext dashboard` from the records under results/, read as {SPEC} declares; a chance level that \
+         no record holds comes from the task (the number of classes or candidates)."
+    ));
+    let mut fy = y + 2.0;
+    for note in &notes {
+        for l in wrap(note, 10.0, W - 2.0 * MARGIN) {
+            fy += 13.0;
+            let _ = writeln!(body, r#"<text class="ft" x="{}" y="{}">{}</text>"#, n(MARGIN), n(fy), esc(&l));
+        }
+    }
+    let height = (fy + MARGIN).ceil();
+
+    let measured_panels = fig.families.iter().flat_map(|f| &f.panels).filter(|p| !p.rows.is_empty()).count();
+    let desc = format!(
+        "{title}: {} in {}, grouped by family. Each row gives the metric, which direction is better, the held-out \
+         unit, our measured value and our controls (chance, permutation null, noise, zero or shuffled input, as each \
+         experiment ran them). The same values are in a table under the figure.",
+        plural(fig.rows().count(), "measured quantity", "measured quantities"),
+        plural(measured_panels, "experiment", "experiments"),
+    );
+    let mut s = String::new();
+    let _ = writeln!(
+        s,
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title desc">"#,
+        w = n(W),
+        h = n(height)
+    );
+    let _ = writeln!(s, r#"<title id="title">{}</title>"#, esc(title));
+    let _ = writeln!(s, r#"<desc id="desc">{}</desc>"#, esc(&desc));
+    let _ = writeln!(
+        s,
+        "<!-- Generated by `synaptext dashboard` from {SPEC} and the records under results/; do not edit by hand. -->"
+    );
+    let _ = writeln!(
+        s,
+        "<style>text{{font-family:{FONT};fill:{ink}}}.t1{{font-size:15px;font-weight:600}}.t2,.lg{{font-size:11px;fill:{mu}}}\
+         .fh{{font-size:10.5px;font-weight:600;letter-spacing:.04em;fill:{mu}}}.e{{font-size:11.5px;font-weight:600}}.tg{{font-size:9.5px;font-weight:400;fill:{mu}}}\
+         .d{{font-size:10px;fill:{mu}}}.r{{font-size:10.5px}}.v{{font-size:10px;font-variant-numeric:tabular-nums}}\
+         .nr{{font-size:10px;font-style:italic;fill:{mu}}}\
+         .ax{{font-size:8.5px;fill:{mu};font-variant-numeric:tabular-nums}}.ft{{font-size:10px;fill:{mu}}}\
+         .rule,.base{{stroke:{grid};stroke-width:1}}.m{{fill:{me}}}.sd{{stroke:{me};stroke-width:2}}\
+         .ch{{stroke:{ink};stroke-width:1.6}}.k{{fill:none;stroke:{mu};stroke-width:1.3}}\
+         .kd{{fill:none;stroke:{mu};stroke-width:1.3;stroke-dasharray:2 2}}</style>",
+        ink = pal.ink,
+        mu = pal.muted,
+        grid = pal.grid,
+        me = pal.measured,
+    );
+    s.push_str(&body);
+    s.push_str("</svg>\n");
+    s
+}
+
+/// The legend: the measured mark, then each control kind the figure uses, wrapping to more lines when needed.
+/// Returns the y below it.
+fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
+    let kinds: BTreeSet<Kind> = fig.rows().flat_map(|(_, r)| r.controls.iter().map(|(k, _)| *k)).collect();
+    let mut items: Vec<(Option<Kind>, &str)> = vec![(None, "our measured value (±1 seed SD)")];
+    items.extend(kinds.iter().map(|k| (Some(*k), k.legend())));
+    let mut x = x0;
+    for (k, text) in items {
+        let w = 16.0 + text_w(text, 11.0) * 0.86 + 18.0;
+        if x > x0 && x + w > W - MARGIN {
+            x = x0;
+            y += 18.0;
+        }
+        let cy = y - 3.5;
+        match k {
+            None => {
+                let _ = writeln!(
+                    s,
+                    r#"<line class="sd" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+                    n(x),
+                    n(cy),
+                    n(x + 12.0),
+                    n(cy)
+                );
+                let _ = writeln!(s, r#"<circle class="m" cx="{}" cy="{}" r="4.2"/>"#, n(x + 6.0), n(cy));
+            }
+            Some(k) => s.push_str(&mark(k, x + 6.0, cy)),
+        }
+        let _ = writeln!(s, r#"<text class="lg" x="{}" y="{}">{}</text>"#, n(x + 16.0), n(y), esc(text));
+        x += w;
+    }
+    y + 8.0
+}
+
+/// A control's mark at (x, cy).
+fn mark(k: Kind, x: f64, cy: f64) -> String {
+    let r = 4.2;
+    let tick = |class: &str| {
+        format!(r#"<line class="{class}" x1="{}" y1="{}" x2="{}" y2="{}"/>"#, n(x), n(cy - 6.5), n(x), n(cy + 6.5))
+    };
+    let s = match k {
+        Kind::Chance => tick("ch"),
+        Kind::Constant => tick("kd"),
+        Kind::Null => format!(
+            r#"<polygon class="k" points="{},{} {},{} {},{} {},{}"/>"#,
+            n(x),
+            n(cy - r),
+            n(x + r),
+            n(cy),
+            n(x),
+            n(cy + r),
+            n(x - r),
+            n(cy)
+        ),
+        Kind::Noise => format!(
+            r#"<polygon class="k" points="{},{} {},{} {},{}"/>"#,
+            n(x),
+            n(cy - r),
+            n(x + r),
+            n(cy + r * 0.8),
+            n(x - r),
+            n(cy + r * 0.8)
+        ),
+        Kind::Zero => {
+            format!(r#"<rect class="k" x="{}" y="{}" width="6.8" height="6.8"/>"#, n(x - 3.4), n(cy - 3.4))
+        }
+        Kind::Shuffled => format!(
+            r#"<path class="k" d="M{} {}L{} {}M{} {}L{} {}"/>"#,
+            n(x - 3.5),
+            n(cy - 3.5),
+            n(x + 3.5),
+            n(cy + 3.5),
+            n(x - 3.5),
+            n(cy + 3.5),
+            n(x + 3.5),
+            n(cy - 3.5)
+        ),
+        Kind::NoiseTrained => format!(r#"<circle class="k" cx="{}" cy="{}" r="{}"/>"#, n(x), n(cy), n(r)),
+        // The null's diamond with a bar across it.
+        Kind::NullSentence => format!(
+            r#"<polygon class="k" points="{},{} {},{} {},{} {},{}"/><line class="k" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+            n(x),
+            n(cy - r),
+            n(x + r),
+            n(cy),
+            n(x),
+            n(cy + r),
+            n(x - r),
+            n(cy),
+            n(x - r),
+            n(cy),
+            n(x + r),
+            n(cy)
+        ),
+        // The noise triangle upside down.
+        Kind::ShuffledLabels => format!(
+            r#"<polygon class="k" points="{},{} {},{} {},{}"/>"#,
+            n(x),
+            n(cy + r),
+            n(x + r),
+            n(cy - r * 0.8),
+            n(x - r),
+            n(cy - r * 0.8)
+        ),
+        Kind::Substitute => format!(
+            r#"<path class="k" d="M{} {}L{} {}M{} {}L{} {}"/>"#,
+            n(x - 4.5),
+            n(cy),
+            n(x + 4.5),
+            n(cy),
+            n(x),
+            n(cy - 4.5),
+            n(x),
+            n(cy + 4.5)
+        ),
+    };
+    s + "\n"
+}
+
+fn family(s: &mut String, fam: &Family, mut y: f64) -> f64 {
+    let _ = writeln!(
+        s,
+        r#"<line class="rule" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+        n(MARGIN),
+        n(y + 4.0),
+        n(W - MARGIN),
+        n(y + 4.0)
+    );
+    // As written: an upper-cased "FMRI" or "EEG → TEXT" reads worse than the family's own name.
+    let name = esc(&fam.name);
+    let _ = writeln!(s, r#"<text class="fh" x="{}" y="{}">{name}</text>"#, n(MARGIN), n(y + 18.0));
+    y += FAMILY_H;
+    for p in &fam.panels {
+        y = panel_svg(s, p, y);
+    }
+    if !fam.not_started.is_empty() {
+        // Display names are longer than ids, so the line wraps rather than being cut.
+        for line in wrap(&format!("Not yet run: {}", fam.not_started.join(", ")), 10.0, W - 2.0 * MARGIN) {
+            y += LINE_H;
+            let _ = writeln!(s, r#"<text class="nr" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y - 3.0), esc(&line));
+        }
+        y += PANEL_GAP;
+    }
+    y
+}
+
+fn panel_svg(s: &mut String, p: &Panel, mut y: f64) -> f64 {
+    y += PANEL_H;
+    let _ = writeln!(s, r#"<g class="panel" data-experiment="{}">"#, esc(&p.experiment));
+    // The display name is the headline; the id follows as a small tag. An experiment without a
+    // name yet shows its id once.
+    let tag = if p.name == p.experiment {
+        String::new()
+    } else {
+        format!(r#"<tspan class="tg" dx="6">{}</tspan>"#, esc(&p.experiment))
+    };
+    let tag_w = if tag.is_empty() { 0.0 } else { p.experiment.chars().count() as f64 * 9.5 * 0.58 + 6.0 };
+    let title = esc(&fit(&p.name, 11.5, W - 2.0 * MARGIN - tag_w));
+    let _ = writeln!(s, r#"<text class="e" x="{}" y="{}">{title}{tag}</text>"#, n(MARGIN), n(y - 4.0));
+    for l in wrap(&details(p), 10.0, W - 2.0 * MARGIN) {
+        y += DETAIL_H;
+        let _ = writeln!(s, r#"<text class="d" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y - 3.0), esc(&l));
+    }
+    if p.rows.is_empty() {
+        y += LINE_H;
+        let _ = writeln!(s, r#"<text class="nr" x="{}" y="{}">not yet run</text>"#, n(MARGIN), n(y - 3.0));
+    }
+    y += 2.0;
+    for r in &p.rows {
+        y = row(s, r, y);
+    }
+    s.push_str("</g>\n");
+    y + PANEL_GAP
+}
+
+/// The row's axis: the metric's whole scale, from 0 to 1 (or to the largest value drawn, should one exceed 1).
+/// Every row uses the same scale, so a small difference looks small.
+fn range(r: &Row) -> (f64, f64) {
+    let sd = r.spread.unwrap_or(0.0).abs();
+    let hi = r.controls.iter().map(|(_, x)| *x).fold(r.measured + sd, f64::max);
+    (0.0, hi.max(1.0))
+}
+
+/// An axis end: "0", "1", or the largest value when it exceeds 1.
+fn end_label(x: f64) -> String {
+    if x == x.round() {
+        format!("{x:.0}")
+    } else {
+        format!("{x:.2}")
+    }
+}
+
+/// One measured quantity: label, metric and direction; the strip on the metric's scale; the measured value and,
+/// under it, the controls (wrapped to more lines when needed). Returns the y the next row starts at.
+fn row(s: &mut String, r: &Row, y: f64) -> f64 {
+    let cy = y + 8.0;
+    let (lo, hi) = range(r);
+    // Better is to the right: a lower-is-better axis runs from hi (left) to lo (right).
+    let (left, right) = match r.direction {
+        Direction::Higher => (lo, hi),
+        Direction::Lower => (hi, lo),
+    };
+    let px = |v: f64| PLOT_X0 + PLOT_W * (v - left) / (right - left);
+    let controls = controls_text(r);
+    let tip = format!(
+        "{} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        r.label,
+        r.metric,
+        r.direction.text(),
+        r.held_out,
+        measured_text(r),
+        if controls.is_empty() { "no control in the record" } else { controls.as_str() },
+        r.above_null_text().map(|t| format!(" · {t}")).unwrap_or_default(),
+        r.run_id
+    );
+    let _ = writeln!(s, r#"<g class="row">"#);
+    let _ = writeln!(s, "<title>{}</title>", esc(&tip));
+    let label = esc(&fit(&r.label, 10.5, LABEL_W));
+    let _ = writeln!(s, r#"<text class="r" x="{}" y="{}">{label}</text>"#, n(MARGIN), n(cy + 3.5));
+    let direction = match r.direction {
+        Direction::Higher => "higher is better",
+        Direction::Lower => "lower is better, axis reversed",
+    };
+    let sub = esc(&fit(&format!("{} · {direction}", r.metric), 8.5, LABEL_W));
+    let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{sub}</text>"#, n(MARGIN), n(cy + 3.5 + ROW_LINE));
+    // The axis, its quarter ticks and its ends.
+    let _ = writeln!(
+        s,
+        r#"<line class="base" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+        n(PLOT_X0),
+        n(cy),
+        n(PLOT_X0 + PLOT_W),
+        n(cy)
+    );
+    for q in [0.25, 0.5, 0.75] {
+        let x = px(lo + q * (hi - lo));
+        let _ = writeln!(
+            s,
+            r#"<line class="base" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
+            n(x),
+            n(cy - 3.0),
+            n(x),
+            n(cy + 3.0)
+        );
+    }
+    let _ = writeln!(
+        s,
+        r#"<text class="ax" x="{}" y="{}" text-anchor="end">{}</text>"#,
+        n(PLOT_X0 - 6.0),
+        n(cy + 3.0),
+        end_label(left)
+    );
+    let _ = writeln!(
+        s,
+        r#"<text class="ax" x="{}" y="{}">{}</text>"#,
+        n(PLOT_X0 + PLOT_W + 6.0),
+        n(cy + 3.0),
+        end_label(right)
+    );
+    for (k, x) in &r.controls {
+        s.push_str(&mark(*k, px(*x), cy));
+    }
+    if let Some(sd) = r.spread.filter(|sd| *sd > 0.0) {
+        let (a, b) = (px(r.measured - sd), px(r.measured + sd));
+        let _ = writeln!(s, r#"<line class="sd" x1="{}" y1="{}" x2="{}" y2="{}"/>"#, n(a), n(cy), n(b), n(cy));
+    }
+    let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="4.2"/>"#, n(px(r.measured)), n(cy));
+    let _ = writeln!(s, r#"<text class="v" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(cy + 3.5), esc(&measured_text(r)));
+    // Lines break between controls, never inside one: each name and its value are joined by a no-break space.
+    let glued: Vec<String> = r.controls.iter().map(|(k, x)| format!("{}\u{a0}{}", k.word(), value(*x))).collect();
+    let lines = if glued.is_empty() { Vec::new() } else { wrap(&glued.join(" · "), 8.5, VALUES_W) };
+    for (i, l) in lines.iter().enumerate() {
+        let ly = cy + 3.5 + ROW_LINE * (i + 1) as f64;
+        let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(ly), esc(l));
+    }
+    s.push_str("</g>\n");
+    y + 8.0 + ROW_LINE * (lines.len().max(1) as f64 + 1.0)
+}
+
+/// A coordinate with at most one decimal, never "-0".
+fn n(x: f64) -> String {
+    let s = format!("{x:.1}");
+    let s = s.strip_suffix(".0").map(str::to_string).unwrap_or(s);
+    if s == "-0" {
+        "0".into()
+    } else {
+        s
+    }
+}
+
+/// An estimate of a text's width: no font is read, so the estimate is generous (0.58 em per character).
+fn text_w(s: &str, size: f64) -> f64 {
+    s.chars().count() as f64 * size * 0.58
+}
+
+/// `s`, cut with an ellipsis to fit `max` by `text_w`.
+fn fit(s: &str, size: f64, max: f64) -> String {
+    if text_w(s, size) <= max {
+        return s.to_string();
+    }
+    let keep = ((max / (size * 0.58)) as usize).saturating_sub(1);
+    let out: String = s.chars().take(keep).collect();
+    format!("{}…", out.trim_end())
+}
+
+/// `text` broken at spaces into lines that fit `max` by `text_w`.
+fn wrap(text: &str, size: f64, max: f64) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut cur = String::new();
+    for w in text.split(' ') {
+        let candidate = if cur.is_empty() { w.to_string() } else { format!("{cur} {w}") };
+        if cur.is_empty() || text_w(&candidate, size) <= max {
+            cur = candidate;
+        } else {
+            lines.push(std::mem::replace(&mut cur, w.to_string()));
+        }
+    }
+    if !cur.is_empty() {
+        lines.push(cur);
+    }
+    lines.into_iter().map(|l| fit(&l, size, max)).collect()
+}
+
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::plan::Item;
+    use super::super::testutil::fixture;
+    use super::*;
+
+    fn row(label: &str, direction: Direction, measured: f64, spread: Option<f64>, controls: &[(Kind, f64)]) -> Row {
+        Row {
+            label: label.into(),
+            metric: "acc".into(),
+            direction,
+            held_out: "session".into(),
+            measured,
+            spread,
+            controls: controls.to_vec(),
+            notes: vec![],
+            run_id: "r1".into(),
+            record: "fam/m".into(),
+            runs: vec!["r1".into()],
+            above_null: None,
+        }
+    }
+
+    fn figure() -> Figure {
+        let p = |id: &str, rows: Vec<Row>| Panel {
+            experiment: id.into(),
+            name: format!("{id} name"),
+            phase: Some(4),
+            datasets: vec!["LibriBrain & co".into()],
+            participants: Some(1),
+            seeds: Some(3),
+            rows,
+            headline: 0,
+        };
+        Figure {
+            families: vec![Family {
+                name: "Listening MEG".into(),
+                panels: vec![
+                    p(
+                        "E4.1",
+                        vec![
+                            row("speech F1", Direction::Higher, 0.90, Some(0.003), &[(Kind::Chance, 0.77)]),
+                            row("WER", Direction::Lower, 0.93, None, &[(Kind::Null, 0.97), (Kind::Shuffled, 0.96)]),
+                        ],
+                    ),
+                    p("E4.3", vec![]),
+                ],
+                not_started: vec!["E4.7".into(), "E4.8".into()],
+            }],
+            elsewhere: vec!["E4.10".into()],
+        }
+    }
+
+    /// The text of the first element group that starts with `start`, up to its `</g>`.
+    fn group<'a>(svg: &'a str, start: &str) -> &'a str {
+        let a = svg.find(start).unwrap();
+        &svg[a..a + svg[a..].find("</g>").unwrap()]
+    }
+
+    /// Three rows that cover the cases: a large gap (MEG-MASC 0.696 against 0.0074), a small one (Tang S1 BERTScore
+    /// 0.807 against 0.790), and a row below its strongest control (0.242 against 0.246). Plus a family with nothing
+    /// measured and one panel not yet run.
+    fn compact() -> Figure {
+        let p = |id: &str, name: &str, rows: Vec<Row>, headline: usize| Panel {
+            experiment: id.into(),
+            name: name.into(),
+            phase: Some(4),
+            datasets: vec![],
+            participants: None,
+            seeds: None,
+            rows,
+            headline,
+        };
+        let r = |label: &str, measured: f64, controls: &[(Kind, f64)]| {
+            row(label, Direction::Higher, measured, None, controls)
+        };
+        Figure {
+            families: vec![
+                Family {
+                    name: "Reading · EEG → text".into(),
+                    panels: vec![p(
+                        "E2.5",
+                        "Input controls: zero, shuffled, sentence-disjoint",
+                        vec![r("sentence-disjoint · BLEU-1", 0.242, &[(Kind::Zero, 0.246), (Kind::Shuffled, 0.240)])],
+                        0,
+                    )],
+                    not_started: vec![],
+                },
+                Family { name: "Attempted speech → text".into(), panels: vec![], not_started: vec!["B2T".into()] },
+                Family {
+                    name: "Listening · MEG / EEG".into(),
+                    panels: vec![
+                        p(
+                            "E4.4",
+                            "brainmagick · MEG-MASC segment retrieval",
+                            vec![r(
+                                "segment retrieval · top-10",
+                                0.696,
+                                &[(Kind::Chance, 0.0074), (Kind::Null, 0.0071)],
+                            )],
+                            0,
+                        ),
+                        p("E4.5", "brainmagick · MOUS", vec![], 0),
+                    ],
+                    not_started: vec!["d'Ascoli".into()],
+                },
+                Family {
+                    name: "Listening · fMRI → meaning".into(),
+                    panels: vec![p(
+                        "E5.2",
+                        "Semantic decoder · subject S1",
+                        vec![
+                            row("S1 · WER", Direction::Lower, 0.93, None, &[(Kind::Null, 0.96)]),
+                            r("S1 · BERTScore", 0.807, &[(Kind::Null, 0.790), (Kind::Chance, 0.5)]),
+                        ],
+                        1,
+                    )],
+                    not_started: vec![],
+                },
+            ],
+            elsewhere: vec!["Class-balanced folds".into()],
+        }
+    }
+
+    /// The visible text of an SVG: everything outside its tags, each run of white space one space (so a wrapped
+    /// line reads on).
+    fn visible(svg: &str) -> String {
+        let t = regex::Regex::new(r"<[^>]*>").unwrap().replace_all(svg, " ").into_owned();
+        t.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn the_readme_figure_has_one_headline_row_per_experiment() {
+        let f = compact();
+        let s = svg(&f, Theme::Light);
+        assert_eq!(s.matches(r#"<g class="row""#).count(), 3, "{s}");
+        assert_eq!(s.matches(r#"class="m measured""#).count(), 3);
+        assert_eq!(s.matches(r#"<circle class="ring""#).count(), 3 + 1, "one per row and the legend's");
+        // Measured minus the strongest control, signed, with the control's kind.
+        let row = |id: &str| group(&s, &format!(r#"<g class="row" data-experiment="{id}">"#)).to_string();
+        let meg = row("E4.4");
+        assert!(meg.contains(">+0.689</text>") && meg.contains(r#"<text class="k" x="788" y="#), "{meg}");
+        assert!(meg.contains(">chance</text>"), "{meg}");
+        let tang = row("E5.2");
+        assert!(tang.contains(">+0.017</text>") && tang.contains(">null</text>"), "{tang}");
+        assert!(tang.contains("S1 · BERTScore") && !tang.contains("WER"), "the marked headline: {tang}");
+        let disjoint = row("E2.5");
+        assert!(disjoint.contains(">\u{2212}0.004</text>") && disjoint.contains(">zero</text>"), "{disjoint}");
+        // Grouped by family; a family with nothing measured has no heading, only its count in the footer.
+        let text = visible(&s);
+        assert!(text.find("Reading · EEG → text").unwrap() < text.find("Listening · MEG / EEG").unwrap());
+        assert!(!s.contains(r#">Attempted speech → text</text>"#), "{s}");
+        assert!(
+            text.contains(
+                "Not yet run, experiments by family: Attempted speech → text (1), Listening · MEG / EEG (2)."
+            ),
+            "{text}"
+        );
+        assert!(text.contains(&format!("is in the detail figure, {DETAIL_LIGHT}.")), "{text}");
+        assert!(
+            text.contains("is in results/README.md, including 1 more experiment that neither figure draws."),
+            "{text}"
+        );
+        // Display names only: no experiment id is visible, and nothing published.
+        for id in ["E2.5", "E4.4", "E4.5", "E5.2"] {
+            assert!(!text.contains(id), "{id} in {text}");
+        }
+        let lower = s.to_lowercase();
+        for word in ["published", "tolerance", "gap", "reproduc"] {
+            assert!(!lower.contains(word), "{word} in the figure");
+        }
+        // The title and description say what the ring is: the strongest control, not every control.
+        assert!(s.contains("<title id=\"title\">Our measured values against the strongest control we ran"), "{s}");
+        assert!(s.contains("the ring is the strongest of the controls we ran on the same split"), "{s}");
+    }
+
+    #[test]
+    fn the_readme_figure_draws_on_one_axis_and_its_size_fits_the_readme() {
+        let s = svg(&compact(), Theme::Light);
+        let cx = |id: &str, class: &str| -> f64 {
+            let g = group(&s, &format!(r#"<g class="row" data-experiment="{id}">"#));
+            let tag = format!(r#"<circle class="{class}" cx=""#);
+            let a = g.find(&tag).unwrap() + tag.len();
+            g[a..a + g[a..].find('"').unwrap()].parse().unwrap()
+        };
+        // One shared axis: 0 at C_PLOT_X0, 1 at its other end, for every row.
+        assert!((cx("E4.4", "m measured") - (C_PLOT_X0 + C_PLOT_W * 0.696)).abs() < 0.06);
+        assert!((cx("E5.2", "ring") - (C_PLOT_X0 + C_PLOT_W * 0.790)).abs() < 0.06);
+        assert!(cx("E2.5", "m measured") < cx("E2.5", "ring"), "below its strongest control: left of the ring");
+        assert_eq!(s.matches(r#"<line class="grid""#).count(), 5);
+        // The themes differ only in style, and the same input gives the same bytes.
+        let dark = svg(&compact(), Theme::Dark);
+        let body = |s: &str| s.lines().filter(|l| !l.starts_with("<style>")).collect::<Vec<_>>().join("\n");
+        assert_eq!(body(&s), body(&dark));
+        assert_eq!(s, svg(&compact(), Theme::Light));
+        // 16 experiments in 5 families fit in about 450–550 px at 880 wide.
+        let mut f = compact();
+        let one = f.families[0].panels[0].clone();
+        f.families = (0..5)
+            .map(|i| Family {
+                name: format!("Family {i}"),
+                panels: vec![one.clone(); if i == 0 { 4 } else { 3 }],
+                not_started: vec!["x".into()],
+            })
+            .collect();
+        let big = svg(&f, Theme::Light);
+        let h: f64 = big[big.find("height=\"").unwrap() + 8..].split('"').next().unwrap().parse().unwrap();
+        assert!((440.0..=560.0).contains(&h), "height {h}");
+    }
+
+    #[test]
+    fn the_strongest_control_is_the_best_of_all_chance_included() {
+        let r = |d: Direction, cs: &[(Kind, f64)]| row("x", d, 0.5, None, cs);
+        assert_eq!(
+            strongest(&r(Direction::Higher, &[(Kind::Null, 0.2), (Kind::Chance, 0.25)])),
+            Some((Kind::Chance, 0.25))
+        );
+        assert_eq!(
+            strongest(&r(Direction::Lower, &[(Kind::Null, 0.9), (Kind::Shuffled, 0.8)])),
+            Some((Kind::Shuffled, 0.8))
+        );
+        assert_eq!(
+            strongest(&r(Direction::Higher, &[(Kind::Noise, 0.3), (Kind::Zero, 0.3)])),
+            Some((Kind::Noise, 0.3))
+        );
+        assert_eq!(strongest(&r(Direction::Higher, &[])), None);
+        assert_eq!(
+            [signed(0.6886), signed(-0.004), signed(0.0001), signed(-0.0)],
+            ["+0.689", "\u{2212}0.004", "0.000", "0.000"]
+        );
+    }
+
+    #[test]
+    fn one_row_per_measured_quantity_and_no_published_value() {
+        let f = figure();
+        let s = detail_svg(&f, Theme::Light);
+        assert_eq!(s.matches(r#"<g class="row">"#).count(), f.rows().count());
+        assert_eq!(s.matches(r#"class="m measured""#).count(), 2);
+        let lower = s.to_lowercase();
+        for word in ["published", "tolerance", "gap", "reproduc"] {
+            assert!(!lower.contains(word), "{word} in the figure");
+        }
+        assert!(s.contains("LibriBrain &amp; co · held out: session · 1 participant · 1 run, 3 seeds"), "{s}");
+        assert!(s.contains("0.900 ± 0.003"), "{s}");
+        assert!(s.contains("chance\u{a0}0.770"), "{s}");
+        assert!(s.contains(">Not yet run: E4.7, E4.8</text>"), "{s}");
+        // The display name is the panel's headline, the id a small tag after it.
+        assert!(s.contains(r#">E4.1 name<tspan class="tg" dx="6">E4.1</tspan></text>"#), "{s}");
+        assert!(s.contains("Also measured, not drawn here: E4.10."), "{s}");
+    }
+
+    #[test]
+    fn the_bytes_are_deterministic_and_the_themes_differ_only_in_style() {
+        let f = figure();
+        let (light, dark) = (detail_svg(&f, Theme::Light), detail_svg(&f, Theme::Dark));
+        assert_eq!(light, detail_svg(&f, Theme::Light));
+        assert_ne!(light, dark);
+        let body = |s: &str| s.lines().filter(|l| !l.starts_with("<style>")).collect::<Vec<_>>().join("\n");
+        assert_eq!(body(&light), body(&dark));
+        assert!(!light.contains("NaN"));
+    }
+
+    #[test]
+    fn a_panel_not_yet_run_has_no_measured_mark() {
+        let s = detail_svg(&figure(), Theme::Light);
+        let p = group(&s, r#"<g class="panel" data-experiment="E4.3">"#);
+        assert!(p.contains(">not yet run</text>"), "{p}");
+        assert!(!p.contains("measured"), "{p}");
+        assert!(!p.contains(r#"<g class="row">"#), "{p}");
+    }
+
+    #[test]
+    fn better_is_always_to_the_right() {
+        // Higher is better: the measured 0.90 is right of chance 0.77. Lower is better: the axis turns around, so the
+        // measured 0.93 is right of the null 0.97, and the left end is the larger number.
+        let s = detail_svg(&figure(), Theme::Light);
+        let cx = |r: &str| -> f64 {
+            let a = r.find(r#"class="m measured" cx=""#).unwrap() + r#"class="m measured" cx=""#.len();
+            r[a..a + r[a..].find('"').unwrap()].parse().unwrap()
+        };
+        let rows: Vec<&str> = s.split(r#"<g class="row">"#).skip(1).collect();
+        // The first number after the tag: a line's x1, or the x of a polygon's first point ("x,y x,y ...").
+        let x_of = |r: &str, tag: &str| -> f64 {
+            let a = r.find(tag).unwrap() + tag.len();
+            r[a..a + r[a..].find(['"', ',']).unwrap()].parse().unwrap()
+        };
+        assert!(cx(rows[0]) > x_of(rows[0], r#"<line class="ch" x1=""#));
+        assert!(cx(rows[1]) > x_of(rows[1], r#"<polygon class="k" points=""#));
+        assert!(rows[1].contains("lower is better, axis reversed"), "{}", rows[1]);
+        // Every axis is the metric's whole scale: 0 to 1, turned around for lower-is-better.
+        assert!(rows[0].contains(r#"text-anchor="end">0</text>"#), "{}", rows[0]);
+        assert!(rows[1].contains(r#"text-anchor="end">1</text>"#), "{}", rows[1]);
+    }
+
+    #[test]
+    fn participants_above_the_null_are_counted_in_words() {
+        let mut r = row("x", Direction::Higher, 0.3, None, &[]);
+        assert_eq!(r.above_null_text(), None);
+        r.above_null = Some((1, 10));
+        assert_eq!(
+            r.above_null_text().as_deref(),
+            Some("1 of 10 participants above the permutation null (p < 0.05, each)")
+        );
+        r.above_null = Some((1, 1));
+        assert_eq!(
+            r.above_null_text().as_deref(),
+            Some("1 of 1 participant above the permutation null (p < 0.05, each)")
+        );
+    }
+
+    #[test]
+    fn numbers_and_text() {
+        assert_eq!(value(0.2633), "0.263");
+        assert_eq!(value(0.0007), "0.0007");
+        assert_eq!(n(-0.01), "0");
+        assert_eq!(n(12.26), "12.3");
+        assert_eq!(fit("abcdefghij", 10.0, 30.0), "abcd…");
+        assert_eq!(esc("Brennan & Hale <2019>"), "Brennan &amp; Hale &lt;2019&gt;");
+        assert_eq!(range(&row("x", Direction::Higher, 0.5, Some(0.01), &[(Kind::Chance, 0.25)])), (0.0, 1.0));
+        assert_eq!(range(&row("x", Direction::Lower, 0.9, None, &[(Kind::Null, 1.2)])), (0.0, 1.2));
+        assert_eq!((end_label(1.0), end_label(1.2)), ("1".to_string(), "1.20".to_string()));
+    }
+
+    const SPEC_OK: &str = r#"
+[[panel]]
+experiment = "E1.1"
+record = "fam/m"
+held_out = "session"
+[[panel.row]]
+label = "acc"
+metric = "acc"
+direction = "higher"
+measured = "/summary/acc"
+spread = "/summary/sd"
+controls = [
+  { kind = "chance", value = 0.25, note = "4 classes" },
+  { kind = "null", at = ["/summary/null/0", "/summary/null/1"] },
+  { kind = "shuffled", at = "/shuf", record = "fam/ctl", tag = "ctl-a" },
+]
+[[panel]]
+experiment = "E1.2"
+record = "fam/none"
+held_out = "trial"
+"#;
+
+    fn phases() -> Vec<Phase> {
+        let item =
+            |id: &str, status: Status| Item { id: id.into(), status, note: String::new(), blocker: String::new() };
+        vec![Phase {
+            number: 1,
+            name: "Inner speech (Nieto 2022)".into(),
+            items: vec![item("E1.1", Status::Done), item("E1.2", Status::NotStarted), item("E1.3", Status::Blocked)],
+        }]
+    }
+
+    fn write(repo: &Path, dir: &str, name: &str, body: &str) {
+        let d = repo.join("results").join(dir);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join(name), body).unwrap();
+    }
+
+    #[test]
+    fn load_reads_every_value_from_the_records() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        std::fs::write(repo.join(SPEC), SPEC_OK).unwrap();
+        write(
+            repo,
+            "fam/m",
+            "20261201T000000Z-a.json",
+            r#"{"n_participants": 10, "seeds": [1, 2, 3], "summary": {"acc": 0.4, "sd": 0.01, "null": [0.24, 0.26]}}"#,
+        );
+        // The latest non-smoke record is read; a smoke record is never read.
+        write(
+            repo,
+            "fam/m",
+            "20261202T000000Z-b.json",
+            r#"{"n_participants": 10, "seeds": [1, 2, 3], "summary": {"acc": 0.41, "sd": 0.02, "null": [0.24, 0.26]}}"#,
+        );
+        write(repo, "fam/m", "20261203T000000Z-b-smoke.json", r#"{"summary": {"acc": 0.99}}"#);
+        write(repo, "fam/ctl", "20261201T000000Z-ctl-a.json", r#"{"shuf": 0.3}"#);
+        write(repo, "fam/ctl", "20261202T000000Z-ctl-b.json", r#"{"shuf": 0.9}"#);
+        let fig = Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).unwrap().unwrap();
+        let fam = &fig.families[0];
+        assert_eq!(fam.name, "Inner speech");
+        let r = &fam.panels[0].rows[0];
+        assert_eq!((r.measured, r.spread, r.run_id.as_str()), (0.41, Some(0.02), "20261202T000000Z-b"));
+        let kinds: Vec<Kind> = r.controls.iter().map(|(k, _)| *k).collect();
+        assert_eq!(kinds, vec![Kind::Chance, Kind::Null, Kind::Shuffled]);
+        for ((_, got), want) in r.controls.iter().zip([0.25, 0.25, 0.3]) {
+            assert!((got - want).abs() < 1e-12, "{got} {want}");
+        }
+        assert_eq!((fam.panels[0].participants, fam.panels[0].seeds), (Some(10), Some(3)));
+        // E1.2 has a panel but no record: not yet run, and not listed again; E1.3 has no panel and is blocked.
+        assert!(fam.panels[1].rows.is_empty());
+        assert_eq!(fam.not_started, vec!["E1.3".to_string()]);
+        // No spec, no figure.
+        std::fs::remove_file(repo.join(SPEC)).unwrap();
+        assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).unwrap().is_none());
+    }
+
+    /// The headline is the marked row, else the first; it must be higher-is-better, checked from the file alone (a
+    /// panel not yet run too), and at most one row of a panel is marked.
+    #[test]
+    fn the_headline_row_is_marked_or_first_and_higher_is_better() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-a.json", r#"{"summary": {"wer": 0.93, "bs": 0.81}}"#);
+        let spec = |wer_mark: &str, bs_mark: &str, record: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+record = "{record}"
+held_out = "story"
+[[panel.row]]
+label = "S1 · WER"
+metric = "wer"
+direction = "lower"
+measured = "/summary/wer"
+{wer_mark}
+[[panel.row]]
+label = "S1 · BERTScore"
+metric = "bertscore"
+direction = "higher"
+measured = "/summary/bs"
+{bs_mark}
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let fig = load(spec("", "headline = true", "fam/m")).unwrap().unwrap();
+        let p = &fig.families[0].panels[0];
+        assert_eq!(p.headline_row().map(|r| r.label.as_str()), Some("S1 · BERTScore"));
+        // Unmarked, the first row is the headline: lower-is-better is refused, naming the panel and the row.
+        for record in ["fam/m", "fam/none"] {
+            let e = format!("{:#}", load(spec("", "", record)).map(|_| ()).unwrap_err());
+            assert!(e.contains("pipeline/figure.toml: panel E1.1"), "{e}");
+            assert!(e.contains(r#"the headline row "S1 · WER" is lower-is-better"#), "{e}");
+            assert!(e.contains("mark a higher-is-better row of this panel with `headline = true`"), "{e}");
+        }
+        let e = format!("{:#}", load(spec("headline = true", "", "fam/m")).map(|_| ()).unwrap_err());
+        assert!(e.contains(r#""S1 · WER" is lower-is-better"#), "{e}");
+        let e = format!("{:#}", load(spec("headline = true", "headline = true", "fam/m")).map(|_| ()).unwrap_err());
+        assert!(e.contains("2 rows are marked `headline = true`"), "{e}");
+    }
+
+    /// Two runs of one directory, each with one condition in its summary (E4.3: `train100`, then `train13`): a row
+    /// with `condition` reads the latest record that has it, and so do its controls; without one, the latest record.
+    #[test]
+    fn a_row_with_a_condition_reads_the_latest_record_that_has_it() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-m.json", r#"{"summary": {"train100": {"acc": 0.62, "null": 0.2}}}"#);
+        write(repo, "fam/m", "20261202T000000Z-m.json", r#"{"summary": {"train13": {"acc": 0.56, "null": 0.21}}}"#);
+        let spec = |cond_full: &str, cond_part: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+record = "fam/m"
+held_out = "segment"
+[[panel.row]]
+label = "full"
+metric = "acc"
+direction = "higher"
+measured = "/summary/train100/acc"
+{cond_full}
+controls = [{{ kind = "null", at = "/summary/train100/null" }}]
+[[panel.row]]
+label = "part"
+metric = "acc"
+direction = "higher"
+measured = "/summary/train13/acc"
+{cond_part}
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let fig = load(spec(r#"condition = "train100""#, r#"condition = "train13""#)).unwrap().unwrap();
+        let rows = &fig.families[0].panels[0].rows;
+        let got: Vec<(&str, f64, &str)> =
+            rows.iter().map(|r| (r.label.as_str(), r.measured, r.run_id.as_str())).collect();
+        assert_eq!(got, vec![("full", 0.62, "20261201T000000Z-m"), ("part", 0.56, "20261202T000000Z-m")]);
+        assert_eq!(rows[0].controls, vec![(Kind::Null, 0.2)]);
+        // Without a condition the row reads the latest record, which has no `train100`: an error, not the older run.
+        let e = load(spec("", r#"condition = "train13""#)).map(|_| ()).unwrap_err();
+        assert!(
+            format!("{e:#}").contains("/summary/train100/acc is not a number in record 20261202T000000Z-m"),
+            "{e:#}"
+        );
+        // A condition no record has is an error too.
+        let e = load(spec(r#"condition = "train50""#, "")).map(|_| ()).unwrap_err();
+        assert!(format!("{e:#}").contains("no record in results/fam/m has `train50` in its summary"), "{e:#}");
+    }
+
+    #[test]
+    fn a_value_the_record_does_not_have_is_an_error_not_a_guess() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(
+            repo,
+            "fam/m",
+            "20261201T000000Z-a.json",
+            r#"{"summary": {"acc": 0.4, "sd": 0.01, "null": [0.24, "x"]}}"#,
+        );
+        write(repo, "fam/ctl", "20261201T000000Z-ctl-a.json", r#"{"shuf": 0.3}"#);
+        let load = |spec: &str| {
+            std::fs::write(repo.join(SPEC), spec).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+                .map(|_| ())
+                .unwrap_err()
+                .to_string()
+        };
+        // A pointer that is not a number (here, one of the two the null's mean needs).
+        let e = load(SPEC_OK);
+        assert!(e.contains("E1.1"), "{e}");
+        let ok_null = SPEC_OK.replace(r#"["/summary/null/0", "/summary/null/1"]"#, r#""/summary/null/0""#);
+        for (bad, why) in [
+            (ok_null.replace(r#"measured = "/summary/acc""#, r#"measured = "/summary/accuracy""#), "missing pointer"),
+            (
+                ok_null.replace(
+                    r#"{ kind = "chance", value = 0.25, note = "4 classes" }"#,
+                    r#"{ kind = "null", value = 0.25, note = "x" }"#,
+                ),
+                "value on a non-chance control",
+            ),
+            (ok_null.replace(r#", note = "4 classes""#, ""), "chance value without a note"),
+            (ok_null.replace(r#"tag = "ctl-a""#, r#"tag = "ctl-z""#), "control record missing"),
+            (ok_null.replace(r#"direction = "higher""#, r#"direction = "up""#), "unknown direction"),
+        ] {
+            std::fs::write(repo.join(SPEC), &bad).unwrap();
+            assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).is_err(), "{why}");
+        }
+        std::fs::write(repo.join(SPEC), &ok_null).unwrap();
+        assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).is_ok());
+    }
+}

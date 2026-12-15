@@ -1,0 +1,33 @@
+# envs/reading_eeg_wang: MikeWangWZHL/EEG-To-Text@a07cf91 and NeuSpeech/EEG-To-Text@0158240 (one env for both).
+# Direct requirements. `setup.sh lock E2.2` installs these in a scratch env and freezes the result to reading_eeg_wang.txt.
+# Python 3.8.20 (uv). environment.yml leaves Python unpinned; environment_original.yml, the authors' full
+# dump, has python 3.8.5 and pytorch 1.9.0=py3.8_cuda11.1, and torch 1.9.0 has no wheels above cp39.
+#
+# Upstream pins = environment.yml of both repos. Kept exactly unless a line says DEVIATION.
+--find-links https://mirrors.aliyun.com/pytorch-wheels/cu111/
+torch==1.9.0+cu111        # pytorch=1.9.0 + cudatoolkit=11.1, exact. Wheel bundles CUDA 11.1 / cuDNN 8.0.5, sm_80
+                          # included; a 570 driver (CUDA <= 12.8) runs an 11.1 runtime. torch.version.cuda = 11.1.
+torchaudio==0.9.0         # exact (not imported by either repo)
+scipy==1.6.2              # exact (the v1 converter's scipy.io.loadmat)
+h5py==2.10.0              # Wang's pin, exact. NeuSpeech pins 3.4.0; one env can hold one. h5py is only
+                          # used by the ZuCo 2.0 v2 converter (written against 2.10 in 2021), not by v1.
+matplotlib==3.3.2         # exact
+nltk==3.5                 # exact (NeuSpeech corpus_bleu; torchmetrics rougeLsum)
+fuzzy-match==0.0.1        # exact (imported by data.py)
+rouge==1.0.0              # exact (NeuSpeech eval)
+tqdm==4.62.1              # DEVIATION from 4.62.0: evaluate and datasets require tqdm>=4.62.1. Progress bar only.
+transformers==4.34.1      # DEVIATION from 4.6.1. With 4.6.1 the HEAD generate() wrappers in model_decoding.py
+                          # (NeuSpeech 2023-11-21, Wang 81470f7 2024-03-25) fail, so the autoregressive
+                          # (-tf False) evaluation cannot run; the teacher-forced forward does run. 4.34.1 is
+                          # the newest release whose setup.py still declares torch>=1.9 support (4.35 needs
+                          # torch>=1.10), and it was current when NeuSpeech wrote its generate() wrapper.
+                          # Probe output: commit message of the env commit.
+sentencepiece             # not pinned upstream; needed by NeuSpeech's T5Tokenizer("t5-large")
+torchmetrics==1.2.1       # ADDED: Wang metrics.py imports torchmetrics, environment.yml omits it. 1.2.1 is the
+                          # newest release that declares torch>=1.8.1 (1.3.0 needs torch>=1.10).
+numpy==1.22.4             # not pinned by environment.yml. Window: torchmetrics needs numpy>1.20, scipy 1.6.2
+                          # declares numpy<1.23; 1.22.4 is the newest release in it (and keeps np.float/np.int,
+                          # which h5py 2.10 still uses).
+evaluate==0.4.1           # ADDED: NeuSpeech eval_decoding.py imports evaluate (sacrebleu, cer, wer); absent from
+sacrebleu==2.3.3          #   environment.yml. Versions current at NeuSpeech's 2023-11 eval code. The three metric
+jiwer==3.0.4              #   scripts are fetched from the HF hub at import time (setup.sh env pre-caches them).

@@ -1,0 +1,1171 @@
+{
+ "family": "reading_eeg",
+ "method": "wang_bart",
+ "kind": "dev",
+ "project": "m1a",
+ "config": "anchor",
+ "run_id": "20261211T073150Z-anchor",
+ "split": "test",
+ "seeds": [
+  312,
+  1312,
+  2312
+ ],
+ "smoke": false,
+ "host": "3dd3611cb9f94fd7a1074e3c10719e9400000G",
+ "lineage": {
+  "kind": "anchor",
+  "base": {
+   "method": "wang_bart",
+   "upstream": "MikeWangWZHL/EEG-To-Text@a07cf91",
+   "upstream_tree": "44a922ee5919f589cb3684fef8e81765872bc134",
+   "recipe_status": "measured (E2.2, E2.3); E2.5 holds this protocol's test units"
+  },
+  "code": {
+   "commit": "a07cf91452a4ee67eb413c38ff7bab56c6987545",
+   "declared": [],
+   "protected_paths_touched": [],
+   "src": "/tmp/bench/upstream/MikeWangWZHL__EEG-To-Text"
+  },
+  "replaced": {},
+  "knobs": {
+   "batch": 32,
+   "epochs": 30,
+   "epochs_step1": 20,
+   "lr1": 5e-05,
+   "lr2": 5e-07,
+   "model_name": "BrainTranslator"
+  },
+  "changed_knobs": {},
+  "config": {
+   "resolved_sha256": "3b06418504cba3cb352b9a071655863b3f379c5a6ea0c441578e25d11629d089",
+   "compare_sha256": null
+  },
+  "anchor_key": "wang_bart_zuco1-srnrtsr-disjoint_1_5eea4a3e57e3",
+  "init_from": null
+ },
+ "method_env": {
+  "name": "reading_eeg_wang",
+  "lock_sha256": "0ca607ced2808e20bc1eb698291246abfc595b29dd0edbdc5f2ec86f09235f67",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "python": "3.8.20",
+  "torch": "1.9.0+cu111",
+  "cuda": "11.1"
+ },
+ "protocol": {
+  "id": "zuco1-srnrtsr-disjoint@1",
+  "sha256": "8e87db64327918981878ed1be37db118e63d361a5af363300e3136dc510e8a20",
+  "manifest_sha256": "b0f135aea2a52d6eaf0bdd7346825f74c5194aeada6d62f6e495a84e6d9c680b",
+  "labels_sha256": "94e82a1305d5a6d0695196a2572973d1507a9ab3bbee00b36386d1fc8c0906ae",
+  "held_out_unit": "sentence, disjoint across SR, NR and TSR (103 cross-task duplicates and 19 within-task repeats dropped)",
+  "scorers": {
+   "bleu1.nltk_corpus_subword@1": "n2t_bench/unit_stats.py bleu_unit order 1 on facebook/bart-large tokenize(); transformers 4.34.1",
+   "bleu1.torchmetrics_word@1": "n2t_bench/unit_stats.py bleu_unit order 1 (torchmetrics BLEUScore words)",
+   "bleu4.torchmetrics_word@1": "n2t_bench/unit_stats.py bleu_unit order 4 (torchmetrics BLEUScore words)",
+   "rouge1_f.rouge@1": "torchmetrics rouge_score rouge1_fmeasure per unit; torchmetrics 1.2.1",
+   "wer.jiwer@1": "n2t_bench/unit_stats.py wer_unit (torchmetrics WordErrorRate, jiwer)"
+  },
+  "controls": {
+   "noise": "wang_rand_like@1",
+   "zero": "zero@1",
+   "shuffled": "derange_within_participant@1"
+  }
+ },
+ "attestation": {
+  "level": "ids",
+  "eval_ids_match": true,
+  "train_ids_subset": true,
+  "text_overlap": 0
+ },
+ "guards": {
+  "ok": true,
+  "failed": [],
+  "checks": {
+   "eval_ids_mismatch": {
+    "failures": []
+   },
+   "train_ids_not_subset": {
+    "failures": []
+   },
+   "text_overlap": {
+    "shared_text_keys": 0
+   },
+   "instantiated": {
+    "replaced": [],
+    "counts": {
+     "312": {
+      "train": {
+       "model_decoding.BrainTranslator": 1
+      },
+      "eval": {
+       "tf_eeg": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_eeg": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_noise": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_noise": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_zero": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_zero": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_shuffled": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_shuffled": {
+        "model_decoding.BrainTranslator": 1
+       }
+      }
+     },
+     "1312": {
+      "train": {
+       "model_decoding.BrainTranslator": 1
+      },
+      "eval": {
+       "tf_eeg": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_eeg": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_noise": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_noise": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_zero": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_zero": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_shuffled": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_shuffled": {
+        "model_decoding.BrainTranslator": 1
+       }
+      }
+     },
+     "2312": {
+      "train": {
+       "model_decoding.BrainTranslator": 1
+      },
+      "eval": {
+       "tf_eeg": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_eeg": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_noise": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_noise": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_zero": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_zero": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "tf_shuffled": {
+        "model_decoding.BrainTranslator": 1
+       },
+       "ar_shuffled": {
+        "model_decoding.BrainTranslator": 1
+       }
+      }
+     }
+    },
+    "failures": []
+   },
+   "generate_kwargs": {
+    "expected": {
+     "max_length": 100,
+     "num_beams": 5,
+     "repetition_penalty": 5.0
+    },
+    "failures": []
+   },
+   "protected_path_edit": {
+    "touched": [],
+    "declared": [],
+    "undeclared": []
+   },
+   "label_store_mismatch": {
+    "labels_sha256": [
+     "94e82a1305d5a6d0695196a2572973d1507a9ab3bbee00b36386d1fc8c0906ae"
+    ],
+    "built_from_manifest": [
+     "b0f135aea2a52d6eaf0bdd7346825f74c5194aeada6d62f6e495a84e6d9c680b"
+    ]
+   }
+  }
+ },
+ "native": {
+  "312": {
+   "ar_eeg": {
+    "bleu1": 0.08282450586557388,
+    "bleu1_nltk_bpe": 0.13725751259478375,
+    "bleu2": 0.01987616904079914,
+    "bleu2_nltk_bpe": 0.02347464341681664,
+    "bleu3": 0.0,
+    "bleu3_nltk_bpe": 2.094451390504593e-104,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 1.9783627494504855e-155,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.11372176170349121,
+    "rouge1_p": 0.129330530166626,
+    "rouge1_r": 0.11424006462097168,
+    "wer": 1.059225082397461
+   },
+   "ar_noise": {
+    "bleu1": 0.08282450586557388,
+    "bleu1_nltk_bpe": 0.13725751259478375,
+    "bleu2": 0.01987616904079914,
+    "bleu2_nltk_bpe": 0.02347464341681664,
+    "bleu3": 0.0,
+    "bleu3_nltk_bpe": 2.094451390504593e-104,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 1.9783627494504855e-155,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.11372176170349121,
+    "rouge1_p": 0.129330530166626,
+    "rouge1_r": 0.11424006462097168,
+    "wer": 1.059225082397461
+   },
+   "ar_shuffled": {
+    "bleu1": 0.08282450586557388,
+    "bleu1_nltk_bpe": 0.13725751259478375,
+    "bleu2": 0.01987616904079914,
+    "bleu2_nltk_bpe": 0.02347464341681664,
+    "bleu3": 0.0,
+    "bleu3_nltk_bpe": 2.094451390504593e-104,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 1.9783627494504855e-155,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.11372176170349121,
+    "rouge1_p": 0.129330530166626,
+    "rouge1_r": 0.11424006462097168,
+    "wer": 1.059225082397461
+   },
+   "ar_zero": {
+    "bleu1": 0.08282450586557388,
+    "bleu1_nltk_bpe": 0.13725751259478375,
+    "bleu2": 0.01987616904079914,
+    "bleu2_nltk_bpe": 0.02347464341681664,
+    "bleu3": 0.0,
+    "bleu3_nltk_bpe": 2.094451390504593e-104,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 1.9783627494504855e-155,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.11372176170349121,
+    "rouge1_p": 0.129330530166626,
+    "rouge1_r": 0.11424006462097168,
+    "wer": 1.059225082397461
+   },
+   "tf_eeg": {
+    "bleu1": 0.24296416342258453,
+    "bleu1_nltk_bpe": 0.36970047489577756,
+    "bleu2": 0.11059011518955231,
+    "bleu2_nltk_bpe": 0.19446200181674345,
+    "bleu3": 0.049778640270233154,
+    "bleu3_nltk_bpe": 0.10084094283872701,
+    "bleu4": 0.016948016360402107,
+    "bleu4_nltk_bpe": 0.05311180952341729,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 109,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.2906839561462402,
+    "rouge1_p": 0.3042386245727539,
+    "rouge1_r": 0.27925739288330076,
+    "wer": 0.8085224032402039
+   },
+   "tf_noise": {
+    "bleu1": 0.24286770820617676,
+    "bleu1_nltk_bpe": 0.3696240826083727,
+    "bleu2": 0.11062673479318619,
+    "bleu2_nltk_bpe": 0.1944798384375241,
+    "bleu3": 0.049882661551237106,
+    "bleu3_nltk_bpe": 0.10089887859989509,
+    "bleu4": 0.01734781078994274,
+    "bleu4_nltk_bpe": 0.05320958399579204,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 116,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.29067176818847656,
+    "rouge1_p": 0.304223804473877,
+    "rouge1_r": 0.27924379348754885,
+    "wer": 0.8086227774620056
+   },
+   "tf_shuffled": {
+    "bleu1": 0.2429608553647995,
+    "bleu1_nltk_bpe": 0.36970047489577756,
+    "bleu2": 0.11064726859331131,
+    "bleu2_nltk_bpe": 0.19449993452008224,
+    "bleu3": 0.049888886511325836,
+    "bleu3_nltk_bpe": 0.10090582923392663,
+    "bleu4": 0.01734953187406063,
+    "bleu4_nltk_bpe": 0.0532123330637145,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 107,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.290593204498291,
+    "rouge1_p": 0.3041547775268555,
+    "rouge1_r": 0.2791637420654297,
+    "wer": 0.8083718419075012
+   },
+   "tf_zero": {
+    "bleu1": 0.24296577274799347,
+    "bleu1_nltk_bpe": 0.36970047489577756,
+    "bleu2": 0.11053238809108734,
+    "bleu2_nltk_bpe": 0.19442406171262339,
+    "bleu3": 0.04966793954372406,
+    "bleu3_nltk_bpe": 0.10077601330123848,
+    "bleu4": 0.01652132347226143,
+    "bleu4_nltk_bpe": 0.053011019373168086,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 102,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.29072109222412107,
+    "rouge1_p": 0.3042649269104004,
+    "rouge1_r": 0.27930418014526365,
+    "wer": 0.8086227774620056
+   }
+  },
+  "1312": {
+   "ar_eeg": {
+    "bleu1": 0.062468018382787704,
+    "bleu1_nltk_bpe": 0.07464739895629052,
+    "bleu2": 0.02409324236214161,
+    "bleu2_nltk_bpe": 0.022210170104513975,
+    "bleu3": 0.010382947511970997,
+    "bleu3_nltk_bpe": 0.008604792989381773,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 2.861487935113885e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.08873065948486328,
+    "rouge1_p": 0.1137276554107666,
+    "rouge1_r": 0.08053752899169922,
+    "wer": 1.0151575803756714
+   },
+   "ar_noise": {
+    "bleu1": 0.07864311337471008,
+    "bleu1_nltk_bpe": 0.1005217503488525,
+    "bleu2": 0.02777317725121975,
+    "bleu2_nltk_bpe": 0.02780079241460756,
+    "bleu3": 0.010673624463379383,
+    "bleu3_nltk_bpe": 0.010215269119659275,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 3.441370754354376e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 27,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.09813320159912109,
+    "rouge1_p": 0.11911831855773926,
+    "rouge1_r": 0.09416509628295898,
+    "wer": 1.0602790117263794
+   },
+   "ar_shuffled": {
+    "bleu1": 0.062468018382787704,
+    "bleu1_nltk_bpe": 0.07464739895629052,
+    "bleu2": 0.02409324236214161,
+    "bleu2_nltk_bpe": 0.022210170104513975,
+    "bleu3": 0.010382947511970997,
+    "bleu3_nltk_bpe": 0.008604792989381773,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 2.861487935113885e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.08873065948486328,
+    "rouge1_p": 0.1137276554107666,
+    "rouge1_r": 0.08053752899169922,
+    "wer": 1.0151575803756714
+   },
+   "ar_zero": {
+    "bleu1": 0.062468018382787704,
+    "bleu1_nltk_bpe": 0.07464739895629052,
+    "bleu2": 0.02409324236214161,
+    "bleu2_nltk_bpe": 0.022210170104513975,
+    "bleu3": 0.010382947511970997,
+    "bleu3_nltk_bpe": 0.008604792989381773,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 2.861487935113885e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.08873065948486328,
+    "rouge1_p": 0.1137276554107666,
+    "rouge1_r": 0.08053752899169922,
+    "wer": 1.0151575803756714
+   },
+   "tf_eeg": {
+    "bleu1": 0.24137450754642487,
+    "bleu1_nltk_bpe": 0.37725311788605065,
+    "bleu2": 0.10695429146289825,
+    "bleu2_nltk_bpe": 0.20158341966252166,
+    "bleu3": 0.04244910925626755,
+    "bleu3_nltk_bpe": 0.10159938725566624,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 0.05369590506350705,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 561,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.29441410064697265,
+    "rouge1_p": 0.3020197486877441,
+    "rouge1_r": 0.28805688858032225,
+    "wer": 0.812537670135498
+   },
+   "tf_noise": {
+    "bleu1": 0.24234920740127563,
+    "bleu1_nltk_bpe": 0.3748914653673092,
+    "bleu2": 0.11066998541355133,
+    "bleu2_nltk_bpe": 0.2012859704877065,
+    "bleu3": 0.046831827610731125,
+    "bleu3_nltk_bpe": 0.10327385803301078,
+    "bleu4": 0.01391470804810524,
+    "bleu4_nltk_bpe": 0.05397817523269948,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 844,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.2928740310668945,
+    "rouge1_p": 0.30079872131347657,
+    "rouge1_r": 0.2866707420349121,
+    "wer": 0.8165528774261475
+   },
+   "tf_shuffled": {
+    "bleu1": 0.2415701448917389,
+    "bleu1_nltk_bpe": 0.37740597571339507,
+    "bleu2": 0.10687746852636337,
+    "bleu2_nltk_bpe": 0.20199742620709904,
+    "bleu3": 0.04278535768389702,
+    "bleu3_nltk_bpe": 0.1020666385359538,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 0.05395527528010024,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 586,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.2949471855163574,
+    "rouge1_p": 0.3024793243408203,
+    "rouge1_r": 0.2886641311645508,
+    "wer": 0.8124372363090515
+   },
+   "tf_zero": {
+    "bleu1": 0.24023091793060303,
+    "bleu1_nltk_bpe": 0.37583918298311464,
+    "bleu2": 0.10622233897447586,
+    "bleu2_nltk_bpe": 0.20019637147888605,
+    "bleu3": 0.042015112936496735,
+    "bleu3_nltk_bpe": 0.10107821890988869,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 0.05356291932062085,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 135,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.29508277893066404,
+    "rouge1_p": 0.3030898666381836,
+    "rouge1_r": 0.2884380531311035,
+    "wer": 0.8129391670227051
+   }
+  },
+  "2312": {
+   "ar_eeg": {
+    "bleu1": 0.08032268285751343,
+    "bleu1_nltk_bpe": 0.08676178615979023,
+    "bleu2": 0.030278250575065613,
+    "bleu2_nltk_bpe": 0.026409727712286266,
+    "bleu3": 0.012091431766748428,
+    "bleu3_nltk_bpe": 0.009657879577087178,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 3.120311405506227e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 2,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.1133959674835205,
+    "rouge1_p": 0.14498634338378907,
+    "rouge1_r": 0.1023116397857666,
+    "wer": 1.0047681331634521
+   },
+   "ar_noise": {
+    "bleu1": 0.06723359227180481,
+    "bleu1_nltk_bpe": 0.09722153417135748,
+    "bleu2": 0.02292637526988983,
+    "bleu2_nltk_bpe": 0.025800151361393926,
+    "bleu3": 0.008319960907101631,
+    "bleu3_nltk_bpe": 0.008822916717051129,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 2.997890078794904e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 40,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.10014147758483886,
+    "rouge1_p": 0.12487201690673828,
+    "rouge1_r": 0.0931666374206543,
+    "wer": 1.0132503509521484
+   },
+   "ar_shuffled": {
+    "bleu1": 0.08022945374250412,
+    "bleu1_nltk_bpe": 0.08669852565220015,
+    "bleu2": 0.030260678380727768,
+    "bleu2_nltk_bpe": 0.026400097911524093,
+    "bleu3": 0.012086751870810986,
+    "bleu3_nltk_bpe": 0.009655531727334495,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 3.1197424727803954e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 2,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.11267925262451171,
+    "rouge1_p": 0.14462629318237305,
+    "rouge1_r": 0.10154341697692872,
+    "wer": 1.0043164491653442
+   },
+   "ar_zero": {
+    "bleu1": 0.062468018382787704,
+    "bleu1_nltk_bpe": 0.07464739895629052,
+    "bleu2": 0.02409324236214161,
+    "bleu2_nltk_bpe": 0.022210170104513975,
+    "bleu3": 0.010382947511970997,
+    "bleu3_nltk_bpe": 0.008604792989381773,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 2.861487935113885e-79,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 1,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.08873065948486328,
+    "rouge1_p": 0.1137276554107666,
+    "rouge1_r": 0.08053752899169922,
+    "wer": 1.0151575803756714
+   },
+   "tf_eeg": {
+    "bleu1": 0.2443980872631073,
+    "bleu1_nltk_bpe": 0.3796606286667254,
+    "bleu2": 0.1113421618938446,
+    "bleu2_nltk_bpe": 0.2024128463626417,
+    "bleu3": 0.04468400403857231,
+    "bleu3_nltk_bpe": 0.1022610965345018,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 0.05130993559538773,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 348,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.30085029602050783,
+    "rouge1_p": 0.31046640396118164,
+    "rouge1_r": 0.2927182388305664,
+    "wer": 0.8086227774620056
+   },
+   "tf_noise": {
+    "bleu1": 0.23849263787269592,
+    "bleu1_nltk_bpe": 0.3581847346435599,
+    "bleu2": 0.10928144305944443,
+    "bleu2_nltk_bpe": 0.18978038261206975,
+    "bleu3": 0.04492750018835068,
+    "bleu3_nltk_bpe": 0.09640123320451677,
+    "bleu4": 0.010251551866531372,
+    "bleu4_nltk_bpe": 0.04969952743268099,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 990,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.2928135681152344,
+    "rouge1_p": 0.3033391189575195,
+    "rouge1_r": 0.28390676498413087,
+    "wer": 0.8134410977363586
+   },
+   "tf_shuffled": {
+    "bleu1": 0.2446986734867096,
+    "bleu1_nltk_bpe": 0.3800063565343619,
+    "bleu2": 0.11111942678689957,
+    "bleu2_nltk_bpe": 0.2026172349065152,
+    "bleu3": 0.04427019879221916,
+    "bleu3_nltk_bpe": 0.10189122522543788,
+    "bleu4": 0.0,
+    "bleu4_nltk_bpe": 0.05082121469965142,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 373,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.301074333190918,
+    "rouge1_p": 0.31073097229003904,
+    "rouge1_r": 0.29290342330932617,
+    "wer": 0.8085224032402039
+   },
+   "tf_zero": {
+    "bleu1": 0.24576449394226074,
+    "bleu1_nltk_bpe": 0.37935491301203655,
+    "bleu2": 0.11287395656108856,
+    "bleu2_nltk_bpe": 0.2047487605789253,
+    "bleu3": 0.047981083393096924,
+    "bleu3_nltk_bpe": 0.10540987178641081,
+    "bleu4": 0.016853895038366318,
+    "bleu4_nltk_bpe": 0.055122930357645705,
+    "metric_impl": "torchmetrics BLEUScore (cumulative, words) / rouge_score / WordErrorRate",
+    "n_distinct_predictions": 113,
+    "n_distinct_targets": 99,
+    "n_test": 1068,
+    "nltk_bpe_impl": "NLTK corpus_bleu on BART subword tokens, NeuSpeech eval_decoding.py's call and token handling (families/reading_eeg/bleu_matched.py)",
+    "nltk_bpe_predictions_from": "ids",
+    "nltk_bpe_targets_from": "ids",
+    "rouge1_f": 0.30068737030029297,
+    "rouge1_p": 0.3099764060974121,
+    "rouge1_r": 0.29278575897216796,
+    "wer": 0.8069664835929871
+   }
+  }
+ },
+ "artefacts": [
+  {
+   "name": "s312/best.pt",
+   "sha256": "d3f42e2f2fd2f7709f1edfb4e084d16af5e06df067cd548281061196d6aafc6e",
+   "bytes": 1804678549,
+   "best_dev_loss": 3.583879,
+   "resolved_sha256": "3b06418504cba3cb352b9a071655863b3f379c5a6ea0c441578e25d11629d089"
+  },
+  {
+   "name": "s1312/best.pt",
+   "sha256": "01330a5e68a41d86f8d69d5f4172b98ed58ce0349cbaae569e93b047d89c4a89",
+   "bytes": 1804678549,
+   "best_dev_loss": 3.553977,
+   "resolved_sha256": "3b06418504cba3cb352b9a071655863b3f379c5a6ea0c441578e25d11629d089"
+  },
+  {
+   "name": "s2312/best.pt",
+   "sha256": "fd880c93685d10be3eca2dd2a133a4c59dac2bce616e9ddcdc14d61e82a39fa2",
+   "bytes": 1804678549,
+   "best_dev_loss": 3.536862,
+   "resolved_sha256": "3b06418504cba3cb352b9a071655863b3f379c5a6ea0c441578e25d11629d089"
+  }
+ ],
+ "comparison": [],
+ "summary": {
+  "ar_eeg": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.13532437675954687,
+     "1312": 0.07332140141191215,
+     "2312": 0.08510574750539196
+    },
+    "mean": 0.09791717522561699,
+    "seed_sd": 0.03292706710538858
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.08163752522168408,
+     "1312": 0.061479366537831086,
+     "2312": 0.07890838014552116
+    },
+    "mean": 0.07400842396834545,
+    "seed_sd": 0.010935950726138597
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.0,
+     "1312": 0.0,
+     "2312": 0.0
+    },
+    "mean": 0.0,
+    "seed_sd": 0.0
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.11340290387527327,
+     "1312": 0.08842727820273866,
+     "2312": 0.11302577725468615
+    },
+    "mean": 0.10495198644423269,
+    "seed_sd": 0.014312059354679345
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 1.0577027493953304,
+     "1312": 1.0143146255984994,
+     "2312": 1.0040969445678465
+    },
+    "mean": 1.025371439853892,
+    "seed_sd": 0.02846199982273321
+   }
+  },
+  "ar_noise": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.13532437675954687,
+     "1312": 0.09893703365842382,
+     "2312": 0.09548097373277296
+    },
+    "mean": 0.10991412805024788,
+    "seed_sd": 0.022073663994764108
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.08163752522168408,
+     "1312": 0.07754575227078785,
+     "2312": 0.0660925759731143
+    },
+    "mean": 0.0750919511551954,
+    "seed_sd": 0.008057742656682116
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.0,
+     "1312": 0.0,
+     "2312": 0.0
+    },
+    "mean": 0.0,
+    "seed_sd": 0.0
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.11340290387527327,
+     "1312": 0.0977867701185051,
+     "2312": 0.09973033219366596
+    },
+    "mean": 0.10364000206248143,
+    "seed_sd": 0.008510584424095757
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 1.0577027493953304,
+     "1312": 1.0588380472876253,
+     "2312": 1.0124882768152426
+    },
+    "mean": 1.043009691166066,
+    "seed_sd": 0.026438414774850903
+   }
+  },
+  "ar_shuffled": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.13532437675954687,
+     "1312": 0.07332140141191215,
+     "2312": 0.08504421045007352
+    },
+    "mean": 0.09789666287384417,
+    "seed_sd": 0.032939055662978806
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.08163752522168408,
+     "1312": 0.061479366537831086,
+     "2312": 0.07881736701963246
+    },
+    "mean": 0.07397808625971587,
+    "seed_sd": 0.010915668513005678
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.0,
+     "1312": 0.0,
+     "2312": 0.0
+    },
+    "mean": 0.0,
+    "seed_sd": 0.0
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.11340290387527327,
+     "1312": 0.08842727820273866,
+     "2312": 0.11226952868454465
+    },
+    "mean": 0.10469990358751886,
+    "seed_sd": 0.014103896182111685
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 1.0577027493953304,
+     "1312": 1.0143146255984994,
+     "2312": 1.0036526975665137
+    },
+    "mean": 1.0252233575201144,
+    "seed_sd": 0.02862869801052244
+   }
+  },
+  "ar_zero": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.13532437675954687,
+     "1312": 0.07332140141191215,
+     "2312": 0.07332140141191215
+    },
+    "mean": 0.09398905986112371,
+    "seed_sd": 0.03579743450751463
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.08163752522168408,
+     "1312": 0.061479366537831086,
+     "2312": 0.061479366537831086
+    },
+    "mean": 0.06819875276578209,
+    "seed_sd": 0.011638318342489715
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.0,
+     "1312": 0.0,
+     "2312": 0.0
+    },
+    "mean": 0.0,
+    "seed_sd": 0.0
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.11340290387527327,
+     "1312": 0.08842727820273866,
+     "2312": 0.08842727820273866
+    },
+    "mean": 0.09675248676025021,
+    "seed_sd": 0.014419684205217186
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 1.0577027493953304,
+     "1312": 1.0143146255984994,
+     "2312": 1.0143146255984994
+    },
+    "mean": 1.0287773335307764,
+    "seed_sd": 0.025050144953733183
+   }
+  },
+  "tf_eeg": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.3254747871643746,
+     "1312": 0.2977689486552567,
+     "2312": 0.30641322728126763
+    },
+    "mean": 0.3098856543669663,
+    "seed_sd": 0.014175566453318557
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.24004793289825127,
+     "1312": 0.23736723841026452,
+     "2312": 0.2408619528163753
+    },
+    "mean": 0.23942570804163035,
+    "seed_sd": 0.00182855954899402
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.01666004559989991,
+     "1312": 0.0,
+     "2312": 0.0
+    },
+    "mean": 0.00555334853329997,
+    "seed_sd": 0.009618681811813651
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.29089153169441534,
+     "1312": 0.2942049993962496,
+     "2312": 0.3007629889897193
+    },
+    "mean": 0.2952865066934614,
+    "seed_sd": 0.0050238093921539575
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 0.8100103657633644,
+     "1312": 0.8139592279974333,
+     "2312": 0.8101090873192162
+    },
+    "mean": 0.8113595603600046,
+    "seed_sd": 0.0022519192603683348
+   }
+  },
+  "tf_noise": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.32532736044107513,
+     "1312": 0.29748839497064156,
+     "2312": 0.31677080234057325
+    },
+    "mean": 0.31319551925076333,
+    "seed_sd": 0.014259697980504669
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.2399538043199407,
+     "1312": 0.23883905334642852,
+     "2312": 0.2346586513814377
+    },
+    "mean": 0.23781716968260233,
+    "seed_sd": 0.002791566912565483
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.017053098101689278,
+     "1312": 0.013668922265219131,
+     "2312": 0.010064705933837435
+    },
+    "mean": 0.013595575433581947,
+    "seed_sd": 0.00349477339626
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.29087932492268,
+     "1312": 0.2929479025429889,
+     "2312": 0.29245522610619945
+    },
+    "mean": 0.29209415119062276,
+    "seed_sd": 0.0010805251796255208
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 0.8101090873192162,
+     "1312": 0.817908090231502,
+     "2312": 0.8152426082235056
+    },
+    "mean": 0.8144199285914079,
+    "seed_sd": 0.0039640525903754205
+   }
+  },
+  "tf_shuffled": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.32536017095195424,
+     "1312": 0.297600489072291,
+     "2312": 0.30672848014033327
+    },
+    "mean": 0.3098963800548595,
+    "seed_sd": 0.014148380717112745
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.2400441972212931,
+     "1312": 0.23755865017478964,
+     "2312": 0.2411082655102136
+    },
+    "mean": 0.23957037096876543,
+    "seed_sd": 0.0018216272246421776
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.017054708309458873,
+     "1312": 0.0,
+     "2312": 0.0
+    },
+    "mean": 0.005684902769819624,
+    "seed_sd": 0.009846540433416628
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.2908008141296633,
+     "1312": 0.2947051340386216,
+     "2312": 0.30095079210534526
+    },
+    "mean": 0.29548558009121006,
+    "seed_sd": 0.0051197983610155855
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 0.8098622834295869,
+     "1312": 0.8138605064415815,
+     "2312": 0.8100103657633644
+    },
+    "mean": 0.811244385211511,
+    "seed_sd": 0.002266836961983302
+   }
+  },
+  "tf_zero": {
+   "bleu1.nltk_corpus_subword@1": {
+    "seeds": {
+     "312": 0.32528418877023774,
+     "1312": 0.2987378580709027,
+     "2312": 0.307750140968611
+    },
+    "mean": 0.3105907292699171,
+    "seed_sd": 0.013499208303554418
+   },
+   "bleu1.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.2400497993067449,
+     "1312": 0.2362454367110268,
+     "2312": 0.24220581673071864
+    },
+    "mean": 0.23950035091616342,
+    "seed_sd": 0.003017938476049479
+   },
+   "bleu4.torchmetrics_word@1": {
+    "seeds": {
+     "312": 0.0162406227101083,
+     "1312": 0.0,
+     "2312": 0.016554541938829898
+    },
+    "mean": 0.010931721549646065,
+    "seed_sd": 0.009468449627567727
+   },
+   "rouge1_f.rouge@1": {
+    "seeds": {
+     "312": 0.29092867705929143,
+     "1312": 0.29497875693194875,
+     "2312": 0.3008626476348786
+    },
+    "mean": 0.29559002720870625,
+    "seed_sd": 0.00499511575067017
+   },
+   "wer.jiwer@1": {
+    "seeds": {
+     "312": 0.8101090873192162,
+     "1312": 0.8143541142208401,
+     "2312": 0.8084801816476628
+    },
+    "mean": 0.8109811277292396,
+    "seed_sd": 0.0030325091633981957
+   }
+  }
+ },
+ "units": {
+  "path": "units.jsonl.gz",
+  "sha256": "e691b1b87c53d385f12bc0751d2d960908df3e351b58c708026e0a0a0cccdc75",
+  "n": 25632,
+  "metrics": {
+   "bleu1.nltk_corpus_subword@1": {
+    "agg": "corpus_bleu",
+    "higher_is_better": true,
+    "order": 1
+   },
+   "bleu1.torchmetrics_word@1": {
+    "agg": "corpus_bleu",
+    "higher_is_better": true,
+    "order": 1
+   },
+   "bleu4.torchmetrics_word@1": {
+    "agg": "corpus_bleu",
+    "higher_is_better": true,
+    "order": 4
+   },
+   "rouge1_f.rouge@1": {
+    "agg": "mean",
+    "higher_is_better": true
+   },
+   "wer.jiwer@1": {
+    "agg": "ratio",
+    "higher_is_better": false
+   }
+  }
+ },
+ "bench_commit": "b8727c9",
+ "written_utc": "2026-12-11T09:21:33Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ }
+}

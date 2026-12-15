@@ -1,0 +1,20 @@
+# Python comments and docstrings read as Markdown, so that code spans in them are code, not prose. The queries are
+# Vale's own for Python (internal/lint/code/py.go at v3.29.0) with `type: md` added.
+engine: tree-sitter
+scopes:
+  - expr: (comment)+ @comment
+    type: md
+  - expr: |
+      ((function_definition
+        body: (block . (expression_statement (string) @docstring)))
+       (#offset! @docstring 0 3 0 -3))
+    type: md
+  - expr: |
+      ((class_definition
+        body: (block . (expression_statement (string) @docstring)))
+       (#offset! @docstring 0 3 0 -3))
+    type: md
+  - expr: |
+      ((module . (comment)* . (expression_statement (string) @docstring))
+       (#offset! @docstring 0 3 0 -3))
+    type: md

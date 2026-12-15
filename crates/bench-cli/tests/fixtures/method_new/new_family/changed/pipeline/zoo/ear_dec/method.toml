@@ -1,0 +1,44 @@
+# Method card (docs/dev-layer.md 3.3), written by `synaptext method new`. status = "planned" until the bench has
+# run and measured the method: `synaptext check` reports the card's gaps as warnings, and `synaptext method check ear_dec`
+# lists what `synaptext measure` still needs. Fill in the empty fields:
+#   paper                   an arXiv id or a DOI
+#   upstream.<name>         lock_key = OWNER/REPO as pinned in families/toy_ecog/upstream.lock; series = the numbered
+#                           patches applied in order; upstream_tree = `git rev-parse <sha>^{tree}` with them
+#                           applied; licence = the repository's licence, "none" when it states none
+#   env                     the Python and torch versions of the env lock
+#   controls                each control the run applies, as "<definition>@<version>" (SPEC.md, Controls)
+#   protocols, resources    for the dev layer once the method is measured (docs/dev-layer.md)
+
+id = "ear_dec"
+family = "toy_ecog"
+title = "Ear decoder on synthetic ECoG, session held out"
+paper = ""
+adapter_api = 1
+version = 1
+status = "planned"
+measured_in = ["E8.1"]
+
+[controls]
+noise = ""
+zero = ""
+
+[env]
+lock = "families/toy_ecog/lock/toy_ecog.txt"
+name = "toy_ecog"
+python = ""
+setup = ["families/toy_ecog/setup.sh", "E8.1"]
+torch = ""
+
+[protocols]
+allowed = []
+default = ""
+
+[resources]
+gpu_mem_mib = 0
+gpus_per_seed = 1
+
+[upstream.ear_dec]
+licence = ""
+lock_key = "someone/ear-dec"
+series = []
+upstream_tree = ""

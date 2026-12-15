@@ -1,0 +1,165 @@
+diff --git a/bm/conf/config.yaml b/bm/conf/config.yaml
+index 379b911..ca5a7a9 100644
+--- a/bm/conf/config.yaml
++++ b/bm/conf/config.yaml
+@@ -108,6 +108,11 @@ dset:
+                                 # This is important to ensures like Wav2Vec do not leak information between
+                                 # the train and test.
+   allow_empty_split: false      # Allow empty splits, this can happen if a study has too few blocks.
++  shuffle_pairing_seed: -1      # Neural-to-Text-Research-Bench (E4.5): if >= 0, every train / valid brain segment
++                                #   takes the features of another segment of its split (one fixed permutation per
++                                #   split); the test split keeps its true pairs.
++  test_subjects: []             # Neural-to-Text-Research-Bench (E4.5): subject uids held out: their recordings go
++                                #   to the test split only, every other subject's to train and valid only.
+   autoreject: false             # Use autoreject (https://autoreject.github.io/), super slow and loads
+                                 # all the dataset in memory, so be careful!
+   test:           # Overrides for the test set, only if value is not None
+diff --git a/bm/dataset.py b/bm/dataset.py
+index 94f9dbb..b58a6c9 100644
+--- a/bm/dataset.py
++++ b/bm/dataset.py
+@@ -4,6 +4,7 @@
+ # This source code is licensed under the license found in the
+ # LICENSE file in the root directory of this source tree.
+ 
++import bisect
+ import dataclasses
+ from collections import namedtuple
+ from concurrent import futures
+@@ -375,6 +376,54 @@ class SegmentDataset:
+ Datasets = namedtuple("Datasets", "train valid test")
+ 
+ 
++class ShuffledPairing(ConcatDataset):
++    """Neural-to-Text-Research-Bench (E4.5 control): every example keeps its brain segment but takes the stimulus
++    features (with their mask and events) of another example of the same split, through one fixed random
++    permutation drawn once with `seed`. The brain-signal / audio pairing is broken, while every feature still occurs
++    once per epoch. Only the features are read for the other example (SegmentDataset._get_feature), not its MEG."""
++
++    def __init__(self, concat: ConcatDataset, seed: int) -> None:
++        super().__init__(concat.datasets)
++        self.seed = seed
++        self.permutation = np.random.RandomState(seed).permutation(len(self))
++
++    def source(self, idx: int) -> tp.Tuple[int, int]:
++        """(dataset, index in it) of the example whose features example idx takes."""
++        j = int(self.permutation[idx])
++        d = bisect.bisect_right(self.cumulative_sizes, j)
++        return d, j - (self.cumulative_sizes[d - 1] if d > 0 else 0)
++
++    def __getitem__(self, idx):
++        if idx < 0:
++            idx += len(self)
++        item = super().__getitem__(idx)
++        d, k = self.source(idx)
++        features, features_mask, events = self.datasets[d]._get_feature(k)
++        return item.replace(features=features, features_mask=features_mask, _event_lists=[events])
++
++
++def hold_out_subjects(dsets_per_split: tp.List[tp.List[tp.Any]],
++                      test_subjects: tp.Sequence[str]) -> tp.List[tp.List[tp.Any]]:
++    """Neural-to-Text-Research-Bench (E4.5 control, participant held out): the recordings of `test_subjects` are kept
++    in the test split only, those of every other subject in the train and valid splits only. `dsets_per_split` is in
++    get_datasets' order, [test, valid, train]; the block assignment of each recording is left as it is, so the test
++    segments are both from other participants and from other story blocks than the training ones. Returns
++    [test, valid, train, scaler_only]: scaler_only holds the held subjects' train-split datasets, which no model sees;
++    the solver fits each held recording's MEG scaler on them (BatchScaler.fit_meg), as the training split gives every
++    other recording its scaler."""
++    held = set(str(s) for s in test_subjects)
++    found = set(str(d.recording.subject_uid) for split in dsets_per_split for d in split)
++    if not held <= found:
++        raise ValueError(f"test_subjects {sorted(held - found)} are not among the subjects {sorted(found)}")
++    if not found - held:
++        raise ValueError(f"test_subjects {sorted(held)} leave no subject for training")
++    test, valid, train = dsets_per_split
++    return [[d for d in test if str(d.recording.subject_uid) in held],
++            [d for d in valid if str(d.recording.subject_uid) not in held],
++            [d for d in train if str(d.recording.subject_uid) not in held],
++            [d for d in train if str(d.recording.subject_uid) in held]]
++
++
+ def _preload(recording: studies.Recording, **kwargs: tp.Any) -> studies.Recording:
+     """Calls cached data to create it if need be
+     """
+@@ -432,6 +481,8 @@ def get_datasets(
+         n_subjects: tp.Optional[int] = None,
+         n_subjects_test: tp.Optional[int] = None,
+         remove_ratio: float = 0.,
++        shuffle_pairing_seed: int = -1,
++        test_subjects: tp.Optional[tp.Sequence[str]] = None,
+         **factory_kwargs: tp.Any) -> Datasets:
+     """
+     """
+@@ -538,7 +589,21 @@ def get_datasets(
+             count += 1
+         testset = testset[:count]
+ 
++    # Neural-to-Text-Research-Bench (E4.5 controls): both are off by default.
++    scaler_only: tp.List[tp.Any] = []
++    if test_subjects:
++        *dsets_per_split, scaler_only = hold_out_subjects(dsets_per_split, test_subjects)
++        logger.info("Neural-to-Text-Research-Bench: subjects %s held out: recordings (train | valid | test) %d | %d | %d"
++                    "; %d train-split recordings of theirs fit their MEG scalers only",
++                    sorted(str(s) for s in test_subjects), *[len(d) for d in dsets_per_split[::-1]],
++                    len(scaler_only))
+     splits = [ConcatDataset(dset) for dset in dsets_per_split[::-1]]
++    if shuffle_pairing_seed >= 0:
++        splits[0] = ShuffledPairing(splits[0], shuffle_pairing_seed)
++        splits[1] = ShuffledPairing(splits[1], shuffle_pairing_seed + 1)
++        logger.info("Neural-to-Text-Research-Bench: brain / feature pairing shuffled in train and valid "
++                    "(seeds %d, %d); test untouched", shuffle_pairing_seed, shuffle_pairing_seed + 1)
++    splits[0].scaler_only_datasets = scaler_only   # read by Solver._fit_scaler; empty unless test_subjects
+     msg = '# Examples (train | valid | test): ' + ' | '.join([str(len(dset)) for dset in splits])
+     logger.info(msg)
+ 
+diff --git a/bm/norm.py b/bm/norm.py
+index 231d03a..e5e4fbb 100644
+--- a/bm/norm.py
++++ b/bm/norm.py
+@@ -236,6 +236,26 @@ class BatchScaler:
+                     "values were all the same. Are there relevant event annotations" \
+                     " to be embedded?"
+ 
++    def fit_meg(self, loaders: tp.Sequence[tp.Iterable[DataLoader]]):
++        """Neural-to-Text-Research-Bench (E4.5, participant held out): fits the per-recording MEG scaler of
++        recordings that fit() did not see, as fit() does (up to n_samples_per_recording samples from each loader),
++        from MEG only: the feature scalers stay as fit() left them, on the training split's features."""
++        all_meg = defaultdict(list)
++        for loader in loaders:
++            remaining = self.n_samples_per_recording
++            for batch in loader:
++                remaining -= len(batch.meg)
++                recording_index = batch.recording_index[0].item()
++                assert (batch.recording_index == recording_index).all()
++                all_meg[recording_index].append(batch.meg)
++                if remaining <= 0:
++                    break
++        for recording_index, recording_meg in all_meg.items():
++            meg_scaler = RobustScaler(device=self.device)
++            meg_scaler.fit(_as_nd(torch.cat(recording_meg)))
++            assert recording_index not in self.meg_scalers
++            self.meg_scalers[recording_index] = meg_scaler
++
+     def _transform(self, batch: SegmentBatch, inverse_transform: bool) -> SegmentBatch:
+         """
+         Performs normalization or inverse normalization transform on batch.
+diff --git a/bm/solver.py b/bm/solver.py
+index 8100254..c4e3f9b 100644
+--- a/bm/solver.py
++++ b/bm/solver.py
+@@ -138,6 +138,15 @@ class Solver(flashy.BaseSolver):
+             device=self.device,
+             **self.args.norm.scaler)
+         scaler.fit([loader_factory(dset) for dset in self.datasets.train.datasets])
++        # Neural-to-Text-Research-Bench (E4.5, participant held out): the held recordings' MEG scalers, from their
++        # train-split blocks, which no model sees (dataset.hold_out_subjects); then every test recording must have one.
++        scaler_only = getattr(self.datasets.train, "scaler_only_datasets", [])
++        if scaler_only:
++            scaler.fit_meg([loader_factory(dset) for dset in scaler_only])
++            logger.info("Neural-to-Text-Research-Bench: MEG scalers of %d held-out recordings", len(scaler_only))
++        missing = sorted({d.recording.recording_index for d in self.datasets.test.datasets} - set(scaler.meg_scalers))
++        if missing:
++            raise ValueError(f"test recordings {missing} have no MEG scaler")
+         return scaler
+ 
+     def _init_loader(self):

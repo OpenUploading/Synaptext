@@ -1,0 +1,13 @@
+# Patch 0006's tests alone: E5.3's stage `e53-ridge-gpu-test` (pipeline/pipelines/e53.toml), without the subjects'
+# fits, run by families/semantic_fmri/azure_ridge_test.sh after `setup.sh env E5.3` (the tang2023 env and the pristine
+# clone; no data). For a change to patch 0006 that needs its GPU equivalence check before any fit. The stage must stay
+# identical to e53.toml's (tests/test_semantic_fmri_ridge_gpu.py checks it).
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "Patch 0006 (GPU ridge): its equivalence and CPU-guard tests on one card, without E5.3's fits"
+
+[[stage]]
+name = "e53-ridge-gpu-test"
+gpu = true
+env = { SEMDEC_TEST_GPU = "{gpu}" }
+command = ["{python:tang2023}", "-m", "pytest", "-q", "-rs", "-s", "-p", "no:cacheprovider",
+           "{repo}/tests/test_semantic_fmri_ridge_gpu.py"]

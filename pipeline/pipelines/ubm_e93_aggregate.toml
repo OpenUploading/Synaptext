@@ -1,0 +1,17 @@
+# E9.3 (Universal Brain Model Base v0.1 on NeuralBench-EEG speech): the record written again from the saved units of an
+# earlier run, run by families/foundation/azure_ubm_aggregate.sh with UBM_EXPERIMENT=E9.3. CPU only; trains nothing,
+# reads no data.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E9.3 UBM Base: the CPU aggregate again, from the saved units of run R93"
+
+# The same run id file as pipeline/pipelines/ubm_e93.toml: the step script copies it from the earlier job's state, so
+# {run_id:R93} names that run.
+[[run_id]]
+name = "R93"
+file = "e93_run_id"
+tag = "ubm"
+
+# The same command as the aggregate stage of pipeline/pipelines/ubm_e93.toml (a test keeps the two equal).
+[[stage]]
+name = "e93-aggregate"
+command = ["{core_python}", "-m", "families.foundation.run_ubm", "--aggregate", "--device", "cpu", "--device-type", "eeg", "--task", "speech", "--resume", "{run_id:R93}"]

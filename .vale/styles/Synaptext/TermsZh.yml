@@ -1,0 +1,7 @@
+# The Chinese counterpart of Terms.yml. Chinese has no word boundaries, so the token is matched anywhere.
+extends: existence
+message: "'%s': write 实测值 (measured value), 运行 (run) or 对比 (comparison) instead."
+level: error
+nonword: true
+tokens:
+  - 复现

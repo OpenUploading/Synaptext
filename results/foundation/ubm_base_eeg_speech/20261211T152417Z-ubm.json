@@ -1,0 +1,954 @@
+{
+ "family": "foundation",
+ "method": "ubm_base_eeg_speech",
+ "run_id": "20261211T152417Z-ubm",
+ "bench_commit": "b6b76e9",
+ "written_utc": "2026-12-11T18:12:03Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "dataset": "Brennan & Hale 2019 EEG (Alice in Wonderland, chapter 1), NEMAR nm000180@e37db55 (CC BY 4.0) laid out for NeuralFetch's Brennan2019Hierarchical: 31 of its 33 recordings (NEMAR has no S04 or S16), EEG converted by NEMAR from Deep Blue v1's FieldTrip files; electrode file from NEMAR's sourcedata (families/foundation/SPEC.md §6, E9.3 in detail)",
+ "dataset_id": "brennan2019",
+ "upstream": {
+  "universal-brain": "facebookresearch/universal-brain@8c70c6383f466d627f1efa59ae22bc38068f78ad",
+  "neuroai": "facebookresearch/neuroai@d275466cd2b5eba2bd4b874e0bcd2b9707d53538"
+ },
+ "packages": "universal-brain 0.1.1, neuralbench 0.5.0, neuralfetch 0.5.0, neuralset 0.5.0, neuraltrain 0.5.0 (PyPI)",
+ "checkpoint": {
+  "repo": "facebook/universal-brain-base",
+  "revision": "dacd78fe5461a94a094c3fbba84858eff74de3a7",
+  "file": "model.safetensors",
+  "bytes": 521567528,
+  "note": "released v0.1 checkpoint, trained with the 90,000-step recipe (paper Table S6); not the model of the paper's figures (UBM-Large, unreleased)"
+ },
+ "licences": {
+  "weights": "CC BY-NC 4.0 (facebook/universal-brain-*): used at run time, never redistributed",
+  "code": "MIT (universal-brain, neuroai)",
+  "data": "CC BY 4.0 (NEMAR nm000180): used at run time, never redistributed"
+ },
+ "task": "NeuralBench eeg/speech",
+ "metric": "retrieval: inverse normalized rank (per-query AUC), mean over test windows, against the mean w2v-BERT 2.0 target of each test stimulus",
+ "chance": {
+  "nominal": 0.5
+ },
+ "split_units": {
+  "test": "story position",
+  "val": "story position"
+ },
+ "split": "NeuralBench PredefinedSplit on the story: audio files 10-12 of 12 test (from sentence 67, word 7), files 8-9 validation; every participant in every partition",
+ "held_out_unit": "word token (story position)",
+ "adaptations": [
+  "lpft_no-agg_attentive",
+  "frozen_mean_linear"
+ ],
+ "seeds": [
+  33,
+  34,
+  35
+ ],
+ "units": [
+  "lpft_no-agg_attentive:main:33",
+  "lpft_no-agg_attentive:main:34",
+  "lpft_no-agg_attentive:main:35",
+  "frozen_mean_linear:main:33",
+  "frozen_mean_linear:main:34",
+  "frozen_mean_linear:main:35",
+  "lpft_no-agg_attentive:participant_heldout:33",
+  "lpft_no-agg_attentive:shuffled_labels:33"
+ ],
+ "smoke": false,
+ "gpu": {
+  "units": {
+   "frozen_mean_linear:main:33": {
+    "job": "20261211T162455Z-E9.3",
+    "gpus": [
+     3
+    ],
+    "commit": "3dba409"
+   },
+   "frozen_mean_linear:main:34": {
+    "job": "20261211T162525Z-E9.3",
+    "gpus": [
+     4
+    ],
+    "commit": "3dba409"
+   },
+   "frozen_mean_linear:main:35": {
+    "job": "20261211T162555Z-E9.3",
+    "gpus": [
+     5
+    ],
+    "commit": "3dba409"
+   },
+   "lpft_no-agg_attentive:main:33": {
+    "job": "20261211T162325Z-E9.3",
+    "gpus": [
+     0
+    ],
+    "commit": "3dba409"
+   },
+   "lpft_no-agg_attentive:main:34": {
+    "job": "20261211T162355Z-E9.3",
+    "gpus": [
+     1
+    ],
+    "commit": "3dba409"
+   },
+   "lpft_no-agg_attentive:main:35": {
+    "job": "20261211T162425Z-E9.3",
+    "gpus": [
+     2
+    ],
+    "commit": "3dba409"
+   },
+   "lpft_no-agg_attentive:participant_heldout:33": {
+    "job": "20261211T162625Z-E9.3",
+    "gpus": [
+     6
+    ],
+    "commit": "3dba409"
+   },
+   "lpft_no-agg_attentive:shuffled_labels:33": {
+    "job": "20261211T162655Z-E9.3",
+    "gpus": [
+     7
+    ],
+    "commit": "3dba409"
+   }
+  },
+  "aggregate": null
+ },
+ "raw_dir": "/tmp/bench/runs/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm",
+ "audit_specs": {
+  "lpft_no-agg_attentive": "/tmp/bench/runs/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm/audit/lpft_no-agg_attentive/spec.toml",
+  "frozen_mean_linear": "/tmp/bench/runs/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm/audit/frozen_mean_linear/spec.toml"
+ },
+ "units_commit": [
+  "3dba409"
+ ],
+ "summary": {
+  "lpft_no-agg_attentive": {
+   "inv_norm_rank_mean": {
+    "mean": 0.573625222617158,
+    "sd": 0.021137001554587094,
+    "n": 3,
+    "values": [
+     0.5971912514251224,
+     0.5563417946482462,
+     0.5673426217781056
+    ]
+   },
+   "pairing_null_mean": {
+    "mean": 0.49997982245583056,
+    "sd": 4.288731169722155e-05,
+    "n": 3,
+    "values": [
+     0.4999304700947846,
+     0.5000009518280688,
+     0.5000080454446382
+    ]
+   },
+   "pairing_null_p": [
+    0.000999000999000999,
+    0.000999000999000999,
+    0.000999000999000999
+   ],
+   "pairing_null_sentence_mean": {
+    "mean": 0.5071353063593991,
+    "sd": 0.002006184922305139,
+    "n": 3,
+    "values": [
+     0.5087905023276998,
+     0.5077112833366866,
+     0.5049041334138109
+    ]
+   },
+   "pairing_null_sentence_p": [
+    0.000999000999000999,
+    0.000999000999000999,
+    0.000999000999000999
+   ],
+   "pairing_null_all_mean": {
+    "mean": 0.499953808569736,
+    "sd": 1.963260290993918e-05,
+    "n": 3,
+    "values": [
+     0.4999379717574274,
+     0.49994767935584467,
+     0.4999757745959359
+    ]
+   },
+   "noise": {
+    "mean": 0.5055864797800282,
+    "sd": 0.003690959973063939,
+    "n": 3,
+    "values": [
+     0.5098453602485861,
+     0.5033169025104509,
+     0.5035971765810475
+    ]
+   },
+   "zero": {
+    "mean": 0.5,
+    "sd": 0.0,
+    "n": 3,
+    "values": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "seeds": [
+    33,
+    34,
+    35
+   ],
+   "participant_heldout": 0.5427526261301782,
+   "participant_heldout_pairing_null_mean": 0.5000594819242127,
+   "shuffled_labels": 0.49705921802695996,
+   "shuffled_labels_pairing_null_mean": 0.49994690643652334
+  },
+  "frozen_mean_linear": {
+   "inv_norm_rank_mean": {
+    "mean": 0.5118304719111171,
+    "sd": 8.914712550092632e-05,
+    "n": 3,
+    "values": [
+     0.5117941452618872,
+     0.5119320468110791,
+     0.511765223660385
+    ]
+   },
+   "pairing_null_mean": {
+    "mean": 0.4999247159768329,
+    "sd": 8.5238302277066e-05,
+    "n": 3,
+    "values": [
+     0.4999822127959225,
+     0.4999651496099077,
+     0.4998267855246686
+    ]
+   },
+   "pairing_null_p": [
+    0.000999000999000999,
+    0.000999000999000999,
+    0.000999000999000999
+   ],
+   "pairing_null_sentence_mean": {
+    "mean": 0.5013115324536696,
+    "sd": 0.00017185406783716306,
+    "n": 3,
+    "values": [
+     0.5014624121174525,
+     0.5013477184069927,
+     0.5011244668365636
+    ]
+   },
+   "pairing_null_sentence_p": [
+    0.000999000999000999,
+    0.000999000999000999,
+    0.000999000999000999
+   ],
+   "pairing_null_all_mean": {
+    "mean": 0.5000355119076892,
+    "sd": 0.00012775055085540132,
+    "n": 3,
+    "values": [
+     0.5001399324184606,
+     0.4998930660111104,
+     0.5000735372934969
+    ]
+   },
+   "noise": {
+    "mean": 0.5008617333214107,
+    "sd": 6.745557525417075e-05,
+    "n": 3,
+    "values": [
+     0.5008693246596472,
+     0.500790803210158,
+     0.5009250720944269
+    ]
+   },
+   "zero": {
+    "mean": 0.5,
+    "sd": 0.0,
+    "n": 3,
+    "values": [
+     0.5,
+     0.5,
+     0.5
+    ]
+   },
+   "seeds": [
+    33,
+    34,
+    35
+   ]
+  }
+ },
+ "per_unit": {
+  "lpft_no-agg_attentive:main:33": {
+   "inv_norm_rank_mean": 0.5971912514251224,
+   "neuralbench_test_inv_norm_rank_mean": 0.5971915125846863,
+   "recompute_minus_neuralbench": -2.6115956386352224e-07,
+   "top1_acc": 0.00590168332103816,
+   "top5_acc": 0.02508215411441218,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.4999304700947846,
+    "sd": 0.0022050106764141286,
+    "p95": 0.5036459730512151,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5087905023276998,
+    "sd": 0.0019082492236360393,
+    "p95": 0.5119781921344421,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.4999379717574274,
+    "sd": 0.002281217141479414,
+    "p95": 0.5037583236927996,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.5971912514251224,
+    "min": 0.5020226957726958,
+    "max": 0.7274991337491337
+   },
+   "controls": {
+    "noise": 0.5098453602485861,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 4393.2,
+   "neuralbench_metrics": {
+    "test/loss": 9.74178695678711,
+    "test/batch_inv_norm_rank_median": 0.634920597076416,
+    "test/batch_inv_norm_rank_mean": 0.597571611404419,
+    "test/batch_top5_acc": 0.1418415904045105,
+    "test/batch_pearson_corr": 0.022040095180273056,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5971915125846863,
+    "test/full_retrieval/inv_norm_rank_median": 0.6395833492279053,
+    "test/full_retrieval/top1_acc": 0.005901683121919632,
+    "test/full_retrieval/top5_acc": 0.02508215419948101,
+    "n_total_params": 90884480,
+    "n_trainable_params": 5512960,
+    "training_time_s": 4316.3310868359995,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 13035.8720703125,
+    "peak_cpu_memory_mb": 4468.8515625
+   }
+  },
+  "lpft_no-agg_attentive:main:34": {
+   "inv_norm_rank_mean": 0.5563417946482462,
+   "neuralbench_test_inv_norm_rank_mean": 0.5563416481018066,
+   "recompute_minus_neuralbench": 1.4654643953893043e-07,
+   "top1_acc": 0.0031520354100999263,
+   "top5_acc": 0.016699081215210246,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.5000009518280688,
+    "sd": 0.0021986182246943767,
+    "p95": 0.5036683069545972,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5077112833366866,
+    "sd": 0.0018282325668333855,
+    "p95": 0.5106711558022042,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.49994767935584467,
+    "sd": 0.002263962990679284,
+    "p95": 0.5035322566673374,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.5563417946482463,
+    "min": 0.49486313236313234,
+    "max": 0.6416493416493416
+   },
+   "controls": {
+    "noise": 0.5033169025104509,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 4392.9,
+   "neuralbench_metrics": {
+    "test/loss": 9.387030601501465,
+    "test/batch_inv_norm_rank_median": 0.5714285373687744,
+    "test/batch_inv_norm_rank_mean": 0.5541003942489624,
+    "test/batch_top5_acc": 0.11032123863697052,
+    "test/batch_pearson_corr": 0.011260326020419598,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5563416481018066,
+    "test/full_retrieval/inv_norm_rank_median": 0.5791666507720947,
+    "test/full_retrieval/top1_acc": 0.0031520354095846415,
+    "test/full_retrieval/top5_acc": 0.016699081286787987,
+    "n_total_params": 90884480,
+    "n_trainable_params": 5512960,
+    "training_time_s": 4314.24453421,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 13035.8720703125,
+    "peak_cpu_memory_mb": 4470.10546875
+   }
+  },
+  "lpft_no-agg_attentive:main:35": {
+   "inv_norm_rank_mean": 0.5673426217781056,
+   "neuralbench_test_inv_norm_rank_mean": 0.5673425793647766,
+   "recompute_minus_neuralbench": 4.2413328960044794e-08,
+   "top1_acc": 0.0034873583260680036,
+   "top5_acc": 0.01844276037824425,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.5000080454446382,
+    "sd": 0.0022401990845943077,
+    "p95": 0.5035552891601279,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5049041334138109,
+    "sd": 0.001883586324112136,
+    "p95": 0.5079253710906936,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.4999757745959359,
+    "sd": 0.002340945413538547,
+    "p95": 0.5038835283794961,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.5673426217781059,
+    "min": 0.4744932432432432,
+    "max": 0.663946638946639
+   },
+   "controls": {
+    "noise": 0.5035971765810475,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 4390.6,
+   "neuralbench_metrics": {
+    "test/loss": 9.645212173461914,
+    "test/batch_inv_norm_rank_median": 0.6031745672225952,
+    "test/batch_inv_norm_rank_mean": 0.5683779716491699,
+    "test/batch_top5_acc": 0.11682650446891785,
+    "test/batch_pearson_corr": 0.014337845146656036,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5673425793647766,
+    "test/full_retrieval/inv_norm_rank_median": 0.5979166626930237,
+    "test/full_retrieval/top1_acc": 0.003487358335405588,
+    "test/full_retrieval/top5_acc": 0.018442761152982712,
+    "n_total_params": 90884480,
+    "n_trainable_params": 5512960,
+    "training_time_s": 4312.521800699,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 13035.8720703125,
+    "peak_cpu_memory_mb": 4423.70703125
+   }
+  },
+  "frozen_mean_linear:main:33": {
+   "inv_norm_rank_mean": 0.5117941452618872,
+   "neuralbench_test_inv_norm_rank_mean": 0.5117939710617065,
+   "recompute_minus_neuralbench": 1.7420018061375941e-07,
+   "top1_acc": 0.0024143249949701564,
+   "top5_acc": 0.010260881228623163,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.4999822127959225,
+    "sd": 0.0021448730210028868,
+    "p95": 0.5036265592515593,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5014624121174525,
+    "sd": 0.0016672993005734534,
+    "p95": 0.5040956899827868,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.5001399324184606,
+    "sd": 0.0023119825817765364,
+    "p95": 0.5039235296090135,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.5117941452618872,
+    "min": 0.46545391545391546,
+    "max": 0.5766761954261955
+   },
+   "controls": {
+    "noise": 0.5008693246596472,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 1353.1,
+   "neuralbench_metrics": {
+    "test/loss": 4.46988582611084,
+    "test/batch_inv_norm_rank_median": 0.5079364776611328,
+    "test/batch_inv_norm_rank_mean": 0.5113372206687927,
+    "test/batch_top5_acc": 0.08141640573740005,
+    "test/batch_pearson_corr": 0.00125304760877043,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5117939710617065,
+    "test/full_retrieval/inv_norm_rank_median": 0.518750011920929,
+    "test/full_retrieval/top1_acc": 0.0024143250193446875,
+    "test/full_retrieval/top5_acc": 0.010260880924761295,
+    "n_total_params": 88521344,
+    "n_trainable_params": 3149824,
+    "training_time_s": 1278.4792456520001,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 1010.421875,
+    "peak_cpu_memory_mb": 3992.3203125
+   }
+  },
+  "frozen_mean_linear:main:34": {
+   "inv_norm_rank_mean": 0.5119320468110791,
+   "neuralbench_test_inv_norm_rank_mean": 0.5119320154190063,
+   "recompute_minus_neuralbench": 3.139207271907196e-08,
+   "top1_acc": 0.0016766145798403863,
+   "top5_acc": 0.01193749580846355,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.4999651496099077,
+    "sd": 0.00212054552705093,
+    "p95": 0.5032980790188453,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5013477184069927,
+    "sd": 0.001730367129681795,
+    "p95": 0.5041801459492992,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.4998930660111104,
+    "sd": 0.002250825836670526,
+    "p95": 0.503584881407462,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.5119320468110791,
+    "min": 0.4639119889119889,
+    "max": 0.5680136867636868
+   },
+   "controls": {
+    "noise": 0.500790803210158,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 1582.7,
+   "neuralbench_metrics": {
+    "test/loss": 4.479219913482666,
+    "test/batch_inv_norm_rank_median": 0.5158730149269104,
+    "test/batch_inv_norm_rank_mean": 0.5103517174720764,
+    "test/batch_top5_acc": 0.08416604995727539,
+    "test/batch_pearson_corr": 0.0012579276226460934,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5119320154190063,
+    "test/full_retrieval/inv_norm_rank_median": 0.5145833492279053,
+    "test/full_retrieval/top1_acc": 0.0016766146291047335,
+    "test/full_retrieval/top5_acc": 0.01193749625235796,
+    "n_total_params": 88521344,
+    "n_trainable_params": 3149824,
+    "training_time_s": 1505.9048327859998,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 1010.421875,
+    "peak_cpu_memory_mb": 3917.34765625
+   }
+  },
+  "frozen_mean_linear:main:35": {
+   "inv_norm_rank_mean": 0.511765223660385,
+   "neuralbench_test_inv_norm_rank_mean": 0.5117652416229248,
+   "recompute_minus_neuralbench": -1.7962539788918264e-08,
+   "top1_acc": 0.0022131312453893097,
+   "top5_acc": 0.010730333310978472,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.4998267855246686,
+    "sd": 0.00202993394775838,
+    "p95": 0.5028476076107125,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5011244668365636,
+    "sd": 0.0017382252185930353,
+    "p95": 0.5039743939038294,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.5000735372934969,
+    "sd": 0.002219048311075556,
+    "p95": 0.5038080038785685,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.5117652236603849,
+    "min": 0.4649991337491338,
+    "max": 0.5735446985446986
+   },
+   "controls": {
+    "noise": 0.5009250720944269,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 1349.3,
+   "neuralbench_metrics": {
+    "test/loss": 4.466836452484131,
+    "test/batch_inv_norm_rank_median": 0.5079364776611328,
+    "test/batch_inv_norm_rank_mean": 0.5115770697593689,
+    "test/batch_top5_acc": 0.08275769650936127,
+    "test/batch_pearson_corr": 0.0012374651851132512,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5117652416229248,
+    "test/full_retrieval/inv_norm_rank_median": 0.518750011920929,
+    "test/full_retrieval/top1_acc": 0.002213131170719862,
+    "test/full_retrieval/top5_acc": 0.010730333626270294,
+    "n_total_params": 88521344,
+    "n_trainable_params": 3149824,
+    "training_time_s": 1274.6911348689998,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 1010.421875,
+    "peak_cpu_memory_mb": 4000.33203125
+   }
+  },
+  "lpft_no-agg_attentive:participant_heldout:33": {
+   "inv_norm_rank_mean": 0.5427526261301782,
+   "neuralbench_test_inv_norm_rank_mean": 0.5427526235580444,
+   "recompute_minus_neuralbench": 2.5721337282291756e-09,
+   "top1_acc": 0.0008052070053009462,
+   "top5_acc": 0.003355029188753942,
+   "n_test_windows": 14903,
+   "n_candidates": 2129,
+   "n_participants": 7,
+   "pairing_null": {
+    "mean": 0.5000594819242127,
+    "sd": 0.001884457270244162,
+    "p95": 0.5030659078141404,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5386431454104967,
+    "sd": 0.0008923898119806364,
+    "p95": 0.5400907179081368,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.5000448189488769,
+    "sd": 0.002188375959173015,
+    "p95": 0.5035381218660118,
+    "p": 0.000999000999000999,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 588,
+   "per_participant": {
+    "mean": 0.5427526261301782,
+    "min": 0.5006944027518302,
+    "max": 0.5779560897311385
+   },
+   "controls": {
+    "noise": 0.5093006359672246,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 84,
+     "val": 84,
+     "test": 84
+    },
+    "test_sentences_in_train_or_val": 84,
+    "n_participants": {
+     "train": 18,
+     "val": 6,
+     "test": 7
+    },
+    "test_participants_in_train": 0,
+    "n_tokens": {
+     "train": 2129,
+     "val": 2129,
+     "test": 2129
+    },
+    "test_tokens_in_train_or_val": 2129
+   },
+   "wall_s": 2306.2,
+   "neuralbench_metrics": {
+    "test/loss": 7.131076335906982,
+    "test/batch_inv_norm_rank_median": 0.523809552192688,
+    "test/batch_inv_norm_rank_mean": 0.5144283175468445,
+    "test/batch_top5_acc": 0.08260081708431244,
+    "test/batch_pearson_corr": 0.007294813171029091,
+    "test/full_retrieval/inv_norm_rank_mean": 0.5427526235580444,
+    "test/full_retrieval/inv_norm_rank_median": 0.5639097690582275,
+    "test/full_retrieval/top1_acc": 0.0008052070043049753,
+    "test/full_retrieval/top5_acc": 0.003355029271915555,
+    "n_total_params": 90884480,
+    "n_trainable_params": 5512960,
+    "training_time_s": 2207.566952608,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 13035.87255859375,
+    "peak_cpu_memory_mb": 4429.046875
+   }
+  },
+  "lpft_no-agg_attentive:shuffled_labels:33": {
+   "inv_norm_rank_mean": 0.49705921802695996,
+   "neuralbench_test_inv_norm_rank_mean": 0.49705925583839417,
+   "recompute_minus_neuralbench": -3.781143420589217e-08,
+   "top1_acc": 0.0018778083294212326,
+   "top5_acc": 0.00959023539668701,
+   "n_test_windows": 14911,
+   "n_candidates": 481,
+   "n_participants": 31,
+   "pairing_null": {
+    "mean": 0.49994690643652334,
+    "sd": 0.0018114750801583753,
+    "p95": 0.5028937494411285,
+    "p": 0.936063936063936,
+    "n_perm": 1000,
+    "within": "participant"
+   },
+   "pairing_null_sentence": {
+    "mean": 0.5003523897346478,
+    "sd": 0.0014599910224360373,
+    "p95": 0.5027285085954442,
+    "p": 0.985014985014985,
+    "n_perm": 1000,
+    "within": "participant and sentence"
+   },
+   "pairing_null_all": {
+    "mean": 0.4999362231182796,
+    "sd": 0.0023129848685595647,
+    "p95": 0.50352960901348,
+    "p": 0.8851148851148851,
+    "n_perm": 1000,
+    "within": "all test windows"
+   },
+   "n_heard_sentences": 558,
+   "per_participant": {
+    "mean": 0.49705921802695996,
+    "min": 0.47375259875259873,
+    "max": 0.5251342688842688
+   },
+   "controls": {
+    "noise": 0.49849258377484185,
+    "zero": 0.5
+   },
+   "leakage": {
+    "n_sentences": {
+     "train": 53,
+     "val": 15,
+     "test": 18
+    },
+    "test_sentences_in_train_or_val": 1,
+    "n_participants": {
+     "train": 31,
+     "val": 31,
+     "test": 31
+    },
+    "test_participants_in_train": 31,
+    "n_tokens": {
+     "train": 1317,
+     "val": 331,
+     "test": 481
+    },
+    "test_tokens_in_train_or_val": 0
+   },
+   "wall_s": 1114.2,
+   "neuralbench_metrics": {
+    "test/loss": 4.183334827423096,
+    "test/batch_inv_norm_rank_median": 0.4920634627342224,
+    "test/batch_inv_norm_rank_mean": 0.4971996545791626,
+    "test/batch_top5_acc": 0.07953859120607376,
+    "test/batch_pearson_corr": -0.0006955555872991681,
+    "test/full_retrieval/inv_norm_rank_mean": 0.49705925583839417,
+    "test/full_retrieval/inv_norm_rank_median": 0.4937499761581421,
+    "test/full_retrieval/top1_acc": 0.0018778083613142371,
+    "test/full_retrieval/top5_acc": 0.00959023553878069,
+    "n_total_params": 90884480,
+    "n_trainable_params": 5512960,
+    "training_time_s": 1039.070890163,
+    "budget_limited": false,
+    "peak_gpu_memory_mb": 13035.87255859375,
+    "peak_cpu_memory_mb": 4431.00390625
+   }
+  }
+ }
+}

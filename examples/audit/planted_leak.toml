@@ -1,0 +1,19 @@
+# Demonstrates: file mode with a split file: the split-leakage check, and a noise control beyond the null (rules 3 and 5).
+# File mode with an explicit split file: the planted leak. Trials are shared between train and test (rule 3), and
+# predictions barely change when the input is replaced by noise (rule 5). Both must be flagged.
+label = "example-planted-leak"
+task = "classification"
+metric = "balanced_accuracy"
+held_out_unit = "trial"
+dataset = "synthetic: 2 participants x 40 trials x 3 windows, 4 classes (examples/audit/make_synthetic.py)"
+
+[groups]                         # role = column name in the files
+trial = "trial"
+participant = "participant"
+
+[files]
+predictions = "data/leak_predictions.csv"
+split = "data/leak_split.csv"    # every item of every fold, train rows included
+
+[controls]
+noise = "data/leak_noise.csv"    # the same model, tested on noise input

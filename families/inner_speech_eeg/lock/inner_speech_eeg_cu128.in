@@ -1,0 +1,13 @@
+# Direct requirements of envs/inner_speech_eeg_cu128, the env of E1.6 (H4 EEGNet). `setup.sh lock E1.6` installs these
+# in a scratch env (Python 3.10.12, torch wheels from TORCH_CU126_LINKS) and freezes the result to
+# inner_speech_eeg_cu128.txt; `setup.sh env E1.6` syncs the env to that file.
+# The versions are the seven the E1.6 record names (results/inner_speech_eeg/eegnet_h4/20261204T023726Z-h4.json,
+# "environment": python 3.10.12 and the six below). That env was built by hand on the retired shared server and its full
+# freeze was never committed, so the lock holds the record's seven direct versions, not that env's transitive freeze.
+# "cu128" is the env's historical name (pipeline/experiments.toml); its torch is the +cu126 build the record names.
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.7.2
+mne==1.12.1
+pyriemann==0.12
+torch==2.7.1+cu126

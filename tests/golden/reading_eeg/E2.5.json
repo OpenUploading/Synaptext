@@ -1,0 +1,1368 @@
+{
+ "argv": [
+  "--device",
+  "cuda",
+  "--grad-ckpt",
+  "t5"
+ ],
+ "calls": [
+  {
+   "cwd": null,
+   "env": "inherit",
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/make_disjoint_split.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/make_disjoint_split.py' --pickle-root '<ROOT>/datasets/zuco/derived/wang' --out-root '<ROOT>/datasets/zuco/derived/wang_disjoint'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/train.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'train' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--seed' '312' '--' '--model_name' 'BrainTranslator' '--task_name' 'task1_task2_task3' '--one_step' '--pretrained' '--not_load_step1_checkpoint' '--num_epoch_step1' '20' '--num_epoch_step2' '30' '-lr1' '5e-05' '-lr2' '5e-07' '-b' '32' '-s' './checkpoints/decoding' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_eeg_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_eeg_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_eeg/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'True'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_noise_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/results/task1_task2_task3-BrainTranslator-teacher_forcing-intput_noise-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'True'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_noise_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/results/task1_task2_task3-BrainTranslator-intput_noise-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_noise/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_zero_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_zero_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_zero/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_shuffled_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/bleu_nltk_bpe_shuffled_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s312/eval_shuffled/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/train.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'train' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--seed' '312' '--grad-ckpt' 't5' '--' '--model_name' 'T5Translator' '--task_name' 'task1_task2_task3' '--one_step' '--pretrained' '--not_load_step1_checkpoint' '--num_epoch_step1' '20' '--num_epoch_step2' '30' '-lr1' '2e-05' '-lr2' '2e-05' '-b' '32' '-s' './checkpoints/decoding' '--train_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_eeg.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_noise.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'noise' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_zero.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_shuffled.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/train.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'train' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--seed' '1312' '--' '--model_name' 'BrainTranslator' '--task_name' 'task1_task2_task3' '--one_step' '--pretrained' '--not_load_step1_checkpoint' '--num_epoch_step1' '20' '--num_epoch_step2' '30' '-lr1' '5e-05' '-lr2' '5e-07' '-b' '32' '-s' './checkpoints/decoding' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_eeg_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_eeg_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_eeg/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'True'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_noise_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/results/task1_task2_task3-BrainTranslator-teacher_forcing-intput_noise-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'True'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_noise_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/results/task1_task2_task3-BrainTranslator-intput_noise-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_noise/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_zero_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_zero_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_zero/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_shuffled_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/bleu_nltk_bpe_shuffled_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s1312/eval_shuffled/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/train.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'train' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--seed' '1312' '--grad-ckpt' 't5' '--' '--model_name' 'T5Translator' '--task_name' 'task1_task2_task3' '--one_step' '--pretrained' '--not_load_step1_checkpoint' '--num_epoch_step1' '20' '--num_epoch_step2' '30' '-lr1' '2e-05' '-lr2' '2e-05' '-b' '32' '-s' './checkpoints/decoding' '--train_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_eeg.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_noise.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'noise' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_zero.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_shuffled.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s1312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/train.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'train' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--seed' '2312' '--' '--model_name' 'BrainTranslator' '--task_name' 'task1_task2_task3' '--one_step' '--pretrained' '--not_load_step1_checkpoint' '--num_epoch_step1' '20' '--num_epoch_step2' '30' '-lr1' '5e-05' '-lr2' '5e-07' '-b' '32' '-s' './checkpoints/decoding' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_eeg_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_eeg_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_eeg/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'True'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_noise_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/results/task1_task2_task3-BrainTranslator-teacher_forcing-intput_noise-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'True'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_noise_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/results/task1_task2_task3-BrainTranslator-intput_noise-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_noise/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_zero_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_zero_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_zero/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/decode_ids_tf.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'True' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_shuffled_tf.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/results/task1_task2_task3-BrainTranslator-teacher_forcing-all_decoding_results.txt' '--mode' 'tf' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/bleu_nltk_bpe_tf.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/decode_ids_tf.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_DECODE_IDS_OUT": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/decode_ids_ar.jsonl",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/MikeWangWZHL__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/config/decoding/task1_task2_task3_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json' '-cuda' 'cuda:0' '-tf' 'False' '-n' 'False'"
+  },
+  {
+   "cwd": null,
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/bleu_nltk_bpe_shuffled_ar.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && exec python -u '<REPO>/families/reading_eeg/bleu_matched.py' 'score' '--txt' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/results/task1_task2_task3-BrainTranslator-all_decoding_results.txt' '--mode' 'ar' '--out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/bleu_nltk_bpe_ar.json' '--ids' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/wang_BrainTranslator_s2312/eval_shuffled/decode_ids_ar.jsonl'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/train.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'train' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--seed' '2312' '--grad-ckpt' 't5' '--' '--model_name' 'T5Translator' '--task_name' 'task1_task2_task3' '--one_step' '--pretrained' '--not_load_step1_checkpoint' '--num_epoch_step1' '20' '--num_epoch_step2' '30' '-lr1' '2e-05' '-lr2' '2e-05' '-b' '32' '-s' './checkpoints/decoding' '--train_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_eeg",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_eeg.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_eeg' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'eeg' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_noise",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_noise.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_noise' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'noise' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'noise' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_zero",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_zero.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_zero' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'zero' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  },
+  {
+   "cwd": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_shuffled",
+   "env": {
+    "set": {
+     "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+     "CUDA_VISIBLE_DEVICES": "0",
+     "HOME": "<ROOT>/home",
+     "SYNAPTEXT_DATA": "<ROOT>/datasets",
+     "SYNAPTEXT_GPU_GRANTED": "0",
+     "SYNAPTEXT_GPU_MEM_MIB": "15360",
+     "SYNAPTEXT_JOB_ID": "golden",
+     "SYNAPTEXT_PROFILE": "site",
+     "SYNAPTEXT_ROOT": "<ROOT>",
+     "SYNAPTEXT_RUNS": "<ROOT>/runs"
+    },
+    "unset": []
+   },
+   "log": "<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_shuffled.log",
+   "script": "source '<REPO>/families/reading_eeg/re_env.sh' wang && cd '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_shuffled' && HOME='<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/home' exec python -u '<REPO>/families/reading_eeg/upstream_shim.py' 'eval' '--src' '<ROOT>/upstream/NeuSpeech__EEG-To-Text' '--variant' 'shuffled' '--pairs-out' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/eval_shuffled/pairs.json' '--' '--checkpoint_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/checkpoints/decoding/best/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.pt' '--config_path' '<ROOT>/runs/reading_eeg/disjoint_split_e25/20260101T000000Z-e25/t5_T5Translator_EEG_s2312/config/decoding/task1_task2_task3_finetune_T5Translator_skipstep1_b32_20_30_2e-05_2e-05_unique_sent_EEG.json' '--train_input' 'EEG' '--test_input' 'EEG' '-cuda' 'cuda:0'"
+  }
+ ],
+ "experiment": "E2.5",
+ "home_links": {
+  "home/datasets/ZuCo/task1-SR/pickle/task1-SR-dataset.pickle": "<ROOT>/datasets/zuco/derived/wang_disjoint/task1-SR/pickle/task1-SR-dataset.pickle",
+  "home/datasets/ZuCo/task2-NR/pickle/task2-NR-dataset.pickle": "<ROOT>/datasets/zuco/derived/wang_disjoint/task2-NR/pickle/task2-NR-dataset.pickle",
+  "home/datasets/ZuCo/task3-TSR/pickle/task3-TSR-dataset.pickle": "<ROOT>/datasets/zuco/derived/wang_disjoint/task3-TSR/pickle/task3-TSR-dataset.pickle"
+ },
+ "module": "families.reading_eeg.run_e25",
+ "run_id": "20260101T000000Z-e25"
+}

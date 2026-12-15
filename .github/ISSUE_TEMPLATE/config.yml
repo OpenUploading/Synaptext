@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help with your own data
+    url: https://github.com/OpenUploading/Synaptext/discussions/categories/q-a
+    about: Ask in Discussions (Q&A); issues are for problems and changes.
+  - name: Idea for a method, dataset or feature
+    url: https://github.com/OpenUploading/Synaptext/discussions/categories/ideas
+    about: Talk it through in Discussions (Ideas) first; the "New method or dataset" and "Proposal" forms here follow.
+  - name: Something you built with Synaptext
+    url: https://github.com/OpenUploading/Synaptext/discussions/categories/show-and-tell
+    about: Share it in Discussions (Show and tell). To list a measured result, use the "Result submission" form here.
+  - name: Security problem
+    url: https://github.com/OpenUploading/Synaptext/security/advisories/new
+    about: Report it privately, as .github/SECURITY.md explains; please do not open a public issue for it.

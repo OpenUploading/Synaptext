@@ -1,0 +1,65 @@
+# The `synaptext` wheel (docs/dev-layer.md §6, "Packaging"): the Rust `synaptext` binary (maturin `bin`
+# bindings) plus, as data, a snapshot of the files `synaptext` reads (pipeline/ with its protocols/, zoo/ and published/,
+# families/, synaptext/, packaging/sdk/, examples/audit/, examples/datacard/, examples/plugin/, pyproject.toml) with the
+# build commit in a COMMIT file. Build it with
+# scripts/wheel/build.sh, which stages the snapshot under stage/ first; a bare `maturin build` here has no snapshot.
+#
+# The binaries are `synaptext` and its older name `bench` (the same program, until a later release).
+# pip and uv install them into the env's bin/ and the snapshot into <env>/share/synaptext/snapshot/. `synaptext`
+# finds it there when there is no --repo, SYNAPTEXT_REPO or checkout around the current directory, and copies it once to
+# <workspace>/home/<version>-<commit>/ (crates/bench-cli/src/paths.rs). The core Python env is still built by
+# `synaptext setup core` into <workspace>/envs/core, never into the env the wheel is installed in: the wheel has no
+# Python dependencies.
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "synaptext"
+description = "Brain-to-text decoding (EEG, MEG, fMRI): published methods re-run with their authors' code, each result with the controls run for it: leakage, noise, shuffle. A CLI to measure them, audit your own decoder and build on the baselines."
+readme = "README.md"
+requires-python = ">=3.8"
+# The licence comes from crates/bench-cli/Cargo.toml (`license`, an SPDX expression), which maturin writes into the
+# metadata. No `License ::` classifier: PyPI refuses one beside a licence expression (tests/wheel_metadata.py).
+dynamic = ["version", "license"]
+keywords = ["brain-to-text", "neural decoding", "EEG", "MEG", "fMRI", "benchmark", "leakage", "controls"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+  "Programming Language :: Rust",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.8",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Operating System :: POSIX :: Linux",
+]
+# Only an x86-64 Linux wheel is built (manylinux_2_17, tests/wheel_install_azure.sh); no macOS or Windows wheel yet.
+# The Python classifiers are the versions tests/install_matrix_azure.sh installs the wheel and the sdist with, on
+# Ubuntu 22.04 and 24.04; add one only when the matrix runs it.
+
+[project.urls]
+Repository = "https://github.com/OpenUploading/Synaptext"
+Documentation = "https://github.com/OpenUploading/Synaptext#readme"
+Issues = "https://github.com/OpenUploading/Synaptext/issues"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "../../crates/bench-cli/Cargo.toml"
+# The wheel keeps `bench`, the CLI's older name, as a second binary until a later release removes it; cargo builds it
+# only with this feature.
+features = ["legacy-name"]
+# The wheel's .data directory: stage/data/share/synaptext/snapshot/, written by scripts/wheel/build.sh.
+data = "stage"
+# maturin leaves the wheel's data out of an sdist (since 1.8), so a wheel built from the sdist would have no snapshot:
+# the sdist carries stage/ as written by build.sh (`build.sh OUT --sdist`).
+include = [{ path = "stage/**/*", format = "sdist" }]
+locked = true

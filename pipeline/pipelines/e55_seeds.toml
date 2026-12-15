@@ -1,0 +1,274 @@
+# E5.5 Tang 2023, exploratory seeds 1-3 of both controls, added after the pre-registered result (seed 0, run by
+# e54_e55.toml; these runs do not change its verdict, docs/experiments.md E5.5). Run by azure_e54_e55.sh with
+# E5X_ONLY=e55-seeds, one subject per Azure job (the job's state holds that subject's E5.3 run):
+#   E53_SUBJECTS=S2 E5X_ONLY=e55-seeds AZ_PASS="E53_SUBJECTS E5X_ONLY" \
+#     scripts/azure/submit.sh e53-s2 families/semantic_fmri/azure_e54_e55.sh
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# Per subject and seed k (1, 2, 3), seed 0's rule with seed k, fixed before the runs:
+#   shuffle     the TRs permuted by numpy default_rng(k).permutation(291)
+#   substitute  default_rng(k) uniform among the 63 candidate stories that seed 0 recorded, the same for S2 and S3:
+#               k=1 lifeanddeathontheoregontrail, k=2 thefreedomridersandme, k=3 thecurse
+#               (seed 0: thepostmanalwayscalls; tests/test_semantic_fmri_controls.py checks these picks)
+#   e55-<id>-seed<k>-<control>-decode     run_controls.py --seed k --stage decode, one card each
+#   e55-<id>-seed<k>-<control>-evaluate   --stage evaluate --null 200, after its decode, on the same card
+#   e55-<id>-seed<k>-record               --stage record (CPU): both controls of seed k, run id ...-seed<k>
+# A seed writes only under $SYNAPTEXT_RUNS/semantic_fmri/controls/<id>/seed<k>/, never into seed 0's or E5.3's dirs.
+# Six decode chains per subject take six of the node's eight cards at once. A decode takes about 1.7 h and has no
+# checkpoint, so a preempted stage starts again from zero.
+description = "E5.5 Tang 2023 exploratory seeds 1-3: per subject, seed and control decode -> evaluate; record per seed"
+
+[select]
+env = "E53_SUBJECTS"      # e.g. E53_SUBJECTS="S2"; S1's E5.2 state is on the reference server, not on Azure
+default = ["S2", "S3"]
+
+
+# --- S2 ---
+
+[[stage]]
+name = "e55-s2-seed1-shuffle-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "1",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-seed1-substitute-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "1",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-seed1-shuffle-evaluate"
+select = "S2"
+needs = ["e55-s2-seed1-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "1",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-seed1-substitute-evaluate"
+select = "S2"
+needs = ["e55-s2-seed1-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "1",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-seed1-record"
+select = "S2"
+needs = ["e55-s2-seed1-shuffle-evaluate", "e55-s2-seed1-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "1",
+           "--controls", "shuffle", "substitute", "--stage", "record", "--note",
+           """Exploratory, added after the pre-registered result (E5.5 seed 0): seed 1 of 1-3, approved by a review \
+           decision on 2026-12-10. Seed 0's rule with this seed: default_rng(seed) for the TR \
+           permutation and the substitute pick, stories stated before the run. Run on Azure ML (\
+           A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."""]
+
+[[stage]]
+name = "e55-s2-seed2-shuffle-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "2",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-seed2-substitute-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "2",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-seed2-shuffle-evaluate"
+select = "S2"
+needs = ["e55-s2-seed2-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "2",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-seed2-substitute-evaluate"
+select = "S2"
+needs = ["e55-s2-seed2-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "2",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-seed2-record"
+select = "S2"
+needs = ["e55-s2-seed2-shuffle-evaluate", "e55-s2-seed2-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "2",
+           "--controls", "shuffle", "substitute", "--stage", "record", "--note",
+           """Exploratory, added after the pre-registered result (E5.5 seed 0): seed 2 of 1-3, approved by a review \
+           decision on 2026-12-10. Seed 0's rule with this seed: default_rng(seed) for the TR \
+           permutation and the substitute pick, stories stated before the run. Run on Azure ML (\
+           A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."""]
+
+[[stage]]
+name = "e55-s2-seed3-shuffle-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "3",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-seed3-substitute-decode"
+select = "S2"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "3",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s2-seed3-shuffle-evaluate"
+select = "S2"
+needs = ["e55-s2-seed3-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "3",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-seed3-substitute-evaluate"
+select = "S2"
+needs = ["e55-s2-seed3-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "3",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s2-seed3-record"
+select = "S2"
+needs = ["e55-s2-seed3-shuffle-evaluate", "e55-s2-seed3-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--seed", "3",
+           "--controls", "shuffle", "substitute", "--stage", "record", "--note",
+           """Exploratory, added after the pre-registered result (E5.5 seed 0): seed 3 of 1-3, approved by a review \
+           decision on 2026-12-10. Seed 0's rule with this seed: default_rng(seed) for the TR \
+           permutation and the substitute pick, stories stated before the run. Run on Azure ML (\
+           A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."""]
+
+# --- S3 ---
+
+[[stage]]
+name = "e55-s3-seed1-shuffle-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "1",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-seed1-substitute-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "1",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-seed1-shuffle-evaluate"
+select = "S3"
+needs = ["e55-s3-seed1-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "1",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-seed1-substitute-evaluate"
+select = "S3"
+needs = ["e55-s3-seed1-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "1",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-seed1-record"
+select = "S3"
+needs = ["e55-s3-seed1-shuffle-evaluate", "e55-s3-seed1-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "1",
+           "--controls", "shuffle", "substitute", "--stage", "record", "--note",
+           """Exploratory, added after the pre-registered result (E5.5 seed 0): seed 1 of 1-3, approved by a review \
+           decision on 2026-12-10. Seed 0's rule with this seed: default_rng(seed) for the TR \
+           permutation and the substitute pick, stories stated before the run. Run on Azure ML (\
+           A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."""]
+
+[[stage]]
+name = "e55-s3-seed2-shuffle-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "2",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-seed2-substitute-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "2",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-seed2-shuffle-evaluate"
+select = "S3"
+needs = ["e55-s3-seed2-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "2",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-seed2-substitute-evaluate"
+select = "S3"
+needs = ["e55-s3-seed2-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "2",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-seed2-record"
+select = "S3"
+needs = ["e55-s3-seed2-shuffle-evaluate", "e55-s3-seed2-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "2",
+           "--controls", "shuffle", "substitute", "--stage", "record", "--note",
+           """Exploratory, added after the pre-registered result (E5.5 seed 0): seed 2 of 1-3, approved by a review \
+           decision on 2026-12-10. Seed 0's rule with this seed: default_rng(seed) for the TR \
+           permutation and the substitute pick, stories stated before the run. Run on Azure ML (\
+           A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."""]
+
+[[stage]]
+name = "e55-s3-seed3-shuffle-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "3",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-seed3-substitute-decode"
+select = "S3"
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "3",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "decode"]
+
+[[stage]]
+name = "e55-s3-seed3-shuffle-evaluate"
+select = "S3"
+needs = ["e55-s3-seed3-shuffle-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "3",
+           "--controls", "shuffle", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-seed3-substitute-evaluate"
+select = "S3"
+needs = ["e55-s3-seed3-substitute-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "3",
+           "--controls", "substitute", "--card", "{gpu}", "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e55-s3-seed3-record"
+select = "S3"
+needs = ["e55-s3-seed3-shuffle-evaluate", "e55-s3-seed3-substitute-evaluate"]
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--seed", "3",
+           "--controls", "shuffle", "substitute", "--stage", "record", "--note",
+           """Exploratory, added after the pre-registered result (E5.5 seed 0): seed 3 of 1-3, approved by a review \
+           decision on 2026-12-10. Seed 0's rule with this seed: default_rng(seed) for the TR \
+           permutation and the substitute pick, stories stated before the run. Run on Azure ML (\
+           A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."""]

@@ -1,0 +1,53 @@
+# Protocol libribrain-speech-ses12@1 (docs/dev-layer.md 3.4, section 6 M4a; #343): LibriBrain speech detection on
+# E4.1's split. One listener (sub-0); train is the 84 runs upstream's dataset class builds for the training partition
+# (every Sherlock run but Sherlock1 ses-11 and ses-12, upstream's base-config exclude list), val is Sherlock1 ses-11
+# (2,670 windows, 134 blocks), test is Sherlock1 ses-12 (2,832 windows, 142 blocks: the windows E4.1 scored).
+# The manifest was built on a node from upstream's own window labels (families/listening_meg/azure_m4a_manifest.sh,
+# job teal_pillow_xwsz5rv3rc on main fe45600): one unit per training run, one per block of 20 consecutive 0.5 s windows of val and
+# test. Everything here is locked: a config that sets a protocol key is refused, and a change is a new version (@2),
+# made by PR before any result under it is seen.
+id = "libribrain-speech-ses12@1"
+datasets = ["libribrain"]
+view = "libribrain"                            # $N2T_DATA/libribrain, as `n2t fetch libribrain` writes it (E4.1's tree)
+held_out_unit = "session (Sherlock1 ses-12, one listener); compared in blocks of 20 consecutive 0.5 s windows"
+decoding = "classify"                          # one label per window: `cls_*` cells
+input = "meg"                                  # the real cell is cls_meg
+attestation = "ids"                            # a run must attest the window ids its loader built
+
+[split]
+manifest = "protocols/splits/libribrain-speech-ses12@1.json"   # families/listening_meg/dev/prep.py manifest
+sha256 = "291863fd20872ebdec5246d57a7ccfaf3c8fb8e2ca40e9c925fac5083010a34a"
+
+[roles]                                        # protocol role = upstream's partition (data.datasets.<partition>)
+train = "train"
+val = "val"
+test = "test"
+
+[labels]
+source = "view"                                # the label store is built from upstream's dataset class; never from a run
+key = "id"                                     # the manifest's unit id; its windows are listed by `run` and `windows`
+text = "the speech label (1) or silence (0) at each window's middle sample, as libribrain_speech_simplified gives it"
+
+[metrics]
+headline = "f1_speech.binary@1"                # E4.1's speech-class F1
+primary = ["f1_speech.binary@1", "bal_acc.macro@1"]   # always predicting speech scores F1 0.869 on the test session
+report = []
+
+[controls]
+required = ["noise", "shuffled"]               # each arm also keeps E4.1's circular-shift null (the record's summary)
+
+[compare]
+unit = "sample"                                # the manifest's unit: a block of 20 windows
+test = "swap"
+n = 10000
+alpha = 0.05
+correction = "holm"
+seeds_min = 3
+brain_specific = ["noise", "shuffled"]
+per_participant = "bh"                         # one listener: n = 1
+
+[drift]                                        # an anchor must stay within this of E4.1's record, on the same test windows
+experiment = "E4.1"
+tolerance_points = 2.0                         # E4.1's tolerance
+metric = { "f1_speech.binary@1" = "f1_speech" }
+cells = { libribrain_speech = "all" }          # E4.1's record keeps summary.all, not cells: cls_meg maps onto it

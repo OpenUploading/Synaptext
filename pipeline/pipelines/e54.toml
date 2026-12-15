@@ -1,0 +1,30 @@
+# E5.4 (Tang 2023 time-point significance) alone, on E5.3's saved run state: timepoints.py, a CPU recompute of
+# minutes from the saved decode and scores. Run by families/semantic_fmri/azure_e54_e55.sh when E5X_ONLY=e54, for a
+# rerun after timepoints.py changes. The stage names are those of pipeline/pipelines/e54_e55.toml, so the two files
+# share their markers; for a rerun the step script removes the selected subjects' e54-<id> markers first.
+description = "E5.4 Tang 2023 alone: per subject timepoints.py on CPU"
+
+[select]
+env = "E53_SUBJECTS"      # e.g. E53_SUBJECTS="S2"
+default = ["S2", "S3"]
+
+[[stage]]
+name = "e54-s1"
+select = "S1"
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.timepoints", "--subjects", "S1",
+           "--source-experiment", "E5.2", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+[[stage]]
+name = "e54-s2"
+select = "S2"
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.timepoints", "--subjects", "S2",
+           "--source-experiment", "E5.3", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
+
+[[stage]]
+name = "e54-s3"
+select = "S3"
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.timepoints", "--subjects", "S3",
+           "--source-experiment", "E5.3", "--note",
+           "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]

@@ -1,0 +1,206 @@
+{
+ "family": "audit",
+ "method": "example-planted-leak",
+ "run_id": "20261211T081505Z-audit",
+ "bench_commit": "151b88b",
+ "written_utc": "2026-12-11T08:15:06Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "kind": "audit",
+ "audit_schema": 1,
+ "mode": "files",
+ "task": "classification",
+ "metric": "balanced_accuracy",
+ "higher_is_better": true,
+ "dataset": "synthetic: 2 participants x 40 trials x 3 windows, 4 classes (examples/audit/make_synthetic.py)",
+ "alpha": 0.05,
+ "n_perm": 1000,
+ "seed": 0,
+ "aggregate": {
+  "per_fold": false,
+  "by": null,
+  "pooled": true,
+  "description": "balanced_accuracy over all predictions of a seed (pooled)"
+ },
+ "thresholds": {
+  "alpha": 0.05,
+  "n_perm": 1000,
+  "seed": 0,
+  "perm_within": "participant",
+  "per_group": "participant",
+  "distinct_warn": null,
+  "null_vs_chance_points": 2.0,
+  "n_refit": null,
+  "split_comparison_points": null
+ },
+ "held_out_unit": "trial",
+ "split_units": {
+  "audited": "trial"
+ },
+ "n": {
+  "test_items": 240,
+  "rows": 240,
+  "seeds": 1,
+  "groups": {
+   "participant": 2,
+   "trial": 80
+  },
+  "folds": 5
+ },
+ "chance": {
+  "nominal": 0.25,
+  "n_classes": 4,
+  "null_mean": 0.25067083333333334
+ },
+ "summary": {
+  "real": {
+   "value": 0.8333333333333334,
+   "per_seed": {
+    "0": 0.8333333333333334
+   },
+   "per_fold": {
+    "0": 0.8541666666666666,
+    "1": 0.8125,
+    "2": 0.7708333333333334,
+    "3": 0.8958333333333334,
+    "4": 0.8333333333333334
+   }
+  },
+  "null": {
+   "kind": "pairing",
+   "within": "participant",
+   "n_perm": 1000,
+   "mean": 0.25067083333333334,
+   "sd": 0.028579240816448106,
+   "q05": 0.20833333333333331,
+   "q95": 0.3,
+   "p": 0.000999000999000999
+  },
+  "controls": {
+   "noise": {
+    "value": 0.8333333333333334,
+    "per_seed": {
+     "0": 0.8333333333333334
+    },
+    "real_minus_control": 0.0,
+    "swap_p": 0.6063936063936064,
+    "file": "/tmp/bench/examples/audit/data/leak_noise.csv",
+    "beyond_null": true
+   }
+  }
+ },
+ "per_group": {
+  "s0": {
+   "value": 0.8583333333333333,
+   "n": 120,
+   "null_mean": 0.25206666666666666,
+   "p": 0.000999000999000999
+  },
+  "s1": {
+   "value": 0.8083333333333333,
+   "n": 120,
+   "null_mean": 0.2512,
+   "p": 0.000999000999000999
+  }
+ },
+ "split_leakage": {
+  "n_folds": 5,
+  "n_test_rows": 240,
+  "held_out_unit": "trial",
+  "per_unit": {
+   "item": {
+    "folds_with_overlap": 0,
+    "test_rows_affected": 0,
+    "shared_values": 0,
+    "examples": []
+   },
+   "participant": {
+    "folds_with_overlap": 5,
+    "test_rows_affected": 240,
+    "shared_values": 10,
+    "examples": [
+     "s0",
+     "s1",
+     "s0"
+    ]
+   },
+   "trial": {
+    "folds_with_overlap": 5,
+    "test_rows_affected": 237,
+    "shared_values": 196,
+    "examples": [
+     "s0-t02",
+     "s0-t03",
+     "s0-t05"
+    ]
+   }
+  },
+  "predicted_ids_not_in_any_test_fold": 0
+ },
+ "checks": [
+  {
+   "id": "split_leakage",
+   "status": "fail",
+   "required": true,
+   "reason": "237 of 240 test rows share their trial with the training set of the same fold (5 of 5 folds)",
+   "detail": {
+    "examples": [
+     "s0-t02",
+     "s0-t03",
+     "s0-t05"
+    ],
+    "other_units": {
+     "participant": 240
+    }
+   }
+  },
+  {
+   "id": "permutation_null",
+   "status": "pass",
+   "required": true,
+   "reason": "balanced_accuracy 0.8333 vs pairing null mean 0.2507 (q95 0.3000, 1000 permutations within participant); p = 0.000999"
+  },
+  {
+   "id": "per_group",
+   "status": "pass",
+   "required": false,
+   "reason": "2 of 2 participant groups have p < 0.05 on their own",
+   "detail": {
+    "n_sig": 2,
+    "n_groups": 2
+   }
+  },
+  {
+   "id": "control_noise",
+   "status": "fail",
+   "required": true,
+   "reason": "real 0.8333 vs noise input 0.8333: real does not beat it (paired swap test p = 0.606); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+  }
+ ],
+ "verdict": "flagged",
+ "inputs": {
+  "predictions": {
+   "path": "/tmp/bench/examples/audit/data/leak_predictions.csv",
+   "sha256": "35d8571b0b10f0241eb2997836deb74f7aca51f322a8d5ca40ce0bd4a04afc89"
+  },
+  "split": {
+   "path": "/tmp/bench/examples/audit/data/leak_split.csv",
+   "sha256": "829a7d72a352e0137ce627f546239d853c1ca85df7959dee7bb9167925fc6718"
+  },
+  "controls": {
+   "noise": {
+    "path": "/tmp/bench/examples/audit/data/leak_noise.csv",
+    "sha256": "fae3c349c79a277fb8aea618873ca123b2afcc619a8bef3119ff0f04c9e7b6f3"
+   }
+  }
+ },
+ "n2t_version": "0.1.0"
+}

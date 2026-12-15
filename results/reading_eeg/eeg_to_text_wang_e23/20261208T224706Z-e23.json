@@ -1,0 +1,1467 @@
+{
+ "family": "reading_eeg",
+ "method": "eeg_to_text_wang_e23",
+ "run_id": "20261208T224706Z-e23",
+ "bench_commit": "9abd4ca",
+ "host": "c2bf41b784ab41bf869c02964d81110b000000",
+ "written_utc": "2026-12-09T04:28:23Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "experiment": "E2.3",
+ "dataset": "ZuCo 1.0 (OSF q3zws) SR + NR and ZuCo 2.0 (OSF 2urht) task1 NR, Wang v1/v2 pickles (families/reading_eeg/preprocess.sh task1-SR task2-NR task2-NR-2.0)",
+ "pipeline": "upstream MikeWangWZHL/EEG-To-Text (upstream.lock), unmodified, run through upstream_shim.py; BrainTranslator on facebook/bart-large; --one_step --pretrained: step 2 only, SGD momentum 0.9, lr 5e-7, 30 epochs, batch 32; checkpoint = lowest dev loss; eval batch 1; ar = generate(num_beams=5, repetition_penalty=5.0, max_length=100)",
+ "split_units": {
+  "all": "sentence within task: upstream unique_sent, 80/10/10 in file order per task"
+ },
+ "metric": "bleu*_nltk_bpe: NLTK corpus_bleu on BART subword tokens, the scorer of Wang's eval at the paper's time (9e8b99c) and of NeuSpeech's eval (bleu_matched.py; the criteria read tf_eeg bleu1_nltk_bpe and bleu4_nltk_bpe); bleu*: Wang eval's torchmetrics BLEUScore on words; ROUGE-1, WER from Wang's eval; all fractions, corpus level",
+ "notes": "Recipe and split are the paper's (task1_task2_taskNRv2, unique_sent, Wang's lr 5e-7); the TF target reflects the teacher-forced evaluation of the original code. split_sizes are this run's loader counts; paper_train_rows are Wang & Ji's Table 2/3 figures.",
+ "null": "no chance level for generated text; nulls are noise / zero / shuffled input on the same checkpoint",
+ "seeds": [
+  312,
+  1312,
+  2312
+ ],
+ "seed_note": "training seed (312 = upstream); eval seed is upstream's 312 for every run",
+ "epochs": 30,
+ "batch": 32,
+ "task_name": "task1_task2_taskNRv2",
+ "device": "cpu",
+ "gpu": null,
+ "subjects": [
+  "YAC",
+  "YAG",
+  "YAK",
+  "YDG",
+  "YDR",
+  "YFR",
+  "YFS",
+  "YHS",
+  "YIS",
+  "YLS",
+  "YMD",
+  "YMS",
+  "YRH",
+  "YRK",
+  "YRP",
+  "YSD",
+  "YSL",
+  "YTL",
+  "ZAB",
+  "ZDM",
+  "ZDN",
+  "ZGW",
+  "ZJM",
+  "ZJN",
+  "ZJS",
+  "ZKB",
+  "ZKH",
+  "ZKW",
+  "ZMG",
+  "ZPH"
+ ],
+ "subjects_per_task": [
+  [
+   "ZAB",
+   "ZDM",
+   "ZDN",
+   "ZGW",
+   "ZJM",
+   "ZJN",
+   "ZJS",
+   "ZKB",
+   "ZKH",
+   "ZKW",
+   "ZMG",
+   "ZPH"
+  ],
+  [
+   "YFR",
+   "YIS",
+   "YTL",
+   "YLS",
+   "YHS",
+   "YRP",
+   "YAK",
+   "YAG",
+   "YMD",
+   "YDR",
+   "YRH",
+   "YSD",
+   "YSL",
+   "YFS",
+   "YMS",
+   "YAC",
+   "YRK",
+   "YDG"
+  ]
+ ],
+ "n_participants": 30,
+ "pickle_root": "/tmp/bench/datasets/zuco/derived/wang",
+ "raw_dir": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23",
+ "train": {
+  "312": {
+   "name": "task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent",
+   "checkpoint": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23/BrainTranslator_EEG_s312/checkpoints/decoding/best/task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt",
+   "config": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23/BrainTranslator_EEG_s312/config/decoding/task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json",
+   "train_secs": 3388.0,
+   "best_dev_loss": 3.56327,
+   "cuda_peak_mib": {
+    "reserved": 14282,
+    "allocated": 13178
+   },
+   "grad_checkpointing": false
+  },
+  "1312": {
+   "name": "task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent",
+   "checkpoint": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23/BrainTranslator_EEG_s1312/checkpoints/decoding/best/task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt",
+   "config": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23/BrainTranslator_EEG_s1312/config/decoding/task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json",
+   "train_secs": 3697.0,
+   "best_dev_loss": 3.527358,
+   "cuda_peak_mib": {
+    "reserved": 14282,
+    "allocated": 13178
+   },
+   "grad_checkpointing": false
+  },
+  "2312": {
+   "name": "task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent",
+   "checkpoint": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23/BrainTranslator_EEG_s2312/checkpoints/decoding/best/task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.pt",
+   "config": "/tmp/bench/runs/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23/BrainTranslator_EEG_s2312/config/decoding/task1_task2_taskNRv2_finetune_BrainTranslator_skipstep1_b32_20_30_5e-05_5e-07_unique_sent.json",
+   "train_secs": 3573.0,
+   "best_dev_loss": 3.524332,
+   "cuda_peak_mib": {
+    "reserved": 14282,
+    "allocated": 13181
+   },
+   "grad_checkpointing": false
+  }
+ },
+ "wall_secs": 0,
+ "invocations": [
+  {
+   "bench_job": "20261208T225006Z-E2.3",
+   "gpu_granted": [
+    6
+   ],
+   "gpu_mem_mib_cap": 15360,
+   "device": "cuda",
+   "wall_secs": 5605,
+   "written_utc": "2026-12-09T00:23:32Z",
+   "bench_commit": "9abd4ca"
+  },
+  {
+   "bench_job": "20261209T011944Z-E2.3",
+   "gpu_granted": [
+    7
+   ],
+   "gpu_mem_mib_cap": 15360,
+   "device": "cuda",
+   "wall_secs": 5965,
+   "written_utc": "2026-12-09T02:59:09Z",
+   "bench_commit": "9abd4ca"
+  },
+  {
+   "bench_job": "20261209T012512Z-E2.3",
+   "gpu_granted": [
+    5
+   ],
+   "gpu_mem_mib_cap": 15360,
+   "device": "cuda",
+   "wall_secs": 5762,
+   "written_utc": "2026-12-09T03:01:14Z",
+   "bench_commit": "9abd4ca"
+  },
+  {
+   "bench_job": null,
+   "gpu_granted": null,
+   "gpu_mem_mib_cap": null,
+   "device": "cpu",
+   "wall_secs": 0,
+   "written_utc": "2026-12-09T04:28:23Z",
+   "bench_commit": "9abd4ca"
+  }
+ ],
+ "split_sizes": {
+  "train": {
+   "total": 10710,
+   "per_task": {
+    "task1": 3609,
+    "task2": 2645,
+    "taskNRv2": 4456
+   }
+  },
+  "dev": {
+   "total": 1332,
+   "per_task": {
+    "task1": 467,
+    "task2": 343,
+    "taskNRv2": 522
+   }
+  }
+ },
+ "cross_task_overlap": {
+  "per_task": {
+   "task1": {
+    "test_sentences": 40,
+    "test_slots": 40,
+    "in_any_train": 0,
+    "in_own_task_train": 0,
+    "in_other_task_train": 0,
+    "in_any_train_fuzzy_0.9": 0,
+    "in_train_of": {
+     "task1": 0,
+     "task2": 0,
+     "taskNRv2": 0
+    }
+   },
+   "task2": {
+    "test_sentences": 30,
+    "test_slots": 30,
+    "in_any_train": 1,
+    "in_own_task_train": 0,
+    "in_other_task_train": 1,
+    "in_any_train_fuzzy_0.9": 1,
+    "in_train_of": {
+     "task1": 0,
+     "task2": 0,
+     "taskNRv2": 1
+    }
+   },
+   "taskNRv2": {
+    "test_sentences": 36,
+    "test_slots": 36,
+    "in_any_train": 3,
+    "in_own_task_train": 3,
+    "in_other_task_train": 0,
+    "in_any_train_fuzzy_0.9": 3,
+    "in_train_of": {
+     "task1": 0,
+     "task2": 0,
+     "taskNRv2": 3
+    }
+   }
+  },
+  "total": {
+   "test_sentences": 106,
+   "in_any_train": 4,
+   "in_own_task_train": 3,
+   "in_other_task_train": 1,
+   "in_any_train_fuzzy_0.9": 4
+  },
+  "normalisation": "make_disjoint_split.canonical sentence per slot; split_audit.loose keys (exact); difflib ratio >= 0.9 between loose keys (fuzzy); unit: unique test sentence per task",
+  "task_name": "task1_task2_taskNRv2",
+  "pickles": {
+   "task1": {
+    "pickle": "/tmp/bench/datasets/zuco/derived/wang/task1-SR/pickle/task1-SR-dataset.pickle",
+    "subjects": 12,
+    "sha256": "c41478964ea3af8ad50109dad01f0463e8be43cb6dae29d1debcc9530b1c0a9d"
+   },
+   "task2": {
+    "pickle": "/tmp/bench/datasets/zuco/derived/wang/task2-NR/pickle/task2-NR-dataset.pickle",
+    "subjects": 12,
+    "sha256": "39e5e20ce539e522112407b582af3f8a97245e77df8d40cfd82157895f9b1397"
+   },
+   "taskNRv2": {
+    "pickle": "/tmp/bench/datasets/zuco/derived/wang/task2-NR-2.0/pickle/task2-NR-2.0-dataset.pickle",
+    "subjects": 18,
+    "sha256": "1060bb6f14e051856ea41c6144b62ae516b555b5c483fc1fd3a9ac1597a3ba29"
+   }
+  }
+ },
+ "summary": {
+  "ar_eeg": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.08407587558031082,
+   "bleu1_seed_sd": 0.010112849035435122,
+   "bleu1_seeds": [
+    0.09408998489379883,
+    0.08427054435014725,
+    0.07386709749698639
+   ],
+   "bleu2": 0.032511954506238304,
+   "bleu2_seed_sd": 0.004559874324939032,
+   "bleu2_seeds": [
+    0.03702719509601593,
+    0.03259994834661484,
+    0.027908720076084137
+   ],
+   "bleu3": 0.015710030682384968,
+   "bleu3_seed_sd": 0.0014744380950696282,
+   "bleu3_seeds": [
+    0.017159782350063324,
+    0.015758221969008446,
+    0.014212087728083134
+   ],
+   "bleu4": 0.007307194483776887,
+   "bleu4_seed_sd": 0.0005151863792095864,
+   "bleu4_seeds": [
+    0.0078120483085513115,
+    0.007327272556722164,
+    0.006782262586057186
+   ],
+   "rouge1_f": 0.12862410227457682,
+   "rouge1_f_seed_sd": 0.014490234470018045,
+   "rouge1_f_seeds": [
+    0.14285841941833496,
+    0.12912304878234862,
+    0.11389083862304687
+   ],
+   "wer": 0.9751903017361959,
+   "wer_seed_sd": 0.005107785752402106,
+   "wer_seeds": [
+    0.9703270196914673,
+    0.9747321605682373,
+    0.9805117249488831
+   ],
+   "bleu1_nltk_bpe": 0.08556440961030992,
+   "bleu1_nltk_bpe_seed_sd": 0.006811984178956605,
+   "bleu1_nltk_bpe_seeds": [
+    0.09232563252821295,
+    0.08566482198712456,
+    0.07870277431559224
+   ],
+   "bleu2_nltk_bpe": 0.026825882781968003,
+   "bleu2_nltk_bpe_seed_sd": 0.003220815888491787,
+   "bleu2_nltk_bpe_seeds": [
+    0.030014701545727846,
+    0.026888950747288042,
+    0.023573996052888128
+   ],
+   "bleu3_nltk_bpe": 0.012066965550039695,
+   "bleu3_nltk_bpe_seed_sd": 0.0009686553766258828,
+   "bleu3_nltk_bpe_seeds": [
+    0.013021502052223195,
+    0.012094611438347608,
+    0.011084783159548287
+   ],
+   "bleu4_nltk_bpe": 0.005403306457833615,
+   "bleu4_nltk_bpe_seed_sd": 0.00032569863855188587,
+   "bleu4_nltk_bpe_seeds": [
+    0.0057237555652287775,
+    0.005413563223733767,
+    0.0050726005845383
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    1,
+    4,
+    2
+   ],
+   "n_distinct_targets": 104
+  },
+  "ar_noise": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.08387146641810735,
+   "bleu1_seed_sd": 0.010062718444788803,
+   "bleu1_seeds": [
+    0.09408998489379883,
+    0.07397214323282242,
+    0.0835522711277008
+   ],
+   "bleu2": 0.03251833530763785,
+   "bleu2_seed_sd": 0.004292710013058265,
+   "bleu2_seeds": [
+    0.03702719509601593,
+    0.02848065085709095,
+    0.03204715996980667
+   ],
+   "bleu3": 0.015288091885546843,
+   "bleu3_seed_sd": 0.002109647023412478,
+   "bleu3_seeds": [
+    0.017159782350063324,
+    0.013001990504562855,
+    0.01570250280201435
+   ],
+   "bleu4": 0.006897003079454104,
+   "bleu4_seed_sd": 0.001178873962583112,
+   "bleu4_seeds": [
+    0.0078120483085513115,
+    0.005566690117120743,
+    0.007312270812690258
+   ],
+   "rouge1_f": 0.13132468541463216,
+   "rouge1_f_seed_sd": 0.009990187176854836,
+   "rouge1_f_seeds": [
+    0.14285841941833496,
+    0.12574105262756347,
+    0.12537458419799805
+   ],
+   "wer": 0.9733577569325765,
+   "wer_seed_sd": 0.00400927349564082,
+   "wer_seeds": [
+    0.9703270196914673,
+    0.9718424081802368,
+    0.9779038429260254
+   ],
+   "bleu1_nltk_bpe": 0.08478238312410347,
+   "bleu1_nltk_bpe_seed_sd": 0.008202697976947247,
+   "bleu1_nltk_bpe_seeds": [
+    0.09232563252821295,
+    0.07605003313016187,
+    0.08597148371393556
+   ],
+   "bleu2_nltk_bpe": 0.02670559424260403,
+   "bleu2_nltk_bpe_seed_sd": 0.0033320684509679445,
+   "bleu2_nltk_bpe_seeds": [
+    0.030014701545727846,
+    0.02335102976629853,
+    0.026751051415785702
+   ],
+   "bleu3_nltk_bpe": 0.011693456475038283,
+   "bleu3_nltk_bpe_seed_sd": 0.0016428907344654925,
+   "bleu3_nltk_bpe_seeds": [
+    0.013021502052223195,
+    0.009856270793202839,
+    0.012202596579688817
+   ],
+   "bleu4_nltk_bpe": 0.005100880613573749,
+   "bleu4_nltk_bpe_seed_sd": 0.0009180234576358223,
+   "bleu4_nltk_bpe_seeds": [
+    0.0057237555652287775,
+    0.00404661936004375,
+    0.005532266915448717
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    1,
+    8,
+    9
+   ],
+   "n_distinct_targets": 104
+  },
+  "ar_shuffled": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.08409688870112102,
+   "bleu1_seed_sd": 0.010064949250607207,
+   "bleu1_seeds": [
+    0.09408998489379883,
+    0.08423908799886703,
+    0.07396159321069717
+   ],
+   "bleu2": 0.03254715849955877,
+   "bleu2_seed_sd": 0.004374815086225622,
+   "bleu2_seeds": [
+    0.03702719509601593,
+    0.032328516244888306,
+    0.028285764157772064
+   ],
+   "bleu3": 0.015723406337201595,
+   "bleu3_seed_sd": 0.0014107289483570472,
+   "bleu3_seeds": [
+    0.017159782350063324,
+    0.01567063108086586,
+    0.014339805580675602
+   ],
+   "bleu4": 0.0073122247122228146,
+   "bleu4_seed_sd": 0.000492247116691606,
+   "bleu4_seeds": [
+    0.0078120483085513115,
+    0.007296704687178135,
+    0.006827921140938997
+   ],
+   "rouge1_f": 0.12854872067769368,
+   "rouge1_f_seed_sd": 0.014469093704859819,
+   "rouge1_f_seeds": [
+    0.14285841941833496,
+    0.1288624095916748,
+    0.11392533302307128
+   ],
+   "wer": 0.975225547949473,
+   "wer_seed_sd": 0.0051230721246043175,
+   "wer_seeds": [
+    0.9703270196914673,
+    0.9748026728630066,
+    0.9805469512939453
+   ],
+   "bleu1_nltk_bpe": 0.08557856969778564,
+   "bleu1_nltk_bpe_seed_sd": 0.006779834226538061,
+   "bleu1_nltk_bpe_seeds": [
+    0.09232563252821295,
+    0.0856436440336049,
+    0.07876643253153907
+   ],
+   "bleu2_nltk_bpe": 0.02685610378259704,
+   "bleu2_nltk_bpe_seed_sd": 0.003068303486742912,
+   "bleu2_nltk_bpe_seeds": [
+    0.030014701545727846,
+    0.026666744257556777,
+    0.0238868655445065
+   ],
+   "bleu3_nltk_bpe": 0.012077344494467854,
+   "bleu3_nltk_bpe_seed_sd": 0.0009204260189231995,
+   "bleu3_nltk_bpe_seeds": [
+    0.013021502052223195,
+    0.012027887219906885,
+    0.011182644211273482
+   ],
+   "bleu4_nltk_bpe": 0.005407018280386794,
+   "bleu4_nltk_bpe_seed_sd": 0.0003091080168433288,
+   "bleu4_nltk_bpe_seeds": [
+    0.0057237555652287775,
+    0.0053911483585565925,
+    0.005106150917375013
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    1,
+    4,
+    2
+   ],
+   "n_distinct_targets": 104
+  },
+  "ar_zero": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.09408998489379883,
+   "bleu1_seed_sd": 0.0,
+   "bleu1_seeds": [
+    0.09408998489379883,
+    0.09408998489379883,
+    0.09408998489379883
+   ],
+   "bleu2": 0.03702719509601593,
+   "bleu2_seed_sd": 0.0,
+   "bleu2_seeds": [
+    0.03702719509601593,
+    0.03702719509601593,
+    0.03702719509601593
+   ],
+   "bleu3": 0.017159782350063324,
+   "bleu3_seed_sd": 0.0,
+   "bleu3_seeds": [
+    0.017159782350063324,
+    0.017159782350063324,
+    0.017159782350063324
+   ],
+   "bleu4": 0.0078120483085513115,
+   "bleu4_seed_sd": 0.0,
+   "bleu4_seeds": [
+    0.0078120483085513115,
+    0.0078120483085513115,
+    0.0078120483085513115
+   ],
+   "rouge1_f": 0.14285841941833496,
+   "rouge1_f_seed_sd": 0.0,
+   "rouge1_f_seeds": [
+    0.14285841941833496,
+    0.14285841941833496,
+    0.14285841941833496
+   ],
+   "wer": 0.9703270196914673,
+   "wer_seed_sd": 0.0,
+   "wer_seeds": [
+    0.9703270196914673,
+    0.9703270196914673,
+    0.9703270196914673
+   ],
+   "bleu1_nltk_bpe": 0.09232563252821295,
+   "bleu1_nltk_bpe_seed_sd": 0.0,
+   "bleu1_nltk_bpe_seeds": [
+    0.09232563252821295,
+    0.09232563252821295,
+    0.09232563252821295
+   ],
+   "bleu2_nltk_bpe": 0.030014701545727846,
+   "bleu2_nltk_bpe_seed_sd": 0.0,
+   "bleu2_nltk_bpe_seeds": [
+    0.030014701545727846,
+    0.030014701545727846,
+    0.030014701545727846
+   ],
+   "bleu3_nltk_bpe": 0.013021502052223195,
+   "bleu3_nltk_bpe_seed_sd": 0.0,
+   "bleu3_nltk_bpe_seeds": [
+    0.013021502052223195,
+    0.013021502052223195,
+    0.013021502052223195
+   ],
+   "bleu4_nltk_bpe": 0.0057237555652287775,
+   "bleu4_nltk_bpe_seed_sd": 0.0,
+   "bleu4_nltk_bpe_seeds": [
+    0.0057237555652287775,
+    0.0057237555652287775,
+    0.0057237555652287775
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    1,
+    1,
+    1
+   ],
+   "n_distinct_targets": 104
+  },
+  "tf_eeg": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.2774146596590678,
+   "bleu1_seed_sd": 0.0027087449755598837,
+   "bleu1_seeds": [
+    0.2805415987968445,
+    0.2757880389690399,
+    0.27591434121131897
+   ],
+   "bleu2": 0.1400857667128245,
+   "bleu2_seed_sd": 0.00196779518287525,
+   "bleu2_seeds": [
+    0.14161264896392822,
+    0.13786503672599792,
+    0.14077961444854736
+   ],
+   "bleu3": 0.06741094340880711,
+   "bleu3_seed_sd": 0.003186369537285727,
+   "bleu3_seeds": [
+    0.06943672150373459,
+    0.0637381449341774,
+    0.06905796378850937
+   ],
+   "bleu4": 0.02835447092851003,
+   "bleu4_seed_sd": 0.004217307237372793,
+   "bleu4_seeds": [
+    0.03079034760594368,
+    0.023484744131565094,
+    0.030788321048021317
+   ],
+   "rouge1_f": 0.3340689341227214,
+   "rouge1_f_seed_sd": 0.0013795569355553562,
+   "rouge1_f_seeds": [
+    0.33405323028564454,
+    0.33269729614257815,
+    0.33545627593994143
+   ],
+   "wer": 0.775561531384786,
+   "wer_seed_sd": 0.0007095081980790823,
+   "wer_seeds": [
+    0.776219367980957,
+    0.7756555080413818,
+    0.774809718132019
+   ],
+   "bleu1_nltk_bpe": 0.40388674458828144,
+   "bleu1_nltk_bpe_seed_sd": 0.001524600917052759,
+   "bleu1_nltk_bpe_seeds": [
+    0.40220972572970615,
+    0.40518905760451646,
+    0.40426145043062167
+   ],
+   "bleu2_nltk_bpe": 0.23196549519843104,
+   "bleu2_nltk_bpe_seed_sd": 0.001324514107161116,
+   "bleu2_nltk_bpe_seeds": [
+    0.23066681476974069,
+    0.23191525734124216,
+    0.23331441348431026
+   ],
+   "bleu3_nltk_bpe": 0.12681117849555176,
+   "bleu3_nltk_bpe_seed_sd": 0.0033450047536416967,
+   "bleu3_nltk_bpe_seeds": [
+    0.12398723374666033,
+    0.12594103368560663,
+    0.1305052680543883
+   ],
+   "bleu4_nltk_bpe": 0.06844830239007706,
+   "bleu4_nltk_bpe_seed_sd": 0.003833777606908006,
+   "bleu4_nltk_bpe_seeds": [
+    0.06652721139618528,
+    0.06595487802842252,
+    0.07286281774562336
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    153,
+    453,
+    715
+   ],
+   "n_distinct_targets": 104
+  },
+  "tf_noise": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.2766212622324626,
+   "bleu1_seed_sd": 0.006203224241429277,
+   "bleu1_seeds": [
+    0.2804703414440155,
+    0.26946523785591125,
+    0.27992820739746094
+   ],
+   "bleu2": 0.1394807199637095,
+   "bleu2_seed_sd": 0.002453892951117093,
+   "bleu2_seeds": [
+    0.1415945291519165,
+    0.13678966462612152,
+    0.14005796611309052
+   ],
+   "bleu3": 0.06812817354996999,
+   "bleu3_seed_sd": 0.001160460120067944,
+   "bleu3_seeds": [
+    0.06943080574274063,
+    0.06774894148111343,
+    0.06720477342605591
+   ],
+   "bleu4": 0.029827070112029713,
+   "bleu4_seed_sd": 0.001495438637840074,
+   "bleu4_seeds": [
+    0.030788404867053032,
+    0.03058866411447525,
+    0.028104141354560852
+   ],
+   "rouge1_f": 0.3340584818522135,
+   "rouge1_f_seed_sd": 0.0019002345065542799,
+   "rouge1_f_seeds": [
+    0.3338888931274414,
+    0.33224872589111326,
+    0.33603782653808595
+   ],
+   "wer": 0.7759843866030375,
+   "wer_seed_sd": 0.0016303982854237891,
+   "wer_seeds": [
+    0.7763250470161438,
+    0.7774175405502319,
+    0.7742105722427368
+   ],
+   "bleu1_nltk_bpe": 0.4007225922656412,
+   "bleu1_nltk_bpe_seed_sd": 0.010747952970858041,
+   "bleu1_nltk_bpe_seeds": [
+    0.40322013202584495,
+    0.3889457544515152,
+    0.41000189031956347
+   ],
+   "bleu2_nltk_bpe": 0.229387001324679,
+   "bleu2_nltk_bpe_seed_sd": 0.005487675865146409,
+   "bleu2_nltk_bpe_seeds": [
+    0.23100635236398376,
+    0.22327186983409092,
+    0.23388278177596233
+   ],
+   "bleu3_nltk_bpe": 0.1255255000460897,
+   "bleu3_nltk_bpe_seed_sd": 0.0021533128926328102,
+   "bleu3_nltk_bpe_seeds": [
+    0.12420738435033182,
+    0.12435871981981578,
+    0.1280103959681215
+   ],
+   "bleu4_nltk_bpe": 0.06860566019849904,
+   "bleu4_nltk_bpe_seed_sd": 0.0017408462915728849,
+   "bleu4_nltk_bpe_seeds": [
+    0.06661282206870925,
+    0.06983009889462123,
+    0.06937405963216661
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    135,
+    1027,
+    938
+   ],
+   "n_distinct_targets": 104
+  },
+  "tf_shuffled": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.2772642771402995,
+   "bleu1_seed_sd": 0.002636144602201508,
+   "bleu1_seeds": [
+    0.2802893817424774,
+    0.27604466676712036,
+    0.27545878291130066
+   ],
+   "bleu2": 0.14003693560759226,
+   "bleu2_seed_sd": 0.0017040883745041786,
+   "bleu2_seeds": [
+    0.14154823124408722,
+    0.13819000124931335,
+    0.14037257432937622
+   ],
+   "bleu3": 0.06746767709652583,
+   "bleu3_seed_sd": 0.003094448085496703,
+   "bleu3_seeds": [
+    0.06941577047109604,
+    0.06389953941106796,
+    0.06908772140741348
+   ],
+   "bleu4": 0.02866118587553501,
+   "bleu4_seed_sd": 0.004096959181542698,
+   "bleu4_seeds": [
+    0.030783547088503838,
+    0.023938480764627457,
+    0.03126152977347374
+   ],
+   "rouge1_f": 0.3339222717285157,
+   "rouge1_f_seed_sd": 0.0015991001914929578,
+   "rouge1_f_seeds": [
+    0.33387054443359376,
+    0.3323496627807617,
+    0.3355466079711914
+   ],
+   "wer": 0.7757964730262756,
+   "wer_seed_sd": 0.0005638599395751953,
+   "wer_seeds": [
+    0.7763603329658508,
+    0.7752326130867004,
+    0.7757964730262756
+   ],
+   "bleu1_nltk_bpe": 0.4036505347896336,
+   "bleu1_nltk_bpe_seed_sd": 0.0018018006570507472,
+   "bleu1_nltk_bpe_seeds": [
+    0.4016165417144194,
+    0.4050465296586804,
+    0.404288532995801
+   ],
+   "bleu2_nltk_bpe": 0.23197928857987016,
+   "bleu2_nltk_bpe_seed_sd": 0.0015114960809085465,
+   "bleu2_nltk_bpe_seeds": [
+    0.23044675857917105,
+    0.23202227337841694,
+    0.23346883378202243
+   ],
+   "bleu3_nltk_bpe": 0.12682332933829046,
+   "bleu3_nltk_bpe_seed_sd": 0.003593324005026551,
+   "bleu3_nltk_bpe_seeds": [
+    0.12384262288354415,
+    0.1258139787475933,
+    0.13081338638373394
+   ],
+   "bleu4_nltk_bpe": 0.06858117444064933,
+   "bleu4_nltk_bpe_seed_sd": 0.004250806504841722,
+   "bleu4_nltk_bpe_seeds": [
+    0.0664709511661497,
+    0.06579837333261365,
+    0.07347419882318462
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    155,
+    481,
+    715
+   ],
+   "n_distinct_targets": 104
+  },
+  "tf_zero": {
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.2769651710987091,
+   "bleu1_seed_sd": 0.0037186670659677796,
+   "bleu1_seeds": [
+    0.28043079376220703,
+    0.27742794156074524,
+    0.27303677797317505
+   ],
+   "bleu2": 0.14086148142814636,
+   "bleu2_seed_sd": 0.0006858673496324834,
+   "bleu2_seeds": [
+    0.14158403873443604,
+    0.1407810002565384,
+    0.14021940529346466
+   ],
+   "bleu3": 0.06863511353731155,
+   "bleu3_seed_sd": 0.001012640694518307,
+   "bleu3_seeds": [
+    0.06942745298147202,
+    0.067494235932827,
+    0.06898365169763565
+   ],
+   "bleu4": 0.029789702345927555,
+   "bleu4_seed_sd": 0.0023264937591486864,
+   "bleu4_seeds": [
+    0.030787406489253044,
+    0.02713075466454029,
+    0.031450945883989334
+   ],
+   "rouge1_f": 0.33418092091878254,
+   "rouge1_f_seed_sd": 0.00028709446679520844,
+   "rouge1_f_seeds": [
+    0.3339817047119141,
+    0.33451000213623044,
+    0.3340510559082031
+   ],
+   "wer": 0.7759139140446981,
+   "wer_seed_sd": 0.0029924578211985428,
+   "wer_seeds": [
+    0.7762545943260193,
+    0.7727656960487366,
+    0.7787214517593384
+   ],
+   "bleu1_nltk_bpe": 0.4031721216923285,
+   "bleu1_nltk_bpe_seed_sd": 0.0011590040747142185,
+   "bleu1_nltk_bpe_seeds": [
+    0.40268213207373443,
+    0.404495644700356,
+    0.40233858830289515
+   ],
+   "bleu2_nltk_bpe": 0.23118657056013303,
+   "bleu2_nltk_bpe_seed_sd": 0.0006001457116164195,
+   "bleu2_nltk_bpe_seeds": [
+    0.23085174857750665,
+    0.23082853359480907,
+    0.2318794295080834
+   ],
+   "bleu3_nltk_bpe": 0.12642018679556774,
+   "bleu3_nltk_bpe_seed_sd": 0.002870288351117048,
+   "bleu3_nltk_bpe_seeds": [
+    0.12408635173138205,
+    0.1255490990189233,
+    0.12962510963639784
+   ],
+   "bleu4_nltk_bpe": 0.06874101345149275,
+   "bleu4_nltk_bpe_seed_sd": 0.003702566935883659,
+   "bleu4_nltk_bpe_seeds": [
+    0.06656611336415376,
+    0.06664077481490055,
+    0.07301615217542394
+   ],
+   "n_test": 1407,
+   "n_distinct_predictions": [
+    133,
+    124,
+    129
+   ],
+   "n_distinct_targets": 104
+  },
+  "ar_eeg_minus_noise": {
+   "a": "ar_eeg",
+   "b": "ar_noise",
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.00020440916220347086,
+   "bleu1_seed_sd": 0.009993355405308695,
+   "bleu1_seeds": [
+    0.0,
+    0.010298401117324829,
+    -0.009685173630714417
+   ],
+   "bleu2": -6.380801399548848e-06,
+   "bleu2_seed_sd": 0.004128872389483143,
+   "bleu2_seeds": [
+    0.0,
+    0.004119297489523888,
+    -0.004138439893722534
+   ],
+   "bleu3": 0.0004219387968381246,
+   "bleu3_seed_sd": 0.0021545361372427327,
+   "bleu3_seeds": [
+    0.0,
+    0.002756231464445591,
+    -0.0014904150739312172
+   ],
+   "bleu4": 0.00041019140432278317,
+   "bleu4_seed_sd": 0.001199122237803706,
+   "bleu4_seeds": [
+    0.0,
+    0.0017605824396014214,
+    -0.0005300082266330719
+   ],
+   "rouge1_f": -0.0027005831400553396,
+   "rouge1_f_seed_sd": 0.007792139068706961,
+   "rouge1_f_seeds": [
+    0.0,
+    0.003381996154785155,
+    -0.011483745574951174
+   ],
+   "wer": 0.0018325448036193848,
+   "wer_seed_sd": 0.0015932758921921664,
+   "wer_seeds": [
+    0.0,
+    0.0028897523880004883,
+    0.002607882022857666
+   ],
+   "bleu1_nltk_bpe": 0.0007820264862064552,
+   "bleu1_nltk_bpe_seed_sd": 0.00846887255796642,
+   "bleu1_nltk_bpe_seeds": [
+    0.0,
+    0.009614788856962694,
+    -0.007268709398343329
+   ],
+   "bleu2_nltk_bpe": 0.00012028853936397905,
+   "bleu2_nltk_bpe_seed_sd": 0.003359103872205731,
+   "bleu2_nltk_bpe_seeds": [
+    0.0,
+    0.003537920980989512,
+    -0.0031770553628975746
+   ],
+   "bleu3_nltk_bpe": 0.00037350907500141296,
+   "bleu3_nltk_bpe_seed_sd": 0.0017089687824281838,
+   "bleu3_nltk_bpe_seeds": [
+    0.0,
+    0.0022383406451447693,
+    -0.0011178134201405305
+   ],
+   "bleu4_nltk_bpe": 0.00030242584425986687,
+   "bleu4_nltk_bpe_seed_sd": 0.0009501169634375441,
+   "bleu4_nltk_bpe_seeds": [
+    0.0,
+    0.0013669438636900177,
+    -0.0004596663309104172
+   ]
+  },
+  "ar_eeg_minus_zero": {
+   "a": "ar_eeg",
+   "b": "ar_zero",
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": -0.010014109313488007,
+   "bleu1_seed_sd": 0.010112849035435122,
+   "bleu1_seeds": [
+    0.0,
+    -0.00981944054365158,
+    -0.02022288739681244
+   ],
+   "bleu2": -0.004515240589777629,
+   "bleu2_seed_sd": 0.004559874324939032,
+   "bleu2_seeds": [
+    0.0,
+    -0.0044272467494010925,
+    -0.009118475019931793
+   ],
+   "bleu3": -0.0014497516676783562,
+   "bleu3_seed_sd": 0.0014744380950696282,
+   "bleu3_seeds": [
+    0.0,
+    -0.0014015603810548782,
+    -0.0029476946219801903
+   ],
+   "bleu4": -0.0005048538247744242,
+   "bleu4_seed_sd": 0.0005151863792095865,
+   "bleu4_seeds": [
+    0.0,
+    -0.00048477575182914734,
+    -0.0010297857224941254
+   ],
+   "rouge1_f": -0.014234317143758146,
+   "rouge1_f_seed_sd": 0.014490234470018045,
+   "rouge1_f_seeds": [
+    0.0,
+    -0.013735370635986344,
+    -0.028967580795288092
+   ],
+   "wer": 0.004863282044728597,
+   "wer_seed_sd": 0.005107785752402106,
+   "wer_seeds": [
+    0.0,
+    0.0044051408767700195,
+    0.010184705257415771
+   ],
+   "bleu1_nltk_bpe": -0.006761222917903033,
+   "bleu1_nltk_bpe_seed_sd": 0.006811984178956605,
+   "bleu1_nltk_bpe_seeds": [
+    0.0,
+    -0.0066608105410883856,
+    -0.013622858212620714
+   ],
+   "bleu2_nltk_bpe": -0.003188818763759841,
+   "bleu2_nltk_bpe_seed_sd": 0.003220815888491787,
+   "bleu2_nltk_bpe_seeds": [
+    0.0,
+    -0.003125750798439804,
+    -0.006440705492839718
+   ],
+   "bleu3_nltk_bpe": -0.0009545365021834985,
+   "bleu3_nltk_bpe_seed_sd": 0.0009686553766258828,
+   "bleu3_nltk_bpe_seeds": [
+    0.0,
+    -0.0009268906138755872,
+    -0.0019367188926749084
+   ],
+   "bleu4_nltk_bpe": -0.00032044910739516264,
+   "bleu4_nltk_bpe_seed_sd": 0.00032569863855188587,
+   "bleu4_nltk_bpe_seeds": [
+    0.0,
+    -0.00031019234149501015,
+    -0.0006511549806904778
+   ]
+  },
+  "ar_eeg_minus_shuffled": {
+   "a": "ar_eeg",
+   "b": "ar_shuffled",
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": -2.1013120810190838e-05,
+   "bleu1_seed_sd": 6.555260561954696e-05,
+   "bleu1_seeds": [
+    0.0,
+    3.14563512802124e-05,
+    -9.449571371078491e-05
+   ],
+   "bleu2": -3.520399332046509e-05,
+   "bleu2_seed_sd": 0.00032566828364645267,
+   "bleu2_seeds": [
+    0.0,
+    0.000271432101726532,
+    -0.00037704408168792725
+   ],
+   "bleu3": -1.3375654816627502e-05,
+   "bleu3_seed_sd": 0.00010827578014292418,
+   "bleu3_seeds": [
+    0.0,
+    8.759088814258575e-05,
+    -0.00012771785259246826
+   ],
+   "bleu4": -5.030228445927302e-06,
+   "bleu4_seed_sd": 3.8361365250089194e-05,
+   "bleu4_seeds": [
+    0.0,
+    3.0567869544029236e-05,
+    -4.565855488181114e-05
+   ],
+   "rouge1_f": 7.538159688313488e-05,
+   "rouge1_f_seed_sd": 0.00016136216393906004,
+   "rouge1_f_seeds": [
+    0.0,
+    0.000260639190673817,
+    -3.44944000244124e-05
+   ],
+   "wer": -3.524621327718099e-05,
+   "wer_seed_sd": 3.525615158333623e-05,
+   "wer_seeds": [
+    0.0,
+    -7.051229476928711e-05,
+    -3.522634506225586e-05
+   ],
+   "bleu1_nltk_bpe": -1.4160087475724911e-05,
+   "bleu1_nltk_bpe_seed_sd": 4.415512394306422e-05,
+   "bleu1_nltk_bpe_seeds": [
+    0.0,
+    2.117795351966323e-05,
+    -6.365821594683796e-05
+   ],
+   "bleu2_nltk_bpe": -3.0221000629035433e-05,
+   "bleu2_nltk_bpe_seed_sd": 0.0002688151002335699,
+   "bleu2_nltk_bpe_seeds": [
+    0.0,
+    0.00022220648973126506,
+    -0.00031286949161837135
+   ],
+   "bleu3_nltk_bpe": -1.037894442815733e-05,
+   "bleu3_nltk_bpe_seed_sd": 8.278206118766974e-05,
+   "bleu3_nltk_bpe_seeds": [
+    0.0,
+    6.672421844072275e-05,
+    -9.786105172519474e-05
+   ],
+   "bleu4_nltk_bpe": -3.7118225531794966e-06,
+   "bleu4_nltk_bpe_seed_sd": 2.816663038389834e-05,
+   "bleu4_nltk_bpe_seeds": [
+    0.0,
+    2.241486517717481e-05,
+    -3.35503328367133e-05
+   ]
+  },
+  "tf_eeg_minus_noise": {
+   "a": "tf_eeg",
+   "b": "tf_noise",
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.0007933974266052246,
+   "bleu1_seed_sd": 0.0052060337521541164,
+   "bleu1_seeds": [
+    7.125735282897949e-05,
+    0.006322801113128662,
+    -0.004013866186141968
+   ],
+   "bleu2": 0.0006050467491149902,
+   "bleu2_seed_sd": 0.00053818449206741,
+   "bleu2_seeds": [
+    1.811981201171875e-05,
+    0.0010753720998764038,
+    0.0007216483354568481
+   ],
+   "bleu3": -0.0007172301411628723,
+   "bleu3_seed_sd": 0.0029981311871276587,
+   "bleu3_seeds": [
+    5.9157609939575195e-06,
+    -0.004010796546936035,
+    0.0018531903624534607
+   ],
+   "bleu4": -0.0014725991835196812,
+   "bleu4_seed_sd": 0.005057907593990901,
+   "bleu4_seeds": [
+    1.942738890647888e-06,
+    -0.007103919982910156,
+    0.0026841796934604645
+   ],
+   "rouge1_f": 1.0452270507832484e-05,
+   "rouge1_f_seed_sd": 0.0005320222365613558,
+   "rouge1_f_seeds": [
+    0.00016433715820313166,
+    0.00044857025146488594,
+    -0.0005815505981445201
+   ],
+   "wer": -0.0004228552182515462,
+   "wer_seed_sd": 0.0012121226857374375,
+   "wer_seeds": [
+    -0.00010567903518676758,
+    -0.0017620325088500977,
+    0.0005991458892822266
+   ],
+   "bleu1_nltk_bpe": 0.0031641523226402235,
+   "bleu1_nltk_bpe_seed_sd": 0.011571147059810521,
+   "bleu1_nltk_bpe_seeds": [
+    -0.0010104062961387994,
+    0.016243303153001265,
+    -0.005740439888941795
+   ],
+   "bleu2_nltk_bpe": 0.00257849387375203,
+   "bleu2_nltk_bpe_seed_sd": 0.0052535980014037885,
+   "bleu2_nltk_bpe_seeds": [
+    -0.0003395375942430723,
+    0.00864338750715124,
+    -0.0005683682916520771
+   ],
+   "bleu3_nltk_bpe": 0.0012856784494620587,
+   "bleu3_nltk_bpe_seed_sd": 0.0013816046755079285,
+   "bleu3_nltk_bpe_seeds": [
+    -0.00022015060367149009,
+    0.0015823138657908575,
+    0.0024948720862668083
+   ],
+   "bleu4_nltk_bpe": -0.00015735780842197436,
+   "bleu4_nltk_bpe_seed_sd": 0.0036825137259532447,
+   "bleu4_nltk_bpe_seeds": [
+    -8.561067252396692e-05,
+    -0.0038752208661987086,
+    0.0034887581134567525
+   ]
+  },
+  "tf_eeg_minus_zero": {
+   "a": "tf_eeg",
+   "b": "tf_zero",
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.0004494885603586833,
+   "bleu1_seed_sd": 0.002277697143807776,
+   "bleu1_seeds": [
+    0.00011080503463745117,
+    -0.0016399025917053223,
+    0.002877563238143921
+   ],
+   "bleu2": -0.0007757147153218588,
+   "bleu2_seed_sd": 0.0018724711206600055,
+   "bleu2_seeds": [
+    2.86102294921875e-05,
+    -0.0029159635305404663,
+    0.0005602091550827026
+   ],
+   "bleu3": -0.0012241701285044353,
+   "bleu3_seed_sd": 0.002192948958813655,
+   "bleu3_seeds": [
+    9.268522262573242e-06,
+    -0.003756090998649597,
+    7.431209087371826e-05
+   ],
+   "bleu4": -0.0014352314174175262,
+   "bleu4_seed_sd": 0.0019432968719869006,
+   "bleu4_seeds": [
+    2.941116690635681e-06,
+    -0.003646010532975197,
+    -0.0006626248359680176
+   ],
+   "rouge1_f": -0.00011198679606116979,
+   "rouge1_f_seed_sd": 0.0016167929887964845,
+   "rouge1_f_seeds": [
+    7.152557373046875e-05,
+    -0.0018127059936522971,
+    0.001405220031738319
+   ],
+   "wer": -0.0003523826599121094,
+   "wer_seed_sd": 0.003411846538335475,
+   "wer_seeds": [
+    -3.522634506225586e-05,
+    0.0028898119926452637,
+    -0.003911733627319336
+   ],
+   "bleu1_nltk_bpe": 0.0007146228959529025,
+   "bleu1_nltk_bpe_seed_sd": 0.0011977750877186957,
+   "bleu1_nltk_bpe_seeds": [
+    -0.00047240634402828663,
+    0.0006934129041604731,
+    0.0019228621277265212
+   ],
+   "bleu2_nltk_bpe": 0.0007789246382979934,
+   "bleu2_nltk_bpe_seed_sd": 0.0008526949190364742,
+   "bleu2_nltk_bpe_seeds": [
+    -0.00018493380776596346,
+    0.0010867237464330937,
+    0.0014349839762268501
+   ],
+   "bleu3_nltk_bpe": 0.000390991699984027,
+   "bleu3_nltk_bpe_seed_sd": 0.0004896388823580864,
+   "bleu3_nltk_bpe_seeds": [
+    -9.911798472171662e-05,
+    0.0003919346666833301,
+    0.0008801584179904676
+   ],
+   "bleu4_nltk_bpe": -0.00029271106141569303,
+   "bleu4_nltk_bpe_seed_sd": 0.0003452824320390968,
+   "bleu4_nltk_bpe_seeds": [
+    -3.8901967968477114e-05,
+    -0.0006858967864780269,
+    -0.0001533344298005751
+   ]
+  },
+  "tf_eeg_minus_shuffled": {
+   "a": "tf_eeg",
+   "b": "tf_shuffled",
+   "seeds": [
+    312,
+    1312,
+    2312
+   ],
+   "bleu1": 0.00015038251876831055,
+   "bleu1_seed_sd": 0.00036685141959892,
+   "bleu1_seeds": [
+    0.00025221705436706543,
+    -0.00025662779808044434,
+    0.00045555830001831055
+   ],
+   "bleu2": 4.883110523223877e-05,
+   "bleu2_seed_sd": 0.00036625115163190305,
+   "bleu2_seeds": [
+    6.441771984100342e-05,
+    -0.0003249645233154297,
+    0.0004070401191711426
+   ],
+   "bleu3": -5.673368771870931e-05,
+   "bleu3_seed_sd": 9.411828955030671e-05,
+   "bleu3_seeds": [
+    2.0951032638549805e-05,
+    -0.00016139447689056396,
+    -2.975761890411377e-05
+   ],
+   "bleu4": -0.0003067149470249812,
+   "bleu4_seed_sd": 0.0002716868609989398,
+   "bleu4_seeds": [
+    6.800517439842224e-06,
+    -0.00045373663306236267,
+    -0.0004732087254524231
+   ],
+   "rouge1_f": 0.00014666239420574323,
+   "rouge1_f_seed_sd": 0.00022119378046700543,
+   "rouge1_f_seeds": [
+    0.00018268585205077903,
+    0.000347633361816424,
+    -9.033203124997335e-05
+   ],
+   "wer": -0.0002349416414896647,
+   "wer_seed_sd": 0.0007095081980790823,
+   "wer_seeds": [
+    -0.00014096498489379883,
+    0.0004228949546813965,
+    -0.0009867548942565918
+   ],
+   "bleu1_nltk_bpe": 0.00023620979864783878,
+   "bleu1_nltk_bpe_seed_sd": 0.0003205696100232259,
+   "bleu1_nltk_bpe_seeds": [
+    0.0005931840152867407,
+    0.00014252794583607953,
+    -2.7082565179303852e-05
+   ],
+   "bleu2_nltk_bpe": -1.379338143910521e-05,
+   "bleu2_nltk_bpe_seed_sd": 0.00020390195615976626,
+   "bleu2_nltk_bpe_seeds": [
+    0.00022005619056963965,
+    -0.00010701603717477859,
+    -0.0001544202977121767
+   ],
+   "bleu3_nltk_bpe": -1.2150842738709958e-05,
+   "bleu3_nltk_bpe_seed_sd": 0.0002564656262988618,
+   "bleu3_nltk_bpe_seeds": [
+    0.0001446108631161791,
+    0.00012705493801332124,
+    -0.0003081183293456302
+   ],
+   "bleu4_nltk_bpe": -0.00013287205057227006,
+   "bleu4_nltk_bpe_seed_sd": 0.0004174211361586805,
+   "bleu4_nltk_bpe_seeds": [
+    5.626023003557634e-05,
+    0.0001565046958088706,
+    -0.0006113810775612571
+   ]
+  }
+ },
+ "criteria": {
+  "tf_bleu1_nltk_bpe_within_2_points_of_40.1": true,
+  "tf_bleu4_nltk_bpe_within_1_points_of_6.8": true,
+  "ar_eeg_beats_noise_by_more_than_seed_sd": false,
+  "tf_eeg_beats_noise_by_more_than_seed_sd": true,
+  "ar_eeg_beats_zero_by_more_than_seed_sd": false,
+  "tf_eeg_beats_zero_by_more_than_seed_sd": false,
+  "ar_eeg_beats_shuffled_by_more_than_seed_sd": false,
+  "tf_eeg_beats_shuffled_by_more_than_seed_sd": false
+ },
+ "comparison": [
+  {
+   "target_id": "wang-e23-tf-bleu1",
+   "condition": "tf_eeg",
+   "metric": "bleu1_nltk_bpe",
+   "split_unit": "sentence",
+   "published": 0.401,
+   "measured": 0.4039,
+   "gap_points": 0.29,
+   "seed_sd_points": 0.15,
+   "source": "Wang & Ji, Open Vocabulary EEG-To-Text Decoding and Zero-shot Sentiment Classification, AAAI 2022 (arXiv 2112.02690 v1 and v3), Table 3, row SR v1.0 + NR v1.0 + NR v2.0 (10710 training samples)"
+  },
+  {
+   "target_id": "wang-e23-tf-bleu4",
+   "condition": "tf_eeg",
+   "metric": "bleu4_nltk_bpe",
+   "split_unit": "sentence",
+   "published": 0.068,
+   "measured": 0.0684,
+   "gap_points": 0.04,
+   "seed_sd_points": 0.38,
+   "source": "Wang & Ji, Open Vocabulary EEG-To-Text Decoding and Zero-shot Sentiment Classification, AAAI 2022 (arXiv 2112.02690 v1 and v3), Table 3, row SR v1.0 + NR v1.0 + NR v2.0 (10710 training samples)"
+  }
+ ],
+ "paper_train_rows": {
+  "task1": 3391,
+  "task2": 2406,
+  "taskNRv2": 4456,
+  "table3_total": 10710
+ }
+}

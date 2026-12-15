@@ -1,0 +1,12 @@
+name = "decomeg_eeg"
+description = "DECOMEG (Lévy et al. 2026, SpanishBCBL), EEG part: 20 participants typing memorized Spanish sentences, 64-channel BrainVision at 1,000 Hz with the typing logs; HF bcbl190626/SpanishBCBL at a pinned commit, EEG/ only (413 files, 12.79 GB). The MEG part (267.6 GB) is not fetched (families/foundation/SPEC.md)"
+license = "CC BY-NC 4.0 (non-commercial)"
+dest = "decomeg"
+
+[[source]]
+kind = "hf"
+repo = "bcbl190626/SpanishBCBL"
+revision = "88f9096c6ce3a3fb17cc7b8e3131ff7f96da5684"
+include = [
+  '^EEG/',
+]

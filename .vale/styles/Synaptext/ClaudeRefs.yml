@@ -1,0 +1,11 @@
+# Agent instructions are not documentation: cite the public document that holds the rule instead (the evaluation
+# rules, for example, go to docs/protocol.md). Read in the raw text, so that the backticked form `CLAUDE.md` §3 and
+# a reference inside a string or code span are found too.
+extends: existence
+message: "'%s': cite the public document that holds the rule, not the agent instructions."
+level: error
+scope: raw
+ignorecase: true
+nonword: true
+tokens:
+  - (?:`|\b)CLAUDE\.md`?,?\s*(?:§|section\b)

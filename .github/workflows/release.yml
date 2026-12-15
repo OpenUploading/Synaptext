@@ -1,0 +1,427 @@
+# Release of the `synaptext` CLI (docs/experiments.md T7.5; how to cut one: docs/releasing.md). `bench`, its
+# older name, is not shipped as another binary: scripts/install.sh links it to `synaptext` until a later release.
+#
+# On a pushed tag vX.Y.Z or vX.Y.Z-<pre>:
+#   meta           the tag's X.Y.Z must equal crates/bench-cli/Cargo.toml's version; a tag without a pre-release
+#                  suffix must also be on main
+#   build          static musl binaries for x86_64 and aarch64 (cross-compiled with cargo-zigbuild), each smoke
+#                  tested (aarch64 under qemu)
+#   wheel          the `synaptext` wheel (x86-64 Linux, manylinux2014) and the sdist, built and checked by
+#                  scripts/wheel/release_dist.sh, the commands the test batch runs (tests/wheel_install_azure.sh)
+#   dist           the release's files in one artifact (`release-files`): synaptext-<target>.tar.gz, the wheel, the
+#                  sdist, SHA256SUMS, and the release notes
+#   prerelease     tags with a suffix only (v0.1.0-rc.1): a GitHub prerelease with those files, before fresh-machine,
+#                  so the rc tries the download from GitHub that a user's install makes
+#   fresh-machine  per architecture, a clean ubuntu container: scripts/install.sh at the tag, then `synaptext check`
+#                  and `synaptext doctor --json` in a checkout of the tag, as a non-root user with an empty home. For
+#                  an rc, install.sh downloads from the prerelease; for a tag without a suffix, no release exists yet,
+#                  so install.sh takes the same files from the run's `release-files` (`--from`)
+#   release        tags without a suffix only, after fresh-machine has passed on both architectures: the full GitHub
+#                  release, marked latest. Created once and never edited into one, so an archive connected to the
+#                  repository (Zenodo) acts on its `published` event, and a failed check leaves no full release and
+#                  no DOI. If the release already exists the job fails: its files are never replaced
+#   index-environment  tags without a suffix only: the `pypi` environment exists with a required reviewer. If it does
+#                  not, the run fails, so nothing is ever published without a reviewer
+#   pypi           tags without a suffix only, after `release`: the wheel and the sdist to PyPI by trusted
+#                  publishing, in the `pypi` environment, so it waits for its reviewer's approval. The only job with
+#                  id-token: write. Approve it only after checking that the run's commit is main's (docs/releasing.md)
+#   minutes        prints the minutes the run used (org usage cannot be read without admin:org)
+# The one-time setup of the environment and of the trusted publisher on PyPI is in docs/releasing.md.
+# A manual run (workflow_dispatch) repeats only the fresh-machine check for an existing release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to run the fresh-machine check on
+        required: true
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # The Rust version is in scripts/wheel/release_dist.sh (`--rust-toolchain`), and cargo-zigbuild, ziglang, maturin
+  # and twine are in scripts/wheel/build-tools.txt, pinned by hash: each is written in one place.
+  CARGO_TERM_COLOR: always
+
+jobs:
+  meta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: tag
+        name: Tag and crate version agree
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' ||
+            { echo "::error::tag $TAG is not vX.Y.Z or vX.Y.Z-<pre>"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          [ "$EVENT" = push ] || exit 0
+          crate=$(sed -n 's/^version = "\(.*\)"$/\1/p' crates/bench-cli/Cargo.toml | head -n 1)
+          base=${TAG#v}; base=${base%%-*}
+          [ "$base" = "$crate" ] ||
+            { echo "::error::tag $TAG does not match crates/bench-cli version $crate: bump the crate first"; exit 1; }
+          case $TAG in
+            *-*) echo "prerelease tag: any commit" ;;
+            *) git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+                 { echo "::error::a release tag without a pre-release suffix must be on main"; exit 1; } ;;
+          esac
+          echo "tag $TAG, crate $crate, commit $GITHUB_SHA"
+
+  build:
+    needs: meta
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        target: [x86_64-unknown-linux-musl, aarch64-unknown-linux-musl]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain and cargo-zigbuild
+        # The Rust version is written once, in scripts/wheel/release_dist.sh; cargo-zigbuild and ziglang come from the
+        # hashed scripts/wheel/build-tools.txt.
+        run: |
+          tc=$(bash scripts/wheel/release_dist.sh --rust-toolchain)
+          rustup toolchain install "$tc" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$tc"
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install -q --require-hashes -r scripts/wheel/build-tools.txt
+          echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
+      - name: Build
+        working-directory: crates/bench-cli
+        run: |
+          cargo-zigbuild --version
+          cargo zigbuild --locked --release --target "${{ matrix.target }}"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: startsWith(matrix.target, 'aarch64')
+        with:
+          platforms: arm64
+      - name: Smoke test
+        env:
+          BIN: crates/bench-cli/target/${{ matrix.target }}/release/synaptext
+        run: |
+          file "$BIN"
+          file "$BIN" | grep -Eq 'statically linked|static-pie linked' || { echo "::error::not a static binary"; exit 1; }
+          "$BIN" --version | grep -q '^synaptext '
+          "$BIN" check
+      - name: Package
+        env:
+          T: ${{ matrix.target }}
+        run: |
+          mkdir -p "dist/stage"
+          cp "crates/bench-cli/target/$T/release/synaptext" dist/stage/
+          for f in LICENSE LICENSES/CC-BY-4.0.txt; do [ ! -f "$f" ] || cp "$f" dist/stage/; done
+          tar -C dist/stage -czf "dist/synaptext-$T.tar.gz" .
+          tar -tzvf "dist/synaptext-$T.tar.gz"
+          (cd dist && sha256sum "synaptext-$T.tar.gz")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synaptext-${{ matrix.target }}
+          path: dist/synaptext-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+
+  wheel:
+    needs: meta
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and check the wheel and the sdist
+        # The script installs its Rust toolchain and its hashed build tools itself, as it does in the test batch and
+        # the launch dry run; then twine check --strict, tests/wheel_metadata.py and the snapshot's commit.
+        run: bash scripts/wheel/release_dist.sh python-dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-dist
+          path: python-dist/synaptext-*
+          if-no-files-found: error
+
+  dist:
+    needs: [meta, build, wheel]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Artifacts need no token permission; this job reads and writes nothing in the repository.
+    permissions: {}
+    env:
+      TAG: ${{ needs.meta.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: synaptext-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: dist
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum synaptext-*.tar.gz synaptext-*.whl > SHA256SUMS
+          cat SHA256SUMS
+      - name: Release notes
+        run: |
+          {
+            echo "\`synaptext\` ${TAG}, built from ${GITHUB_SHA} by [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
+            echo
+            echo "Static Linux binaries (musl) for x86_64 and aarch64. Install:"
+            echo
+            echo '```sh'
+            echo "curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${TAG}/scripts/install.sh | sh -s -- --version ${TAG}"
+            echo '```'
+            echo
+            echo "The \`synaptext\` wheel (x86-64 Linux, glibc 2.17 or newer) and the sdist are attached too: \`pip install\` the attached wheel. PyPI comes in a later release."
+            case "$TAG" in
+              *-*) echo; echo "This is a prerelease, to try the release before its version is tagged without a suffix." ;;
+            esac
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } > dist/notes.md
+          cat dist/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+
+  prerelease:
+    needs: [meta, dist]
+    if: github.event_name == 'push' && contains(needs.meta.outputs.tag, '-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.meta.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Create or update the prerelease
+        run: |
+          # An rc may be re-run: its files are replaced. A full release never is (the `release` job).
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/synaptext-* dist/SHA256SUMS --clobber
+          else
+            gh release create "$TAG" dist/synaptext-* dist/SHA256SUMS --verify-tag --prerelease \
+              --title "synaptext $TAG" --notes-file dist/notes.md
+          fi
+          gh release view "$TAG"
+
+  fresh-machine:
+    needs: [meta, dist, prerelease]
+    # A pushed rc: after its prerelease. A pushed tag without a suffix: after `dist`, before any release exists.
+    # A manual run: on an existing release.
+    if: >-
+      !cancelled() && needs.meta.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (needs.dist.result == 'success' &&
+        (needs.prerelease.result == 'success' || (needs.prerelease.result == 'skipped' && !contains(needs.meta.outputs.tag, '-')))))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: x86_64
+          - platform: linux/arm64
+            arch: aarch64
+    env:
+      TAG: ${{ needs.meta.outputs.tag }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      # A pushed tag without a suffix has no release yet: install.sh takes the run's own files (--from).
+      FRESH_FROM: ${{ (github.event_name == 'push' && !contains(needs.meta.outputs.tag, '-')) && '/release-files' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/release
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.FRESH_FROM != ''
+        with:
+          name: release-files
+          path: release-files
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        if: matrix.arch == 'aarch64'
+        with:
+          platforms: arm64
+      - name: Install synaptext and run it in a clean ubuntu container
+        run: |
+          mkdir -p out release-files
+          docker run --rm --platform "${{ matrix.platform }}" -e GH_TOKEN -e TAG -e REPO -e FRESH_FROM \
+            -v "$PWD/out:/out" -v "$PWD/scripts/release/fresh_machine.sh:/fresh_machine.sh:ro" \
+            -v "$PWD/release-files:/release-files:ro" \
+            ubuntu:24.04 sh /fresh_machine.sh
+      - name: Judge the results
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -x
+          cat out/uname.txt out/version.txt
+          grep -q " $ARCH\$" out/uname.txt
+          grep -q "sha256 ok: synaptext-$ARCH-unknown-linux-musl.tar.gz" out/install.log
+          base=${TAG#v}; base=${base%%-*}
+          grep -qx "synaptext $base" out/version.txt
+          # The older name, a link to synaptext until a later release.
+          grep -qx "bench $base" out/bench-version.txt
+          [ "$(cat out/check.rc)" = 0 ]
+          grep -Eq ' 0 errors' out/check.txt
+          # synaptext doctor --json: exit 0 and exactly one JSON document on stdout, for this machine.
+          [ "$(cat out/doctor.rc)" = 0 ]
+          jq -e -s 'length == 1' out/doctor.json
+          jq -e '.command == "doctor" and .ok == true' out/doctor.json
+          jq -e --arg a "$ARCH" '.machine.arch == $a' out/doctor.json
+          jq -e '.experiments | length > 0' out/doctor.json
+          jq -c '{os: .machine.os, arch: .machine.arch, cpu_cores: .machine.cpu_cores, gpus: .machine.gpus,
+                  tools: [.machine.tools[] | select(.found) | .name],
+                  readiness: ([.experiments[].readiness] | group_by(.) | map({(.[0]): length}) | add)}' out/doctor.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fresh-machine-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: warn
+
+  release:
+    needs: [meta, dist, fresh-machine]
+    # Each need's result is named. The implicit success() would also look at jobs further up the chain, where
+    # `prerelease` is skipped for this very tag, and so skip this job. `needs.fresh-machine.result` is 'success' only
+    # when both matrix legs passed.
+    if: >-
+      !cancelled() && github.event_name == 'push' && !contains(needs.meta.outputs.tag, '-') &&
+      needs.meta.result == 'success' && needs.dist.result == 'success' && needs.fresh-machine.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.meta.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: dist
+      - name: Create the release
+        run: |
+          # Created once, as a full release: never edited from a prerelease (an archive acts on `published` only),
+          # and its files never replaced (PyPI and SHA256SUMS in the notes must keep matching them).
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::release $TAG already exists; its files are not replaced. A fix is released as the next version (docs/releasing.md)."
+            exit 1
+          fi
+          gh release create "$TAG" dist/synaptext-* dist/SHA256SUMS --verify-tag --latest \
+            --title "synaptext $TAG" --notes-file dist/notes.md
+          gh release view "$TAG"
+
+  index-environment:
+    needs: [meta]
+    if: github.event_name == 'push' && !contains(needs.meta.outputs.tag, '-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      ready: ${{ steps.env.outputs.ready }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # A job that names an environment which does not exist creates it, with no reviewer; so `pypi` runs only once
+      # this job has seen its environment with a required reviewer.
+      - id: env
+        name: The pypi environment exists and needs a reviewer
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/environments/pypi" \
+                --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length') || n=0
+          if [ "${n:-0}" -ge 1 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "environment pypi: $n required-reviewer rule"
+          else
+            echo "::error::environment pypi is missing or has no required reviewer; create it first (docs/releasing.md). Nothing is published."
+            exit 1
+          fi
+
+  pypi:
+    needs: [meta, fresh-machine, release, index-environment]
+    # As in `release`: every need's result named, since `prerelease`, further up the chain, is skipped for this tag.
+    if: >-
+      !cancelled() && github.event_name == 'push' && !contains(needs.meta.outputs.tag, '-') &&
+      needs.meta.result == 'success' && needs.fresh-machine.result == 'success' &&
+      needs.release.result == 'success' && needs.index-environment.result == 'success' &&
+      needs.index-environment.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/synaptext/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: python-dist
+      - name: What is published
+        run: ls -l python-dist && sha256sum python-dist/*
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: python-dist/
+
+  minutes:
+    # Not after `pypi`, which may wait days for its approval.
+    needs: [meta, build, wheel, dist, prerelease, fresh-machine, release]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Minutes used by this run
+        # Billing rounds each job up to a whole minute; this job is counted as one (docs/ci.md).
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --paginate \
+            --jq '.jobs[] | select(.started_at != null and .completed_at != null and .conclusion != "skipped")
+                  | [.name, ((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601))] | @tsv' > jobs.tsv
+          awk -F '\t' '{ s = $2 < 0 ? 0 : $2; m = int((s + 59) / 60); if (m < 1) m = 1; t += m; printf "%-40s %5d s  %d min\n", $1, s, m }
+                       END { printf "billed (estimate): %d min, plus 1 for this job\n", t + 1 }' jobs.tsv | tee -a "$GITHUB_STEP_SUMMARY"

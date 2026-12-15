@@ -1,0 +1,34 @@
+# data, weights and raw outputs live under $SYNAPTEXT_DATA / $SYNAPTEXT_RUNS in the workspace, never in git
+data/
+datasets/
+runs/
+upstream/
+*.npy
+*.npz
+*.fif
+*.mat
+*.h5
+*.hdf5
+*.pkl
+*.pt
+*.ckpt
+*.safetensors
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+*.log
+.DS_Store
+
+# Rust build output
+target/
+# dataset descriptions are code, not data
+!pipeline/datasets/
+!crates/bench-cli/tests/fixtures/method_new/base/pipeline/datasets/
+
+# Vale grammars (`vale sync` installs the archives .vale.ini pins)
+.vale/styles/config/grammars/
+
+# The wheel's staged snapshot and built wheels (scripts/wheel/build.sh)
+packaging/synaptext/stage/
+dist/

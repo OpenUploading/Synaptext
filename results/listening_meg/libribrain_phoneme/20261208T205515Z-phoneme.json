@@ -1,0 +1,319 @@
+{
+ "family": "listening_meg",
+ "method": "libribrain_phoneme",
+ "run_id": "20261208T205515Z-phoneme",
+ "bench_commit": "d0624f8",
+ "host": "c2bf41b784ab41bf869c02964d81110b000001",
+ "written_utc": "2026-12-09T06:19:38Z",
+ "environment": {
+  "python": "3.10.22",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.5",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.6.1",
+  "mne": "1.9.0",
+  "torch": "2.7.1+cu126"
+ },
+ "dataset": "LibriBrain 2025, HF pnpl/LibriBrain@5a7c332 (serialised H5 + events), $BENCH_DATA/libribrain",
+ "upstream": {
+  "libribrain-experiments": "neural-processing-lab/libribrain-experiments@08e4d8feedf458c8b68e14472d4885a9e951c4dc",
+  "frozen-pnpl": "neural-processing-lab/frozen-pnpl@dc85ce06c60e8a5044c09f432261b1b2bff99b9a"
+ },
+ "patches": [
+  "families/listening_meg/patches/frozen_pnpl_readonly_stats.diff",
+  "families/listening_meg/patches/libribrain_experiments_validation.diff"
+ ],
+ "config": "configs/phoneme/full-training/base-config.yaml (paths substituted, general.wandb false)",
+ "metric": "micro-F1 over 39 phoneme classes (= accuracy); macro-F1 reported, not judged",
+ "split_units": {
+  "test": "session: Sherlock1 ses-12 run-2 held out",
+  "val": "Sherlock1 ses-11 run-2"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "sub-0"
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "n_seeds": 3,
+ "device": "cuda",
+ "gpu": {
+  "bench_granted": [
+   0
+  ],
+  "bench_job": "20261208T205515Z-E4.2",
+  "mem_cap_mib": "6144",
+  "mem_cap_mib_per_seed": "2048"
+ },
+ "workers": 2,
+ "smoke": false,
+ "seeds_at_once": 3,
+ "raw_dir": "/tmp/bench/runs/listening_meg/libribrain_phoneme/20261208T205515Z-phoneme",
+ "wall_secs": 33863,
+ "readonly_guard": {
+  "n_files": 0,
+  "changed": []
+ },
+ "summary": {
+  "all": {
+   "f1_micro": 0.11888363460699718,
+   "f1_micro_seed_sd": 0.00020883251166082018,
+   "f1_micro_min": 0.11866234987974167,
+   "f1_micro_max": 0.11907725781202316,
+   "f1_micro_naive_chance": 0.04414571449160576,
+   "f1_micro_constant": 0.10306198655713218,
+   "f1_macro": 0.02671411136786143,
+   "f1_macro_naive_chance": 0.02661145230134328,
+   "bal_acc": 0.04127166420221329,
+   "circular_null_p_max": 0.000999000999000999
+  },
+  "per_seed": {
+   "0": {
+    "f1_micro": 0.11907725781202316,
+    "f1_micro_naive_chance": 0.04688407480716705,
+    "f1_macro": 0.026148609817028046,
+    "f1_macro_naive_chance": 0.028527826070785522,
+    "bal_acc": 0.04061279445886612,
+    "bal_acc_naive_chance": 0.028327465057373047,
+    "acc_uniform_random": 0.02522612176835537,
+    "n_test_windows": 12051,
+    "label_counts_test": [
+     145,
+     318,
+     1242,
+     184,
+     96,
+     174,
+     195,
+     81,
+     608,
+     409,
+     370,
+     371,
+     194,
+     282,
+     99,
+     454,
+     775,
+     470,
+     65,
+     272,
+     402,
+     343,
+     866,
+     138,
+     164,
+     6,
+     234,
+     498,
+     484,
+     61,
+     777,
+     84,
+     48,
+     129,
+     266,
+     312,
+     66,
+     363,
+     6
+    ],
+    "f1_micro_constant": {
+     "class": 2,
+     "share": 0.10306198655713218,
+     "value": 0.10306198655713218
+    },
+    "circular_null": {
+     "metric": "f1_micro",
+     "n": 1000,
+     "mean": 0.08230976682432994,
+     "sd": 0.0021421580144715133,
+     "p": 0.000999000999000999
+    },
+    "circular_null_macro": {
+     "n": 1000,
+     "mean": 0.013731569630907313,
+     "sd": 0.0006731473232181097,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.03127061948180199,
+     "f1_micro": 0.1241031065583229,
+     "bal_acc": 0.04347580671310425,
+     "n_windows": 11289
+    },
+    "secs": 33854
+   },
+   "1": {
+    "f1_micro": 0.11866234987974167,
+    "f1_micro_naive_chance": 0.042569082230329514,
+    "f1_macro": 0.02847341075539589,
+    "f1_macro_naive_chance": 0.026480522006750107,
+    "bal_acc": 0.04175621271133423,
+    "bal_acc_naive_chance": 0.026544243097305298,
+    "acc_uniform_random": 0.0249771811068058,
+    "n_test_windows": 12051,
+    "label_counts_test": [
+     145,
+     318,
+     1242,
+     184,
+     96,
+     174,
+     195,
+     81,
+     608,
+     409,
+     370,
+     371,
+     194,
+     282,
+     99,
+     454,
+     775,
+     470,
+     65,
+     272,
+     402,
+     343,
+     866,
+     138,
+     164,
+     6,
+     234,
+     498,
+     484,
+     61,
+     777,
+     84,
+     48,
+     129,
+     266,
+     312,
+     66,
+     363,
+     6
+    ],
+    "f1_micro_constant": {
+     "class": 2,
+     "share": 0.10306198655713218,
+     "value": 0.10306198655713218
+    },
+    "circular_null": {
+     "metric": "f1_micro",
+     "n": 1000,
+     "mean": 0.08046668326279978,
+     "sd": 0.002054512101914176,
+     "p": 0.000999000999000999
+    },
+    "circular_null_macro": {
+     "n": 1000,
+     "mean": 0.014344485852066591,
+     "sd": 0.0006751798502807118,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.03007594868540764,
+     "f1_micro": 0.12055983394384384,
+     "bal_acc": 0.04259713739156723,
+     "n_windows": 11289
+    },
+    "secs": 33834
+   },
+   "2": {
+    "f1_micro": 0.11891129612922668,
+    "f1_micro_naive_chance": 0.04298398643732071,
+    "f1_macro": 0.025520313531160355,
+    "f1_macro_naive_chance": 0.024826008826494217,
+    "bal_acc": 0.041445985436439514,
+    "bal_acc_naive_chance": 0.025095215067267418,
+    "acc_uniform_random": 0.027964483946561813,
+    "n_test_windows": 12051,
+    "label_counts_test": [
+     145,
+     318,
+     1242,
+     184,
+     96,
+     174,
+     195,
+     81,
+     608,
+     409,
+     370,
+     371,
+     194,
+     282,
+     99,
+     454,
+     775,
+     470,
+     65,
+     272,
+     402,
+     343,
+     866,
+     138,
+     164,
+     6,
+     234,
+     498,
+     484,
+     61,
+     777,
+     84,
+     48,
+     129,
+     266,
+     312,
+     66,
+     363,
+     6
+    ],
+    "f1_micro_constant": {
+     "class": 2,
+     "share": 0.10306198655713218,
+     "value": 0.10306198655713218
+    },
+    "circular_null": {
+     "metric": "f1_micro",
+     "n": 1000,
+     "mean": 0.08067438386855862,
+     "sd": 0.002164927477139596,
+     "p": 0.000999000999000999
+    },
+    "circular_null_macro": {
+     "n": 1000,
+     "mean": 0.013392203197215204,
+     "sd": 0.0005834050245054277,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.02875465527176857,
+     "f1_micro": 0.12117990851402283,
+     "bal_acc": 0.04258127510547638,
+     "n_windows": 11289
+    },
+    "secs": 33834
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "libribrain-phoneme-microf1",
+   "condition": "all",
+   "metric": "f1_micro",
+   "split_unit": "session",
+   "published": 0.1168,
+   "measured": 0.1189,
+   "gap_points": 0.21,
+   "seed_sd_points": 0.02,
+   "meets_criterion": true,
+   "source": "arXiv 2506.02098v1 (LibriBrain), Table 4"
+  }
+ ]
+}

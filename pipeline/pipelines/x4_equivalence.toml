@@ -1,0 +1,44 @@
+# X4's equivalence check (docs/views.md), started by families/listening_meg/azure_x4_equivalence.sh after the
+# node setup. Three LibriBrain runs (Sherlock1 ses-1 run-1, ses-11 run-2, ses-12 run-2) are re-added as a local
+# dataset, split by session as E4.1 splits them (val ses-11, test ses-12), and built into a view of `libribrain_speech`
+# by `synaptext dev setup`. The view's manifest is then compared with E4.1's, the manifest of libribrain-speech-ses12@1:
+# every one of the 134 val and 142 test blocks must match on windows and label_sha256. CPU only, no model is fitted.
+description = "X4 equivalence: a re-added LibriBrain session's view against E4.1's manifest"
+
+[[stage]]
+name = "x4eq-stage"
+command = ["{core_python}", "{repo}/families/listening_meg/x4_equivalence.py", "stage",
+           "--tree", "{env:SYNAPTEXT_DATA}/libribrain", "--out", "{env:SYNAPTEXT_RUNS}/_x4eq/src"]
+
+[[stage]]
+name = "x4eq-add"
+needs = ["x4eq-stage"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "data", "add", "{env:SYNAPTEXT_RUNS}/_x4eq/src",
+           "--modality", "meg", "--task", "speech", "--name", "libribrain-eq", "--licence", "CC BY-NC 4.0",
+           "--access", "public", "--consent-note", "public dataset (LibriBrain 2025, HF pnpl/LibriBrain)",
+           "--source", "HF pnpl/LibriBrain@5a7c332b34fc7be329c4df3e527a41f67bfd878f"]
+
+[[stage]]
+name = "x4eq-protocol"
+needs = ["x4eq-add"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "protocol", "new", "--data", "local:libribrain-eq",
+           "--held-out", "session", "--test", "12", "--val", "11", "--name", "libribrain-eq"]
+
+[[stage]]
+name = "x4eq-new"
+needs = ["x4eq-protocol"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "new", "{env:SYNAPTEXT_RUNS}/_x4eq/project",
+           "--from", "libribrain_speech", "--protocol", "local:libribrain-eq@1"]
+
+[[stage]]
+name = "x4eq-setup"
+needs = ["x4eq-new"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "setup",
+           "{env:SYNAPTEXT_RUNS}/_x4eq/project/configs/libribrain_speech_local-libribrain-eq-1.toml"]
+
+[[stage]]
+name = "x4eq-compare"
+needs = ["x4eq-setup"]
+command = ["{core_python}", "{repo}/families/listening_meg/x4_equivalence.py", "compare",
+           "--setup", "{env:SYNAPTEXT_ROOT}/views/libribrain_speech/libribrain-eq@1/v1/setup.json",
+           "--reference", "{repo}/pipeline/protocols/splits/libribrain-speech-ses12@1.json"]

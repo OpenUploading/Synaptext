@@ -1,0 +1,115 @@
+# Input controls of E4.1 and E4.2: run by families/listening_meg/azure_input_controls_libribrain.sh as
+# `synaptext pipeline run pipeline/pipelines/input_controls_libribrain.toml`, after node setup and the LibriBrain fetch.
+# E4.1's saved models are on the server it ran on, not on Azure, so E4.1 is trained again here exactly as
+# libribrain.toml trains E4.2 (one seed per card under one run id, then the CPU aggregate that writes its record); its
+# controls run on those models. E4.2's saved models come from its run's state (read-only: $AZ_IN_libribrain). Each
+# seed's model is evaluated on one card: the real input first, which must give back the record
+# (families/listening_meg/run_input_controls.py, GATE), then noise, zero and time_shuffle
+# (families/listening_meg/input_controls.py). Format: crates/bench-cli/README.md, `synaptext pipeline`.
+description = "E4.1 trained again; input controls of E4.1 and E4.2, one seed per card, CPU records"
+
+[[run_id]]
+name = "R41"              # $SYNAPTEXT_RUNS/_azure/e41_run_id: R41=<UTC stamp>-speech
+file = "e41_run_id"
+tag = "speech"
+
+[[run_id]]
+name = "RC41"
+file = "ic41_run_id"
+tag = "input-controls"
+
+[[run_id]]
+name = "RC42"
+file = "ic42_run_id"
+tag = "input-controls"
+
+[[stage]]
+name = "ic-check-pnpl"
+command = ["{python:listening_meg_pnpl}", "{repo}/families/listening_meg/input_controls.py", "--check"]
+
+[[stage]]
+name = "ic-tests-pnpl"
+command = ["{core_python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider",
+           "{repo}/tests/test_listening_meg_input_controls.py"]
+
+# One seed per card. No `procs`: E4.1 runs one process per invocation and passes no --jobs, so `synaptext run`
+# refuses --procs for it (job dreamy_needle_y8zsmy3vbw).
+[[stage]]
+name = "e41-seed0"
+experiment = "E4.1"
+args = ["--device", "cuda", "--resume", "{run_id:R41}", "--seeds", "0", "--no-record"]
+
+[[stage]]
+name = "e41-seed1"
+experiment = "E4.1"
+args = ["--device", "cuda", "--resume", "{run_id:R41}", "--seeds", "1", "--no-record"]
+
+[[stage]]
+name = "e41-seed2"
+experiment = "E4.1"
+args = ["--device", "cuda", "--resume", "{run_id:R41}", "--seeds", "2", "--no-record"]
+
+[[stage]]
+name = "e41"
+needs = ["e41-seed0", "e41-seed1", "e41-seed2"]
+command = ["{core_python}", "-m", "families.listening_meg.run_libribrain", "--task", "speech", "--seeds", "0,1,2",
+           "--device", "cpu", "--resume", "{run_id:R41}"]
+
+[[stage]]
+name = "ic42-restore"
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "restore", "--experiment", "E4.2",
+           "--ref", "20261208T205515Z-phoneme", "--state", "{env:AZ_IN_libribrain}"]
+
+[[stage]]
+name = "ic41-seed0"
+needs = ["ic-check-pnpl", "ic-tests-pnpl", "e41"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.1",
+           "--ref", "{run_id:R41}", "--run", "{run_id:RC41}", "--seed", "0", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic41-seed1"
+needs = ["ic-check-pnpl", "ic-tests-pnpl", "e41"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.1",
+           "--ref", "{run_id:R41}", "--run", "{run_id:RC41}", "--seed", "1", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic41-seed2"
+needs = ["ic-check-pnpl", "ic-tests-pnpl", "e41"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.1",
+           "--ref", "{run_id:R41}", "--run", "{run_id:RC41}", "--seed", "2", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic41"
+needs = ["ic41-seed0", "ic41-seed1", "ic41-seed2"]
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "aggregate", "--experiment", "E4.1",
+           "--ref", "{run_id:R41}", "--run", "{run_id:RC41}"]
+
+[[stage]]
+name = "ic42-seed0"
+needs = ["ic-check-pnpl", "ic-tests-pnpl", "ic42-restore"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.2",
+           "--ref", "20261208T205515Z-phoneme", "--run", "{run_id:RC42}", "--seed", "0", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic42-seed1"
+needs = ["ic-check-pnpl", "ic-tests-pnpl", "ic42-restore"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.2",
+           "--ref", "20261208T205515Z-phoneme", "--run", "{run_id:RC42}", "--seed", "1", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic42-seed2"
+needs = ["ic-check-pnpl", "ic-tests-pnpl", "ic42-restore"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.2",
+           "--ref", "20261208T205515Z-phoneme", "--run", "{run_id:RC42}", "--seed", "2", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic42"
+needs = ["ic42-seed0", "ic42-seed1", "ic42-seed2"]
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "aggregate", "--experiment", "E4.2",
+           "--ref", "20261208T205515Z-phoneme", "--run", "{run_id:RC42}"]

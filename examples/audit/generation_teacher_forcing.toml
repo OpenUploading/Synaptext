@@ -1,0 +1,21 @@
+# Demonstrates: text generation scored with teacher forcing: the decoding check, the same text with and without the signal, and controls that score like the real input.
+# File mode, text generation: a decoder scored with teacher forcing, whose output follows the reference it is given.
+label = "example-generation-teacher-forcing"
+task = "generation"
+metric = "bleu1"
+held_out_unit = "sentence"
+decoding = "teacher_forcing"     # the reference text is fed to the decoder: a required check that fails
+dataset = "synthetic: 60 sentences x 2 participants (examples/audit/make_synthetic.py)"
+
+[groups]
+sentence = "sentence"
+participant = "participant"
+
+[files]
+predictions = "data/tf_predictions.csv"
+split_from_folds = true
+
+[controls]                       # the same decoder with its neural input replaced
+noise = "data/tf_noise.csv"
+zero = "data/tf_zero.csv"
+shuffled_input = "data/tf_shuffled_input.csv"   # another item's input

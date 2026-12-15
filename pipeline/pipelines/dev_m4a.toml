@@ -1,0 +1,115 @@
+# Dev layer M4a on a fresh machine (docs/dev-layer.md section 6, M4a): `libribrain_speech` under
+# `libribrain-speech-ses12@1`, the whole M4 sequence once. Started by families/listening_meg/azure_m4a.sh after the
+# node setup. The variant is the starter config of `synaptext dev new --fork` with its delta empty: the fork's code is the
+# measured tree, so the comparison checks the loop end to end. The anchor is checked against E4.1's record by
+# `synaptext compare --split test` (the drift rows, 2.0 points of speech-class F1).
+#
+# The train and test stages are command stages that name their cards (anchor 0-2, variant 3-5, one seed per card):
+# `synaptext train` / `synaptext test` launch one `synaptext run`-style job per seed themselves, behind the same gates, so the pipeline
+# hands them no card. The node is the job's alone (scripts/azure/bench.azure.toml approves every card). The run ids are
+# fixed up front, so a stage restarted after a preemption continues its run (`--run-id`), and the test stages name it.
+#
+# The whole loop runs, as a researcher would (2026-12-11): the variant is preregistered before the first test use
+# (`synaptext dev prereg`), and the tested run is packaged with `synaptext submit --out` into a directory on the node. That
+# bundle never leaves the node except through the evidence stage's tar in the job log: nothing is pushed or uploaded.
+description = "dev layer M4a: libribrain_speech, dev new --fork, anchor and empty-delta variant (3 seeds each), prereg, val and test compare, submit"
+
+[[run_id]]
+name = "RA"
+file = "dev_m4a_run_ids"
+tag = "anchor"
+
+[[run_id]]
+name = "RV"
+file = "dev_m4a_run_ids"
+tag = "dev"
+
+[[stage]]
+name = "m4a-new"
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "new", "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a",
+           "--from", "libribrain_speech", "--fork"]
+
+[[stage]]
+name = "m4a-check-anchor"
+needs = ["m4a-new"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check", "--anchor",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-check-variant"
+needs = ["m4a-new"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-train-anchor"
+needs = ["m4a-check-anchor"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--anchor", "--run-id", "{run_id:RA}",
+           "--gpu", "0", "--gpu", "1", "--gpu", "2",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-train-variant"
+needs = ["m4a-check-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--run-id", "{run_id:RV}",
+           "--gpu", "3", "--gpu", "4", "--gpu", "5",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-compare-val"
+needs = ["m4a-train-anchor", "m4a-train-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "val",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/records/libribrain_speech_libribrain-speech-ses12-1/{run_id:RV}"]
+
+# Before any test use: the variant's hypothesis, written once to <project>/.bench/prereg/<config>.json. An empty delta
+# changes nothing, so the statement is two-sided (`different`) and says no difference is expected.
+[[stage]]
+name = "m4a-prereg"
+needs = ["m4a-check-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "prereg",
+           "--hypothesis", "Empty delta: the fork is the measured tree with no change, so no detectable difference from the anchor is expected on the headline metric.",
+           "--direction", "different",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-test-anchor"
+needs = ["m4a-train-anchor", "m4a-prereg"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--anchor", "--run", "{run_id:RA}",
+           "--gpu", "0", "--gpu", "1", "--gpu", "2",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-test-variant"
+needs = ["m4a-train-variant", "m4a-prereg"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--run", "{run_id:RV}",
+           "--gpu", "3", "--gpu", "4", "--gpu", "5",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "m4a-compare-test"
+needs = ["m4a-test-anchor", "m4a-test-variant"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "test",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/records/libribrain_speech_libribrain-speech-ses12-1/{run_id:RV}"]
+
+# The tested variant as a community submission, written on the node only (`--out`; no network). The fork's empty diff
+# goes in as fork.patch.
+[[stage]]
+name = "m4a-submit"
+needs = ["m4a-compare-test"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "submit",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m4a/records/libribrain_speech_libribrain-speech-ses12-1/{run_id:RV}",
+           "--licence", "CC-BY-4.0", "--title", "M4a: libribrain_speech, empty delta against the anchor",
+           "--submitter", "synaptext-bench", "--include-diff", "--out", "{env:SYNAPTEXT_RUNS}/m4a-submission"]
+
+# The dev records never go to results/, so entry.sh does not print them: this stage prints their record.json and
+# resolved.json files (no sidecars, no raw outputs), the project's ledger and preregistration, and the submission
+# bundle into the job log as one checksummed tar.gz in base64.
+[[stage]]
+name = "m4a-evidence"
+needs = ["m4a-submit"]
+command = ["bash", "-c", """cd "$SYNAPTEXT_RUNS" && f="$SYNAPTEXT_ROOT/tmp/m4a-evidence.tgz" && mkdir -p "$SYNAPTEXT_ROOT/tmp" \
+&& ( find _dev_projects/m4a/records _dev/_anchors -maxdepth 4 \\( -name record.json -o -name resolved.json \\); \
+find _dev_projects/m4a/.bench -maxdepth 2 \\( -name ledger.jsonl -o -path '*/prereg/*.json' \\); \
+find m4a-submission -type f ) | sort \
+| tar czf "$f" -T - && tar tzf "$f" && echo "M4A-EVIDENCE sha256 $(sha256sum < "$f" | cut -c1-64) bytes $(stat -c %s "$f")" \
+&& echo M4A-EVIDENCE-BEGIN && base64 -w 160 "$f" && echo M4A-EVIDENCE-END"""]

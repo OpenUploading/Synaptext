@@ -1,0 +1,41 @@
+name = "zuco1"
+description = "ZuCo 1.0 (Hollenstein et al. 2018), OSF q3zws: the Matlab files of task1 SR, task2 NR and task3 TSR (36 files, about 29.7 GB) plus task_materials (4 CSVs). Raw data and Preprocessed are not fetched. Canonical source OSF; Matlab-file bytes may come from the HF mirror usst-ziyi/ZuCo1.0, identity checked against the OSF API sha256, size and md5 (see the comment below)."
+license = "unverified: the OSF project is public, licence terms not located; its Hugging Face mirror usst-ziyi/ZuCo1.0, where most bytes come from, is public and not gated and declares no licence either (families/reading_eeg/SPEC.md)"
+dest = "zuco/ZuCo1"
+
+# Folder ids from the OSF API (2026-12-03, families/reading_eeg/SPEC.md). The local layout drops the spaces
+# and the irregular hyphens of the OSF folder names; it is the layout families/reading_eeg/download.sh uses.
+# dest is zuco/ZuCo1, not zuco, so that zuco2 (dest zuco/ZuCo2) is a sibling, not a nested dest.
+
+# Provenance (lead's approval, 2026-12-04): OSF is the canonical source, and its URLs are the `url` / `source` column
+# of both manifests (`synaptext fetch --verify-only`, download.sh). The bytes of the Matlab files may instead come from the
+# public Hugging Face mirror usst-ziyi/ZuCo1.0 (families/reading_eeg/hf_fill.py): only files whose mirror LFS sha256
+# and size equal the OSF API's sha256 and size, and each must then match the OSF md5. Which files came from the mirror
+# is listed per file in $SYNAPTEXT_DATA/zuco/hf_mirror_zuco1.tsv. task_materials always comes from OSF. The mirror is read
+# from huggingface.co, or from ZUCO_HF_MIRROR (such as hf-mirror.com); the description, licence and sizes above hold for
+# either host, so `synaptext reproduce`'s preview is the same whichever serves the bytes. The mirror repo declares no licence
+# and is not gated (Hugging Face API, 2026-12-09); the licence line above says so.
+
+[[source]]
+kind = "osf"
+node = "q3zws"
+folder = "5b4eee366d4eb300106ec69c"   # /task1- SR/Matlab files/
+dest_subdir = "task1-SR/Matlab_files"
+
+[[source]]
+kind = "osf"
+node = "q3zws"
+folder = "5b4eee6d33f0b9000cba7151"   # /task2 - NR/Matlab files/
+dest_subdir = "task2-NR/Matlab_files"
+
+[[source]]
+kind = "osf"
+node = "q3zws"
+folder = "5b4eee966d4eb300106ec71c"   # /task3 - TSR/Matlab files/
+dest_subdir = "task3-TSR/Matlab_files"
+
+[[source]]
+kind = "osf"
+node = "q3zws"
+folder = "5af93ed67bf0b90012e5d340"   # /task_materials/
+dest_subdir = "task_materials"

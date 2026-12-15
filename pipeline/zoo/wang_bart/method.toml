@@ -1,0 +1,66 @@
+# Method card: Wang & Ji's EEG-To-Text, BrainTranslator on BART-large, as the bench ran and measured it
+# (docs/dev-layer.md 3.3). A dev run builds on this: the same pinned code, env, knobs and controls as our measured runs,
+# under a protocol the card allows. `synaptext check` validates the card against pipeline/experiments.toml,
+# families/reading_eeg/upstream.lock, the env lock and setup script, and the protocols it allows.
+#
+id = "wang_bart"
+family = "reading_eeg"
+title = "EEG-To-Text (Wang & Ji 2022): BrainTranslator on BART-large"
+paper = "arXiv:2112.02690"
+adapter_api = 1
+version = 1                    # what its anchors measure is frozen per version (pipeline/frozen.toml, docs/stability.md)
+measured_in = ["E2.2", "E2.3"]  # their results/ records are our measured runs of this method
+control_runs = ["E2.5"]         # bench runs of this method on another split (the Wang arm of E2.5)
+
+[upstream.wang]
+lock_key = "MikeWangWZHL/EEG-To-Text"                # the pin (a07cf91) is read from upstream.lock, not retyped
+series = []                                          # no patches: the runners use the pristine clone
+upstream_tree = "44a922ee5919f589cb3684fef8e81765872bc134"   # the tree of a07cf91 (GitHub API; the manifest job prints the clone's)
+licence = "none"                                     # the repository states none: an export ships diffs only
+
+[env]
+name = "reading_eeg_wang"
+lock = "families/reading_eeg/lock/reading_eeg_wang.txt"
+setup = ["families/reading_eeg/setup.sh", "E2.2"]
+python = "3.8.20"
+torch = "1.9.0+cu111"
+cuda_archs = ["sm_37", "sm_50", "sm_60", "sm_70", "sm_75", "sm_80", "sm_86"]   # no Hopper (sm_90)
+
+[driver]                       # synaptext train / synaptext test start the driver's stages; it runs the shim with --dev-spec
+module = "families.reading_eeg.dev.wang"
+shim = "families/reading_eeg/upstream_shim.py"
+
+[knobs]                        # bench name = [native flag, the value of our measured run] (eeg2text.train_args, run_e22.py)
+model_name = ["--model_name", "BrainTranslator"]
+epochs_step1 = ["--num_epoch_step1", 20]
+epochs = ["--num_epoch_step2", 30]
+lr1 = ["-lr1", 5e-5]
+lr2 = ["-lr2", 5e-7]
+batch = ["-b", 32]
+
+[hooks]
+replace = ["model_decoding.BrainTranslator"]   # contract: same constructor and forward
+reference_at_test = true                       # test batches carry the reference text: a blind pass is required (M2)
+
+[protected]
+keys = ["--task_name", "-s", "-cuda"]          # set by the protocol (task, split) or the harness (paths, card)
+paths = ["data.py", "eval_decoding.py"]        # split, targets, decoding and the noise flag: an edit must be declared
+generate = { num_beams = 5, repetition_penalty = 5.0, max_length = 100 }   # eval_decoding.py's AR call (E2.2, E2.3)
+
+[controls]                     # the definitions our measured runs used (upstream_shim.py), versioned
+noise = "wang_rand_like@1"     # upstream eval's noise flag: rand_like over the whole input
+zero = "zero@1"                # all-zero EEG (apply_variant "zero")
+shuffled = "derange_within_participant@1"   # another sentence's EEG of the same participant, fixed seed (derange)
+
+[protocols]
+# zuco1-srnrtsr-disjoint@1 keeps two val units whose labels are not their slots' canonical sentences:
+# zuco1/task3-TSR/0272/ZKB and zuco1/task3-TSR/0273/ZKB (difflib ratios 0.255 and 0.2 to the canonical sentence; the
+# manifest's `not_canonical`). Neither label, nor a difflib >= 0.9 match of it, is in another role: no cross-role
+# match. The protocol excludes only units whose label is another role's text, so these two are kept
+# (decided 2026-12-10).
+allowed = ["zuco1-srnrtsr-disjoint@1"]   # zuco1-srnrtsr-paper@1 (the original split) comes in a later release
+default = "zuco1-srnrtsr-disjoint@1"
+
+[resources]
+gpus_per_seed = 1
+gpu_mem_mib = 15360            # E2.2's gpu_mem_mib: training peaked at 14282 MiB in all 3 seeds

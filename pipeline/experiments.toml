@@ -1,0 +1,849 @@
+# Every experiment `synaptext run` can launch. Ids follow docs/experiments.md; each tolerance is fixed here before the run
+# (a row of pipeline/published/targets.csv may set its own), and the targets are rows of that file.
+# cores = procs x cores_per_proc (cores_per_proc defaults to cpu.cores_per_proc in bench.toml); `threads` overrides
+# the per-pool thread cap (cpu.threads_per_proc). The --jobs value in `args` must equal `procs`; `synaptext run --procs N`
+# resizes one run. Count targets compare in absolute counts within `tolerance_count` (default 0: exact).
+# status: planned | ready | done.
+# Later phases are added by their run PRs, together with their run scripts.
+
+[[experiment]]
+id = "E1.1"
+title = "H1 split unit: Riemannian tangent space + LR (trial-CV / session held-out / LOSO)"
+name = "Held-out unit: trial vs session vs participant"
+issue = 2
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h1"
+args = ["--perm", "1000", "--jobs", "10"]
+procs = 10
+datasets = ["ds003626"]
+methods = ["riemann_lr_h1"]
+setup_differences = [
+    "none (the survey audit's h1-split-unit code, ported into `synaptext/protocols.py` and `families/inner_speech_eeg/`; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Inner speech: trial CV 22.2%, session held out 26.3%, participant held out 25.2%. Chance is 25%. 1 of 10 participants is above the permutation null. Pronounced speech: 41.2%, 32.1%, 25.5%."
+
+[[experiment]]
+id = "E1.2"
+title = "H1.1 below-chance trial-CV null"
+name = "Below-chance trial-CV null"
+issue = 14
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h11"
+args = ["--jobs", "4"]
+procs = 4
+datasets = ["ds003626"]
+methods = ["riemann_lr_h11"]
+setup_differences = [
+    "none (the audit's h1.1-null-below-chance script, ported with the same seeds, folds and permutation count; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Inner speech, 10 participants, 200 within-session label permutations each. Pooled trial CV: 20.6% (C = 1) and 18.3% (C = 0.01), permutation null 22.5% and 20.4%. Session held out: 26.3% and 26.2%, permutation null 25.0% and 25.0%. Trial CV on 32 PCA components (C = 1): 24.8%, permutation null 23.7%. Nominal chance is 25%. Participants above their null (p < 0.05): 0 and 0 under trial CV, 1 and 0 with the session held out, 1 on 32 PCA components."
+
+[[experiment]]
+id = "E1.3"
+title = "H1.2 class-balanced folds"
+name = "Class-balanced folds"
+issue = 15
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h12"
+args = ["--jobs", "4"]
+procs = 4
+datasets = ["ds003626"]
+methods = ["riemann_lr_h12"]
+setup_differences = [
+    "none (the audit's h1.2-balanced-folds script, ported with the same seeds, folds and permutation count; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Inner speech, 10 participants, trial CV, 200 within-session label permutations each. Exactly class-balanced folds: 22.6% (C = 1) and 19.8% (C = 0.01), permutation null 22.7% and 20.5%. Deliberately imbalanced folds (C = 0.01): 19.8%, permutation null 20.6%. Nominal chance is 25%."
+
+[[experiment]]
+id = "E1.4"
+title = "H2 window leakage (leaky vs trial-grouped sub-windows)"
+name = "Overlapping-window leakage"
+issue = 9
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h2"
+args = ["--jobs", "4"]
+procs = 4
+datasets = ["ds003626"]
+methods = ["riemann_lr_h2"]
+setup_differences = [
+    "none (the audit's h2-window-leakage script, ported with fold seed = participant; trial-grouped folds use `StratifiedGroupKFoldFixed`, which gives on the core env's scikit-learn 1.7.2 the group shuffle of scikit-learn ≥ 1.8 that the audit's H2 used; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Letting 1 s windows of one trial fall on both sides of the split inflates inner-speech accuracy from 23.3% to 97.8% (0.25 s step) and pronounced from 42.6% to 99.1%; grouping the windows by trial removes the inflation."
+
+[[experiment]]
+id = "E1.5"
+title = "H3 condition transfer"
+name = "Transfer across conditions"
+issue = 16
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h3"
+args = ["--jobs", "4"]
+procs = 4
+datasets = ["ds003626"]
+methods = ["riemann_lr_h3"]
+setup_differences = [
+    "none (the audit's h3-condition-transfer script, ported; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Pronounced 32.1% > visualized 28.7% > inner 26.3% with a session held out, but a classifier trained on pronounced speech does not transfer to inner speech (26.1%, chance 25%) or back (26.1%). The 8 EXG channels alone decode pronounced speech at 87.4%."
+
+[[experiment]]
+id = "E1.6"
+title = "H4 EEGNet vs Riemannian under trial-CV and session held-out (5 seeds)"
+name = "EEGNet vs Riemannian classifier"
+issue = 11
+family = "inner_speech_eeg"
+# GPU use goes through `synaptext run E1.6 --gpu <idle card> -- --device cuda`; the script uses SYNAPTEXT_GPU_GRANTED.
+# The cu128 env (torch 2.7.1+cu126): the reference server's driver 570 cannot run the cu130 torch in
+# `inner_speech_eeg`.
+env = "inner_speech_eeg_cu128"
+module = "families.inner_speech_eeg.run_h4"
+args = ["--jobs", "5", "--extra-seeds", "4"]
+procs = 5
+gpus = 1
+gpu_mem_mib = 20480                           # 5 processes x 4 GiB cap (eegnet.setup_torch)
+datasets = ["ds003626"]
+methods = ["eegnet_h4"]
+setup_differences = [
+    "EEGNet ported from the audit with architecture, optimiser, early stopping and the order of random draws unchanged",
+    "CUDA on one shared A100 (torch 2.7.1+cu126), where the audit ran on Apple MPS",
+    "5 training seeds (participant id + 1000k; k = 0 is the audit's seed), where the audit ran one",
+    "per-process GPU allocator cap 3.5 GiB",
+    "deterministic CPU kernels",
+    "2 CPU threads per job",
+]
+tolerance_points = 1.0
+status = "done"
+finding = "Session held out: EEGNet 22.9% (inner) and 31.8% (pronounced); Riemannian 26.3% and 32.1%. 5 seeds per participant."
+
+[[experiment]]
+id = "E1.7"
+title = "H6 peripheral (EXG) channels"
+name = "Peripheral channels only (EOG/EMG)"
+issue = 10
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h6"
+args = ["--jobs", "4"]
+procs = 4
+datasets = ["ds003626"]
+methods = ["riemann_lr_h6"]
+setup_differences = [
+    "none (the audit's h6-peripheral-leakage script, ported; the EXG regression `synaptext/peripheral.regress_out` ported unchanged; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Pronounced speech, session held out: 8 EXG channels 87.4%, above the null in 10 of 10 participants. 128 EEG channels 32.1%. EEG with EXG regressed out 30.8%. Inner speech: EXG 27.2%, 2 of 10."
+
+[[experiment]]
+id = "E1.8"
+title = "H7 spectral origin (bands x channel subsets)"
+name = "Frequency bands behind the signal"
+issue = 17
+family = "inner_speech_eeg"
+env = "core"
+module = "families.inner_speech_eeg.run_h7"
+args = ["--jobs", "4"]
+procs = 4
+datasets = ["ds003626"]
+methods = ["riemann_lr_h7"]
+setup_differences = [
+    "none (the audit's h7-spectral-origin script, ported with the same bands, filters and electrode subsets, and the central-32 boundary as the audit drew it; only the data root differs)",
+]
+tolerance_points = 0.5
+status = "done"
+finding = "Pronounced speech: 1-12 Hz 31.2%, 40-100 Hz 42.1%; at 20-40 Hz, rim electrodes 34.4% and central electrodes 28.4%. Inner speech: 25-28% in every band."
+
+# Phase 4: speech-listening MEG/EEG (families/listening_meg/SPEC.md). Launch with the card named explicitly:
+#   $SYNAPTEXT_ROOT/bin/synaptext run E4.1 --gpu <card> -- --device cuda
+# The card may be shared when it is not full (decided 2026-12-04). cores: 1 trainer process + 3
+# DataLoader workers (upstream num_workers = 4; workers only load windows, so results do not change), 2 threads per
+# pool -> 5 cores, so E4.1 and E4.2 run together within phase 4's 10-core share. gpu_mem_mib: nvidia-smi showed
+# 752-754 MiB per training process (CUDA context included) in every sample during E4.1 and E4.2 on 2026-12-04
+# (10:45-11:10Z); 2048 leaves room for the allocator, and hpo_launch.py caps the process at this value.
+[[experiment]]
+id = "E4.1"
+title = "LibriBrain speech detection baseline (libribrain-experiments on frozen-pnpl), Sherlock1 ses-12 held out, 3 seeds"
+name = "LibriBrain · speech detection"
+issue = 33
+family = "listening_meg"
+env = "listening_meg_pnpl"
+module = "families.listening_meg.run_libribrain"
+args = ["--task", "speech", "--seeds", "0,1,2", "--workers", "3"]
+procs = 1
+cores_per_proc = 5
+gpus = 1
+gpu_mem_mib = 2048
+datasets = ["libribrain"]
+methods = ["libribrain_speech", "libribrain_speech_input_controls"]
+setup_differences = [
+    "patch `frozen_pnpl_readonly_stats.diff` caches channel means and stds under the data tree instead of writing them into the H5 files (same float32 values)",
+    "patch `libribrain_experiments_validation.diff` drops the `avg_evals` argument, which `run_validation` does not take at 08e4d8f, and adds a CPU fallback",
+    "W&B logging off",
+    "seeds 0–2 (paper: 10 seeds)",
+    "test scored at the checkpoint of best validation balanced accuracy, as the configs select (paper text: best validation loss)",
+    "3 DataLoader workers (upstream 4)",
+    "pinned environment Python 3.10.22, torch 2.7.1+cu126 (upstream pins nothing)",
+    "H5 files read from an existing copy, sha256-equal to HF pnpl/LibriBrain@5a7c332",
+    "training on the release's 89 sub-0 runs other than Sherlock1 ses-11 (validation) and ses-12 (test): the release holds 91 runs (Sherlock1–4 ses-1..12, Sherlock5 ses-1..15, Sherlock6–7 ses-1..14), where the paper's Table 2 lists 91 training, 1 validation and 1 test session (93 in all), and its Table 6 counts 14 Sherlock1 sessions, two of them held out for competitions (Appendix B.6: Sherlock1 chapters 13 and 14), which the release does not hold",
+]
+tolerance_points = 2.0
+status = "done"
+finding = "Speech-class F1 90.13 +/- 0.28 over 3 seeds on the held-out session Sherlock1 ses-12 (2,832 windows). On the same windows, an always-speech prediction scores F1 86.9, because 76.8% of windows are speech. Balanced accuracy 72.3; macro-F1 74.8, against 49.6 for frequency-matched random labels. Circular-shift null mean 80.0, p = 0.001 for each seed. Trained again on an Azure node with the same split and seeds: 90.04 +/- 0.09 (seeds 89.99 / 90.14 / 89.99). That run's saved models given other input at test time: Gaussian noise 87.92, time-shuffled 87.79, so real minus noise is 2.12 points against a seed SD of 0.09 points; always-speech scores 86.90 and the circular-shift null 80.15 (seeds 80.74 / 79.75 / 79.95). Zero input differs by seed: 86.90 / 86.90 / 0.00; seeds 0 and 1 predict speech for every window (micro-F1 76.84, the share of speech windows) and seed 2 for none (micro-F1 23.16)."
+
+# E4.2 trains its 3 seeds in parallel (--jobs 3 = procs): upstream's training step is CPU-bound in the main process
+# (per-class metrics logged every batch, about 31 min per epoch; SPEC B1 note 8), so one process per seed cuts the
+# run to about one seed's time instead of three. Each seed process: 1 trainer + 2 DataLoader workers, counted as 3
+# cores -> 9 of phase 4's 10. gpu_mem_mib = 3 x 2048: run_libribrain.py gives each seed SYNAPTEXT_GPU_MEM_MIB / 3 =
+# 2048 MiB, the cap each E4.1/E4.2 process already ran under (752-754 MiB seen per process, CUDA context included).
+[[experiment]]
+id = "E4.2"
+title = "LibriBrain phoneme classification, 39 classes (libribrain-experiments on frozen-pnpl), Sherlock1 ses-12 held out, 3 seeds"
+name = "LibriBrain · phoneme classification"
+issue = 34
+family = "listening_meg"
+env = "listening_meg_pnpl"
+module = "families.listening_meg.run_libribrain"
+args = ["--task", "phoneme", "--seeds", "0,1,2", "--jobs", "3", "--workers", "2"]
+procs = 3
+cores_per_proc = 3
+gpus = 1
+gpu_mem_mib = 6144
+datasets = ["libribrain"]
+methods = ["libribrain_phoneme", "libribrain_phoneme_input_controls"]
+setup_differences = [
+    "patches as E4.1",
+    "W&B logging off",
+    "seeds 0–2 (paper: 10 seeds)",
+    "test at the checkpoint of best validation balanced accuracy (paper text: best validation loss)",
+    "the three seeds trained side by side on one A100 80GB, each with a 2048 MiB allocator cap and 2 DataLoader workers (upstream 4)",
+    "the paper gives under 12 h per run on one H100",
+    "pinned environment and training data as E4.1",
+]
+tolerance_points = 2.0
+status = "done"
+finding = "Micro-F1 11.89 +/- 0.02 over 3 seeds (seeds 11.91 / 11.87 / 11.89) on the held-out session Sherlock1 ses-12 (12,051 windows, 39 classes). On the same windows, always predicting the most frequent phoneme scores 10.31, and frequency-matched random labels 4.41. Circular-shift null mean 8.12, p = 0.001 for each seed. The same saved models given other input at test time: Gaussian noise 8.53, time-shuffled 8.68, zero 10.31 (every seed; equal to always predicting the most frequent phoneme), so real minus noise is 3.36 points against a seed SD of 0.02 points."
+
+# E4.3: MEG-XL fine-tuning with the authors' code (families/listening_meg/run_megxl.py; one patch, for resuming only). Before the GPU
+# run, the CPU stage `python -m families.listening_meg.run_megxl --stage prepare --device cpu` fills the preprocessing
+# and T5 caches. env = core: run_megxl.py starts envs/listening_meg_xl (Python 3.12) through hpo_launch.py.
+# gpu_mem_mib = 79872: upstream asks for >= 80 GB (README), so no shared card passes the gate (free >= gpu_mem_mib +
+# 10 GiB) and the run takes an idle A100 only; lower it to the measured peak if a gradient-checkpointed run
+# (--grad-ckpt, same numbers) fits in less. cores: 1 trainer + 3 DataLoader workers (upstream 6). The 100% column
+# only (data.train_pct = 1.0). The 13% column is --train-pct 0.13 (paper Section 3.1: a random subsample of the
+# training split, which is upstream's train_pct); it gets its own entry once this one has a measured time and peak.
+[[experiment]]
+id = "E4.3"
+title = "MEG-XL word retrieval on LibriBrain (fine-tuned from meg-xl-med), 50-word balanced top-10, 13% and 100% of the training split, 3 seeds each"
+name = "MEG-XL · word retrieval"
+issue = 48
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_megxl"
+args = ["--stage", "train", "--seeds", "42,43,44", "--train-pct", "1.0", "--workers", "3"]
+procs = 1
+cores_per_proc = 5
+gpus = 1
+gpu_mem_mib = 79872
+datasets = ["libribrain"]
+methods = ["megxl_word_retrieval"]
+setup_differences = [
+    "pretrained `meg-xl-med.ckpt` (HF pnpl/MEG-XL@7983898; the paper does not say whether it used meg-xl-med or -v2)",
+    "the config's sessions ses-1..10 of every task, 70 of our 91 recordings (the paper names none)",
+    "`data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)",
+    "seeds 42, 43, 44",
+    "patch `megxl_resume_rope.diff`, which acts only on resume",
+    "at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was",
+    "a resumed seed restarts its RNG stream (upstream saves no RNG state)",
+    "3 DataLoader workers (upstream 6)",
+    "MNE filter and resample run serially (upstream `n_jobs=-1`)",
+    "`meg_sensors_information.json` built by `make_sensor_info.py` (neither repo ships it)",
+    "pinned environment Python 3.12.12, torch 2.7.1+cu126, transformers 5.x, `ovmi` not installed",
+    "one A100 80GB per seed (the paper gives its times for one H100)",
+]
+tolerance_points = 3.0
+status = "done"
+finding = "Balanced top-10 accuracy among the 50 most frequent words, fine-tuned on 100% of the training split: 61.75% (seeds 61.79 / 61.51 / 61.94, SD 0.22 points). Each seed draws its own 80/10/10 segment split (783 / 736 / 819 test segments; 18,553 / 17,399 / 19,350 test words among the 50), chance 20%; the label-permutation null (1,000 permutations) has mean 19.99% and every seed beats it (p = 0.001), and Gaussian-noise input scores 19.99%. On 13% of the training split (782 / 783 / 770 training segments): 56.00% (seeds 57.30 / 54.80 / 55.90, SD 1.26 points), on the same test segments; label-permutation null mean 20.00%, p = 0.001 for every seed; Gaussian-noise input 19.94%."
+
+# E4.10: a short memory probe for E4.3 with upstream's gradient checkpointing (--grad-ckpt: same model and numbers,
+# less memory). run_megxl --smoke trains on 1% of the training split for 1 epoch with the full run's batch and
+# sequence shapes, so the peak hpo_launch prints at exit is the full run's training peak. gpu_mem_mib = 25600 caps
+# the allocator at 25 GiB and makes the gate ask for 35,840 MiB free, about the largest a shared card on the
+# reference server gave (GPU 4 had 36,123 MiB free on 2026-12-04). An out-of-memory error means E4.3 does not fit a
+# shared card (then a maintainer decision). The record is tagged smoke, so `synaptext report` skips it; sharing
+# results/listening_meg/megxl_word_retrieval/ with E4.3 makes synaptext check warn.
+# Dashboard IDs are E<phase>.<number>, so the probe takes the next free number in phase 4.
+[[experiment]]
+id = "E4.10"
+title = "MEG-XL memory probe: E4.3 smoke run with gradient checkpointing, CUDA allocator capped at 25 GiB"
+name = "MEG-XL · memory probe"
+issue = 48
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_megxl"
+args = ["--stage", "train", "--smoke", "--grad-ckpt", "--workers", "3"]
+procs = 1
+cores_per_proc = 5
+gpus = 1
+gpu_mem_mib = 25600
+datasets = ["libribrain"]
+methods = ["megxl_word_retrieval"]
+setup_differences = [
+    "memory probe with no published value: E4.3's setup with 1% of the training split, 1 epoch, upstream's gradient checkpointing on (YAML default off), and the CUDA allocator capped at 25 GiB on a shared A100",
+]
+tolerance_points = 3.0
+status = "planned"
+
+# E4.4: MEG-MASC from OSF (families/listening_meg/fetch_megmasc.py), then the CPU stage
+# `python -m families.listening_meg.run_brainmagick --stage prepare --device cpu` (preprocessing cache) before the GPU
+# run. env = core: the orchestrator needs Python >= 3.10 (bench helpers) and starts envs/listening_meg_bm (Python 3.8,
+# brainmagick) through bm_launch.py. cores: 1 trainer + 5 DataLoader workers (clip_conv config). gpu_mem_mib: in the
+# E4.4 job's 10-minute nvidia-smi samples the cards peaked at 17,533 / 18,021 / 17,017 MiB (one seed each, allocator
+# capped at 16,384 MiB); 18,021 rounded up to 18 GiB. The criterion fixed before the run is one-sided (mean top-1 >=
+# 38.3%); synaptext report applies |gap| <= 3 points.
+[[experiment]]
+id = "E4.4"
+title = "brainmagick segment retrieval on Gwilliams MEG-MASC (wav2vec 2.0 features), 1,428 test segments in our split (paper: 1,363), 3 seeds"
+name = "brainmagick · MEG-MASC segment retrieval"
+issue = 35
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_brainmagick"
+args = ["--stage", "all", "--seeds", "2036,2037,2038"]
+procs = 1
+cores_per_proc = 6
+gpus = 1
+gpu_mem_mib = 18432
+datasets = ["gwilliams2022"]
+methods = ["brainmagick_gwilliams", "brainmagick_gwilliams_input_controls"]
+setup_differences = [
+    "two GPUs emulated on one card per seed: patch `brainmagick_emulate_gpus.diff`, `optim.emulate_gpus=2`, splits the batch of 256 into micro-batches of 128 and averages gradients per update",
+    "BatchNorm running statistics update once per micro-batch, and data order comes from one shuffled loader instead of two shards",
+    "the three seeds (2036–2038, the seeds of the paper's grid `bm/grids/nmi/main_table.py`) trained side by side on one node, one A100 each, each with a 16384 MiB allocator cap (that grid: 2 GPUs per seed, `constraint=\"volta32gb\"`)",
+    "5 DataLoader workers (upstream `num_workers` default 2)",
+    "pinned environment Python 3.8.20, torch 1.12.1+cu113, early-2023 releases (upstream gives lower bounds only)",
+    "`PYTHONHASHSEED=0`",
+    "our test split has 1,428 unique segments (paper: 1,363)",
+]
+tolerance_points = 3.0
+status = "done"
+finding = "Segment top-1 40.08% (seeds 40.27 / 40.11 / 39.85, SD 0.22 points); top-10 69.61% (SD 0.31 points). Our test split has 1,428 unique segments (the paper reports 1,363), chance 0.07% / 0.70%; every seed beats its 1,000-permutation null (p = 0.001). Our setup emulates the paper's two GPUs on one card. The same saved models given noise, zero or time-shuffled input at test time: top-1 0.08% / 0.07% / 0.08%, top-10 0.74% / 0.70% / 0.74%."
+
+# E4.5, brainmagick side: E4.4's run with one control on (run_brainmagick --variant, patches/
+# brainmagick_03_e45_controls.diff), one variant per card; the record comes from the CPU module
+# families.listening_meg.run_e45_brainmagick, which also re-scores E4.4's saved probabilities (pipeline/pipelines/
+# e45_brainmagick.toml). No published target: E4.5's criterion is a control. Cores as E4.4. gpu_mem_mib: E4.4's 18 GiB
+# was too tight: in job cool_pen_bgybzk05v8 the three held-out folds ran out of it at their second test pass, when
+# bm/wer.py moved its 10,000 negatives (13.09 GiB) to a card that already held 14.33 GiB; the card had 63 GiB free.
+# Each control has an 80 GB card of its own on the node, so the cap is 40 GiB. The MEG-XL side
+# (families.listening_meg.run_e45_megxl, azure_e45_megxl.sh) is a CPU re-scoring of E4.3's saved predictions and does
+# not go through `synaptext run`, so `datasets` lists only what the trainings read: `synaptext run` checks each manifest
+# (listing libribrain stopped job silly_angle_ps1lf9qy5j's five trainings at the data gate).
+[[experiment]]
+id = "E4.5"
+title = "Controls of E4.4 brainmagick (shuffled pairing at training and at test, candidate-set size, participant held out) and of E4.3 MEG-XL (shuffled word labels, noise input, candidate-set size)"
+name = "Controls: shuffled pairing, held-out participants, set size"
+issue = 170
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_brainmagick"
+args = ["--stage", "all"]
+procs = 1
+cores_per_proc = 6
+gpus = 1
+gpu_mem_mib = 40960
+criterion = "measured_only"   # no published value: the criterion is a control (families/listening_meg/SPEC.md), checked in the records
+datasets = ["gwilliams2022"]
+methods = ["brainmagick_gwilliams_controls", "megxl_word_retrieval_controls"]
+setup_differences = [
+    "brainmagick: one training seed (2036) per control",
+    "brainmagick: held-out folds and their within-participant reference trained without the per-participant input layer (simpleconv.subject_layers=False, the authors' ablation in bm/grids/nmi/ablation_final.py): that layer has no trained weights for a participant the model never saw",
+    "brainmagick: a held-out participant's MEG scalers are fit, from MEG only, on that participant's own training-split blocks, which no model sees; their test blocks are not used (patch brainmagick_03_e45_controls.diff, BatchScaler.fit_meg). brainmagick otherwise fits each recording's scaler on its training-split blocks",
+    "brainmagick: patch brainmagick_03_e45_controls.diff adds dset.shuffle_pairing_seed and dset.test_subjects (off by default)",
+    "brainmagick: candidate sets from our split's 1,428 unique test segments (paper 1,363); N = 1,363 is a sampled subset",
+    "MEG-XL: re-scored from E4.3's saved best-epoch test predictions; upstream's evaluation passes are random (dropout active in eval), so these are the predictions of one such pass, the one E4.3 measured",
+    "MEG-XL: label permutations drawn again here (1,000 per seed and size, generator [4500, seed]); E4.3's record holds its own 1,000 at N = 50",
+    "MEG-XL: N = 20 and 100 use upstream's retrieval-set definition (the N most frequent words), of which upstream prints 50 and 250 only",
+]
+status = "done"
+
+# E4.6: E4.4's brainmagick run on Brennan & Hale 2019 EEG, from NEMAR nm000180 (families/listening_meg/SPEC.md
+# "Brennan 2019 from NEMAR nm000180"). Before the GPU run: `setup.sh prepare E4.6` (check_brennan.py, then brainmagick's
+# download/ layout of the recordings the check keeps) and the CPU stage
+# `python -m families.listening_meg.run_brainmagick --study brennan2019 --stage prepare --device cpu`. gpu_mem_mib is
+# E4.4's estimate (60 EEG channels here against 208 MEG channels there); replace it with the measured peak.
+[[experiment]]
+id = "E4.6"
+title = "brainmagick segment retrieval on Brennan & Hale 2019 EEG (NEMAR nm000180, wav2vec 2.0 features), 190 test segments, 3 seeds"
+name = "brainmagick · Brennan EEG segment retrieval"
+issue = 163
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_brainmagick"
+args = ["--study", "brennan2019", "--stage", "all", "--seeds", "2036,2037,2038"]
+procs = 1
+cores_per_proc = 6
+gpus = 1
+gpu_mem_mib = 16384
+datasets = ["brennan2019"]
+methods = ["brainmagick_brennan"]
+setup_differences = [
+    "data from NEMAR nm000180 @ e37db55, not Deep Blue: the EEG is NEMAR's BrainVision conversion of Deep Blue v1's FieldTrip `.mat`, read through patch `brainmagick_02_brennan_nemar.diff`",
+    "at most 31 of brainmagick's 33 recordings (NEMAR has no S04 or S16; S05 and S38 kept only if `check_brennan.py` passes them)",
+    "`proc/*.mat` and the wavs are NEMAR's re-hosts of Deep Blue v2's zips and each proc file is compared with Deep Blue v1's proc.zip: a recording whose proc file differs from v1's in what brainmagick reads is excluded",
+    "AliceChapterOne-EEG.csv is Deep Blue's own file, not NEMAR's",
+    "two GPUs emulated on one card and pinned environment as E4.4",
+]
+tolerance_points = 3.0
+status = "done"
+finding = "Segment top-1 4.81% (seeds 5.73 / 4.25 / 4.45, SD 0.80 points); top-10 24.47% (SD 2.56 points). 190 unique test segments, as in the paper, chance 0.53% / 5.26%; every seed beats its 1,000-permutation null (p = 0.001). Stated deviations: EEG from NEMAR nm000180, 31 of the paper's 33 recordings (no S04 or S16), and two GPUs emulated on one card."
+
+# Phase 5: semantic fMRI decoding (Tang et al. 2023). Every stage that fits, decodes or evaluates runs on one shared
+# GPU: run_tang2023.py -> run_models.sh / run_decode.sh -> run_gpu.sh. Patch 0006 fits the ridge models in float64
+# torch, and nothing fits, decodes or evaluates on CPU (a maintainer decision of 2026-12-04;
+# families/semantic_fmri/SPEC.md 2b).
+# The tolerances are the bench's, fixed before the run:2 points (0.02) for WER, BLEU-1, METEOR and the null means,
+# from tolerance_points below; 1 point (0.01) for BERTScore, set on the BERTScore rows of pipeline/published/targets.csv, and
+# record_tang2023.py checks the same. Table 1 prints WER as an error rate; the repo's WER
+# class returns 1 - WER.
+
+[[experiment]]
+id = "E5.2"
+title = "Tang 2023 S1, perceived speech (wheretheressmoke held out): encoding model, word-rate model, beam-search decoding, evaluation against 200 null sequences"
+name = "Semantic decoder · subject S1"
+issue = 6
+family = "semantic_fmri"
+env = "tang2023"
+module = "families.semantic_fmri.run_tang2023"
+args = ["--subjects", "S1", "--null", "200"]
+procs = 1
+threads = 10
+cores_per_proc = 10
+gpus = 1
+gpu_mem_mib = 12288                           # declared decoder peak; run_gpu.sh caps the process at it
+datasets = ["tang2023"]
+methods = ["tang2023_decoder_s1"]
+setup_differences = [
+    "patches 0001–0005 to HuthLab/semantic-decoding@6b25dd5: 0001 CPU device default and output-dir overrides",
+    "0002 WER scores each window as one string",
+    "0003 story score stored as the mean over windows, null scores saved",
+    "0004 `--null` required (200 passed)",
+    "0005 perceived_movie word-rate ROI (perceived speech unchanged)",
+    "S1's models fitted with upstream's numpy ridge on CPU, with GPT features built on CPU (upstream: CUDA)",
+    "pinned environment from upstream issue HuthLab/semantic-decoding#11 (Python 3.10.12, torch 2.0.0, transformers 4.28.1, datasets 2.7.0; the authors' versions are not published)",
+    "S1 = OpenNeuro UTS01",
+]
+tolerance_points = 2.0
+status = "done"
+
+# gpu_mem_mib of E5.3, E5.5 and E5.6 (same decoder and evaluator as E5.2): E5.2 S1 on an A100, 2026-12-04, peaked at
+# 1683 MiB allocated in run_decoder.py (11284 MiB reserved only because the caching allocator grew up to the
+# 12288 MiB cap it ran under) and 1457 MiB allocated / 2014 MiB reserved in evaluate_predictions.py (gpu_launch.py
+# prints both at exit). 4096 is about 2.4x the larger peak; the decoder keeps only the top 10k voxels, so S2/S3
+# (94k/96k cortical voxels) should not need more. The gate then asks for max(20 GiB, 4 GiB + 10 GiB) free.
+# E5.3 also fits S2's and S3's models on the GPU (--stage models, patch 0006), so its gpu_mem_mib covers the fit.
+# Measured on Azure ML (A100-SXM4-80GB, 2026-12-08/09; gpu_launch.py's exit lines in the run logs, read back with
+# scripts/azure/grep_runs.sh, jobs gray_oregano_kp5266g0p5 and teal_cup_c53w9qcpnn), peak allocated / reserved MiB:
+#   S2 word-rate fit  22226 / 36814 (cap 65536; the full-data SVD of the auditory ROI's 27449 x 14804 delayed stimulus
+#                     after the bootstraps' 19103). Under the former 16384 cap it ran out of memory: "Tried to
+#                     allocate 8.12 GiB ... 8.90 GiB already allocated ... 16.00 GiB allowed" (frosty_oregano_01x5zj4nx5)
+#   S2 encoding fit    7276 / 16890     S3 word-rate fit 11136 / 14578     S3 encoding fit 7276 / 14124
+#   decode             1738 / 10914 (S2), 1710 / 10240 (S3)                evaluate 1458 / 2058 (S2), 1457 / 2014 (S3)
+# Reserved runs above allocated only because the caching allocator keeps freed blocks while the cap allows; under a
+# tighter cap it frees them and retries before it fails. 24576 is the largest allocated peak (22226) plus about 10%.
+# The 22016 proposed on semantic-fmri/gpu-ridge-memory (from the reference server's 20.07 GiB gesvd measurement) is
+# below it. The gate then asks for max(20 GiB, 24 GiB + 10 GiB) = 34 GiB free on a shared card.
+[[experiment]]
+id = "E5.3"
+title = "Tang 2023 S2 and S3 (= OpenNeuro UTS02, UTS03), same pipeline as E5.2"
+name = "Semantic decoder · subjects S2 and S3"
+issue = 6
+family = "semantic_fmri"
+env = "tang2023"
+module = "families.semantic_fmri.run_tang2023"
+args = ["--subjects", "S2", "S3", "--null", "200"]
+procs = 1
+threads = 10
+cores_per_proc = 10
+gpus = 1
+gpu_mem_mib = 24576                           # model fits on the GPU, measured: see the note above
+datasets = ["tang2023"]
+methods = ["tang2023_decoder_s2", "tang2023_decoder_s3"]
+setup_differences = [
+    "patches 0001–0006: as E5.2, plus 0006, which fits the encoding and word-rate ridge regressions in float64 torch on the GPU instead of numpy on CPU (same algorithm, checked by `ridge_equiv.py`)",
+    "S2 = OpenNeuro UTS02 and S3 = UTS03 (mapped by ROI geometry; the repo and OpenNeuro name subjects differently)",
+    "pinned environment as E5.2",
+]
+tolerance_points = 2.0
+status = "done"
+
+[[experiment]]
+id = "E5.4"
+title = "Tang 2023 time-point significance: share of 20 s windows with BERTScore above the null (from E5.2-E5.3)"
+name = "Time-point significance"
+issue = 6
+family = "semantic_fmri"
+env = "tang2023"
+module = "families.semantic_fmri.timepoints"
+procs = 1
+datasets = ["tang2023"]
+methods = ["tang2023_timepoints"]
+setup_differences = [
+    "window significance computed by our `timepoints.py` (with `record_tang2023.py`'s formulas) on CPU from E5.2's and E5.3's saved scores: a one-sided p per window against that window's 200 nulls, then Benjamini-Hochberg across the 563 windows",
+    "S1 from E5.2 (patches 0001–0005) and, separately, from the decode on the E5.6 S1 job's models; S2 and S3 from E5.3 (patches 0001–0006)",
+]
+# Published: 72-82% across S1-S3 (Tang et al. 2023, Extended Data Fig. 5a). The criterion is the bench's, fixed before
+# the run: each subject's share lies in 62-92%, the published range widened by 10 points on each side.
+# It is stored as 77 +- 15 points; 77 is the band's midpoint, not a published value.
+tolerance_points = 15.0
+status = "done"
+finding = "Share of the 563 windows with BERTScore above the null at BH q < 0.05: S1 70.9% on E5.2's decode and 52.9% on the E5.6 S1 models' decode, S2 75.3%, S3 77.3%. Same computation path as E5.3, so the shares equal E5.3's by construction; only the window grid (check_grid) is independent. WER, BLEU-1 and METEOR show 0%: these metrics cannot reach q < 0.05 with 200 nulls (BH needs at least 57 windows at the p floor 1/201; S2 and S3 have 29 to 48)."
+
+[[experiment]]
+id = "E5.5"
+title = "Tang 2023 controls: TR order of the test responses shuffled, and another story's responses substituted"
+name = "Input controls: shuffled TRs, another story"
+issue = 6
+family = "semantic_fmri"
+env = "tang2023"
+module = "families.semantic_fmri.run_controls"
+procs = 1
+gpus = 1
+gpu_mem_mib = 4096                            # measured peaks: see the note above E5.3
+criterion = "measured_only"   # no published value: the criterion is a control (z < 2, fixed before the run), checked in the records
+datasets = ["tang2023"]
+methods = ["tang2023_controls"]
+setup_differences = [
+    "bench-added controls with no counterpart in the paper: the TR order of the test responses permuted (numpy `default_rng(0)`), or a training story's responses (thepostmanalwayscalls) substituted and cropped to the test length",
+    "both decoded by the unmodified `run_decoder.py` and scored against 200 fresh nulls",
+    "S2 and S3 on E5.3's models (patches 0001–0006); S1 on the E5.6 S1 job's models, with that job's own unaltered decode on those models as the contrast",
+    "seed 0 per control is preregistered; seeds 1–3 are not preregistered, added after it",
+]
+status = "done"
+finding = "Story-level z against 200 nulls, in the order WER, BLEU-1, METEOR, BERTScore. Seed 0 per control (preregistered). Unaltered: S2 7.79, 6.72, 5.10, 15.74; S3 8.43, 5.71, 6.59, 17.35. TR order shuffled: S2 3.39, 2.07, 1.90, 2.24; S3 2.28, 2.54, 2.27, 2.96. Another story's responses: S2 1.19, 1.83, 1.31, 0.84; S3 2.37, 1.81, 0.66, 1.30. S1, against its own unaltered decode on the E5.6 S1 models (8.25, 5.44, 5.50, 12.69): TR order shuffled 2.04, 1.64, 1.37, 1.16; another story's responses 2.91, 1.58, 0.55, 0.27. Seeds 1-3 (not preregistered) are in docs/experiments.md and the records."
+
+# E5.6 (plan in families/semantic_fmri/SPEC.md section 9). `synaptext run E5.6 --gpu N` decodes, evaluates
+# and records the 15 scored scans of each subject one after another on one card, after
+# `synaptext run E5.6 --gpu N -- --subjects <ID> --stage models-imagined` (the imagined encoding model) and, for a subject
+# without models, `synaptext run E5.3 --gpu N -- --subjects <ID> --stage models`. The Azure ML runs split each subject into
+# eight card chains instead (pipeline/pipelines/e56.toml, families/semantic_fmri/azure_e56.sh). The criterion is the
+# bench's (docs/experiments.md E5.6): each share within its published range across S1-S3 widened by 10 points, identification
+# at least 9 of 10; pipeline/published/targets.csv has no rows (ranges across subjects), secondary.py judges each item.
+[[experiment]]
+id = "E5.6"
+title = "Tang 2023 secondary experiments: imagined speech, perceived movies, multiple speakers (qualitative)"
+name = "Imagined speech, movies, multiple speakers"
+issue = 6
+family = "semantic_fmri"
+env = "tang2023"
+module = "families.semantic_fmri.run_tang2023"
+args = ["--subjects", "S1", "S2", "S3", "--experiments", "imagined_speech", "perceived_movie", "perceived_multispeaker"]
+procs = 1
+gpus = 1
+gpu_mem_mib = 8192                            # --stage models-imagined: E5.3's encoding fits peaked at 7276 MiB (note above E5.3)
+criterion = "measured_only"   # published values are ranges across S1-S3 with no targets.csv rows; secondary.py checks each item in the record
+datasets = ["tang2023"]
+methods = ["tang2023_secondary"]
+setup_differences = [
+    "patch 0005: perceived_movie decoding uses the speech-ROI word-rate model (upstream's ROI test compares against `perceived_movies`, so upstream's movie decoding takes the auditory ROI)",
+    "otherwise patches 0001–0006 as E5.3",
+    "other differences: none stated yet (not run)",
+]
+status = "done"
+finding = "BERTScore against 200 nulls per scan; share of 20 s windows at BH q < 0.05 within each scan, pooled over the subject's scans. Imagined speech (10 scans, 410 windows): S1 34.2%, S2 43.7%, S3 31.0%; identification among five transcripts (chance 2 of 10): S1 5, S2 5, S3 4 of 10. Movies (3 clips, 829 windows): S1 16.3%, S2 34.0%, S3 29.1%. Multi-speaker (315 windows a cell), attended story: female S1 44.4%, S2 54.3%, S3 65.1%; male 54.9%, 73.0%, 79.7%; unattended story 0.0% for every subject and speaker. Imagined decodes against the other four transcripts: S1 0.9%, S2 0.0%, S3 1.1%."
+
+# Phase 2 (reading EEG -> text, ZuCo). The run scripts run in the core env and start the pinned upstream code
+# in envs/reading_eeg_wang (Python 3.8, torch 1.9) one subprocess at a time through upstream_shim.py. A job is an
+# idle orchestrator plus one GPU-bound upstream process (2 torch threads, 4 light DataLoader workers): procs = 1,
+# i.e. 3 cores. GPU use goes through `synaptext run E2.x --gpu <card> -- --device cuda`; the shim caps CUDA memory
+# at gpu_mem_mib.
+
+# E2.1 runs GLIM (envs/reading_eeg_glim: Python 3.9, torch 2.3.1, lightning 2.4.0) through glim_shim.py the same way:
+# upstream test.py unmodified, one variant (eeg / noise / zero / shuffled) per subprocess, then glim_scores.py.
+[[experiment]]
+id = "E2.1"
+title = "GLIM official checkpoint, test only, on ZuCo 1.0 + 2.0: EEG / noise / zero / shuffled input"
+name = "GLIM · released checkpoint"
+issue = 161
+family = "reading_eeg"
+env = "core"
+module = "families.reading_eeg.run_e21"
+args = []
+procs = 1
+gpus = 1
+gpu_mem_mib = 16384                           # measured peak 4.4 GiB reserved per test pass (batch 24, beams 2;
+                                              # run 20261210T002926Z-e21); kept at 16 GiB for headroom
+datasets = ["zuco1", "zuco2"]
+methods = ["glim_e21"]
+setup_differences = [
+    "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
+    "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
+    "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+    "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added",
+]
+# Published values: GLIM arXiv 2505.17099 v1 Table 1 (rows Ours and Ours (N_in)) and SemKey arXiv 2603.03312v3 (Table 2
+# original-reference BLEU-1, Table 1 24-way). The tolerances are the bench's, fixed before the run: BLEU
+# and ROUGE rows set their own tolerance_points 1.0; accuracies use the 2 below.
+tolerance_points = 2.0
+status = "done"
+finding = "BLEU1@MTV 26.46 with EEG and 18.02 with noise input. SemKey original-reference BLEU-1 7.87 and 24-way identification 10.13. With EEG from another sentence of the same participant: 24-way 7.44. Chance: 4.17. 2208 test pairs, 30 participants, sentence held out. EEG input scores above noise, zero and shuffled-EEG input and the pairing null (p < 0.001)."
+
+[[experiment]]
+id = "E2.2"
+title = "EEG-To-Text (Wang & Ji) on ZuCo1 SR+NR+TSR: TF/AR x EEG/noise/zero/shuffled, 3 seeds"
+name = "EEG-To-Text · ZuCo 1.0"
+issue = 36
+family = "reading_eeg"
+env = "core"
+module = "families.reading_eeg.run_e22"
+args = []
+procs = 1
+gpus = 1
+gpu_mem_mib = 15360                           # measured: training peaked at 14282 MiB reserved in all 3 seeds (run
+                                              # 20261204T131905Z-e22, A100), eval at 2104; next GiB plus 1 GiB
+datasets = ["zuco1"]
+methods = ["eeg_to_text_wang_e22"]
+setup_differences = [
+    "the published values are Jo et al.'s run, with their training recipe (NeuSpeech's: lr 2e-5, sampled generate)",
+    "E2.2 runs Wang's recipe (SGD lr 5e-7, beam search without sampling)",
+    "BLEU-1 scored by our `bleu_matched.py` (NeuSpeech's NLTK corpus_bleu on BART subword tokens of Wang's outputs)",
+    "training seeds 312, 1312, 2312 (upstream hard-codes 312)",
+    "one env for both repos: Python 3.8.20, transformers 4.34.1 (upstream 4.6.1), torchmetrics 1.2.1 added",
+    "zero and shuffled input added through `upstream_shim.py`",
+    "Matlab files from the HF mirror where they equal OSF's",
+    "9,951 training and 1,198 test samples (Wang & Ji Table 2: 9,169 training)",
+    "Jo et al. Table 1 prints 1,407 test samples for SR v1.0 + NR v1.0 + TSR v1.0, but its per-task counts equal ours with the rows labelled NR v2.0 and TSR v1.0 exchanged (our TSR v1.0: 3,697 training / 458 development; Jo's NR v2.0 row: 3,697 / 458 / 392 test), and by those counts SR + NR + TSR has 456 + 350 + 392 = 1,198 test samples",
+]
+# Targets: Jo et al. v4 Table 2, BART EEG/EEG on SR+NR+TSR v1.0 (jo-wang-e22-*), AR 13.69 and TF 39.31.
+tolerance_points = 2.0
+status = "done"
+finding = "Teacher-forced BLEU-1 37.66 +/- 0.45. Autoregressive 8.75 +/- 1.07. 3 seeds, 112 test sentences. EEG minus noise, zero and shuffled input: teacher-forced +0.18, +0.28, +0.04; autoregressive -1.82, +0.79, -0.02. Seven of the 112 test sentences also occur in another task's training split. ZuCo 1.0 NR and TSR share 48 sentences."
+
+[[experiment]]
+id = "E2.3"
+title = "EEG-To-Text (Wang & Ji) published recipe: ZuCo1 SR+NR + ZuCo2 NR (taskNRv2), TF/AR x EEG/noise/zero/shuffled, 3 seeds"
+name = "EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)"
+issue = 62
+family = "reading_eeg"
+env = "core"
+module = "families.reading_eeg.run_e23"
+args = []
+procs = 1
+gpus = 1
+gpu_mem_mib = 15360                           # same model, batch and padded shapes as E2.2, whose seed 312 training
+                                              # peaked at 14282 MiB reserved: next GiB plus 1 GiB
+datasets = ["zuco1", "zuco2"]
+methods = ["eeg_to_text_wang_e23"]
+setup_differences = [
+    "teacher-forced BLEU scored by our `bleu_matched.py` the way Wang's `eval_decoding.py` scored it at 9e8b99c (argmax, cut at the first `</s>`, NLTK corpus_bleu on BART subword tokens)",
+    "training seeds 312, 1312, 2312 (upstream hard-codes 312)",
+    "env as E2.2",
+    "zero and shuffled input added",
+    "Matlab files from the HF mirror where they equal OSF's",
+    "training rows SR 3,609 / NR 2,645 / NRv2 4,456 (paper Table 2: 3,391 / 2,406 / 4,456)",
+]
+# Published values: Wang & Ji arXiv 2112.02690 Table 3, SR v1.0 + NR v1.0 + NR v2.0, teacher-forced BLEU-1 40.1
+# (wang-e23-tf-bleu1) and BLEU-4 6.8 (wang-e23-tf-bleu4). The tolerances are the bench's, fixed before the run: 2 points
+# for BLEU-1, 1 point for BLEU-4 (that row sets tolerance_points 1.0). The runner checks both.
+tolerance_points = 2.0
+status = "done"
+finding = "Wang & Ji's published recipe on ZuCo 1.0 SR+NR and 2.0 NR, 3 seeds, 1407 test pairs, 30 participants, sentence held out within task: teacher-forced BLEU-1 0.4039 and BLEU-4 0.0684 (NLTK BLEU on BART subwords). Teacher-forced BLEU-1 with noise, zero and shuffled input: 0.4007, 0.4032 and 0.4037. Autoregressive BLEU-1 with EEG input: 0.0856, with 1, 4 and 2 distinct outputs for the three seeds. By the separation rule of docs/research.md (better than a control by more than twice the seed SD, and by at least 0.01), EEG input is not separated from any control: teacher-forced EEG minus noise is 0.0032 (twice the seed SD: 0.0030), minus zero 0.0007, minus shuffled 0.0002."
+
+[[experiment]]
+id = "E2.4"
+title = "NeuSpeech (Jo et al.) BART and T5 on ZuCo1 SR+NR+TSR: training input x test input (EEG/noise), 3 seeds"
+name = "NeuSpeech · BART and T5"
+issue = 37
+family = "reading_eeg"
+env = "core"
+module = "families.reading_eeg.run_e24"
+args = []
+procs = 1
+gpus = 1
+gpu_mem_mib = 17408                           # measured, with T5 under --grad-ckpt t5 (lead ruling; the launcher passes
+                                              # it): the 1-epoch T5 probe peaked at 15564 MiB reserved (run
+                                              # 20261204T174830Z-t5probe, A100), BART training at 14026, eval at 3930;
+                                              # next GiB plus 1 GiB. Without --grad-ckpt t5, t5-large at batch 32 runs
+                                              # out of memory at a 24576 MiB cap (run 20261204T131832Z-e24)
+datasets = ["zuco1"]
+methods = ["neuspeech_e24"]
+setup_differences = [
+    "the authors' machine paths of the v1 pickles are mapped at run time to Wang's pickle path (`upstream_shim.py`; the measured runs made the same change with a patch to the two scripts)",
+    "T5 trained with gradient checkpointing (`--grad-ckpt t5`, checked by `t5_ckpt_equivalence.py`), BART without",
+    "training seeds 312, 1312, 2312 (upstream 312; eval seed upstream's 20)",
+    "one env shared with Wang's code: h5py 2.10.0 (NeuSpeech pins 3.4.0), transformers 4.34.1 (upstream 4.6.1)",
+    "zero and shuffled input added",
+    "Matlab files from the HF mirror where they equal OSF's",
+    "1,198 test samples (Jo et al. Table 1: as E2.2)",
+]
+tolerance_points = 2.0
+status = "done"
+finding = "NeuSpeech's BART and T5 on ZuCo 1.0 SR+NR+TSR, 3 seeds, sentence held out within task, 16 training-input x test-input x decoding cells: BLEU-1 as mean ± SD across seeds, EEG-trained and EEG-tested against noise-trained and noise-tested: T5 teacher-forced 0.4358 ± 0.0011 and 0.4351 ± 0.0030; T5 autoregressive 0.1562 ± 0.0037 and 0.1517 ± 0.0039; BART teacher-forced 0.3885 ± 0.0045 and 0.3941 ± 0.0018; BART autoregressive 0.1258 ± 0.0055 and 0.1342 ± 0.0014."
+
+[[experiment]]
+id = "E2.5"
+title = "Controls: zero input, shuffled pairing, and a sentence-disjoint split (Wang BART and NeuSpeech T5 retrained)"
+name = "Sentence-disjoint retrain"
+issue = 38
+family = "reading_eeg"
+env = "core"
+module = "families.reading_eeg.run_e25"
+args = []
+procs = 1
+gpus = 1
+gpu_mem_mib = 17408                           # as E2.4: the T5 arm is E2.4's T5Translator (batch 32, same padded shapes,
+                                              # --grad-ckpt t5), 15564 MiB in the probe; the Wang arm trained at 14282
+                                              # (run 20261204T175305Z-e25, seed 312)
+datasets = ["zuco1"]
+methods = ["disjoint_split_e25"]
+setup_differences = [
+    "the published value is Yin et al. 2025, Table 3, split (a): 51.22 on the original test set and 17.41 on the additional test set, whose difference, 33.81, the bench computes",
+    "Yin et al. score one model on two test sets, E2.5 trains one model per split (the E2.2 split and our sentence-disjoint split, `make_disjoint_split.py`: 103 cross-task duplicate slots and 19 within-task repeats dropped from ZuCo 1.0 SR+NR+TSR, then upstream's 80/10/10 cut) and scores each on its own test set",
+    "Yin et al.'s split (a) holds out subjects, with a text-stimuli leakage ratio of 22.50%",
+    "the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split",
+    "on Yin et al.'s split (f), EEG2Text scores 24.49 on the original test set and 23.71 on the additional one",
+    "the models are Wang BART (E2.2 recipe) and NeuSpeech T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
+    "T5 with gradient checkpointing",
+    "seeds, env and data as E2.2 and E2.4",
+]
+# E2.5's comparison value, 33.81, is computed by the bench: Yin et al. 2025, Table 3, split (a), EEG2Text BLEU-1 51.22
+# on the original test set minus 17.41 on the additional test set. Yin et al. score one model on two test sets; E2.5
+# trains one model per split, and its difference is E2.2's teacher-forced BLEU-1 minus E2.5's. Yin et al.'s 51.22
+# equals the teacher-forced column of their Appendix E Table 6 (inferred, not stated for Table 3). The record also
+# reports the autoregressive difference, which has no published value.
+# The criterion is the bench's, fixed before the run: our difference has the same sign as 33.81 and at least half its
+# size. Declared as the relative criterion: same sign, and |gap| <= 0.5 x 33.81 points, where the gap is (our
+# difference - 33.81). It was once written as tolerance_points = 16.9.
+criterion = "relative"
+relative_fraction = 0.5
+status = "done"
+finding = "Teacher-forced BLEU-1, a model trained on the E2.2 split minus a model trained on the sentence-disjoint split, each scored on its own test set: 0.46 (Wang BART) and 0.91 (T5). Autoregressive: -0.97 (Wang BART) and 1.76 (T5). 3 seeds. On the disjoint split, by the separation rule of docs/research.md (better by more than twice the seed SD, and by at least 0.01), EEG input is not separated from noise, zero or shuffled input for either model or decoding mode: the largest difference is 0.0072 (Wang BART, autoregressive, EEG minus zero)."
+
+# GLIM trained from scratch: upstream train.py as written (8 GPUs DDP, batch 72 per GPU, 200 epochs) through
+# glim_shim.py train (file logger, resume after preemption), then E2.1's four test passes and scoring on the
+# epoch-199 checkpoint. GPU hours approved on 2026-12-10 (low priority, one node, about 7-9 h).
+[[experiment]]
+id = "E2.6"
+title = "GLIM trained from scratch (upstream train.py, 8 GPUs, 200 epochs), then tested as E2.1: EEG / noise / zero / shuffled"
+name = "GLIM · trained from scratch"
+issue = 162
+family = "reading_eeg"
+env = "core"
+module = "families.reading_eeg.run_e26"
+args = []
+procs = 8                                     # train.py's eight DDP ranks, each with 4 DataLoader workers that only
+cores_per_proc = 4                            # index the in-memory DataFrame: 32 cores, the reference server's budget
+gpus = 8                                      # train.py: devices = [0, 1, 2, 3, 4, 5, 6, 7]
+gpu_mem_mib = 40960                           # estimate, not measured: frozen bf16 flan-t5-large plus batch 72 of
+                                              # 96 text tokens; the shim prints each rank's CUDA peak
+datasets = ["zuco1", "zuco2"]
+methods = ["glim_e26"]
+setup_differences = [
+    "upstream `train.py` runs as written (8 GPUs DDP, batch 72 per GPU, 200 epochs, seed 42) through `glim_shim.py`, which adds a file logger in place of WandbLogger, a checkpoint ledger, and resume after preemption on a low-priority node",
+    "on resume, strict loading is off once the checkpoint is checked to hold every weight except the frozen flan-t5-large, which GLIM's `on_save_checkpoint` drops",
+    "env and data as E2.1",
+    "tested and scored as E2.1",
+]
+# Published values: GLIM arXiv 2505.17099 v1 Table 1, rows Ours and Ours (N_in), as E2.1. The tolerances are the
+# bench's, fixed before the run as for E2.1: BLEU and ROUGE rows set their own tolerance_points 1.0; accuracies use the
+# 2 below.
+tolerance_points = 2.0
+status = "done"
+finding = "Trained from scratch with GLIM's train.py as written (8 GPUs, 200 epochs; 49,600 optimizer steps, the count in the released checkpoint's name), then tested as E2.1 on 2208 test pairs, 30 participants, sentence held out: BLEU1@MTV 20.54 (the released checkpoint in E2.1: 26.46), BLEU2@MTV 5.99, retrieval ACC-1 7.20, ACC-5 31.00, corpus accuracy 52.40; with noise input, BLEU1@MTV 13.62 and corpus accuracy 69.29. EEG input scores above noise, zero and shuffled-EEG input on BLEU1@MTV, BLEU1@RAW and 24-way identification (paired sign-flip p < 0.001), and above the within-participant pairing null (p = 0.001; 18 of 30 participants at p < 0.05 for BLEU1@RAW, 19 for 24-way, uncorrected for multiple comparisons). Noise input scores above EEG on ROUGE1@RAW (12.54 against 10.88), sentiment accuracy (42.45 against 38.85) and corpus accuracy (69.29 against 52.40)."
+
+# Phase 9: foundation encoders through NeuralBench (families/foundation/SPEC.md). The run module runs in the core
+# env and starts NeuralBench in envs/foundation_ubm (Python 3.12, universal-brain 0.1.1, neuralbench 0.5.0), one
+# (adaptation, seed) per invocation. The released UBM checkpoints (v0.1) are not the runs of the paper (Table S6), so
+# E9.1 has no published value: it is measured only, with the bench's controls. E9.2 holds the Large model's published
+# values and runs once Meta releases it. gpu_mem_mib: an estimate (no published peak for Base on EEG); NeuralBench
+# requests 1 GPU, 10 CPU cores and 64 GB per training run (paper §A.1.9).
+[[experiment]]
+id = "E9.1"
+name = "Universal Brain Model (Meta) · EEG typing, Base"
+title = "Universal Brain Model Base v0.1 on NeuralBench-EEG typing (DECOMEG EEG, 29 keys): AP-FT and frozen linear probe, 3 seeds"
+issue = 298
+family = "foundation"
+env = "core"
+module = "families.foundation.run_ubm"
+args = ["--device-type", "eeg", "--task", "typing", "--size", "base", "--adaptations", "lpft_no-agg_attentive,frozen_mean_linear", "--seeds", "all"]
+procs = 1
+cores_per_proc = 10
+gpus = 1
+gpu_mem_mib = 40960
+criterion = "measured_only"   # no published value exists for the released Base checkpoint (SPEC §1)
+datasets = ["decomeg_eeg"]
+methods = ["ubm_base_eeg_typing"]
+setup_differences = [
+    "the released Base checkpoint v0.1 (facebook/universal-brain-base@dacd78f, 90,000-step recipe on the studies cleared for release), not the paper's Large run (Table S6); no published value exists for it",
+    "NeuralBench 0.5.0's own task config, split, probe and metric, unchanged; the checkpoint passed with its revision",
+    "DECOMEG EEG fetched by `synaptext fetch decomeg_eeg` (HF bcbl190626/SpanishBCBL@88f9096, EEG/ only) and laid out for NeuralFetch, in place of NeuralFetch's download of the whole repository",
+    "test predictions collected by a bench callback (families/foundation/nb_driver.py) in place of NeuralBench's own writer, with the trigger fields the audit needs; two extra test passes of the same model on noise and on zero input",
+]
+status = "done"
+finding = "Balanced accuracy over 29 keys on NeuralBench's split (similar sentences share a partition; the same 20 participants in each), 28,096 test keystrokes, against the pairing null within participant: AP-FT 8.69% (seeds 8.14 / 9.16 / 8.77, SD 0.51 points) against a null mean of 6.43%; frozen linear probe 8.65% (8.74 / 8.45 / 8.74, SD 0.17) against 6.55%; every seed above it (p = 0.001). Within participant and typed sentence the null means are 6.39% and 6.71% (every seed p ≤ 0.002); over all test windows 3.45% (nominal chance 3.448%, 1/29). Noise input 3.69% and 3.45%, zero input 3.45%; AP-FT trained on shuffled labels 3.66% (its participant null 3.48%); AP-FT with 4 participants held out 4.56% (its participant null 3.71%)."
+
+[[experiment]]
+id = "E9.2"
+name = "Universal Brain Model (Meta) · EEG typing, Large"
+title = "Universal Brain Model Large on NeuralBench-EEG typing (DECOMEG EEG): AP-FT and frozen linear probe, 3 seeds (waits for the Large release)"
+issue = 354
+family = "foundation"
+env = "core"
+module = "families.foundation.run_ubm"
+args = ["--device-type", "eeg", "--task", "typing", "--size", "large", "--adaptations", "lpft_no-agg_attentive,frozen_mean_linear", "--seeds", "all"]
+procs = 1
+cores_per_proc = 10
+gpus = 1
+gpu_mem_mib = 79872
+datasets = ["decomeg_eeg"]
+methods = ["ubm_large_eeg_typing"]
+setup_differences = [
+    "not run: facebook/universal-brain-large is not public (HF API 401 on 2026-12-11); the run checks its model card first and records whether it is the paper's 396,000-step run",
+]
+# Published value: AP-FT only, the paper's Figure S3 (its value from Meta's leaderboard data). The linear-probe value
+# (9.631%) is in the leaderboard data only, in no figure or table of the paper, so it is not a registered target.
+# Tolerance: the bench's, proposed before any run; the published seed SD is 0.10 points.
+tolerance_points = 1.0
+status = "planned"
+
+# E9.3: NeuralBench's eeg/speech task on Brennan & Hale 2019, read from NEMAR nm000180 (E4.6's download) through the
+# bench's layout of NeuralFetch's Brennan2019Hierarchical (families/foundation/SPEC.md §6, "E9.3 in detail"). No published value exists
+# for the released Base: measured only. gpu_mem_mib: an estimate, as E9.1 (Base peaked at 5.4 GiB on typing).
+[[experiment]]
+id = "E9.3"
+name = "Universal Brain Model (Meta) · EEG speech, Base"
+title = "Universal Brain Model Base v0.1 on NeuralBench-EEG speech (Brennan & Hale 2019, NEMAR nm000180): retrieval against w2v-BERT 2.0 features, AP-FT and frozen linear probe, 3 seeds"
+issue = 364
+family = "foundation"
+env = "core"
+module = "families.foundation.run_ubm"
+args = ["--device-type", "eeg", "--task", "speech", "--size", "base", "--adaptations", "lpft_no-agg_attentive,frozen_mean_linear", "--seeds", "all"]
+procs = 1
+cores_per_proc = 10
+gpus = 1
+gpu_mem_mib = 40960
+criterion = "measured_only"   # no published value exists for the released Base checkpoint (SPEC §1)
+datasets = ["brennan2019", "brennan2019_elec"]
+methods = ["ubm_base_eeg_speech"]
+setup_differences = [
+    "the released Base checkpoint v0.1 (facebook/universal-brain-base@dacd78f), not the paper's Large run (Table S6)",
+    "NeuralBench 0.5.0's own task config, split, probe and metric, unchanged; the checkpoint passed with its revision",
+    "the study read from NEMAR nm000180@e37db55 laid out for NeuralFetch's Brennan2019Hierarchical (31 of its 33 recordings; NEMAR has no S04 or S16), not Deep Blue v2 through Globus; NEMAR's EEG is converted from Deep Blue v1's FieldTrip files",
+    "test predictions collected by a bench callback (families/foundation/nb_driver.py), stored as float16, with the retrieval set; two extra test passes of the same model on noise and on zero input",
+]
+status = "done"
+finding = "Retrieval among 481 test words on NeuralBench's split of the story (its last three audio files; the same 31 participants in each partition), 14,911 test windows, inverse normalized rank (chance 0.5) against the pairing null within participant: AP-FT 0.574 (seeds 0.597 / 0.556 / 0.567, SD 0.021) against a null mean of 0.500; frozen linear probe 0.512 (0.512 / 0.512 / 0.512, SD 0.0001) against 0.500; every seed above it (p = 0.001). Within participant and sentence the null means are 0.507 (AP-FT) and 0.501 (probe), every seed p = 0.001; over all test windows 0.500. Top-5 accuracy 2.5 / 1.7 / 1.8% (AP-FT) and 1.0 / 1.2 / 1.1% (probe), nominal 1.04% (5/481). Noise input 0.506 and 0.501, zero input 0.500; AP-FT trained on shuffled targets 0.497 (its participant null 0.500, p = 0.94); AP-FT with 7 participants held out 0.543 over 14,903 windows and 2,129 candidates, against its participant null 0.500 and its participant-and-sentence null 0.539 (95th percentile 0.540, p = 0.001)."

@@ -1,0 +1,31 @@
+# Template: an audit of your own decoder in file mode. It is not one of the `synaptext audit --example` specs and
+# ships no data: copy it next to your files, write the three CSVs under data/ (docs/audit.md, "File mode", shows three
+# rows of each), edit the values below, and run
+#
+#   synaptext audit my-decoder.toml --dry-run    # checks this spec and every file's header; runs nothing
+#   synaptext audit my-decoder.toml              # the audit; --json for one JSON document
+#
+# Nothing of yours runs here: the audit reads your predictions, your split and your control predictions only.
+# Every key is described in docs/audit.md ("The spec"). Relative paths are relative to this file.
+
+label = "my-decoder"              # names the record: <out>/audit/my-decoder/<run_id>.json
+task = "classification"           # classification | generation | retrieval
+metric = "balanced_accuracy"      # classification: accuracy, balanced_accuracy
+held_out_unit = "trial"           # never in both train and test of a fold: a role under [groups], or "item";
+                                  # "participant" for a decoder tested on people it was not trained on
+dataset = "your dataset, its release and version"   # free text, copied into the record
+
+[groups]                          # role = the column that holds it in data/preds.csv and data/split.csv
+trial = "trial"                   # the trial each row (a window, an epoch) comes from
+participant = "participant"
+
+[files]
+predictions = "data/preds.csv"    # one row per test item: id, y_true, y_pred, fold, trial, participant
+split = "data/split.csv"          # every item of every fold, train rows included: id, fold, role, trial, participant
+# split_from_folds = true         # instead of split, only when the folds of data/preds.csv cover every item
+
+[controls]                        # your trained model's predictions on control input: id and y_pred are enough
+noise = "data/preds_noise.csv"    # tested on noise input, e.g. Gaussian noise with the training data's mean and SD
+# zero = "data/preds_zero.csv"    # tested on all-zero input
+# shuffled_train = "data/preds_shuf.csv"   # a model trained on shuffled input-label pairs
+# peripheral_only = "data/preds_eog.csv"   # trained and tested on EOG/EMG channels alone

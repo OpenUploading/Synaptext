@@ -1,0 +1,121 @@
+{
+ "family": "semantic_fmri",
+ "method": "tang2023_timepoints",
+ "run_id": "20261211T211453Z-timepoints-s1",
+ "bench_commit": "5255f8c",
+ "written_utc": "2026-12-11T21:15:18Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "1.24.0",
+  "scipy": "1.11.3",
+  "torch": "2.0.0",
+  "transformers": "4.28.1"
+ },
+ "dataset": "Tang et al. 2023: OpenNeuro ds004510 test responses and TextGrids (pipeline/datasets/tang2023.toml)",
+ "upstream": "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b",
+ "patches": [
+  "0001-config-cpu-default-and-output-dirs.patch",
+  "0002-utils_eval-wer-join-words.patch",
+  "0003-evaluate-story-score-mean-keep-nulls.patch",
+  "0004-evaluate-null-required.patch",
+  "0005-run_decoder-perceived-movie-typo.patch",
+  "0006-ridge-on-the-GPU-in-float64-torch-no-fit-decode-or-e.patch"
+ ],
+ "source_experiment": "E5.6",
+ "split_units": {
+  "story": "perceived_speech/wheretheressmoke held out (not among the 82 training stories)",
+  "window": "20 s windows centred on every second of the scored span (heavily overlapping)"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "S1"
+ ],
+ "metric": "share of 20 s windows whose BERTScore (recall, roberta-large, IDF, not rescaled) is above that window's own null scores: one-sided permutation p with +1, BH q < 0.05 across the windows",
+ "n_null": 200,
+ "windowing": {
+  "window_s": 20,
+  "segment_s": [
+   10.0,
+   592.0
+  ],
+  "n_windows": 563,
+  "first": [
+   10,
+   30
+  ],
+  "last": [
+   572,
+   592
+  ],
+  "decoded_words_scored": 1589,
+  "empty_decoded_windows": 0
+ },
+ "S1": {
+  "wer": {
+   "n_windows": 563,
+   "n_null": 200,
+   "frac_q05": 0.0,
+   "n_q05": 0,
+   "frac_p05": 0.2966,
+   "mean_percentile_rank": 0.7016,
+   "min_p": 0.004975,
+   "min_q": 0.05602,
+   "n_p_floor": 50,
+   "frac_tied_with_a_null": 0.9023
+  },
+  "bleu1": {
+   "n_windows": 563,
+   "n_null": 200,
+   "frac_q05": 0.0,
+   "n_q05": 0,
+   "frac_p05": 0.2274,
+   "mean_percentile_rank": 0.6647,
+   "min_p": 0.004975,
+   "min_q": 0.093367,
+   "n_p_floor": 30,
+   "frac_tied_with_a_null": 0.9254
+  },
+  "meteor": {
+   "n_windows": 563,
+   "n_null": 200,
+   "frac_q05": 0.0,
+   "n_q05": 0,
+   "frac_p05": 0.1989,
+   "mean_percentile_rank": 0.704,
+   "min_p": 0.004975,
+   "min_q": 0.096586,
+   "n_p_floor": 29,
+   "frac_tied_with_a_null": 0.6536
+  },
+  "bertscore": {
+   "n_windows": 563,
+   "n_null": 200,
+   "frac_q05": 0.5293,
+   "n_q05": 298,
+   "frac_p05": 0.6465,
+   "mean_percentile_rank": 0.9246,
+   "min_p": 0.004975,
+   "min_q": 0.015825,
+   "n_p_floor": 177,
+   "frac_tied_with_a_null": 0.0
+  }
+ },
+ "frac_windows_bertscore_q05": 0.5293,
+ "criterion": "BERTScore share within 62%-92% (EXPERIMENTS.md E5.4; 72-82% published, ED Fig. 5a, not yet checked against the PDF)",
+ "within_criterion": false,
+ "comparison": [],
+ "comparison_note": "no row in published/targets.csv: the published value is a range across S1-S3",
+ "recomputed_from": {
+  "scores_file": "/tmp/bench/runs/semantic_fmri/scores/S1/perceived_speech/wheretheressmoke.npz",
+  "scores_sha256": "4b9bbb84bf72fe17e5dd85f3cc244b06b4e20a869cac3628841c3d39e13dd447",
+  "decode_file": "/tmp/bench/runs/semantic_fmri/results/S1/perceived_speech/wheretheressmoke.npz",
+  "decode_sha256": "03f49c4eba5f30daa07d6cc5f62f25b545aa24cac09c3887bd2b59c29f7257b2"
+ },
+ "compute": "CPU recompute from saved outputs; no decoding, no model fit, no metric model",
+ "record_commit": "5255f8c",
+ "notes": [
+  "Run on Azure ML (A100-SXM4-80GB, node not shared), issue #357; S1's models from the E5.6 S1 job state (e56-s1, fitted on the GPU), the uncontrolled decode from the same models in this job."
+ ]
+}

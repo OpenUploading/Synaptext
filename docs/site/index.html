@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synaptext: measured values</title>
+<meta name="description" content="Published brain-to-text and brain-to-speech decoders, run with the authors' code on the public data their papers used, each measured with our own leakage and shortcut controls.">
+<link rel="stylesheet" href="assets/synaptext.css">
+<script type="module" src="assets/main.js"></script>
+</head>
+<body>
+<!-- Built by `synaptext site` from docs/site/index.html, results/index.json and the run records; the parts marked synaptext: are generated. Measured values only (docs/protocol.md §1). -->
+<header class="top">
+  <a class="name" href="#">Synaptext</a>
+  <nav><a href="{{repository}}">GitHub</a><a href="docs/index.html">Docs</a><a href="community.html">Community</a><a href="#cite">Data and citation</a></nav>
+</header>
+<main>
+<section id="intro">
+  <h1>Published brain-to-text decoders, run on the data their papers used</h1>
+  <p class="lede">We run published brain-to-text and brain-to-speech decoders with the authors' code on the public datasets their papers used, and measure each one with our own controls: noise, zeros and shuffled pairs in place of the brain signal, permutation nulls, and stricter held-out units. Our patches to the authors' code are listed with each run.</p>
+  <p class="meta"><!-- synaptext:meta --></p>
+  <p class="links"><a href="#measured">Browse results</a><a href="#method">How a value is measured</a><a href="#quickstart">Quick start</a><a href="#build">Build on it</a><a href="#cite">Download data</a></p>
+</section>
+
+<section id="measured">
+  <h2>Measured values</h2>
+  <p class="sub">One group per experiment and one row per measured quantity, by family. Where a run has several seeds, the value is their mean and ± is one standard deviation across them. The strip places each value on the scale its column names, with its spread across seeds. Select a row for its runs and setup.</p>
+  <!-- synaptext:filters -->
+  <!-- synaptext:measured -->
+  <p class="foot">Each row links to its run records, with the exact code commit, patches, data version, split and seeds.</p>
+</section>
+
+<section id="audit">
+  <!-- synaptext:audit -->
+</section>
+
+<section id="community">
+  <!-- synaptext:community -->
+</section>
+
+<section id="controls">
+  <h2>Controls</h2>
+  <p class="sub">Runs with the brain signal replaced, shuffled, or held out at a stricter unit, next to the runs with it. Points are means over seeds; bars are ±1 SD across seeds, not confidence intervals.</p>
+  <section class="family">
+    <h3>Reading · EEG → text <span class="data">· ZuCo 1.0 and 2.0</span></h3>
+    <div class="charts">
+      <figure data-chart="e22-inputs"><figcaption><b>EEG-To-Text BLEU-1 with EEG, noise, zero and shuffled input</b></figcaption></figure>
+      <figure data-chart="e22-diff"><figcaption><b>BLEU-1, EEG input minus each control input</b></figcaption></figure>
+      <figure data-chart="e21-glim" class="wide"><figcaption><b>GLIM released checkpoint, EEG and noise input, by metric</b></figcaption></figure>
+    </div>
+  </section>
+  <section class="family">
+    <h3>Inner speech · EEG <span class="data">· Nieto et al. 2022</span></h3>
+    <div class="charts">
+      <figure data-chart="e11-unit"><figcaption><b>Accuracy by held-out unit</b></figcaption></figure>
+      <figure data-chart="e14-step"><figcaption><b>Accuracy by window step, windows grouped by trial or not</b></figcaption></figure>
+      <figure data-chart="e17-exg"><figcaption><b>Accuracy with EXG channels, EEG channels, and both</b></figcaption></figure>
+      <figure data-chart="e18-band"><figcaption><b>Pronounced-speech accuracy by frequency band</b></figcaption></figure>
+      <figure data-chart="e12-null"><figcaption><b>Accuracy minus permutation-null mean, by classifier setting</b></figcaption></figure>
+      <figure data-chart="e16-eegnet"><figcaption><b>EEGNet and Riemannian accuracy, trial CV and session held out</b></figcaption></figure>
+    </div>
+  </section>
+  <section class="family">
+    <h3>Listening · MEG / EEG <span class="data">· LibriBrain, MEG-MASC, Brennan and Hale 2019</span></h3>
+    <div class="charts">
+      <figure data-chart="meg" class="wide"><figcaption><b>Speech detection, phoneme classification and segment retrieval</b></figcaption></figure>
+    </div>
+  </section>
+  <section class="family">
+    <h3>Listening · fMRI → meaning <span class="data">· Tang et al. 2023</span></h3>
+    <div class="charts">
+      <figure data-chart="tang-subjects" class="wide"><figcaption><b>Subjects S1 to S3: measured and null mean, by metric</b></figcaption></figure>
+      <figure data-chart="tang-shuffle" class="wide"><figcaption><b>Shuffled-story control, z-score against z = 2</b></figcaption></figure>
+    </div>
+  </section>
+  <noscript><p class="sub">The charts need JavaScript; every value they draw is in the tables above.</p></noscript>
+</section>
+
+<section id="coverage">
+  <h2>Coverage</h2>
+  <p class="sub">Every experiment registered in <a href="{{repository}}/blob/main/pipeline/experiments.toml"><code>pipeline/experiments.toml</code></a>, and its state. Every method with results in the survey, and what the bench does with it, is listed in <a href="{{repository}}/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a>.</p>
+  <!-- synaptext:coverage -->
+</section>
+
+<section id="method">
+  <h2>How a value is measured</h2>
+  <ol>
+    <li>Pin the authors' code at a commit. Our patches are listed, with hashes, in each record.</li>
+    <li>Fetch the paper's public data from its host and verify the files' checksums.</li>
+    <li>Run <code>synaptext measure</code> on the paper's split, and the same model with our controls: noise or shuffled input, permutation nulls, a stricter held-out unit.</li>
+    <li>Write one run record per run: the measured values, the seeds and their spread, the held-out unit and n, the hardware and the wall time.</li>
+    <li>Build this page from the records with <code>synaptext site</code>.</li>
+  </ol>
+  <p>The evaluation rules are in the <a href="docs/protocol.html">evaluation protocol</a>.</p>
+</section>
+
+<section id="quickstart">
+  <h2>Quick start</h2>
+  <p>On Linux with git, <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://rustup.rs">Rust</a> and a C compiler, these commands install the toolkit and run the leakage audit on a synthetic example, on CPU in a few minutes. They are the README's quick start, which the tests run as written.</p>
+  <!-- synaptext:quickstart -->
+  <p>Then <code>synaptext doctor</code> shows what this machine can run, and <code>synaptext measure E1.1</code> measures an inner-speech EEG experiment without a GPU. It shows the dataset's size and licence and asks before it downloads.</p>
+</section>
+
+<section id="build">
+  <h2>Build on it</h2>
+  <p>The bench is also a toolkit, for research and for applications: build on the baselines, train on your own data, tune, compare against the controls, and take a model toward use. What it reports is measured values with their controls; it says nothing about whether a model is ready for any use. One command takes an experiment from a fresh clone to a measured value on your machine (<code>synaptext measure &lt;experiment&gt;</code>), and <code>synaptext audit</code> runs the same leakage and shortcut controls on your own decoder's saved predictions. Every command has <code>--json</code> output and documented exit codes, so scripts and coding agents can drive it.</p>
+  <ul class="plain">
+    <li><a href="docs/index.html#quick-start">Quick start</a>: install and the first commands.</li>
+    <li><a href="docs/audit.html">Auditing your own decoder</a>.</li>
+    <li><a href="docs/research.html">Research and applications</a> on top of the bench.</li>
+    <li><a href="docs/agents.html">For coding agents</a>: commands, JSON output and exit codes.</li>
+    <li><a href="docs/cli.html">CLI reference</a>: every command and flag; the <a href="docs/cli-guide.html">CLI guide</a> has each command's JSON document.</li>
+    <li><a href="docs/python-api.html">Python API reference</a>: the SDK for method envs and the plugin API.</li>
+    <li><a href="data/measured.csv">measured.csv</a> and <a href="data/site.json">site.json</a>: every measured value on this page as data.</li>
+  </ul>
+</section>
+
+<section id="authors">
+  <h2>If you wrote one of these papers</h2>
+  <p>Each row links to the setup we used: code commit, patches, data version, split and seeds. If your setup differs, <a href="{{repository}}/issues/new/choose">open an issue</a> with the author template. A run with a corrected setup is added as its own row next to the original; both stay.</p>
+</section>
+
+<section id="cite">
+  <h2>Data and citation</h2>
+  <p>Every value on this page comes from the run records at commit <a href="{{repository}}/tree/{{commit}}"><code>{{commit7}}</code></a>. Download <a href="data/measured.csv">measured.csv</a>, or open a run record from any row's drawer; the records are in the repository under <a href="{{repository}}/tree/{{commit}}/results"><code>results/</code></a>. Results are licensed CC BY 4.0.</p>
+  <p>If this bench or its numbers help your work, please cite the survey it was built for:</p>
+  <p class="ref">Yang, Y., Duan, Y., Liu, C., Wang, Y., Zhou, X., Lin, C.-T. &amp; Zhang, Y. Brain-to-Language Decoding: Paradigms, Signals, Methods, Evaluation, Practical Use and Beyond. <i>arXiv preprint</i> (2026). <a href="https://arxiv.org/abs/2609.27650">arXiv:2609.27650</a></p>
+  <div class="bib"><pre id="bib-survey">@misc{yang2026brain,
+  title         = {Brain-to-Language Decoding: Paradigms, Signals, Methods, Evaluation, Practical Use and Beyond},
+  author        = {Yang, Yiqian and Duan, Yiqun and Liu, Chenyu and Wang, Yiqi and Zhou, Xinliang and Lin, Chin-Teng and Zhang, Yu},
+  year          = {2026},
+  eprint        = {2609.27650},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL},
+  doi           = {10.48550/arXiv.2609.27650},
+  url           = {https://arxiv.org/abs/2609.27650}
+}
+</pre><button type="button" data-copy="bib-survey">Copy BibTeX</button></div>
+  <p>For a single value, cite its run id and commit: each row's drawer gives the line to use. Cite the original paper and dataset of the method too.</p>
+  <details class="refs">
+    <summary>References</summary>
+    <p>BibTeX for the survey and every entry below: <a href="{{repository}}/blob/main/docs/references.bib">docs/references.bib</a>.</p>
+    <h4>Methods we run</h4>
+        <ul class="refs">
+          <li>Tang, J., LeBel, A., Jain, S. &amp; Huth, A. G. Semantic reconstruction of continuous language from non-invasive brain recordings. <i>Nature Neuroscience</i> <b>26</b>, 858–866 (2023). <a href="https://doi.org/10.1038/s41593-023-01304-9">doi:10.1038/s41593-023-01304-9</a>.</li>
+          <li>Wang, Z. &amp; Ji, H. Open Vocabulary Electroencephalography-to-Text Decoding and Zero-Shot Sentiment Classification. In <i>Proceedings of the AAAI Conference on Artificial Intelligence</i> <b>36</b>, 5350–5358 (2022). <a href="https://doi.org/10.1609/aaai.v36i5.20472">doi:10.1609/aaai.v36i5.20472</a> · <a href="https://arxiv.org/abs/2112.02690">arXiv:2112.02690</a>.</li>
+          <li>Jo, H. et al. Evaluating EEG-to-text models through noise-based performance analysis. <i>Scientific Reports</i> <b>16</b>, 350 (2026). <a href="https://doi.org/10.1038/s41598-025-29587-x">doi:10.1038/s41598-025-29587-x</a> · <a href="https://arxiv.org/abs/2405.06459">arXiv:2405.06459</a>. Its arXiv version (v4) is titled “Are EEG-to-Text Models Working?”.</li>
+          <li>Liu, X., Shen, D. &amp; Liu, X. Learning Interpretable Representations Leads to Semantically Faithful EEG-to-Text Generation. <i>arXiv preprint</i> (2025). <a href="https://arxiv.org/abs/2505.17099">arXiv:2505.17099</a>.</li>
+          <li>Wang, Y., Wang, H., Guo, Y., Yang, H. &amp; Li, X. Escaping the BLEU Trap: A Signal-Grounded Framework with Decoupled Semantic Guidance for EEG-to-Text Decoding. <i>arXiv preprint</i> (2026). <a href="https://arxiv.org/abs/2603.03312">arXiv:2603.03312</a>.</li>
+          <li>Yin, C., Yu, Q., Fang, Z., Peng, C. &amp; Li, P. Rethinking Cross-Subject Data Splitting for Brain-to-Text Decoding. In <i>Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing</i>, 5675–5689 (2025). <a href="https://doi.org/10.18653/v1/2025.emnlp-main.289">doi:10.18653/v1/2025.emnlp-main.289</a> · <a href="https://arxiv.org/abs/2312.10987">arXiv:2312.10987</a>.</li>
+          <li>Défossez, A., Caucheteux, C., Rapin, J., Kabeli, O. &amp; King, J.-R. Decoding speech perception from non-invasive brain recordings. <i>Nature Machine Intelligence</i> <b>5</b>, 1097–1107 (2023). <a href="https://doi.org/10.1038/s42256-023-00714-5">doi:10.1038/s42256-023-00714-5</a> · <a href="https://arxiv.org/abs/2208.12266">arXiv:2208.12266</a>.</li>
+          <li>Jayalath, D. &amp; Parker Jones, O. MEG-XL: Data-Efficient Brain-to-Text via Long-Context Pre-Training. In <i>Proceedings of the 43rd International Conference on Machine Learning</i> <b>306</b>, 50968–50985 (2026). <a href="https://arxiv.org/abs/2602.02494">arXiv:2602.02494</a>.</li>
+          <li>Özdogan, M. et al. LibriBrain: Over 50 Hours of Within-Subject MEG to Improve Speech Decoding Methods at Scale. In <i>Advances in Neural Information Processing Systems 38 (NeurIPS 2025), Datasets and Benchmarks Track</i>, 17016–17053 (2025). <a href="https://doi.org/10.52202/085713-0511">doi:10.52202/085713-0511</a> · <a href="https://arxiv.org/abs/2506.02098">arXiv:2506.02098</a>.</li>
+        </ul>
+        <h4>Models in the inner-speech leakage audit</h4>
+        <ul class="refs">
+          <li>Lawhern, V. J. et al. EEGNet: a compact convolutional neural network for EEG-based brain–computer interfaces. <i>Journal of Neural Engineering</i> <b>15</b>, 056013 (2018). <a href="https://doi.org/10.1088/1741-2552/aace8c">doi:10.1088/1741-2552/aace8c</a> · <a href="https://arxiv.org/abs/1611.08024">arXiv:1611.08024</a>.</li>
+          <li>Barachant, A., Bonnet, S., Congedo, M. &amp; Jutten, C. Multiclass Brain–Computer Interface Classification by Riemannian Geometry. <i>IEEE Transactions on Biomedical Engineering</i> <b>59</b>, 920–928 (2012). <a href="https://doi.org/10.1109/TBME.2011.2172210">doi:10.1109/TBME.2011.2172210</a>.</li>
+        </ul>
+        <h4>Datasets</h4>
+        <ul class="refs">
+          <li>Nieto, N., Peterson, V., Rufiner, H. L., Kamienkowski, J. E. &amp; Spies, R. Thinking out loud, an open-access EEG-based BCI dataset for inner speech recognition. <i>Scientific Data</i> <b>9</b>, 52 (2022). <a href="https://doi.org/10.1038/s41597-022-01147-2">doi:10.1038/s41597-022-01147-2</a>. Data: OpenNeuro ds003626.</li>
+          <li>Hollenstein, N. et al. ZuCo, a simultaneous EEG and eye-tracking resource for natural sentence reading. <i>Scientific Data</i> <b>5</b>, 180291 (2018). <a href="https://doi.org/10.1038/sdata.2018.291">doi:10.1038/sdata.2018.291</a>. Data: OSF q3zws.</li>
+          <li>Hollenstein, N., Troendle, M., Zhang, C. &amp; Langer, N. ZuCo 2.0: A Dataset of Physiological Recordings During Natural Reading and Annotation. In <i>Proceedings of the Twelfth Language Resources and Evaluation Conference</i>, 138–146 (2020). <a href="https://arxiv.org/abs/1912.00903">arXiv:1912.00903</a>. Data: OSF 2urht.</li>
+          <li>LeBel, A. et al. A natural language fMRI dataset for voxelwise encoding models. <i>Scientific Data</i> <b>10</b>, 555 (2023). <a href="https://doi.org/10.1038/s41597-023-02437-z">doi:10.1038/s41597-023-02437-z</a>. Data: OpenNeuro ds003020; the test responses are OpenNeuro ds004510.</li>
+          <li>Gwilliams, L. et al. Introducing MEG-MASC a high-quality magneto-encephalography dataset for evaluating natural speech processing. <i>Scientific Data</i> <b>10</b>, 862 (2023). <a href="https://doi.org/10.1038/s41597-023-02752-5">doi:10.1038/s41597-023-02752-5</a> · <a href="https://arxiv.org/abs/2208.11488">arXiv:2208.11488</a>. Data: OSF ag3kj, h2tzn, u5327.</li>
+          <li>Brennan, J. R. &amp; Hale, J. T. Hierarchical structure guides rapid linguistic predictions during naturalistic listening. <i>PLOS ONE</i> <b>14</b>, e0207741 (2019). <a href="https://doi.org/10.1371/journal.pone.0207741">doi:10.1371/journal.pone.0207741</a>. Data: Deep Blue Data, <a href="https://doi.org/10.7302/Z29C6VNH">doi:10.7302/Z29C6VNH</a> (E4.6).</li>
+        </ul>
+        <h4>Planned or blocked methods and datasets</h4>
+        <ul class="refs">
+          <li>Willett, F. R. et al. A high-performance speech neuroprosthesis. <i>Nature</i> <b>620</b>, 1031–1036 (2023). <a href="https://doi.org/10.1038/s41586-023-06377-x">doi:10.1038/s41586-023-06377-x</a>. Data: Dryad, <a href="https://doi.org/10.5061/dryad.x69p8czpq">doi:10.5061/dryad.x69p8czpq</a>.</li>
+          <li>Card, N. S. et al. An Accurate and Rapidly Calibrating Speech Neuroprosthesis. <i>New England Journal of Medicine</i> <b>391</b>, 609–618 (2024). <a href="https://doi.org/10.1056/NEJMoa2314132">doi:10.1056/NEJMoa2314132</a>. Data: Dryad, <a href="https://doi.org/10.5061/dryad.dncjsxm85">doi:10.5061/dryad.dncjsxm85</a>.</li>
+          <li>Willett, F. R. et al. Brain-to-Text Benchmark '24: Lessons Learned. <i>arXiv preprint</i> (2024). <a href="https://arxiv.org/abs/2412.17227">arXiv:2412.17227</a>.</li>
+          <li>Feghhi, E., Hu, J., Hadidi, N. &amp; Kao, J. C. Lightbeam: An Accurate and Memory-Efficient CTC Decoder for Speech Neuroprostheses. In <i>Proc. Interspeech 2026</i>, 861–865 (2026). <a href="https://doi.org/10.21437/Interspeech.2026-2947">doi:10.21437/Interspeech.2026-2947</a> · <a href="https://arxiv.org/abs/2603.14002">arXiv:2603.14002</a>.</li>
+          <li>d'Ascoli, S. et al. Towards decoding individual words from non-invasive brain recordings. <i>Nature Communications</i> <b>16</b>, 10521 (2025). <a href="https://doi.org/10.1038/s41467-025-65499-0">doi:10.1038/s41467-025-65499-0</a> · <a href="https://arxiv.org/abs/2412.17829">arXiv:2412.17829</a>.</li>
+          <li>Bel, C., Bonnaire, J., Pallier, C. &amp; King, J.-R. LPP MEG Listen. OpenNeuro dataset ds007523 (2026). <a href="https://doi.org/10.18112/openneuro.ds007523.v1.0.0">doi:10.18112/openneuro.ds007523.v1.0.0</a>.</li>
+          <li>Broderick, M. P., Anderson, A. J., Di Liberto, G. M., Crosse, M. J. &amp; Lalor, E. C. Electrophysiological Correlates of Semantic Dissimilarity Reflect the Comprehension of Natural, Narrative Speech. <i>Current Biology</i> <b>28</b>, 803–809.e3 (2018). <a href="https://doi.org/10.1016/j.cub.2018.01.080">doi:10.1016/j.cub.2018.01.080</a>. Data: Dryad, <a href="https://doi.org/10.5061/dryad.070jc">doi:10.5061/dryad.070jc</a>.</li>
+          <li>Schoffelen, J.-M. et al. A 204-subject multimodal neuroimaging dataset to study language processing. <i>Scientific Data</i> <b>6</b>, 17 (2019). <a href="https://doi.org/10.1038/s41597-019-0020-y">doi:10.1038/s41597-019-0020-y</a>.</li>
+          <li>Lu, W. et al. Brain-Inspired fMRI-to-Text Decoding via Incremental and Wrap-Up Language Modeling. In <i>Advances in Neural Information Processing Systems</i> <b>38</b>, 149986–150009 (2025). <a href="https://doi.org/10.52202/085713-5015">doi:10.52202/085713-5015</a>.</li>
+          <li>Nastase, S. A. et al. The “Narratives” fMRI dataset for evaluating models of naturalistic language comprehension. <i>Scientific Data</i> <b>8</b>, 250 (2021). <a href="https://doi.org/10.1038/s41597-021-01033-3">doi:10.1038/s41597-021-01033-3</a>.</li>
+          <li>Van Essen, D. C. et al. The WU-Minn Human Connectome Project: An overview. <i>NeuroImage</i> <b>80</b>, 62–79 (2013). <a href="https://doi.org/10.1016/j.neuroimage.2013.05.041">doi:10.1016/j.neuroimage.2013.05.041</a>.</li>
+        </ul>
+  </details>
+</section>
+</main>
+
+<aside id="drawer" role="dialog" aria-labelledby="drawer-title" hidden>
+  <div class="drawer-head"><h2 id="drawer-title"></h2><button type="button" class="close" data-close aria-label="Close">Close</button></div>
+  <div class="drawer-body"></div>
+</aside>
+</body>
+</html>

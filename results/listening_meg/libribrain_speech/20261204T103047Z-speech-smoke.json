@@ -1,0 +1,156 @@
+{
+ "family": "listening_meg",
+ "method": "libribrain_speech",
+ "run_id": "20261204T103047Z-speech-smoke",
+ "bench_commit": "40fd2d8",
+ "host": "<host>",
+ "written_utc": "2026-12-04T10:31:49Z",
+ "environment": {
+  "python": "3.10.22",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.5",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.6.1",
+  "mne": "1.9.0",
+  "torch": "2.7.1+cu126"
+ },
+ "dataset": "LibriBrain 2025, HF pnpl/LibriBrain@5a7c332 (serialised H5 + events), $BENCH_DATA/libribrain",
+ "upstream": {
+  "libribrain-experiments": "neural-processing-lab/libribrain-experiments@08e4d8feedf458c8b68e14472d4885a9e951c4dc",
+  "frozen-pnpl": "neural-processing-lab/frozen-pnpl@dc85ce06c60e8a5044c09f432261b1b2bff99b9a"
+ },
+ "patches": [
+  "families/listening_meg/patches/frozen_pnpl_readonly_stats.diff",
+  "families/listening_meg/patches/libribrain_experiments_validation.diff"
+ ],
+ "config": "configs/speech/full-training/base-config.yaml (paths substituted, general.wandb false, SMOKE: 1 training run, 1 epoch x 20 batches)",
+ "metric": "F1 of the speech class (binary, per 0.5 s window, label = middle sample)",
+ "split_units": {
+  "test": "session: Sherlock1 ses-12 run-2 held out",
+  "val": "Sherlock1 ses-11 run-2"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "sub-0"
+ ],
+ "seeds": [
+  0,
+  1,
+  2
+ ],
+ "n_seeds": 3,
+ "device": "cpu",
+ "gpu": null,
+ "workers": 2,
+ "smoke": true,
+ "raw_dir": "<workspace>/runs/listening_meg/libribrain_speech/20261204T103047Z-speech-smoke",
+ "wall_secs": 62,
+ "readonly_guard": {
+  "n_files": 182,
+  "changed": []
+ },
+ "summary": {
+  "all": {
+   "f1_speech": 0.8624791105588278,
+   "f1_speech_seed_sd": 0.00452314862183596,
+   "f1_speech_min": 0.8577006459236145,
+   "f1_speech_max": 0.8666941523551941,
+   "f1_speech_naive_chance": 0.7847798864046732,
+   "f1_macro": 0.5778757135073344,
+   "f1_macro_naive_chance": 0.4973653157552083,
+   "bal_acc": 0.575586219628652,
+   "circular_null_p_max": 0.000999000999000999
+  },
+  "per_seed": {
+   "0": {
+    "f1_speech": 0.8577006459236145,
+    "f1_speech_naive_chance": 0.787797212600708,
+    "f1_macro": 0.6176548600196838,
+    "f1_macro_naive_chance": 0.5016929507255554,
+    "f1_micro": 0.7683615684509277,
+    "bal_acc": 0.6059507131576538,
+    "bal_acc_naive_chance": 0.5025780200958252,
+    "acc_uniform_random": 0.5038841962814331,
+    "n_test_windows": 2832,
+    "label_counts_test": [
+     656,
+     2176
+    ],
+    "circular_null": {
+     "metric": "f1_speech",
+     "n": 1000,
+     "mean": 0.8114017353579176,
+     "sd": 0.0034288702717277172,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.6015280485153198,
+     "f1_micro": 0.7715355753898621,
+     "bal_acc": 0.5912484526634216,
+     "n_windows": 2670
+    },
+    "secs": 21
+   },
+   "1": {
+    "f1_speech": 0.8630425333976746,
+    "f1_speech_naive_chance": 0.7839533686637878,
+    "f1_macro": 0.5774907469749451,
+    "f1_macro_naive_chance": 0.4909783601760864,
+    "f1_micro": 0.770480215549469,
+    "bal_acc": 0.5727223753929138,
+    "bal_acc_naive_chance": 0.4925854206085205,
+    "acc_uniform_random": 0.49858757853507996,
+    "n_test_windows": 2832,
+    "label_counts_test": [
+     656,
+     2176
+    ],
+    "circular_null": {
+     "metric": "f1_speech",
+     "n": 1000,
+     "mean": 0.8322300884955751,
+     "sd": 0.0028178292905520754,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.5709778070449829,
+     "f1_micro": 0.7805243730545044,
+     "bal_acc": 0.5663899183273315,
+     "n_windows": 2670
+    },
+    "secs": 22
+   },
+   "2": {
+    "f1_speech": 0.8666941523551941,
+    "f1_speech_naive_chance": 0.7825890779495239,
+    "f1_macro": 0.5384815335273743,
+    "f1_macro_naive_chance": 0.49942463636398315,
+    "f1_micro": 0.7718926668167114,
+    "bal_acc": 0.5480855703353882,
+    "bal_acc_naive_chance": 0.5000392198562622,
+    "acc_uniform_random": 0.4968220293521881,
+    "n_test_windows": 2832,
+    "label_counts_test": [
+     656,
+     2176
+    ],
+    "circular_null": {
+     "metric": "f1_speech",
+     "n": 1000,
+     "mean": 0.8467556747833265,
+     "sd": 0.00212681736319926,
+     "p": 0.000999000999000999
+    },
+    "val": {
+     "f1_macro": 0.5556026101112366,
+     "f1_micro": 0.7928838729858398,
+     "bal_acc": 0.5580454468727112,
+     "n_windows": 2670
+    },
+    "secs": 20
+   }
+  }
+ },
+ "comparison": []
+}

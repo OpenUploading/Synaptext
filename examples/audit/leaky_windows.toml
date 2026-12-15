@@ -1,0 +1,19 @@
+# Demonstrates: the split-leakage check, on windows of one trial that fall in both train and test (evaluation rule 3).
+# Model mode on someone else's dataset, with a reference decoder: windows of one trial in train and test
+# (evaluation rule 3, docs/protocol.md §3). Generate the data first: python examples/audit/make_synthetic.py --out DIR; then synaptext audit DIR/leaky_windows.toml
+label = "example-leaky-windows"
+task = "classification"
+metric = "balanced_accuracy"
+held_out_unit = "trial"          # the unit that must never be in train and test of the same fold
+dataset = "synthetic: 2 participants x 40 trials x 4 windows, no class signal (examples/audit/make_synthetic.py)"
+n_perm = 1000
+
+[groups]                         # role = array name in the .npz
+trial = "trial"
+participant = "participant"
+
+[model]
+entry = "synaptext.audit_models:logreg"
+data = "data/leaky_windows.npz"
+user_folds = "fold"              # the user's own split: stratified over windows, so it leaks trials
+n_refit = 50

@@ -1,0 +1,937 @@
+name = "brennan2019"
+description = "Brennan & Hale 2019 EEG (Alice in Wonderland, chapter 1), NEMAR nm000180 @ e37db55 (BIDS, CC-BY-4.0, DOI 10.82901/nemar.nm000180): the files brainmagick's brennan2019 study reads (2.89 GB): the 42 proc/S*.mat and the 12 wavs (re-hosted from Deep Blue v2), the BrainVision EEG of the 31 of brainmagick's 33 subjects NEMAR has (converted by NEMAR from Deep Blue v1's FieldTrip S*.mat with mne_bids / pybv 0.7.6), Deep Blue's own AliceChapterOne-EEG.csv (SHA1-checked), and Deep Blue v1's proc.zip to check the proc files against; families/listening_meg/SPEC.md, E4.6"
+license = "CC-BY-4.0 (NEMAR dataset_description.json); Deep Blue v1 and v2: CC BY 4.0"
+dest = "brennan2019"
+
+# Deep Blue (doi:10.7302/Z29C6VNH v1, 10.7302/746w-g237 v2) answers scripted downloads with a Cloudflare challenge, from
+# the Mac, the shared server and Azure alike, so NEMAR's copy was approved on 2026-12-10. Generated from a clone of
+# github.com/nemarDatasets/nm000180 at e37db55b334496f1602489963f94f354012ba580: annexed files (git-annex pointer or link
+# SHA256E-s<size>--<sha256>) come from NEMAR's public S3 remote by key, with that size and sha256; files kept in git
+# come from raw.githubusercontent.com at the same commit, with the sha256 of their bytes. Not fetched: the other 14
+# NEMAR subjects, which brainmagick excludes or never had. Missing from NEMAR: S04, S16 (in
+# brainmagick's 33; Deep Blue lists both). Per-file comparison with the archived Deep Blue listings:
+# families/listening_meg/brennan_nemar_provenance.tsv.
+#
+# AliceChapterOne-EEG.csv is not NEMAR's: theirs is the authors' later GitHub copy (cnllab/alice-eeg-shared), which
+# spells one word differently. Deep Blue's own file comes from a GitHub copy committed on 2022-09-06 whose SHA1
+# (8b81752f6c98499534be7bbfa5263552016683f6) equals the checksum Deep Blue lists for it. The same commit holds Deep
+# Blue v1's proc.zip, which the paper used; NEMAR's proc files are v2's, and check_brennan.py compares them with it.
+[[source]]
+kind = "http"
+dest_subdir = "deepblue"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/SeanNobel/speech-decoding/1a4c61dea4e5681f673954c6b0ef3c5db3a158ea/data/Brennan2018/AliceChapterOne-EEG.csv"
+path = "AliceChapterOne-EEG.csv"
+size = 284984
+sha256 = "b731132c5b423b5daaecc06b0e0c259d9829f189f0174e4852a753a877e99b48"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/SeanNobel/speech-decoding/1a4c61dea4e5681f673954c6b0ef3c5db3a158ea/data/Brennan2018/proc.zip"
+path = "proc.zip"
+size = 2938735
+sha256 = "03ce981edb5742537d1092bf2aee57abcbfc7c56b7bb1eb1c7696fec4f35e307"
+
+[[source]]
+kind = "http"
+dest_subdir = "nm000180"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/dataset_description.json"
+path = "dataset_description.json"
+size = 2432
+sha256 = "49a87d8e37ff7a8ef2b35e5ee67a1690683fee32865aab9734bf1d3cc4838840"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/participants.tsv"
+path = "participants.tsv"
+size = 2344
+sha256 = "dab792466c5596a1812f75f4c852616eafb39154f5cb6042d38785a64afb49c4"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/README.md"
+path = "sourcedata/README.md"
+size = 875
+sha256 = "1691b81b4118075bb574e6f6ec093500331e7f6303d9f42fb3bdd6ea96aa60a2"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S01.mat"
+path = "sourcedata/proc/S01.mat"
+size = 65647
+sha256 = "00fbaee2cb1089e9f84c1055c72e43d316dd4d8ee1b168160bc8ea335c5985d6"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S02.mat"
+path = "sourcedata/proc/S02.mat"
+size = 62114
+sha256 = "635213637b920116d390b11f2c28bdf7e1a84b80c8af06e05e4df0622d08c45a"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S03.mat"
+path = "sourcedata/proc/S03.mat"
+size = 65062
+sha256 = "958f9256fda45c1fa3e84dafdf564659828574d3d38ee77b044f4b417cc0afaa"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S04.mat"
+path = "sourcedata/proc/S04.mat"
+size = 64884
+sha256 = "ad4084597e018049bbe8fa414da5aa08fdd69586a05630e129306cd8d4678189"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S05.mat"
+path = "sourcedata/proc/S05.mat"
+size = 64195
+sha256 = "bce40d799f14789b0b6eb3bb87d5041ee7c7ee44f0fa3186c5993d4e1e2cab79"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S06.mat"
+path = "sourcedata/proc/S06.mat"
+size = 65764
+sha256 = "495639305b3ff45af28dcde188489df287d80fef02e13c9d7335ae3f342b5dea"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S07.mat"
+path = "sourcedata/proc/S07.mat"
+size = 59689
+sha256 = "c8c55796a96cc6eaa039f81475abde888d65842b682760bb6fe39568aab14545"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S08.mat"
+path = "sourcedata/proc/S08.mat"
+size = 64504
+sha256 = "12c9c38b36aa51e0f94fae9eb297fb50175846c0fc2053b28ff2477eace522eb"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S09.mat"
+path = "sourcedata/proc/S09.mat"
+size = 64703
+sha256 = "9129ec3fce28e1bbb26f8d9f192491532ee645c41053edd814028d4e8811acb4"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S10.mat"
+path = "sourcedata/proc/S10.mat"
+size = 68291
+sha256 = "64bee8fd90bbc92caaf52821c5ecfddfca3c69a206fe388aadc5721c8e1e8ad4"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S11.mat"
+path = "sourcedata/proc/S11.mat"
+size = 63712
+sha256 = "3790c276e1a6298fd94ee5c88afe0a48cf01807a9e4cdc7e0cd99a437b05f4e8"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S12.mat"
+path = "sourcedata/proc/S12.mat"
+size = 68000
+sha256 = "a4c56d6c18312473471bb5c9226c68f5e346f5d91f19d362b3c72f77965dda4d"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S13.mat"
+path = "sourcedata/proc/S13.mat"
+size = 66689
+sha256 = "587ca787b409345e5f125c5ef3dd19b843dfc88b4fd494a86978861b0b18e7d7"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S14.mat"
+path = "sourcedata/proc/S14.mat"
+size = 60052
+sha256 = "2fddce6c5626e53999d3ac8641fd5533ba30277671631f4378f25558207eee3c"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S15.mat"
+path = "sourcedata/proc/S15.mat"
+size = 69220
+sha256 = "b25909ad5088dc5ad57da25e71a19cf9d0f04a6ff63b847d564c261c03e187cb"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S16.mat"
+path = "sourcedata/proc/S16.mat"
+size = 62062
+sha256 = "5360c5c78aa9a8fba59c977fd06ce39a007ac7a24ce4b36886675fb9a0d98e67"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S17.mat"
+path = "sourcedata/proc/S17.mat"
+size = 63173
+sha256 = "64d8d172f5cccb54a6e24f8d2955c6b60647ffd42747f9891e598ebee9e8e336"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S18.mat"
+path = "sourcedata/proc/S18.mat"
+size = 66476
+sha256 = "354419b6200a0904b4646e9ffd42bcf493b83e14bc810bc9a7ac0266a0bb69ae"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S19.mat"
+path = "sourcedata/proc/S19.mat"
+size = 64849
+sha256 = "343707bf8049661019614ddbd2099b8defd4022ba170f57e6c6f32fe31336ddd"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S20.mat"
+path = "sourcedata/proc/S20.mat"
+size = 65976
+sha256 = "4c237ee54964bd9995bb6c470d110aeecb7a2093438e621d7aaa71d4bbb5ab71"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S21.mat"
+path = "sourcedata/proc/S21.mat"
+size = 63456
+sha256 = "db318df59132df4466b71921e2381f5e9795e158bdd4aada1d9f202212afa72a"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S22.mat"
+path = "sourcedata/proc/S22.mat"
+size = 68628
+sha256 = "0906a52c174e83cf36a43dc2e95d74794e86630ec8c8cd978e1b1c69234162fc"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S23.mat"
+path = "sourcedata/proc/S23.mat"
+size = 65545
+sha256 = "d13ae7916f53cbd0fb18d9d53fc4be0214989e30f4eb0394d67bc3b45b5b6a9b"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S24.mat"
+path = "sourcedata/proc/S24.mat"
+size = 60229
+sha256 = "3a38e521331b86b5b59aac05fac5fc76ca6e527010ef47bf36506bd4bdfaeec9"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S25.mat"
+path = "sourcedata/proc/S25.mat"
+size = 55584
+sha256 = "c8c1f6877376195345d0c9d978d606eeb7719104fd676ab871a673aa17302e1f"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S26.mat"
+path = "sourcedata/proc/S26.mat"
+size = 58950
+sha256 = "8a066663ffd73c3e94baf6a9b97f57a27c2183901238c89782d5f4efacb8730e"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S27.mat"
+path = "sourcedata/proc/S27.mat"
+size = 65622
+sha256 = "350c3cf4f9ede33112bd5557afee9a2d0f6c3503c865138967ee00f030f1b594"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S30.mat"
+path = "sourcedata/proc/S30.mat"
+size = 62802
+sha256 = "3dd54af508b6da9c7221a5476f92e5cc25c083dd0d1e4e7fbfda7e6d3d341e89"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S32.mat"
+path = "sourcedata/proc/S32.mat"
+size = 55610
+sha256 = "9267455c6110accf564bfcf2bec1dd7a733a9be6045aaed3e1b1ea0734e33a26"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S34.mat"
+path = "sourcedata/proc/S34.mat"
+size = 59190
+sha256 = "e75642304a7cce143c37426b29fe7fa96a80beb8a326f22e26ecf4f66f85c119"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S35.mat"
+path = "sourcedata/proc/S35.mat"
+size = 61223
+sha256 = "c719d9c3900eaecbf92960f786daa75be0847c2bddc63aabfa6c18c716fbc140"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S36.mat"
+path = "sourcedata/proc/S36.mat"
+size = 64686
+sha256 = "e2a6fb0e2d6befa4cb75fc3656c835e2b2233fec1abd4ed53e42b680959cdd0f"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S37.mat"
+path = "sourcedata/proc/S37.mat"
+size = 62604
+sha256 = "6a815ba254b35044c45f7525d25d55f6eadd798954d4fcfa7622d551533c4f7b"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S38.mat"
+path = "sourcedata/proc/S38.mat"
+size = 64368
+sha256 = "b6826df62dbcdb06dfffadb8d9605de71aaf1cd3d4e53174f054be61487ebf3d"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S39.mat"
+path = "sourcedata/proc/S39.mat"
+size = 67251
+sha256 = "ed3e1786bd47b6c101b3697849932178db9e228074f58efb0b494026839607e5"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S40.mat"
+path = "sourcedata/proc/S40.mat"
+size = 64840
+sha256 = "8eecf72370b5d7772d8bdca28fc5b093227215c4571bd1970d4001a8a0f4b558"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S41.mat"
+path = "sourcedata/proc/S41.mat"
+size = 64689
+sha256 = "52cfb456787f18c78714037d58c5c3a09a0b03125d369f63e8bd1d212d059512"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S42.mat"
+path = "sourcedata/proc/S42.mat"
+size = 67011
+sha256 = "d2bad02da8514b592fc7820ce374e163928ac8eb7f710481b2c4262ee1867b23"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S43.mat"
+path = "sourcedata/proc/S43.mat"
+size = 67776
+sha256 = "ca56ef0caa93b828c49f2625876d469168059b91391ca43c817055d81fbff51b"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S44.mat"
+path = "sourcedata/proc/S44.mat"
+size = 65222
+sha256 = "16212d4feecc5059f276234963adf6544585a9d768b3a45f16a41e5e7da6e82e"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S45.mat"
+path = "sourcedata/proc/S45.mat"
+size = 63977
+sha256 = "fb8796f50c60a03692e4e5e9f638512dd9fcac558647ce3bde552951bf062743"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sourcedata/proc/S48.mat"
+path = "sourcedata/proc/S48.mat"
+size = 62063
+sha256 = "bedf9e16cc847d2f933936349f1509ac5adfdfe5763c122f81bcd58b7013476c"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5075126--0d283709e216b2a3142011ee70d0ddcdb629319f98b787ddc5a21b59647ff49e.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile1.wav"
+size = 5075126
+sha256 = "0d283709e216b2a3142011ee70d0ddcdb629319f98b787ddc5a21b59647ff49e"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5366590--45610c4c7179ace6636f7996c046888ad662a1b8d0783bee0756bc59243bcc08.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile2.wav"
+size = 5366590
+sha256 = "45610c4c7179ace6636f7996c046888ad662a1b8d0783bee0756bc59243bcc08"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5579526--d08f407b39b3b55a15dcb5c9d288c5451794d5b04a916c3240a825f073418c23.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile3.wav"
+size = 5579526
+sha256 = "d08f407b39b3b55a15dcb5c9d288c5451794d5b04a916c3240a825f073418c23"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s6173036--6f84bcc8c776b36ea6f32d0e2abb4374891f9c541d7faacd860e74e103ffc723.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile4.wav"
+size = 6173036
+sha256 = "6f84bcc8c776b36ea6f32d0e2abb4374891f9c541d7faacd860e74e103ffc723"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5845282--f35f7c11e7b434374c4d2546a477da558d536654b34ed2274ff37d77ef2b39c3.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile5.wav"
+size = 5845282
+sha256 = "f35f7c11e7b434374c4d2546a477da558d536654b34ed2274ff37d77ef2b39c3"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5625224--9ff087cd534bb4ac2a7d4a8c3a3014e35d6c1a4dd010e454faa7dd214c88abd1.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile6.wav"
+size = 5625224
+sha256 = "9ff087cd534bb4ac2a7d4a8c3a3014e35d6c1a4dd010e454faa7dd214c88abd1"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5547546--7228a59757e6b74e15cbec25b6e66c3db002553cc567b9cc6f22782f6cbab37e.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile7.wav"
+size = 5547546
+sha256 = "7228a59757e6b74e15cbec25b6e66c3db002553cc567b9cc6f22782f6cbab37e"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5054840--4e66a75cba3f8510d95fe3772e4386916884fb80d0e3298820e342b953e83c98.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile8.wav"
+size = 5054840
+sha256 = "4e66a75cba3f8510d95fe3772e4386916884fb80d0e3298820e342b953e83c98"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5047390--839d5ea0dfb2dc88d109ba534a6eb45c4d86484efddb0522237c9baff53576c2.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile9.wav"
+size = 5047390
+sha256 = "839d5ea0dfb2dc88d109ba534a6eb45c4d86484efddb0522237c9baff53576c2"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s5404028--924979910c003226ab94531621786b517ca6c8f3949121300a492ee38cc33603.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile10.wav"
+size = 5404028
+sha256 = "924979910c003226ab94531621786b517ca6c8f3949121300a492ee38cc33603"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s4954254--972b4707b8e69ddd7329fd70e5474639a2bac34dcb56e35aba140499edab61ee.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile11.wav"
+size = 4954254
+sha256 = "972b4707b8e69ddd7329fd70e5474639a2bac34dcb56e35aba140499edab61ee"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s4143950--0d8187497d7cfb25b2f9696bcfe9adc0b46c04dceae70d7bb97c67d21a537a85.wav"
+path = "stimuli/DownTheRabbitHoleFinal_SoundFile12.wav"
+size = 4143950
+sha256 = "0d8187497d7cfb25b2f9696bcfe9adc0b46c04dceae70d7bb97c67d21a537a85"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1729--86568dcbf992dd8942a048d460b71504d0fb09ac316412b090a1a85d6bc99efb.vhdr"
+path = "sub-001/eeg/sub-001_task-alicelistening_eeg.vhdr"
+size = 1729
+sha256 = "86568dcbf992dd8942a048d460b71504d0fb09ac316412b090a1a85d6bc99efb"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90898200--e101562b63c01904cfe9637b84aa698bf01a8c90060e950a7ef4d6680b024da2.eeg"
+path = "sub-001/eeg/sub-001_task-alicelistening_eeg.eeg"
+size = 90898200
+sha256 = "e101562b63c01904cfe9637b84aa698bf01a8c90060e950a7ef4d6680b024da2"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-001/eeg/sub-001_task-alicelistening_eeg.vmrk"
+path = "sub-001/eeg/sub-001_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "92784b05bc52b776d9248e3679585a86059b94fbd3714b09d5ac2359fe02c04a"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--0602b767a2df18a0cbb8482830ed75539f524636d7716cf6061ab060913a85b3.vhdr"
+path = "sub-003/eeg/sub-003_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "0602b767a2df18a0cbb8482830ed75539f524636d7716cf6061ab060913a85b3"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91090400--ff37de0fc49553b13c2890a534d5195e8335e29644d416787d486219e73db797.eeg"
+path = "sub-003/eeg/sub-003_task-alicelistening_eeg.eeg"
+size = 91090400
+sha256 = "ff37de0fc49553b13c2890a534d5195e8335e29644d416787d486219e73db797"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-003/eeg/sub-003_task-alicelistening_eeg.vmrk"
+path = "sub-003/eeg/sub-003_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "f7c3f8242fc9b0ec48cafa9a60c2837b42742d7f2211923b37199d3e0d7f7429"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--e25aecd1721b9b965c376f051b0f446664219a3b2f1a3af738a80a679d3329b4.vhdr"
+path = "sub-005/eeg/sub-005_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "e25aecd1721b9b965c376f051b0f446664219a3b2f1a3af738a80a679d3329b4"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s92460600--5edd182a4ae9ed9cfbd6671b4672fe6b5b3160fe4c1945795774472e2f1f8451.eeg"
+path = "sub-005/eeg/sub-005_task-alicelistening_eeg.eeg"
+size = 92460600
+sha256 = "5edd182a4ae9ed9cfbd6671b4672fe6b5b3160fe4c1945795774472e2f1f8451"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-005/eeg/sub-005_task-alicelistening_eeg.vmrk"
+path = "sub-005/eeg/sub-005_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "a158f19967cf0a6efddae79b31e61b40a5e4e2691db989064eae82358d046995"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--cf19cb346677508dc6f82e0b27a88b1f6ec340a6f6c38ba77e63a8e17ebfcf58.vhdr"
+path = "sub-006/eeg/sub-006_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "cf19cb346677508dc6f82e0b27a88b1f6ec340a6f6c38ba77e63a8e17ebfcf58"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91127600--c45d3d22d1b58a1242e9bfd615e028bdd39a45a30a6510a04528731443f7c41e.eeg"
+path = "sub-006/eeg/sub-006_task-alicelistening_eeg.eeg"
+size = 91127600
+sha256 = "c45d3d22d1b58a1242e9bfd615e028bdd39a45a30a6510a04528731443f7c41e"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-006/eeg/sub-006_task-alicelistening_eeg.vmrk"
+path = "sub-006/eeg/sub-006_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "0149f674d0173079ad25f741d72169c37809a773b86f8ef665da1d2c501f3a1f"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--907ebb04e879ce75ee1215f9d13099afae7a06a41f3e7d65161696f5933fdd34.vhdr"
+path = "sub-007/eeg/sub-007_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "907ebb04e879ce75ee1215f9d13099afae7a06a41f3e7d65161696f5933fdd34"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91456200--41198a3aca0e041a5e3284d6669dce93239c301c675d2db0df3262113d0f7739.eeg"
+path = "sub-007/eeg/sub-007_task-alicelistening_eeg.eeg"
+size = 91456200
+sha256 = "41198a3aca0e041a5e3284d6669dce93239c301c675d2db0df3262113d0f7739"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-007/eeg/sub-007_task-alicelistening_eeg.vmrk"
+path = "sub-007/eeg/sub-007_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "fa70e4fb6e9df5f8cf90eaa8dbc9dd9cfbc9a1d2ccf81df6613b11e44f40691c"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--9443957f17ec5abe2cee59ea9008995e21d5a2c3d0c63fd9133c9b669dbaa064.vhdr"
+path = "sub-008/eeg/sub-008_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "9443957f17ec5abe2cee59ea9008995e21d5a2c3d0c63fd9133c9b669dbaa064"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91654600--9e38c07e726569e031b813cf40163c72cbbd959dc7960e2e22a28b4e8d270a58.eeg"
+path = "sub-008/eeg/sub-008_task-alicelistening_eeg.eeg"
+size = 91654600
+sha256 = "9e38c07e726569e031b813cf40163c72cbbd959dc7960e2e22a28b4e8d270a58"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-008/eeg/sub-008_task-alicelistening_eeg.vmrk"
+path = "sub-008/eeg/sub-008_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "30c1e19358ccd86d0ebcbe1d4f9f45ed620acc726ec8b15438059328125d5239"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--d681fe0d736f167b75941e4a3aeac5add167e10dc66580e1b58ea25ac9743501.vhdr"
+path = "sub-009/eeg/sub-009_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "d681fe0d736f167b75941e4a3aeac5add167e10dc66580e1b58ea25ac9743501"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91437600--d736608e6d9fee56c210d692717a4efc526546e02e3e62889cd815de37e0ae14.eeg"
+path = "sub-009/eeg/sub-009_task-alicelistening_eeg.eeg"
+size = 91437600
+sha256 = "d736608e6d9fee56c210d692717a4efc526546e02e3e62889cd815de37e0ae14"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-009/eeg/sub-009_task-alicelistening_eeg.vmrk"
+path = "sub-009/eeg/sub-009_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "abd5407d75fcf7249b73924328c8374bca224493ac169ca55d92742c1d032af9"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--8a9685002deaa92a131cf68aa31686b1a45facff966e6aa1823662d09e2de8ba.vhdr"
+path = "sub-010/eeg/sub-010_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "8a9685002deaa92a131cf68aa31686b1a45facff966e6aa1823662d09e2de8ba"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90420800--b3f12a342677e735ef747c7f7b7430590c51bdf425005dc023ee0aaaedfc973d.eeg"
+path = "sub-010/eeg/sub-010_task-alicelistening_eeg.eeg"
+size = 90420800
+sha256 = "b3f12a342677e735ef747c7f7b7430590c51bdf425005dc023ee0aaaedfc973d"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-010/eeg/sub-010_task-alicelistening_eeg.vmrk"
+path = "sub-010/eeg/sub-010_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "6544cee3ad61d326a4b304f070f7bb8c0b9be2a736f9b5d8e231d5fbf5d8f6f3"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--332bacc744183f38b34640dfafd4802fbbb8e44c1418883754acf5e3c6d8f00a.vhdr"
+path = "sub-011/eeg/sub-011_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "332bacc744183f38b34640dfafd4802fbbb8e44c1418883754acf5e3c6d8f00a"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91654600--5b11cf3a3eef91f620da454f226577f9b917179ce2f0936c25c8694f8f990362.eeg"
+path = "sub-011/eeg/sub-011_task-alicelistening_eeg.eeg"
+size = 91654600
+sha256 = "5b11cf3a3eef91f620da454f226577f9b917179ce2f0936c25c8694f8f990362"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-011/eeg/sub-011_task-alicelistening_eeg.vmrk"
+path = "sub-011/eeg/sub-011_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "9d32499684a03d1558f380ed47eb85f44049dcbc7ec0d84b99fa61cf2bca6108"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--04ac3cc80cbdb0bf8fa930fc2d22b5ccf77f97d010483f103986f6060fb1e01f.vhdr"
+path = "sub-012/eeg/sub-012_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "04ac3cc80cbdb0bf8fa930fc2d22b5ccf77f97d010483f103986f6060fb1e01f"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90551000--9e952a7358b3c65a77b27ffb873b6072773c1b973b3f8dc96e76d965971a0dbe.eeg"
+path = "sub-012/eeg/sub-012_task-alicelistening_eeg.eeg"
+size = 90551000
+sha256 = "9e952a7358b3c65a77b27ffb873b6072773c1b973b3f8dc96e76d965971a0dbe"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-012/eeg/sub-012_task-alicelistening_eeg.vmrk"
+path = "sub-012/eeg/sub-012_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "8e3102f9f2fb1f1b863f02740d819add0f03e7154a46695f891cb2dacbc020b5"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--77b64a5e6bae3932a981b304add89262f023578f0ace57d5449b206da6e81d46.vhdr"
+path = "sub-013/eeg/sub-013_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "77b64a5e6bae3932a981b304add89262f023578f0ace57d5449b206da6e81d46"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91332200--a5f05549b3fcc4a4d0f95f144ed429f1525fdc41391b662450857904739ad4bf.eeg"
+path = "sub-013/eeg/sub-013_task-alicelistening_eeg.eeg"
+size = 91332200
+sha256 = "a5f05549b3fcc4a4d0f95f144ed429f1525fdc41391b662450857904739ad4bf"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-013/eeg/sub-013_task-alicelistening_eeg.vmrk"
+path = "sub-013/eeg/sub-013_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "cfa12ca5a9a6df2a69a5e11037b1b1bdb48391e4784fd73bfd7f2346a78e0e36"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--3441d6c6f096fe563fe14bece2e0c41393ff27043f3ddb37c8c4a1af90bd9747.vhdr"
+path = "sub-014/eeg/sub-014_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "3441d6c6f096fe563fe14bece2e0c41393ff27043f3ddb37c8c4a1af90bd9747"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90972600--f0c5246b7b4dd34861b4e6f5e32cb017541192d0e86993e1a86d4b19c0d53a88.eeg"
+path = "sub-014/eeg/sub-014_task-alicelistening_eeg.eeg"
+size = 90972600
+sha256 = "f0c5246b7b4dd34861b4e6f5e32cb017541192d0e86993e1a86d4b19c0d53a88"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-014/eeg/sub-014_task-alicelistening_eeg.vmrk"
+path = "sub-014/eeg/sub-014_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "06b9442e42a1174bd4d125cd1ac6409f300b9145d86f267309ec835a6e3a4a48"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--3a71e63b572c86daa0fe185a5b081b22b5edc03d905f312f6c6911b7c17fb27f.vhdr"
+path = "sub-015/eeg/sub-015_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "3a71e63b572c86daa0fe185a5b081b22b5edc03d905f312f6c6911b7c17fb27f"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91462400--57b42b7d4064000c932c9cba5b93010812022d093806c67ea1465007629822ca.eeg"
+path = "sub-015/eeg/sub-015_task-alicelistening_eeg.eeg"
+size = 91462400
+sha256 = "57b42b7d4064000c932c9cba5b93010812022d093806c67ea1465007629822ca"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-015/eeg/sub-015_task-alicelistening_eeg.vmrk"
+path = "sub-015/eeg/sub-015_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "c37965447fefc31be27475b0fcd2154dae9aeb57c1d3fe8af2c983134000e706"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--afbf385f6cbec2f31dcfbc1b3d21114f709da16de8d62c390b56137db71a47b4.vhdr"
+path = "sub-017/eeg/sub-017_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "afbf385f6cbec2f31dcfbc1b3d21114f709da16de8d62c390b56137db71a47b4"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90681200--b315eeed477a795e29ce2d8bd5e48934fcf3934861ce02bee2da2b8504c7d7da.eeg"
+path = "sub-017/eeg/sub-017_task-alicelistening_eeg.eeg"
+size = 90681200
+sha256 = "b315eeed477a795e29ce2d8bd5e48934fcf3934861ce02bee2da2b8504c7d7da"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-017/eeg/sub-017_task-alicelistening_eeg.vmrk"
+path = "sub-017/eeg/sub-017_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "259f6436964355e62f8c6ca0e49ffde51c4bf4701844a9c1b9ce53c06807e502"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--918ccea3a419ea0d878ec64b4443ce09b296d1c2b25cfd2694cd2465fa36e441.vhdr"
+path = "sub-018/eeg/sub-018_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "918ccea3a419ea0d878ec64b4443ce09b296d1c2b25cfd2694cd2465fa36e441"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91797200--33d3c17280045e578132222c282555b8f66df24ca3e5070bdfe5a2cd1893e382.eeg"
+path = "sub-018/eeg/sub-018_task-alicelistening_eeg.eeg"
+size = 91797200
+sha256 = "33d3c17280045e578132222c282555b8f66df24ca3e5070bdfe5a2cd1893e382"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-018/eeg/sub-018_task-alicelistening_eeg.vmrk"
+path = "sub-018/eeg/sub-018_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "ca7bf055d4146c9c82170783c55e54fc9782b4bbc7f39eca1eb78ead97001621"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--9fe4a97ad2412a7a41473a9074d968f5074c4c074af6c7d596b5074976594b43.vhdr"
+path = "sub-019/eeg/sub-019_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "9fe4a97ad2412a7a41473a9074d968f5074c4c074af6c7d596b5074976594b43"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s92597000--04fc9da4cd624081a7126537f8bb272224ca6955a493f4b3b4499f8b2df98e4b.eeg"
+path = "sub-019/eeg/sub-019_task-alicelistening_eeg.eeg"
+size = 92597000
+sha256 = "04fc9da4cd624081a7126537f8bb272224ca6955a493f4b3b4499f8b2df98e4b"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-019/eeg/sub-019_task-alicelistening_eeg.vmrk"
+path = "sub-019/eeg/sub-019_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "fdc2bb5b462f0643d90fc0ff8c7c8a24d2341ea5eee0dd9e485730f26510d045"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--e16cafcf04ba169ae97102e33915d539096d4232e5cb6c1e8e5df4a8daaae0ea.vhdr"
+path = "sub-020/eeg/sub-020_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "e16cafcf04ba169ae97102e33915d539096d4232e5cb6c1e8e5df4a8daaae0ea"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91369400--047b4b760f97ae074b083341e27ab5391f942bec72249e0ed7bb69f6543b2b04.eeg"
+path = "sub-020/eeg/sub-020_task-alicelistening_eeg.eeg"
+size = 91369400
+sha256 = "047b4b760f97ae074b083341e27ab5391f942bec72249e0ed7bb69f6543b2b04"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-020/eeg/sub-020_task-alicelistening_eeg.vmrk"
+path = "sub-020/eeg/sub-020_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "a0de21ea08c6c695aabbba00dfc5d598bda4f19bef62379d4335f6f55b978b58"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--eea88812aeb370926803359f163088c02c5636041fbe6841dddc67eb0030af87.vhdr"
+path = "sub-021/eeg/sub-021_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "eea88812aeb370926803359f163088c02c5636041fbe6841dddc67eb0030af87"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s91995600--a17b686c6081ee231d047a7932c6323137579de6175bcb1aa3d6826301adbbd9.eeg"
+path = "sub-021/eeg/sub-021_task-alicelistening_eeg.eeg"
+size = 91995600
+sha256 = "a17b686c6081ee231d047a7932c6323137579de6175bcb1aa3d6826301adbbd9"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-021/eeg/sub-021_task-alicelistening_eeg.vmrk"
+path = "sub-021/eeg/sub-021_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "d72bf1584f7ac5fd3715324d3f9de3be166c5b57743590fa1c4aea3d27684ccc"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--006068ff029e79456d20dc06cfc8a7311e0cda08e45e8df7915e5435f35127ab.vhdr"
+path = "sub-022/eeg/sub-022_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "006068ff029e79456d20dc06cfc8a7311e0cda08e45e8df7915e5435f35127ab"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90526200--3b57311618d41a71e6840927c4439610d4ebd33e715d03fd787efa8c9d5e9528.eeg"
+path = "sub-022/eeg/sub-022_task-alicelistening_eeg.eeg"
+size = 90526200
+sha256 = "3b57311618d41a71e6840927c4439610d4ebd33e715d03fd787efa8c9d5e9528"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-022/eeg/sub-022_task-alicelistening_eeg.vmrk"
+path = "sub-022/eeg/sub-022_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "d8d3fabc2b8a2ecc7e8793af47eb923443e898ae92f92302cfdd5d82983bd7ba"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--a15e46429a2e06a72d18b38e0e03ee676f1ddb14d61cf45458b5d0fb4c0a18b2.vhdr"
+path = "sub-023/eeg/sub-023_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "a15e46429a2e06a72d18b38e0e03ee676f1ddb14d61cf45458b5d0fb4c0a18b2"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90520000--2b166662e0234f427b5fb4f09315faf56e33f5e6b117ee78c24eddceafcd80cb.eeg"
+path = "sub-023/eeg/sub-023_task-alicelistening_eeg.eeg"
+size = 90520000
+sha256 = "2b166662e0234f427b5fb4f09315faf56e33f5e6b117ee78c24eddceafcd80cb"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-023/eeg/sub-023_task-alicelistening_eeg.vmrk"
+path = "sub-023/eeg/sub-023_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "057a86ba5ab93bdc610c9bdce9267f8ebc92b02013d461d05e386e3c38252446"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--49f76829bb716a4708170e8f1bf10387b7f0d508f46acf5905e444b51138681b.vhdr"
+path = "sub-025/eeg/sub-025_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "49f76829bb716a4708170e8f1bf10387b7f0d508f46acf5905e444b51138681b"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90693600--7ace7d15ef179c5e27cf90f24b5c7669adaa2d8cba788f50eb9a69af6611999e.eeg"
+path = "sub-025/eeg/sub-025_task-alicelistening_eeg.eeg"
+size = 90693600
+sha256 = "7ace7d15ef179c5e27cf90f24b5c7669adaa2d8cba788f50eb9a69af6611999e"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-025/eeg/sub-025_task-alicelistening_eeg.vmrk"
+path = "sub-025/eeg/sub-025_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "5c920661b889012f0c0e017ad35cb300d7c705c14c855734bcd7f4d76646b279"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--00b4bab3ceddff5f030813e1e6e40bf11a4374eb12721bfd77aea0af106e7faf.vhdr"
+path = "sub-037/eeg/sub-037_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "00b4bab3ceddff5f030813e1e6e40bf11a4374eb12721bfd77aea0af106e7faf"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90203800--e54e2a2b33386b9674a2860b78d719a9272f3eca0c2a19633013a272aea256d3.eeg"
+path = "sub-037/eeg/sub-037_task-alicelistening_eeg.eeg"
+size = 90203800
+sha256 = "e54e2a2b33386b9674a2860b78d719a9272f3eca0c2a19633013a272aea256d3"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-037/eeg/sub-037_task-alicelistening_eeg.vmrk"
+path = "sub-037/eeg/sub-037_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "273f6e7c16b58720085b3062a5093b3289fde65b73c90b4c2c70f789ac1d1e51"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--60ed010aee8aac5b8936fbb71e46a6d473b362eaa13c1fa08b069253ff79ee1f.vhdr"
+path = "sub-038/eeg/sub-038_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "60ed010aee8aac5b8936fbb71e46a6d473b362eaa13c1fa08b069253ff79ee1f"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90309200--3d5bf88c4e7d31fbd4b6f87b8dbd9ed3fdb739ff69b443a42fa63ad2aabc8da0.eeg"
+path = "sub-038/eeg/sub-038_task-alicelistening_eeg.eeg"
+size = 90309200
+sha256 = "3d5bf88c4e7d31fbd4b6f87b8dbd9ed3fdb739ff69b443a42fa63ad2aabc8da0"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-038/eeg/sub-038_task-alicelistening_eeg.vmrk"
+path = "sub-038/eeg/sub-038_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "89720e8791237f1f73dc4016e6cd2043fa737b971a8598eb126a631c729408a4"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--a0da3887b58513920d5bbc7dc480dd33004670df654133fb0cab1fe0c492667c.vhdr"
+path = "sub-039/eeg/sub-039_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "a0da3887b58513920d5bbc7dc480dd33004670df654133fb0cab1fe0c492667c"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90445600--efcbb08648c747099353038c40348cd3def42824626ec2bd32633a8c299f3ac1.eeg"
+path = "sub-039/eeg/sub-039_task-alicelistening_eeg.eeg"
+size = 90445600
+sha256 = "efcbb08648c747099353038c40348cd3def42824626ec2bd32633a8c299f3ac1"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-039/eeg/sub-039_task-alicelistening_eeg.vmrk"
+path = "sub-039/eeg/sub-039_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "b5f8dc4811a23ed43f5a3fe055c64edf3e1203f8a3b7fe1a4280f1c213cbaee4"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--4dedd1d61d7be16885f6023b4ada20bbe390387e2b59800d8b390b82f8c3b751.vhdr"
+path = "sub-040/eeg/sub-040_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "4dedd1d61d7be16885f6023b4ada20bbe390387e2b59800d8b390b82f8c3b751"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90675000--c7e7b2765b753edc7e66c7fe1ea55ae2aa1cb9b488080cf49a6beb38f861632c.eeg"
+path = "sub-040/eeg/sub-040_task-alicelistening_eeg.eeg"
+size = 90675000
+sha256 = "c7e7b2765b753edc7e66c7fe1ea55ae2aa1cb9b488080cf49a6beb38f861632c"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-040/eeg/sub-040_task-alicelistening_eeg.vmrk"
+path = "sub-040/eeg/sub-040_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "6f257e92b7afb9e995d4a2bafea2d52944108c413c27a54318748db7f7b4b38f"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--1ac7b0ef3b651d9e6542be4ae6a353fcbcfdb9bc434f895476ac112b7a4eca38.vhdr"
+path = "sub-041/eeg/sub-041_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "1ac7b0ef3b651d9e6542be4ae6a353fcbcfdb9bc434f895476ac112b7a4eca38"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90526200--aa1325678e6561b771e3b1c7fbd3d269de1648f782e07a95153891529f538120.eeg"
+path = "sub-041/eeg/sub-041_task-alicelistening_eeg.eeg"
+size = 90526200
+sha256 = "aa1325678e6561b771e3b1c7fbd3d269de1648f782e07a95153891529f538120"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-041/eeg/sub-041_task-alicelistening_eeg.vmrk"
+path = "sub-041/eeg/sub-041_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "607faaa6de428ab5422c7cc3154c5b7e14bd6d8a08883ef254ff90db69da4d93"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--7670c19fa1b10ef9a1de766422301256e97cd1d1b5af218b8151427ed89e9e85.vhdr"
+path = "sub-042/eeg/sub-042_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "7670c19fa1b10ef9a1de766422301256e97cd1d1b5af218b8151427ed89e9e85"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90296800--4b4d5658125ed421c7f214271c03a5886f3232459b26750e9a1af2e0ddf3c879.eeg"
+path = "sub-042/eeg/sub-042_task-alicelistening_eeg.eeg"
+size = 90296800
+sha256 = "4b4d5658125ed421c7f214271c03a5886f3232459b26750e9a1af2e0ddf3c879"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-042/eeg/sub-042_task-alicelistening_eeg.vmrk"
+path = "sub-042/eeg/sub-042_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "ec063348c807d87d5b45ee964ab37fa9c7496abd964dc4dd105e48831b602ec8"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--108fc0c42b95a272a347cd72f0dceb921e1a51bff5fa6aded5eabe53c6fa1e30.vhdr"
+path = "sub-043/eeg/sub-043_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "108fc0c42b95a272a347cd72f0dceb921e1a51bff5fa6aded5eabe53c6fa1e30"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90402200--cfd58a1c4712b472f94068261a489e1b2904c57f0612bc163117cab798ce9968.eeg"
+path = "sub-043/eeg/sub-043_task-alicelistening_eeg.eeg"
+size = 90402200
+sha256 = "cfd58a1c4712b472f94068261a489e1b2904c57f0612bc163117cab798ce9968"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-043/eeg/sub-043_task-alicelistening_eeg.vmrk"
+path = "sub-043/eeg/sub-043_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "def5c1b847abefd415397639b90d5b4ecaaaf3ed3452a6f6a1a78c1f917935a8"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--d87f0e5779a5b7bd04f768cb7376e4dfd0fc9298c8b4f8ec60564e3d580403eb.vhdr"
+path = "sub-044/eeg/sub-044_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "d87f0e5779a5b7bd04f768cb7376e4dfd0fc9298c8b4f8ec60564e3d580403eb"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90396000--490f8197e873f6d3bfa46f856a228139274fc98e582b8503e1ea053ea693f9d4.eeg"
+path = "sub-044/eeg/sub-044_task-alicelistening_eeg.eeg"
+size = 90396000
+sha256 = "490f8197e873f6d3bfa46f856a228139274fc98e582b8503e1ea053ea693f9d4"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-044/eeg/sub-044_task-alicelistening_eeg.vmrk"
+path = "sub-044/eeg/sub-044_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "cc14636596b38ac763596be95ea3fcac80615fcc6a52bb31cbf5869fb61bb7b8"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--df07b8e743a38480b3a05c6fe69142608975d215a83c935a5e02c4b53ef9c5c0.vhdr"
+path = "sub-045/eeg/sub-045_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "df07b8e743a38480b3a05c6fe69142608975d215a83c935a5e02c4b53ef9c5c0"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90544800--4f163d82713b091d88de291d6ed8e2a92b81f42958e0e2acb8c339ed55a7ae92.eeg"
+path = "sub-045/eeg/sub-045_task-alicelistening_eeg.eeg"
+size = 90544800
+sha256 = "4f163d82713b091d88de291d6ed8e2a92b81f42958e0e2acb8c339ed55a7ae92"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-045/eeg/sub-045_task-alicelistening_eeg.vmrk"
+path = "sub-045/eeg/sub-045_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "50d38675e2d4f2f0c537975cb45c6c168fb588bb03394ba763d97c35b69b9e5a"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s1728--3370a7650d137c3cf3e21fe5d66b5fed68281f23aa6e46040ed642d92d36e167.vhdr"
+path = "sub-048/eeg/sub-048_task-alicelistening_eeg.vhdr"
+size = 1728
+sha256 = "3370a7650d137c3cf3e21fe5d66b5fed68281f23aa6e46040ed642d92d36e167"
+
+[[source.file]]
+url = "https://nemar.s3.us-east-2.amazonaws.com/nm000180/objects/SHA256E-s90327800--810c04a70cf9720f18e748695bed63f40adcd86fe2150aeb565d0edd2106cff0.eeg"
+path = "sub-048/eeg/sub-048_task-alicelistening_eeg.eeg"
+size = 90327800
+sha256 = "810c04a70cf9720f18e748695bed63f40adcd86fe2150aeb565d0edd2106cff0"
+
+[[source.file]]
+url = "https://raw.githubusercontent.com/nemarDatasets/nm000180/e37db55b334496f1602489963f94f354012ba580/sub-048/eeg/sub-048_task-alicelistening_eeg.vmrk"
+path = "sub-048/eeg/sub-048_task-alicelistening_eeg.vmrk"
+size = 518
+sha256 = "601d82eddffc58a09498d8d0025b82edc43642863ae1755f38b5f3ecd3195f2c"

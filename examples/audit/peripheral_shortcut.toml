@@ -1,0 +1,17 @@
+# Demonstrates: the peripheral-only control, on a user's own fit_predict file (evaluation rule 4).
+# Model mode with the user's own decoder file: is the score carried by eye movements (evaluation rule 4, docs/protocol.md §3)?
+label = "example-peripheral-shortcut"
+task = "classification"
+metric = "balanced_accuracy"
+held_out_unit = "trial"
+dataset = "synthetic: 2 classes carried only by channels 8 and 9 (EOG-like) (examples/audit/make_synthetic.py)"
+
+[groups]
+trial = "trial"
+participant = "participant"
+
+[model]
+entry = "my_decoder.py:fit_predict"
+data = "data/peripheral_shortcut.npz"
+peripheral = [8, 9]              # channel indices on axis 1 of X
+n_refit = 50

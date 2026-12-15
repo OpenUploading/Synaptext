@@ -1,0 +1,8 @@
+# Upstream code for the listening MEG/EEG family, pinned to exact commits (docs/protocol.md §5).
+# Format: <owner>/<repo>@<sha>  <clone dir under $BENCH_ROOT/upstream/>
+# `setup.sh env` clones each repo at exactly this sha. Never commit upstream code into this repo.
+# Shas and dates from families/listening_meg/SPEC.md section 2 (checked against GitHub 2026-12-03).
+neural-processing-lab/libribrain-experiments@08e4d8feedf458c8b68e14472d4885a9e951c4dc  neural-processing-lab__libribrain-experiments
+neural-processing-lab/frozen-pnpl@dc85ce06c60e8a5044c09f432261b1b2bff99b9a  neural-processing-lab__frozen-pnpl
+facebookresearch/brainmagick@1aa77d2dbd801b4901aeadfd8606d26a89ee7e3e  facebookresearch__brainmagick
+neural-processing-lab/MEG-XL@97da04171d22e8fe4822cfeb3047a57ecf86b318  neural-processing-lab__MEG-XL

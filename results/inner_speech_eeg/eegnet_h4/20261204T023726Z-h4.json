@@ -1,0 +1,328 @@
+{
+ "family": "inner_speech_eeg",
+ "method": "eegnet_h4",
+ "run_id": "20261204T023726Z-h4",
+ "bench_commit": "cfec086",
+ "host": "<host>",
+ "written_utc": "2026-12-04T03:05:51Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12",
+  "torch": "2.7.1+cu126"
+ },
+ "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
+ "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; per-channel standardisation on the training fold; EEGNet F1=8 D=2 F2=16 k=32 dropout 0.5; Adam 1e-3, wd 1e-4, batch 32, <=150 epochs, early stopping patience 25 on a 20% validation split of the training fold",
+ "metric": "balanced accuracy, 4 classes, chance 0.25",
+ "split_units": {
+  "trial_cv": "trial (5-fold, sessions pooled)",
+  "session_holdout": "session (leave-one-out)"
+ },
+ "n_participants": 10,
+ "subjects": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "conditions": [
+  "inner",
+  "pronounced"
+ ],
+ "seeds": "seed = participant id + 1000*k; k = 0 is the audit's seed",
+ "n_seeds": 5,
+ "epochs": 150,
+ "device": "cuda",
+ "gpu": {
+  "index": 0,
+  "shared": true,
+  "memory_used_mib_at_launch": 47131,
+  "memory_total_mib": 81920,
+  "foreign_procs": [
+   {
+    "pid": 642897,
+    "used_mib": 47122
+   }
+  ],
+  "approved": [
+   0
+  ],
+  "shared_allowed": [
+   0
+  ],
+  "per_process_allocator_cap_gib": 3.5
+ },
+ "jobs": 5,
+ "threads_per_job": 2,
+ "riemann_reference_record": "results/inner_speech_eeg/riemann_lr_h1/20261203T232341Z-h1.json",
+ "raw_dir": "<workspace>/runs/inner_speech_eeg/eegnet_h4/20261204T023726Z-h4",
+ "wall_secs": 1703,
+ "summary": {
+  "inner": {
+   "trial_cv": 0.24085858585858588,
+   "trial_cv_seed_means": [
+    0.24085858585858588,
+    0.2462222222222222,
+    0.2510328282828283,
+    0.25144444444444447,
+    0.2553232323232323
+   ],
+   "trial_cv_seed_sd": 0.0055697132505449914,
+   "trial_cv_all_seeds_mean": 0.24897626262626266,
+   "session_holdout": 0.22882936507936508,
+   "session_holdout_seed_means": [
+    0.22882936507936508,
+    0.24773809523809526,
+    0.250813492063492,
+    0.25976190476190475,
+    0.2576388888888889
+   ],
+   "session_holdout_seed_sd": 0.012269628545456747,
+   "session_holdout_all_seeds_mean": 0.2489563492063492,
+   "per_subject": {
+    "1": {
+     "trial_cv": 0.255,
+     "session_holdout": 0.2042
+    },
+    "2": {
+     "trial_cv": 0.1958,
+     "session_holdout": 0.2375
+    },
+    "3": {
+     "trial_cv": 0.2056,
+     "session_holdout": 0.2472
+    },
+    "4": {
+     "trial_cv": 0.2542,
+     "session_holdout": 0.2042
+    },
+    "5": {
+     "trial_cv": 0.2542,
+     "session_holdout": 0.2333
+    },
+    "6": {
+     "trial_cv": 0.2364,
+     "session_holdout": 0.2661
+    },
+    "7": {
+     "trial_cv": 0.2875,
+     "session_holdout": 0.2083
+    },
+    "8": {
+     "trial_cv": 0.27,
+     "session_holdout": 0.25
+    },
+    "9": {
+     "trial_cv": 0.1875,
+     "session_holdout": 0.2083
+    },
+    "10": {
+     "trial_cv": 0.2625,
+     "session_holdout": 0.2292
+    }
+   },
+   "per_subject_range": {
+    "trial_cv": [
+     0.1875,
+     0.2875
+    ],
+    "session_holdout": [
+     0.2041666666666667,
+     0.26607142857142857
+    ]
+   },
+   "epochs_run_median": 39.0,
+   "riemann_reference": {
+    "trial_cv": 0.2224318181818182,
+    "session_holdout": 0.2633134920634921
+   },
+   "gap_trial_cv": 0.01842676767676768,
+   "gap_trial_cv_all_seeds": 0.026544444444444454,
+   "gap_session_holdout": -0.034484126984127006,
+   "gap_session_holdout_all_seeds": -0.014357142857142874,
+   "session_holdout_paired": {
+    "n": 10,
+    "mean_diff": -0.03467063492063492,
+    "eegnet_better": 1
+   }
+  },
+  "pronounced": {
+   "trial_cv": 0.3758333333333333,
+   "trial_cv_seed_means": [
+    0.3758333333333333,
+    0.4061666666666667,
+    0.39783333333333337,
+    0.3728333333333333,
+    0.3591666666666666
+   ],
+   "trial_cv_seed_sd": 0.019218914294690748,
+   "trial_cv_all_seeds_mean": 0.38236666666666663,
+   "session_holdout": 0.3183333333333333,
+   "session_holdout_seed_means": [
+    0.3183333333333333,
+    0.3367857142857143,
+    0.3423809523809524,
+    0.3120238095238096,
+    0.29416666666666663
+   ],
+   "session_holdout_seed_sd": 0.019453160501952883,
+   "session_holdout_all_seeds_mean": 0.32073809523809527,
+   "per_subject": {
+    "1": {
+     "trial_cv": 0.29,
+     "session_holdout": 0.2667
+    },
+    "2": {
+     "trial_cv": 0.4667,
+     "session_holdout": 0.4167
+    },
+    "3": {
+     "trial_cv": 0.37,
+     "session_holdout": 0.3083
+    },
+    "4": {
+     "trial_cv": 0.4167,
+     "session_holdout": 0.3667
+    },
+    "5": {
+     "trial_cv": 0.2917,
+     "session_holdout": 0.2667
+    },
+    "6": {
+     "trial_cv": 0.2933,
+     "session_holdout": 0.2417
+    },
+    "7": {
+     "trial_cv": 0.4917,
+     "session_holdout": 0.3833
+    },
+    "8": {
+     "trial_cv": 0.28,
+     "session_holdout": 0.25
+    },
+    "9": {
+     "trial_cv": 0.4083,
+     "session_holdout": 0.3167
+    },
+    "10": {
+     "trial_cv": 0.45,
+     "session_holdout": 0.3667
+    }
+   },
+   "per_subject_range": {
+    "trial_cv": [
+     0.28,
+     0.4916666666666666
+    ],
+    "session_holdout": [
+     0.24166666666666667,
+     0.4166666666666667
+    ]
+   },
+   "epochs_run_median": 46.0,
+   "riemann_reference": {
+    "trial_cv": 0.4121666666666666,
+    "session_holdout": 0.3214285714285714
+   },
+   "gap_trial_cv": -0.03633333333333333,
+   "gap_trial_cv_all_seeds": -0.029799999999999993,
+   "gap_session_holdout": -0.0030952380952380953,
+   "gap_session_holdout_all_seeds": -0.0006904761904761303,
+   "session_holdout_paired": {
+    "n": 10,
+    "mean_diff": -0.003066666666666662,
+    "eegnet_better": 4
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "nieto-h4-inner-trialcv",
+   "condition": "inner",
+   "metric": "trial_cv",
+   "split_unit": "trial",
+   "published": 0.23936,
+   "measured": 0.2409,
+   "gap_points": 0.15,
+   "seed_sd_points": 0.56,
+   "source": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h4-model-vs-split/results/h4_summary.json"
+  },
+  {
+   "target_id": "nieto-h4-inner-session",
+   "condition": "inner",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.23931,
+   "measured": 0.2288,
+   "gap_points": -1.05,
+   "seed_sd_points": 1.23,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h4-pron-trialcv",
+   "condition": "pronounced",
+   "metric": "trial_cv",
+   "split_unit": "trial",
+   "published": 0.295,
+   "measured": 0.3758,
+   "gap_points": 8.08,
+   "seed_sd_points": 1.92,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h4-pron-session",
+   "condition": "pronounced",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.28988,
+   "measured": 0.3183,
+   "gap_points": 2.85,
+   "seed_sd_points": 1.95,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h4-inner-gap-trialcv",
+   "condition": "inner",
+   "metric": "gap_trial_cv",
+   "split_unit": "trial",
+   "published": 0.0169,
+   "measured": 0.0184,
+   "gap_points": 0.15,
+   "seed_sd_points": 0.56,
+   "source": "h4_summary.json minus h1-split-unit/results/h1_summary.json"
+  },
+  {
+   "target_id": "nieto-h4-inner-gap-session",
+   "condition": "inner",
+   "metric": "gap_session_holdout",
+   "split_unit": "session",
+   "published": -0.024,
+   "measured": -0.0345,
+   "gap_points": -1.05,
+   "seed_sd_points": 1.23,
+   "source": "h4_summary.json minus h1-split-unit/results/h1_summary.json"
+  },
+  {
+   "target_id": "nieto-h4-pron-gap-session",
+   "condition": "pronounced",
+   "metric": "gap_session_holdout",
+   "split_unit": "session",
+   "published": -0.0315,
+   "measured": -0.0031,
+   "gap_points": 2.84,
+   "seed_sd_points": 1.95,
+   "source": "h4_summary.json minus h1-split-unit/results/h1_summary.json"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+# E5.3 (Tang 2023, S2 and S3 by default): the stages after node setup and the data download, run by
+# families/semantic_fmri/azure_e53.sh as `synaptext pipeline run pipeline/pipelines/e53.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# Each subject is a chain on one card (a stage keeps the card of the stage before it): run_models.sh wr / em, then
+# run_tang2023.py --stage decode / evaluate / record, through the same scripts as the first runs. Every stage that fits,
+# decodes or evaluates runs on a GPU (run_gpu.sh, patch 0006); nothing fits on CPU. The subjects run side by side.
+# A stage has no checkpoint of its own, so a preempted stage starts again from zero (the longest are about 2 h).
+#
+# PEAK_MIB of the model fits: E53_PEAK_MIB when set, else empty, and run_models.sh then reads E5.3's gpu_mem_mib
+# from pipeline/experiments.toml. The decode and evaluate stages keep run_decode.sh's own default.
+description = "E5.3 Tang 2023: per subject wr -> em -> decode -> evaluate -> record on one card"
+
+[select]
+env = "E53_SUBJECTS"      # e.g. E53_SUBJECTS="S2"
+default = ["S2", "S3"]
+
+# Patch 0006 on this node: tests/test_semantic_fmri_ridge_gpu.py, whose tests need the tang2023 env and the pristine
+# clone that the test batch does not have. Its CUDA test runs torch ridge on this stage's card against upstream's numpy
+# ridge on a small seeded problem, through run_gpu.sh; the others check torch on CPU the same way and that the patched
+# scripts refuse to run without a card. Every subject's fits run that code, so the stage runs whatever the subjects;
+# nothing waits for it. With SEMDEC_TEST_GPU set, a missing env or clone fails the stage instead of skipping.
+[[stage]]
+name = "e53-ridge-gpu-test"
+gpu = true
+env = { SEMDEC_TEST_GPU = "{gpu}" }
+command = ["{python:tang2023}", "-m", "pytest", "-q", "-rs", "-s", "-p", "no:cacheprovider",
+           "{repo}/tests/test_semantic_fmri_ridge_gpu.py"]
+
+# --- S1 ---
+[[stage]]
+name = "e53-s1-wr"
+select = "S1"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S1", "{gpu}", "wr"]
+
+[[stage]]
+name = "e53-s1-em"
+select = "S1"
+needs = ["e53-s1-wr"]
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S1", "{gpu}", "em"]
+
+[[stage]]
+name = "e53-s1-decode"
+select = "S1"
+needs = ["e53-s1-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--card", "{gpu}",
+           "--stage", "decode"]
+
+[[stage]]
+name = "e53-s1-evaluate"
+select = "S1"
+needs = ["e53-s1-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--card", "{gpu}",
+           "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e53-s1-record"
+select = "S1"
+needs = ["e53-s1-evaluate"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S1", "--card", "{gpu}",
+           "--stage", "record",
+           "--note", "Run on Azure ML (one A100-SXM4-80GB per subject, node not shared)."]
+
+# --- S2 ---
+[[stage]]
+name = "e53-s2-wr"
+select = "S2"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S2", "{gpu}", "wr"]
+
+[[stage]]
+name = "e53-s2-em"
+select = "S2"
+needs = ["e53-s2-wr"]
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S2", "{gpu}", "em"]
+
+[[stage]]
+name = "e53-s2-decode"
+select = "S2"
+needs = ["e53-s2-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--card", "{gpu}",
+           "--stage", "decode"]
+
+[[stage]]
+name = "e53-s2-evaluate"
+select = "S2"
+needs = ["e53-s2-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--card", "{gpu}",
+           "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e53-s2-record"
+select = "S2"
+needs = ["e53-s2-evaluate"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S2", "--card", "{gpu}",
+           "--stage", "record",
+           "--note", "Run on Azure ML (one A100-SXM4-80GB per subject, node not shared)."]
+
+# --- S3 ---
+[[stage]]
+name = "e53-s3-wr"
+select = "S3"
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S3", "{gpu}", "wr"]
+
+[[stage]]
+name = "e53-s3-em"
+select = "S3"
+needs = ["e53-s3-wr"]
+gpu = true
+env = { PEAK_MIB = "{env:E53_PEAK_MIB}" }
+command = ["bash", "{repo}/families/semantic_fmri/run_models.sh", "S3", "{gpu}", "em"]
+
+[[stage]]
+name = "e53-s3-decode"
+select = "S3"
+needs = ["e53-s3-em"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--card", "{gpu}",
+           "--stage", "decode"]
+
+[[stage]]
+name = "e53-s3-evaluate"
+select = "S3"
+needs = ["e53-s3-decode"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--card", "{gpu}",
+           "--stage", "evaluate", "--null", "200"]
+
+[[stage]]
+name = "e53-s3-record"
+select = "S3"
+needs = ["e53-s3-evaluate"]
+gpu = true
+command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_tang2023", "--subjects", "S3", "--card", "{gpu}",
+           "--stage", "record",
+           "--note", "Run on Azure ML (one A100-SXM4-80GB per subject, node not shared)."]

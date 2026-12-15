@@ -1,0 +1,50 @@
+# E4.6 smoke on the real files: run by families/listening_meg/azure_brennan.sh in place of brennan.toml when
+# BRENNAN_SMOKE=1, after the same envs, data, `setup.sh prepare E4.6` and its --check. It writes no record, and its
+# numbers are not results. The helper is families/listening_meg/brennan_smoke_load.py.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E4.6 smoke: the data and brainmagick's own reader on the real files, then seed 2036 on 2 recordings for 1 epoch, no record"
+
+[[run_id]]
+name = "R46S"             # $SYNAPTEXT_RUNS/_azure/e46_smoke_run_id: R46S=<UTC stamp>-smoke
+file = "e46_smoke_run_id"
+tag = "smoke"
+
+# E4.4 and E4.6 share one brainmagick worktree (lead, 2026-12-10, choice (a)). On the pinned clone, the tree E4.4 ran
+# on (pinned + emulate_gpus) and the tree of the whole series differ in bm/studies/brennan2019.py only, and
+# bm/studies/gwilliams2022.py is byte-identical; patch 02 adds nothing that runs at import. Required here: a missing
+# clone fails the stage instead of skipping the test.
+[[stage]]
+name = "e46-smoke-e44-unchanged"
+command = ["{core_python}", "-m", "pytest", "-q", "-s", "-p", "no:cacheprovider", "{repo}/tests/test_listening_meg_brennan.py",
+           "-k", "e44_reads_every_file_as_before_patch_02 or patch_02_runs_nothing_at_import"]
+env = { SYNAPTEXT_REQUIRE_BM_CLONE = "1" }
+
+# What `synaptext fetch brennan2019` left, the download/ layout `setup.sh prepare E4.6` built, and the data block the E4.6
+# record would carry (run_brainmagick.brennan_data).
+[[stage]]
+name = "e46-smoke-data"
+command = ["{core_python}", "{repo}/families/listening_meg/brennan_smoke_load.py", "--data", "{env:SYNAPTEXT_DATA}/brennan2019"]
+
+# Every recording the check kept, as brainmagick's own study class loads it through patch 02, in brainmagick's env
+# (Python 3.8); exits 1 unless brainmagick finds exactly used.txt's recordings.
+[[stage]]
+name = "e46-smoke-load"
+needs = ["e46-smoke-data"]
+command = ["{python:listening_meg_bm}", "{repo}/families/listening_meg/brennan_smoke_load.py", "--load",
+           "{env:SYNAPTEXT_ROOT}/upstream/_patched/facebookresearch__brainmagick", "{env:SYNAPTEXT_DATA}/brennan2019"]
+env = { WANDB_MODE = "disabled", CUDA_VISIBLE_DEVICES = "" }
+
+# run_brainmagick --smoke: dset.n_recordings=2, optim.epochs=1, optim.max_batches=5 (updates; with
+# optim.emulate_gpus=2 each update is 2 micro-batches), test.wer_recordings=2; train, eval and the permutation null.
+[[stage]]
+name = "e46-smoke"
+needs = ["e46-smoke-load"]
+experiment = "E4.6"
+args = ["--device", "cuda", "--smoke", "--resume", "{run_id:R46S}", "--seeds", "2036", "--no-record"]
+
+# The seed's training and eval log lines and its metrics; exits 1 if a record of this run id was written.
+[[stage]]
+name = "e46-smoke-result"
+needs = ["e46-smoke"]
+command = ["{core_python}", "{repo}/families/listening_meg/brennan_smoke_load.py", "--result",
+           "{env:SYNAPTEXT_RUNS}/listening_meg/brainmagick_brennan/{run_id:R46S}/seed2036"]

@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software or a value measured with it, please cite the survey it was built for (the preferred
+  citation below). When you use a measured value, also give the run id of its record and the commit of this
+  repository, and cite the paper and the dataset of the method.
+# .zenodo.json, which the archive record is taken from, carries the same title, version, authors, licence, abstract and
+# keywords; change both together (tests/test_licensing.py checks that they agree).
+title: "Synaptext"
+type: software
+# The software's authors, as named by the repository owner for v0.1.0. Contributors are added here by a maintainer,
+# never from commit metadata.
+authors:
+  - family-names: "Zhou"
+    given-names: "Xinliang"
+repository-code: "https://github.com/OpenUploading/Synaptext"
+abstract: >-
+  A toolkit that runs published brain-to-text decoding methods with the authors' code on the public data their
+  papers used, and reports each measured value with its controls: nominal chance or a permutation null, noise or
+  shuffled input, the held-out unit, n and the spread across seeds.
+keywords:
+  - brain-to-text
+  - neural decoding
+  - EEG
+  - MEG
+  - fMRI
+  - benchmark
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-12-15"
+preferred-citation:
+  type: article
+  title: "Brain-to-Language Decoding: Paradigms, Signals, Methods, Evaluation, Practical Use and Beyond"
+  authors:
+    - family-names: Yang
+      given-names: Yiqian
+    - family-names: Duan
+      given-names: Yiqun
+    - family-names: Liu
+      given-names: Chenyu
+    - family-names: Wang
+      given-names: Yiqi
+    - family-names: Zhou
+      given-names: Xinliang
+    - family-names: Lin
+      given-names: Chin-Teng
+    - family-names: Zhang
+      given-names: Yu
+  journal: "arXiv preprint"
+  year: 2026
+  doi: "10.48550/arXiv.2609.27650"
+  url: "https://arxiv.org/abs/2609.27650"
+  identifiers:
+    - type: other
+      value: "arXiv:2609.27650"
+      description: "arXiv identifier"

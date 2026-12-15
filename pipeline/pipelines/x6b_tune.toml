@@ -1,0 +1,134 @@
+# X6b on a fresh machine (docs/dev-layer.md 3.9): a real `synaptext tune` on `libribrain_speech` under
+# `libribrain-speech-ses12@1`. Started by families/listening_meg/azure_x6b_tune.sh after the node setup.
+#
+# The search space is families/listening_meg/dev/tunes/lr.toml: lr in {1e-4, 1e-3} at seed 0, budget 2, max of
+# the headline speech-class F1 on val. It is copied into the project unchanged, and `synaptext tune run` locks it at
+# the first trial, writing every trial's ledger line before the trial starts. The chosen config
+# (configs/<base>_tuned-lr.toml) is trained again at the card's seeds 0-2, preregistered, and tested against the
+# anchor (the card's knobs at the same seeds, the same anchor key as the base config). compare, on val and on test,
+# shows the tuning count: the variant was chosen among 2 configs on val, the anchor among 1. submit packages the
+# tested run with the tune's result.
+#
+# Cards: the two trials on 0 and 1, the anchor on 2-4 (side by side with the tune), the chosen config on 5-7. The node
+# is the job's alone (scripts/azure/bench.azure.toml approves every card). The run ids are fixed up front (the trials'
+# by the tune, lr-t001 and lr-t002), so a stage restarted after a preemption continues its run.
+description = "X6b: synaptext tune on libribrain_speech (lr x 2 at seed 0 on val), the chosen config at 3 seeds, prereg, test, compare, submit"
+
+[[run_id]]
+name = "RA"
+file = "x6b_run_ids"
+tag = "anchor"
+
+[[run_id]]
+name = "RV"
+file = "x6b_run_ids"
+tag = "dev"
+
+[[stage]]
+name = "x6b-new"
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "new", "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b",
+           "--from", "libribrain_speech"]
+
+[[stage]]
+name = "x6b-check"
+needs = ["x6b-new"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+# The declared space, copied into the project byte for byte (the lock records its sha256).
+[[stage]]
+name = "x6b-space"
+needs = ["x6b-new"]
+command = ["bash", "-c", 'mkdir -p "$1/tunes" && cp "$2" "$1/tunes/lr.toml" && cat "$1/tunes/lr.toml"', "x6b-space",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b", "{repo}/families/listening_meg/dev/tunes/lr.toml"]
+
+[[stage]]
+name = "x6b-tune-dry"
+needs = ["x6b-check", "x6b-space"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "tune", "run", "--dry-run",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/tunes/lr.toml"]
+
+[[stage]]
+name = "x6b-tune"
+needs = ["x6b-tune-dry"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "tune", "run", "--gpu", "0", "--gpu", "1",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/tunes/lr.toml"]
+
+[[stage]]
+name = "x6b-tune-show"
+needs = ["x6b-tune"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "tune", "show",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/tunes/lr.toml"]
+
+[[stage]]
+name = "x6b-train-anchor"
+needs = ["x6b-check"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--anchor", "--run-id", "{run_id:RA}",
+           "--gpu", "2", "--gpu", "3", "--gpu", "4",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "x6b-train-chosen"
+needs = ["x6b-tune"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--run-id", "{run_id:RV}",
+           "--gpu", "5", "--gpu", "6", "--gpu", "7",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/configs/libribrain_speech_libribrain-speech-ses12-1_tuned-lr.toml"]
+
+# On val the chosen config's scores are selection-affected: compare says so and shows the tuning count.
+[[stage]]
+name = "x6b-compare-val"
+needs = ["x6b-train-anchor", "x6b-train-chosen"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "val",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/records/libribrain_speech_libribrain-speech-ses12-1_tuned-lr/{run_id:RV}"]
+
+# Required for a tuned config before its first test use; the preregistration records the tune.
+[[stage]]
+name = "x6b-prereg"
+needs = ["x6b-tune"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "prereg",
+           "--hypothesis", "The learning rate chosen on val among two (1e-4, 1e-3; seed 0) differs from the card's 3e-4; no direction is expected on the headline metric.",
+           "--direction", "different",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/configs/libribrain_speech_libribrain-speech-ses12-1_tuned-lr.toml"]
+
+[[stage]]
+name = "x6b-test-anchor"
+needs = ["x6b-train-anchor"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--anchor", "--run", "{run_id:RA}",
+           "--gpu", "2", "--gpu", "3", "--gpu", "4",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/configs/libribrain_speech_libribrain-speech-ses12-1.toml"]
+
+[[stage]]
+name = "x6b-test-chosen"
+needs = ["x6b-train-chosen", "x6b-prereg", "x6b-compare-val"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--run", "{run_id:RV}",
+           "--gpu", "5", "--gpu", "6", "--gpu", "7",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/configs/libribrain_speech_libribrain-speech-ses12-1_tuned-lr.toml"]
+
+[[stage]]
+name = "x6b-compare-test"
+needs = ["x6b-test-anchor", "x6b-test-chosen"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "test",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/records/libribrain_speech_libribrain-speech-ses12-1_tuned-lr/{run_id:RV}"]
+
+# The tested run as a community submission, written on the node only (`--out`; no network): it carries
+# tune_result.json, and submit checks the ledger has every trial.
+[[stage]]
+name = "x6b-submit"
+needs = ["x6b-compare-test"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "submit",
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/x6b/records/libribrain_speech_libribrain-speech-ses12-1_tuned-lr/{run_id:RV}",
+           "--licence", "CC-BY-4.0", "--title", "X6b: libribrain_speech, lr chosen on val by synaptext tune, against the anchor",
+           "--submitter", "synaptext-bench", "--out", "{env:SYNAPTEXT_RUNS}/x6b-submission"]
+
+# The dev records never go to results/, so entry.sh does not print them. This stage prints them into the job log as
+# one checksummed tar.gz in base64: record.json and resolved.json (no sidecars, no raw outputs), the project's
+# configs, space, ledger, preregistration and tune state, and the submission bundle.
+[[stage]]
+name = "x6b-evidence"
+needs = ["x6b-submit", "x6b-tune-show"]
+command = ["bash", "-c", """cd "$SYNAPTEXT_RUNS" && f="$SYNAPTEXT_ROOT/tmp/x6b-evidence.tgz" && mkdir -p "$SYNAPTEXT_ROOT/tmp" \
+&& ( find _dev_projects/x6b/records _dev/_anchors -maxdepth 4 \\( -name record.json -o -name resolved.json \\); \
+find _dev_projects/x6b/.bench -maxdepth 4 -type f \\( -name ledger.jsonl -o -path '*/prereg/*.json' -o -path '*/tune/*' \\); \
+find _dev_projects/x6b/configs _dev_projects/x6b/tunes x6b-submission -type f ) | sort \
+| tar czf "$f" -T - && tar tzf "$f" && echo "X6B-EVIDENCE sha256 $(sha256sum < "$f" | cut -c1-64) bytes $(stat -c %s "$f")" \
+&& echo X6B-EVIDENCE-BEGIN && base64 -w 160 "$f" && echo X6B-EVIDENCE-END"""]

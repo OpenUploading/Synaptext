@@ -1,0 +1,22 @@
+# E9.1 smoke: run by families/foundation/azure_ubm.sh in place of ubm_e91.toml when UBM_SMOKE=1, after the same env,
+# data and `setup.sh prepare E9.1`. NeuralBench's debug mode (a small subset, one seed) on the first adaptation, with
+# the noise and zero passes; it writes no record, and its numbers are not results.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E9.1 smoke: NeuralBench debug mode, one unit, noise and zero passes, no record"
+
+[[run_id]]
+name = "R91S"             # $SYNAPTEXT_RUNS/_azure/e91_smoke_run_id: R91S=<UTC stamp>-smoke
+file = "e91_smoke_run_id"
+tag = "smoke"
+
+[[stage]]
+name = "e91-smoke"
+experiment = "E9.1"
+args = ["--smoke", "--no-record", "--resume", "{run_id:R91S}"]
+
+# What the smoke did, in the job log (the unit's own log stays on the node): the bench job's log, with run_ubm's
+# summary line, and the last lines of nb_driver's log.
+[[stage]]
+name = "e91-smoke-show"
+needs = ["e91-smoke"]
+command = ["bash", "-c", "tail -n 40 \"$SYNAPTEXT_RUNS\"/_jobs/*-E9.1/log; tail -n 80 \"$SYNAPTEXT_RUNS\"/foundation/ubm_base_eeg_typing/{run_id:R91S}/units/*/main/seed*/log"]

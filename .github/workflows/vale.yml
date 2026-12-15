@@ -1,0 +1,44 @@
+# Prose style on the lines a pull request adds (Vale with the project style in .vale/; docs/ci.md). Only added lines
+# can fail, so older text does not block a PR and no baseline file exists. Same draft gate as ci.yml: PRs that are
+# ready for review, and drafts that carry the label `ci`. tests/test_vale.py runs the same check where Actions cannot.
+name: vale
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+permissions:
+  contents: read
+
+# A `labeled` event for any label but `ci` runs nothing; it gets a group of its own so that it never cancels a
+# real run of the same PR.
+concurrency:
+  group: >-
+    vale-${{ github.event.pull_request.number }}${{
+    github.event.action == 'labeled' && github.event.label.name != 'ci' && format('-label-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+jobs:
+  vale:
+    if: >-
+      (github.event.action == 'labeled' && github.event.label.name == 'ci') ||
+      (github.event.action != 'labeled' &&
+       (!github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: errata-ai/vale-action@518a9136acc6e6668ce7c00d367051e0941e87ff # v3.0.0
+        with:
+          # Keep equal to VALE_VERSION in scripts/azure/pytest.sh; tests/test_vale.py checks the binary against it.
+          version: 3.29.0
+          files: all
+          sync: true # installs the grammars .vale.ini pins (Packages)
+          reporter: github-pr-annotations
+          filter_mode: added
+          fail_level: error
+          # Also needed: without it the action passes when reviewdog reports too many annotations to post.
+          fail_on_error: true

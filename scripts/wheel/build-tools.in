@@ -1,0 +1,9 @@
+# The Python tools that build and check a release's files: the input of scripts/wheel/build-tools.txt, which pins them
+# and every dependency by sha256. Change a version here, then regenerate the .txt on Azure ML with
+# tests/build_tools_lock_azure.sh and commit what it prints (docs/ci.md, "The release's build tools, pinned by hash").
+# Installed with --require-hashes by scripts/wheel/release_dist.sh (the wheel and the sdist) and by release.yml's
+# `build` job (cargo-zigbuild and ziglang for the binaries).
+maturin==1.16.0
+ziglang==0.16.0
+twine==7.0.0
+cargo-zigbuild==0.24.1

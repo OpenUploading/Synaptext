@@ -1,0 +1,43 @@
+# A diagnostic for E4.6's re-evaluation, not a measurement: run by families/listening_meg/azure_input_controls_e46.sh
+# with the argument `repeat`, after the same node setup as input_controls_e46.toml (Brennan 2019 and the measured run's
+# cache, read-only state $AZ_IN_brennan_full_bd5ec30). With the training node's recording order recovered as there,
+# the real input of seeds 2038 (outside the gate on top-10 in job loving_ocean_7r4r7qj3c8) and 2036 (within it) is
+# evaluated twice each, in order on one card, with no control; run_input_controls.py repeat writes repeat.json per
+# seed with every metric's run-to-run and record differences. It never stops at the gate and writes no record.
+description = "E4.6 diagnostic: real input evaluated twice per seed (2038, 2036) with the recording order recovered"
+
+[[run_id]]
+name = "RR46"             # $SYNAPTEXT_RUNS/_azure/rep46_run_id: RR46=<UTC stamp>-repeat
+file = "rep46_run_id"
+tag = "repeat"
+
+[[stage]]
+name = "ic-tests-bm"
+command = ["{core_python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider",
+           "{repo}/tests/test_listening_meg_input_controls.py"]
+
+[[stage]]
+name = "ic46-restore"
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "restore", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--state", "{env:AZ_IN_brennan_full_bd5ec30}"]
+
+[[stage]]
+name = "ic46-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--study", "brennan2019",
+           "--stage", "prepare", "--device", "cpu"]
+
+[[stage]]
+name = "rep46-seed2038"
+needs = ["ic-tests-bm", "ic46-restore", "ic46-prepare"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "repeat", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--run", "{run_id:RR46}", "--seed", "2038", "--gpu", "{gpu}",
+           "--times", "2"]
+
+[[stage]]
+name = "rep46-seed2036"
+needs = ["ic-tests-bm", "ic46-restore", "ic46-prepare"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "repeat", "--experiment", "E4.6",
+           "--ref", "20261210T230736Z-all", "--run", "{run_id:RR46}", "--seed", "2036", "--gpu", "{gpu}",
+           "--times", "2"]

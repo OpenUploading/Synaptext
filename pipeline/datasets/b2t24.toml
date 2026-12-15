@@ -1,0 +1,16 @@
+name = "b2t24"
+description = "Willett et al. 2023 (participant T12, B2T'24), Dryad doi:10.5061/dryad.x69p8czpq: core files only, i.e. competitionData, the 3-gram and the 5-gram language models (about 56 GB compressed), plus the READMEs for provenance (families/attempted_speech/SPEC.md)"
+license = "CC0"
+dest = "b2t24"
+
+# Listing is anonymous; downloads need a Dryad API bearer token in $DRYAD_TOKEN.
+# Not fetched: derived, sentences, tuningTasks, diagnosticBlocks (optional or unused by our runs).
+[[source]]
+kind = "dryad"
+doi = "doi:10.5061/dryad.x69p8czpq"
+token_env = "DRYAD_TOKEN"
+include = [
+  '^(competitionData|languageModel|languageModel_5gram)\.tar\.gz$',
+  '^README\.md$',
+  '_readme\.txt$',
+]

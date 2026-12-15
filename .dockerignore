@@ -1,0 +1,33 @@
+# The build context is the checkout. Keep out what is local or large and is never tracked in git: build output,
+# Python caches, and workspaces or data that a user may keep inside the checkout (docs/docker.md mounts work/).
+# .git stays in: the image keeps it so records name the commit they ran on.
+**/target
+.claude
+**/__pycache__
+*.pyc
+.venv
+**/.pytest_cache
+**/*.egg-info
+**/*.log
+**/.DS_Store
+# workspaces and data inside the checkout (the root's directories only; pipeline/datasets/ is code)
+work
+data
+datasets
+runs
+upstream
+.synaptext
+# data and weight files, which .gitignore keeps out of the repository too
+**/*.npy
+**/*.npz
+**/*.fif
+**/*.mat
+**/*.h5
+**/*.hdf5
+**/*.pkl
+**/*.pt
+**/*.ckpt
+**/*.safetensors
+# the wheel's staged snapshot and built wheels (scripts/wheel/build.sh)
+packaging/synaptext/stage
+dist

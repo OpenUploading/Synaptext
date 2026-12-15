@@ -1,0 +1,2 @@
+target_id,family,method,dataset,condition,metric_key,split_unit,n,value,tolerance_points,kind,source,notes,computed_from
+example-nc-accuracy,example_family,nearest_centroid,synthetic,all,accuracy,participant,5 participants,0.6915,,published,"Example only, not a paper: the Bayes accuracy of the synthetic data in examples/extending","two Gaussian classes, unit noise, mean shift 1","Phi(1/2), the standard normal CDF at half the mean shift"

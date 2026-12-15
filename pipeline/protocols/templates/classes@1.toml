@@ -1,0 +1,26 @@
+# Trials of a few classes (inner speech, attempted words): classes repeat by design, so only the held-out unit is kept
+# apart.
+id = "classes@1"
+tasks = ["classes"]
+held_out = ["participant", "session", "run", "trial"]
+disjoint_on = "none"
+decoding = "classify"
+attestation = "ids"
+
+[metrics]
+headline = "bal_acc.macro@1"
+primary = ["bal_acc.macro@1"]
+report = []
+
+[controls]
+required = ["shuffled", "noise"]
+
+[compare]
+unit = "sample"
+test = "swap"
+n = 10000
+alpha = 0.05
+correction = "holm"
+seeds_min = 3
+brain_specific = ["shuffled", "noise"]
+per_participant = "bh"

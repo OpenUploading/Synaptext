@@ -1,0 +1,26 @@
+# envs/foundation_ubm: Meta's Universal Brain Model through NeuralBench (E9.1-E9.3; families/foundation/SPEC.md §5).
+# The releases of the pinned commits (upstream.lock): universal-brain 0.1.1 (tag v0.1.1) pins the four neuroai
+# packages at ==0.5.0 (tag v0.5.0). torch: neuraltrain 0.5.0 asks for torch>=2.10, and universal-brain's CI installs
+# the newest torch, torchvision and torchaudio. Here the lowest torch it accepts, 2.10.0, with its torchvision and
+# torchaudio, pinned exactly so that their +cu126 builds from download.pytorch.org win over PyPI's builds: unpinned,
+# the first resolution (2026-12-11) took torch 2.15.0+cu132 from PyPI with torchaudio 2.11.1, which needs a CUDA 13.2
+# driver and breaks the CUDA 12.6 floor `setup.sh need` reports. Resolved by `setup.sh lock E9.1` on a node and frozen
+# in lock/foundation_ubm.txt.
+universal-brain==0.1.1
+neuralbench==0.5.0
+neuralfetch==0.5.0
+neuralset==0.5.0
+neuraltrain[pretrain]==0.5.0
+torch==2.10.0
+torchaudio==2.10.0
+torchvision==0.25.0
+huggingface_hub
+# neuralset's audio extractors resample with julius (neuralset/extractors/audio.py, _resample_wav), which neuralset
+# 0.5.0 lists only in its `all` extra: E9.3's w2v-BERT 2.0 targets need it. MIT; requires only torch.
+julius==0.2.8
+# Levy2026Noninvasive (DECOMEG, E9.1) declares these as its requirements; NeuralFetch checks them before loading.
+# PyICU builds against the system ICU (libicu-dev and pkg-config on Debian and Ubuntu).
+polyglot>=16.7.4
+pyicu>=2.12
+pycld2>=0.41
+morfessor>=2.0.6

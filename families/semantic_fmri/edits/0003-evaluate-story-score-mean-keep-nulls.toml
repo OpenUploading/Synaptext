@@ -1,0 +1,96 @@
+# evaluate_predictions: story score is the mean over windows; keep the null scores
+# Span edits (docs/span-edits.md): our text only. Each anchor is a range of upstream lines found by line
+# number and checked by the sha256 of its bytes; the spans replace bytes inside it.
+format = "synaptext-span-edits@1"
+upstream = "HuthLab/semantic-decoding@6b25dd5720ced1c4199cd9b9149061683b77ba6b"
+
+[[check]]
+file = "decoding/evaluate_predictions.py"
+before = "b77eab5f34c368cf44556c83fe5a366f14029808b3fcb014c177106cf1bf7f95"
+after = "e1f8bc0c9834774e7eb099e455d4a44a3007964c6f58abced3fab3e3ab18cf6d"
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 47
+lines = 1
+sha256 = "bee9d95cd6d71d3a580d2202be954ab402ab02382579c3e75423201dccd9a218"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    window_null_scores_all, story_null_scores_all = {}, {} # bench: kept for one-sided tests / FDR
+'''
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 72
+lines = 2
+sha256 = "4ffd42902da4ee6e3ef387b4c3c4e509b8dabb3bb7e34ebd893a5bb0d4c5c2d4"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+            # bench: the story score is the mean over windows, a scalar (issue #10). Upstream stored
+            # the per-window array again here and averaged only inside the z-score.
+'''
+[[edit.span]]
+start = 47
+end = 70
+text = ""
+[[edit.span]]
+start = 76
+end = 98
+text = "_scores[(reference, mname)].mean("
+[[edit.span]]
+start = 181
+end = 189
+text = '''
+
+'''
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 75
+lines = 1
+sha256 = "63ad8e85349fe11819885976ef96cbe3f6f65c288b290713acadbdf9a9280388"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+            window_null_scores_all[(reference, mname)] = window_null_scores
+            story_null_scores_all[(reference, mname)] = story_null_scores
+'''
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 76
+lines = 1
+sha256 = "6d4d680db27618d7799e9cccaca6a30179807555210e1f41a9531b8507e9272b"
+[[edit.span]]
+start = 0
+end = 0
+text = '''
+    null_words = np.empty(len(null_word_list), dtype = object) # one word array per null sequence
+    for i, words in enumerate(null_word_list): null_words[i] = np.array(words)
+'''
+[[edit.span]]
+start = 40
+end = 44
+text = "SCORE"
+[[edit.span]]
+start = 48
+end = 58
+text = ""
+
+[[edit]]
+file = "decoding/evaluate_predictions.py"
+line = 80
+lines = 1
+sha256 = "2243e8354f37a6b7c4eac0f3d9acc01df361c72dc94ca9a12a3811de21744d8b"
+[[edit.span]]
+start = 71
+end = 72
+text = '''
+,
+             window_null_scores = window_null_scores_all, story_null_scores = story_null_scores_all,
+             null_words = null_words, n_null = args.null)'''

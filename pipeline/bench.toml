@@ -1,0 +1,39 @@
+# The `site` profile (SYNAPTEXT_PROFILE=site; docs/protocol.md §2): an example of resource rules for a server shared
+# with other people, such as a lab's GPU machine. `synaptext run` refuses to start a job that would break them, and
+# `synaptext fetch` refuses a download that would take the data disk below the floor. The numbers below are an
+# example: copy this file to pipeline/profiles/<name>.toml (SYNAPTEXT_PROFILE=<name>) and set them for your machine.
+# Every profile has the same keys and the same gates (crates/bench-cli/README.md, "Workspace and profiles").
+
+[cpu]
+budget_cores = 32        # example: all bench jobs together may count this many cores (sum of procs x cores_per_proc)
+threads_per_proc = 2     # thread cap per pool: OMP/OPENBLAS/MKL/NUMEXPR_NUM_THREADS (the env only, not the count)
+cores_per_proc = 3       # cores one worker process counts against the budget; with 2 threads per pool a worker keeps
+                         # about 3 cores busy
+nice = 10
+
+[gpu]
+# reservations = "/path/to/your/lab/GPU_RESERVATIONS.md"
+#                        set to the file your machine's users share: each card a job takes or releases is noted there,
+#                        and its last `GUARD_RESERVED:` line refuses the cards it names. Unset (as here): no notes and
+#                        no such check.
+idle_mib = 1000          # a card with this much memory in use (or any compute process) counts as busy
+approved = [0, 1, 2, 3, 4, 5, 6, 7]   # example: the cards bench jobs may use; SYNAPTEXT_GPU_APPROVED replaces it
+note_tag = "synaptext"   # starts each line this profile notes in the reservations file
+
+# When a card other users' processes are on counts as "not full", so a bench job may share it. Without this table only
+# idle cards pass. The gate never waits for a card and never touches other users' processes.
+[gpu.share]
+min_free_mib = 20480     # example: never share a card with less than 20 GiB free at launch
+headroom_mib = 10240     # free memory needed = max(min_free_mib, the experiment's gpu_mem_mib + this)
+max_util_pct = 90        # mean utilization over the launch sample above this means the card is full
+util_samples = 5         # readings averaged at launch ...
+util_interval_ms = 2000  # ... this far apart (10 s in all)
+
+[disk]
+min_free_gb = 150        # example: GiB (as df -h shows) that fetch and run never take the data disk below
+
+[fetch]
+jobs = 4                 # parallel transfers per dataset
+retries = 6              # per file, with exponential backoff
+connect_timeout_s = 30
+read_timeout_s = 300

@@ -1,0 +1,25 @@
+# envs/reading_eeg_glim: justin-xzliu/GLIM@e1f202c.
+# Direct requirements. `setup.sh lock E2.1` installs these in a scratch env and freezes the result to reading_eeg_glim.txt.
+# Python 3.9.25 (uv): environment.yml says python=3.9.*.
+#
+# Upstream pins = GLIM environment.yml (conda). Wildcards kept as written; the freeze records what resolved.
+torch==2.3.1              # environment.yml has `# - pytorch=2.3.1*` commented out; we take that version.
+                          # PyPI's linux wheel is the CUDA 12.1 build (nvidia-*-cu12 wheels): torch.version.cuda
+                          # = 12.1, which a 570 driver (CUDA <= 12.8) supports. Not a cu13x wheel.
+numpy==1.26.4             # exact
+pandas==2.2.*             # exact
+scipy==1.11.4             # exact
+rich==13.7.1              # exact
+transformers==4.40.*      # exact
+evaluate==0.4.*           # exact
+peft==0.12.0              # exact
+lightning==2.4.0          # exact
+torchmetrics==1.3.1       # exact
+einops==0.8.0             # exact
+timm==0.9.16              # exact
+notebook==7.0.*           # exact (the preprocessing steps are notebooks)
+ipykernel                 # ADDED: kernel to execute the STEP3/STEP4 notebooks headless (jupyter nbconvert --execute)
+h5py                      # ADDED: __STEP3_eeg_preproc.ipynb imports h5py to read the ZuCo 2.0 (v7.3) .mat files
+wandb==0.19.11            # ADDED: train.py/test.py build a lightning WandbLogger, which needs wandb; not in
+                          # environment.yml. 0.19.11 = last release before GLIM's 2025-06-01 commit. Run with
+                          # WANDB_MODE=offline (re_env.sh sets it).

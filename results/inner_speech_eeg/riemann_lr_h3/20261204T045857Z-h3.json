@@ -1,0 +1,336 @@
+{
+ "family": "inner_speech_eeg",
+ "method": "riemann_lr_h3",
+ "run_id": "20261204T045857Z-h3",
+ "bench_commit": "9ed173f",
+ "host": "<host>",
+ "written_utc": "2026-12-04T05:01:41Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-119-generic-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
+ "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h3-condition-transfer/run.py",
+ "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; OAS covariance -> tangent space -> LogisticRegression(C=1); EEG = 128 channels, EXG = 8 EOG/EMG channels (*_exg-epo.fif)",
+ "metric": "balanced accuracy, 4 classes, chance 0.25; mean over participants",
+ "split_units": {
+  "session_holdout": "session (leave-one-out, within participant and condition)",
+  "pron_to_inner": "condition (train all pronounced sessions, test all inner sessions)",
+  "inner_to_pron": "condition (train all inner sessions, test all pronounced sessions)",
+  "pooled_pron_inner_to_inner": "session (test one inner session; train the other inner sessions + all pronounced trials, including the test session's)",
+  "exg_only_session_holdout": "session (leave-one-out), EXG channels only"
+ },
+ "n_participants": 10,
+ "subjects": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "n_perm": 0,
+ "raw_dir": "<workspace>/runs/inner_speech_eeg/riemann_lr_h3/20261204T045857Z-h3",
+ "wall_secs": 165,
+ "n_jobs": 10,
+ "summary": {
+  "pronounced": {
+   "session_holdout": 0.3214285714285714,
+   "inner_to_pron": 0.26057407407407407,
+   "exg_only_session_holdout": 0.8739285714285714
+  },
+  "inner": {
+   "session_holdout": 0.2633134920634921,
+   "pron_to_inner": 0.2610925925925926,
+   "pooled_pron_inner_to_inner": 0.26597222222222217,
+   "exg_only_session_holdout": 0.2724603174603175
+  },
+  "visualized": {
+   "session_holdout": 0.2868650793650793
+  }
+ },
+ "per_subject": {
+  "1": {
+   "session_holdout": {
+    "pronounced": 0.2333333333333333,
+    "inner": 0.2416666666666667,
+    "visualized": 0.2625
+   },
+   "pron_to_inner": 0.285,
+   "inner_to_pron": 0.28,
+   "pooled_pron_inner_to_inner": 0.29583333333333334,
+   "exg_only": {
+    "pronounced": 0.9416666666666668,
+    "inner": 0.3
+   },
+   "n_trials": {
+    "pronounced": 100,
+    "inner": 200,
+    "visualized": 200
+   }
+  },
+  "2": {
+   "session_holdout": {
+    "pronounced": 0.30833333333333335,
+    "inner": 0.2708333333333333,
+    "visualized": 0.2708333333333333
+   },
+   "pron_to_inner": 0.24583333333333332,
+   "inner_to_pron": 0.22499999999999998,
+   "pooled_pron_inner_to_inner": 0.2541666666666667,
+   "exg_only": {
+    "pronounced": 0.9083333333333332,
+    "inner": 0.36250000000000004
+   },
+   "n_trials": {
+    "pronounced": 120,
+    "inner": 240,
+    "visualized": 240
+   }
+  },
+  "3": {
+   "session_holdout": {
+    "pronounced": 0.3416666666666666,
+    "inner": 0.3111111111111111,
+    "visualized": 0.3972222222222222
+   },
+   "pron_to_inner": 0.26111111111111107,
+   "inner_to_pron": 0.27,
+   "pooled_pron_inner_to_inner": 0.3055555555555556,
+   "exg_only": {
+    "pronounced": 0.8833333333333333,
+    "inner": 0.25555555555555554
+   },
+   "n_trials": {
+    "pronounced": 100,
+    "inner": 180,
+    "visualized": 220
+   }
+  },
+  "4": {
+   "session_holdout": {
+    "pronounced": 0.375,
+    "inner": 0.25,
+    "visualized": 0.23749999999999996
+   },
+   "pron_to_inner": 0.2625,
+   "inner_to_pron": 0.23333333333333334,
+   "pooled_pron_inner_to_inner": 0.25416666666666665,
+   "exg_only": {
+    "pronounced": 0.9249999999999999,
+    "inner": 0.20833333333333337
+   },
+   "n_trials": {
+    "pronounced": 120,
+    "inner": 240,
+    "visualized": 240
+   }
+  },
+  "5": {
+   "session_holdout": {
+    "pronounced": 0.27499999999999997,
+    "inner": 0.25,
+    "visualized": 0.34583333333333327
+   },
+   "pron_to_inner": 0.25,
+   "inner_to_pron": 0.22499999999999998,
+   "pooled_pron_inner_to_inner": 0.23750000000000002,
+   "exg_only": {
+    "pronounced": 0.7916666666666666,
+    "inner": 0.26249999999999996
+   },
+   "n_trials": {
+    "pronounced": 120,
+    "inner": 240,
+    "visualized": 240
+   }
+  },
+  "6": {
+   "session_holdout": {
+    "pronounced": 0.3726190476190476,
+    "inner": 0.23869047619047615,
+    "visualized": 0.22976190476190475
+   },
+   "pron_to_inner": 0.27314814814814814,
+   "inner_to_pron": 0.24074074074074076,
+   "pooled_pron_inner_to_inner": 0.2625,
+   "exg_only": {
+    "pronounced": 0.7392857142857142,
+    "inner": 0.28571428571428575
+   },
+   "n_trials": {
+    "pronounced": 108,
+    "inner": 216,
+    "visualized": 216
+   }
+  },
+  "7": {
+   "session_holdout": {
+    "pronounced": 0.35000000000000003,
+    "inner": 0.2625,
+    "visualized": 0.2833333333333333
+   },
+   "pron_to_inner": 0.2708333333333333,
+   "inner_to_pron": 0.2833333333333333,
+   "pooled_pron_inner_to_inner": 0.24583333333333335,
+   "exg_only": {
+    "pronounced": 0.9499999999999998,
+    "inner": 0.22916666666666666
+   },
+   "n_trials": {
+    "pronounced": 120,
+    "inner": 240,
+    "visualized": 240
+   }
+  },
+  "8": {
+   "session_holdout": {
+    "pronounced": 0.3,
+    "inner": 0.2791666666666667,
+    "visualized": 0.26666666666666666
+   },
+   "pron_to_inner": 0.24999999999999997,
+   "inner_to_pron": 0.29000000000000004,
+   "pooled_pron_inner_to_inner": 0.22083333333333335,
+   "exg_only": {
+    "pronounced": 0.7333333333333334,
+    "inner": 0.2541666666666667
+   },
+   "n_trials": {
+    "pronounced": 100,
+    "inner": 200,
+    "visualized": 200
+   }
+  },
+  "9": {
+   "session_holdout": {
+    "pronounced": 0.3499999999999999,
+    "inner": 0.28750000000000003,
+    "visualized": 0.2833333333333333
+   },
+   "pron_to_inner": 0.26666666666666666,
+   "inner_to_pron": 0.25833333333333336,
+   "pooled_pron_inner_to_inner": 0.29166666666666663,
+   "exg_only": {
+    "pronounced": 0.9916666666666667,
+    "inner": 0.3166666666666667
+   },
+   "n_trials": {
+    "pronounced": 120,
+    "inner": 240,
+    "visualized": 240
+   }
+  },
+  "10": {
+   "session_holdout": {
+    "pronounced": 0.3083333333333333,
+    "inner": 0.24166666666666667,
+    "visualized": 0.2916666666666667
+   },
+   "pron_to_inner": 0.24583333333333335,
+   "inner_to_pron": 0.30000000000000004,
+   "pooled_pron_inner_to_inner": 0.2916666666666667,
+   "exg_only": {
+    "pronounced": 0.875,
+    "inner": 0.25
+   },
+   "n_trials": {
+    "pronounced": 120,
+    "inner": 240,
+    "visualized": 240
+   }
+  }
+ },
+ "comparison": [
+  {
+   "target_id": "nieto-h3-pron-session",
+   "condition": "pronounced",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.3214,
+   "measured": 0.3214,
+   "gap_points": 0.0,
+   "source": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h3-condition-transfer/results/h3_summary.json"
+  },
+  {
+   "target_id": "nieto-h3-inner-session",
+   "condition": "inner",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.2633,
+   "measured": 0.2633,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h3-vis-session",
+   "condition": "visualized",
+   "metric": "session_holdout",
+   "split_unit": "session",
+   "published": 0.2869,
+   "measured": 0.2869,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h3-pron2inner",
+   "condition": "inner",
+   "metric": "pron_to_inner",
+   "split_unit": "condition",
+   "published": 0.2611,
+   "measured": 0.2611,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h3-inner2pron",
+   "condition": "pronounced",
+   "metric": "inner_to_pron",
+   "split_unit": "condition",
+   "published": 0.2606,
+   "measured": 0.2606,
+   "gap_points": -0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h3-pooled2inner",
+   "condition": "inner",
+   "metric": "pooled_pron_inner_to_inner",
+   "split_unit": "session",
+   "published": 0.2664,
+   "measured": 0.266,
+   "gap_points": -0.04,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h3-pron-exg",
+   "condition": "pronounced",
+   "metric": "exg_only_session_holdout",
+   "split_unit": "session",
+   "published": 0.8739,
+   "measured": 0.8739,
+   "gap_points": 0.0,
+   "source": "same file"
+  },
+  {
+   "target_id": "nieto-h3-inner-exg",
+   "condition": "inner",
+   "metric": "exg_only_session_holdout",
+   "split_unit": "session",
+   "published": 0.2725,
+   "measured": 0.2725,
+   "gap_points": -0.0,
+   "source": "same file"
+  }
+ ]
+}

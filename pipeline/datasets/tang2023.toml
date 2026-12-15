@@ -1,0 +1,105 @@
+name = "tang2023"
+description = "Tang et al. 2023 semantic decoding, subjects S1-S3 = OpenNeuro UTS01-UTS03 (S2/S3 mapping: SPEC.md section 1a): the authors' three Box zips, plus from OpenNeuro per subject the 82 training-story responses, the ds004510 test responses and the cortical mask, and the shared training and test TextGrids (65.02 GB for S1-S3; families/semantic_fmri/SPEC.md)"
+license = "CC0 (OpenNeuro ds003020 v4.0.0, ds004510 v1.1.0); Box zips from the authors' README, no licence stated"
+dest = "tang2023"
+
+# Layout = families/semantic_fmri/download.sh: zips/<name>.zip, and OpenNeuro objects mirrored by key under
+# openneuro/. That script's extract and link stages build data_train/ and data_test/ from these files.
+
+# Box (utexas.box.com). HEAD answers 404, so sizes come from ranged GETs (2026-12-03) and the sha256 values
+# from zips/SHA256SUMS written by download.sh. Box was unreachable from the earlier shared server (TLS reset,
+# 2026-12-04): fetch the zips elsewhere and copy them in; `synaptext fetch --verify-only` then checks them.
+[[source]]
+kind = "http"
+dest_subdir = "zips"
+
+[[source.file]]
+url = "https://utexas.box.com/shared/static/3go1g4gcdar2cntjit2knz5jwr3mvxwe.zip"
+path = "data_train.zip"
+size = 29389
+sha256 = "b94e99e08a1d2cd15fb23448abdfa01c6b698d06b71fcf0a8886e9e2303064d2"
+
+[[source.file]]
+url = "https://utexas.box.com/shared/static/ae5u0t3sh4f46nvmrd3skniq0kk2t5uh.zip"
+path = "data_test.zip"
+size = 3289188
+sha256 = "cad90c4ee7e29089af49bbcf306b46075607d7527e90ea040fd5956e44ebf493"
+
+[[source.file]]
+url = "https://utexas.box.com/shared/static/7ab8qm5e3i0vfsku0ee4dc6hzgeg7nyh.zip"
+path = "data_lm.zip"
+size = 2180654319
+sha256 = "47662967cbaaec19b6cec10317e1b2692a776d396124e8435ce809eea7ff06e3"
+
+# Training responses: each subject's prefix holds 84 stories; the two not in the train_EM.py default sessions
+# (2-12, 14, 15, 18, 20 of sess_to_story.json) are excluded, leaving 82 (UTS01 17.8 GB, UTS02 20.7 GB, UTS03 21.0 GB).
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/preprocessed_data/UTS01/"
+dest_subdir = "openneuro"
+exclude = ['/(wheretheressmoke|fromboyhoodtofatherhood)\.hf5$']
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/preprocessed_data/UTS02/"
+dest_subdir = "openneuro"
+exclude = ['/(wheretheressmoke|fromboyhoodtofatherhood)\.hf5$']
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/preprocessed_data/UTS03/"
+dest_subdir = "openneuro"
+exclude = ['/(wheretheressmoke|fromboyhoodtofatherhood)\.hf5$']
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/TextGrids/"
+dest_subdir = "openneuro"
+
+# Test responses, 17 per subject (about 1 GB each).
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds004510/derivative/preprocessed_data/UTS01/"
+dest_subdir = "openneuro"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds004510/derivative/preprocessed_data/UTS02/"
+dest_subdir = "openneuro"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds004510/derivative/preprocessed_data/UTS03/"
+dest_subdir = "openneuro"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds004510/derivative/TextGrids/"
+dest_subdir = "openneuro"
+
+# Cortical masks (voxel order of the responses; map_subjects.py and tr_check.py read them).
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/pycortex-db/UTS01/transforms/UTS01_auto/mask_thick.nii.gz"
+dest_subdir = "openneuro"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/pycortex-db/UTS02/transforms/UTS02_auto/mask_thick.nii.gz"
+dest_subdir = "openneuro"
+
+[[source]]
+kind = "s3"
+bucket_url = "https://s3.amazonaws.com/openneuro.org"
+prefix = "ds003020/derivatives/pycortex-db/UTS03/transforms/UTS03_auto/mask_thick.nii.gz"
+dest_subdir = "openneuro"

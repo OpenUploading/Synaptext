@@ -1,0 +1,23 @@
+method
+new
+toy_wide
+--family
+toy
+--from
+toy_base
+--title
+Toy decoder with a wider head, participant held out
+--display-name
+Toy decoder · wide head
+--paper
+arXiv:0000.00001
+--target
+heard/accuracy=0.61
+--target
+heard/top5=0.9
+--source
+Example et al. 2026, Table 2
+--held-out-unit
+participant
+--n
+8 participants

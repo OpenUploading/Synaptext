@@ -1,0 +1,122 @@
+{
+  "card_problems": [
+    "title and paper must be set",
+    "upstream.ear_dec.upstream_tree \"\" is not a git tree id",
+    "upstream.ear_dec.licence is empty (\"none\" when the repository states none)",
+    "env.lock families/toy_ecog/lock/toy_ecog.txt not found",
+    "env.setup script families/toy_ecog/setup.sh not found",
+    "env.python and env.torch must be set",
+    "controls.noise \"\" is not <definition>@<version>",
+    "controls.zero \"\" is not <definition>@<version>",
+    "protocols.allowed is empty",
+    "protocols.default \"\" is not in protocols.allowed",
+    "resources.gpu_mem_mib must be positive"
+  ],
+  "card_status": "planned",
+  "command": "method check",
+  "experiment": "E8.1",
+  "items": [
+    {
+      "detail": "E8.1 in pipeline/experiments.toml",
+      "item": "experiment",
+      "ok": true
+    },
+    {
+      "detail": "families/toy_ecog/run_ear_dec.py is the stub: write run(), then delete SYNAPTEXT_METHOD_STUB",
+      "item": "run_module",
+      "ok": false
+    },
+    {
+      "detail": "families/toy_ecog/setup.sh does not exist (the entry `synaptext measure` calls: families/SETUP.md)",
+      "item": "setup",
+      "ok": false
+    },
+    {
+      "detail": "toy_eeg (synaptext fetch checks every file)",
+      "item": "data",
+      "ok": true
+    },
+    {
+      "detail": "someone/ear-dec pinned in families/toy_ecog/upstream.lock",
+      "item": "upstream_pin",
+      "ok": true
+    },
+    {
+      "detail": "upstream.ear_dec.licence is empty (\"none\" when the repository states none)",
+      "item": "licence",
+      "ok": false
+    },
+    {
+      "detail": "families/toy_ecog/lock/toy_ecog.txt not found (the pinned env toy_ecog)",
+      "item": "env_lock",
+      "ok": false
+    },
+    {
+      "detail": "controls.noise \"\" is not \"<definition>@<version>\"; controls.zero \"\" is not \"<definition>@<version>\"",
+      "item": "controls",
+      "ok": false
+    },
+    {
+      "detail": "pipeline/published/targets.csv has no row for method ear_dec (or set criterion = \"measured_only\" for a run with no published value)",
+      "item": "targets",
+      "ok": false
+    },
+    {
+      "detail": "families/toy_ecog/SPEC.md: the ear_dec section is unfinished (its marker line is still there)",
+      "item": "spec",
+      "ok": false
+    },
+    {
+      "detail": "docs/experiments.md has no row for E8.1 (its source, compute and status)",
+      "item": "experiments_md",
+      "ok": false
+    },
+    {
+      "detail": "E8.1 is planned: set status = \"ready\" once the items above are done",
+      "item": "status",
+      "ok": false
+    }
+  ],
+  "method": "ear_dec",
+  "missing": [
+    {
+      "detail": "families/toy_ecog/run_ear_dec.py is the stub: write run(), then delete SYNAPTEXT_METHOD_STUB",
+      "item": "run_module"
+    },
+    {
+      "detail": "families/toy_ecog/setup.sh does not exist (the entry `synaptext measure` calls: families/SETUP.md)",
+      "item": "setup"
+    },
+    {
+      "detail": "upstream.ear_dec.licence is empty (\"none\" when the repository states none)",
+      "item": "licence"
+    },
+    {
+      "detail": "families/toy_ecog/lock/toy_ecog.txt not found (the pinned env toy_ecog)",
+      "item": "env_lock"
+    },
+    {
+      "detail": "controls.noise \"\" is not \"<definition>@<version>\"; controls.zero \"\" is not \"<definition>@<version>\"",
+      "item": "controls"
+    },
+    {
+      "detail": "pipeline/published/targets.csv has no row for method ear_dec (or set criterion = \"measured_only\" for a run with no published value)",
+      "item": "targets"
+    },
+    {
+      "detail": "families/toy_ecog/SPEC.md: the ear_dec section is unfinished (its marker line is still there)",
+      "item": "spec"
+    },
+    {
+      "detail": "docs/experiments.md has no row for E8.1 (its source, compute and status)",
+      "item": "experiments_md"
+    },
+    {
+      "detail": "E8.1 is planned: set status = \"ready\" once the items above are done",
+      "item": "status"
+    }
+  ],
+  "ok": false,
+  "ready_to_measure": false,
+  "schema_version": 2
+}

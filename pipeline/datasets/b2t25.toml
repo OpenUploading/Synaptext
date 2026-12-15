@@ -1,0 +1,16 @@
+name = "b2t25"
+description = "Card et al. 2024 (participant T15, B2T'25), Dryad doi:10.5061/dryad.dncjsxm85: the copy-task neural data (core), the pretrained RNN baseline that the run plan re-evaluates, and the README (families/attempted_speech/SPEC.md)"
+license = "CC0"
+dest = "b2t25"
+
+# Listing is anonymous; downloads need a Dryad API bearer token in $DRYAD_TOKEN.
+# Not fetched: t15_copyTask.pkl and t15_personalUse.pkl (online results behind targets that are quoted, not re-run).
+[[source]]
+kind = "dryad"
+doi = "doi:10.5061/dryad.dncjsxm85"
+token_env = "DRYAD_TOKEN"
+include = [
+  '^t15_copyTask_neuralData\.zip$',
+  '^t15_pretrained_rnn_baseline\.zip$',
+  '^README\.md$',
+]

@@ -1,0 +1,31 @@
+# Tang 2023 E5.3: the per-window scores of S2 and S3 exported into results/ before any Tang
+# re-run. Run by families/semantic_fmri/azure_e53_export.sh as `synaptext pipeline run pipeline/pipelines/e53_export.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# One CPU stage per subject: export_windows.py reads the score file from the E5.3 job's run state, mounted read-only
+# (AZ_IN_e53_s2: job e53-s2, S2; AZ_IN_e53: job e53, S3), checks it against the E5.3 and E5.4 records named below and
+# writes results/semantic_fmri/tang2023_decoder_<id>/units/<E5.3 run id>.windows.json. No GPU, no family env, no data.
+# S1's E5.2 state is not on Azure (it stayed on the earlier shared server), so S1 has no export here.
+description = "Tang 2023 E5.3 per-window scores: one CPU export per subject from the E5.3 state, read-only"
+
+[select]
+env = "E53_SUBJECTS"      # e.g. E53_SUBJECTS="S2"
+default = ["S2", "S3"]
+
+[[stage]]
+name = "e53-export-s2"
+select = "S2"
+command = ["{core_python}", "-m", "families.semantic_fmri.export_windows", "--subject", "S2",
+           "--state", "{env:AZ_IN_e53_s2}",
+           "--record", "{repo}/results/semantic_fmri/tang2023_decoder_s2/20261209T050232Z-tang2023-s2.json",
+           "--timepoints-record",
+           "{repo}/results/semantic_fmri/tang2023_timepoints/20261210T051106Z-timepoints-s2.json"]
+
+[[stage]]
+name = "e53-export-s3"
+select = "S3"
+command = ["{core_python}", "-m", "families.semantic_fmri.export_windows", "--subject", "S3",
+           "--state", "{env:AZ_IN_e53}",
+           "--record", "{repo}/results/semantic_fmri/tang2023_decoder_s3/20261209T021409Z-tang2023-s3.json",
+           "--timepoints-record",
+           "{repo}/results/semantic_fmri/tang2023_timepoints/20261210T050508Z-timepoints-s3.json"]

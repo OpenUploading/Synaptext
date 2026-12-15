@@ -1,0 +1,82 @@
+# E9.1 (Universal Brain Model Base v0.1 on NeuralBench-EEG typing, DECOMEG EEG): the stages after node setup, run by
+# families/foundation/azure_ubm.sh as `synaptext pipeline run pipeline/pipelines/ubm_e91.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E9.1 UBM Base: CPU prepare, one unit per card under one run id, CPU aggregate"
+
+[[run_id]]
+name = "R91"              # $SYNAPTEXT_RUNS/_azure/e91_run_id: R91=<UTC stamp>-ubm
+file = "e91_run_id"
+tag = "ubm"
+
+# NeuralBench's study and extractors for the task's split and the participant-held-out split fill the shared cache
+# ($SYNAPTEXT_RUNS/foundation/_nb_cache): the DECOMEG EEG read, filtered (0.1-75 Hz, notch 50/60 Hz), resampled to 200 Hz
+# and scaled as the model's YAML says. No model is trained.
+[[stage]]
+name = "e91-prepare"
+command = ["{core_python}", "-m", "families.foundation.run_ubm", "--stage", "prepare", "--device", "cpu"]
+
+# One unit (adaptation, condition, seed) per card, all under one run id (run_ubm.py plan_units: both adaptations on
+# seeds 33, 34, 35, then the participant-held-out split and the shuffled-label training on the first adaptation and
+# seed). A unit cut off by a preemption starts again from scratch; finished units are skipped.
+
+[[stage]]
+name = "e91-apft-s33"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "lpft_no-agg_attentive:main:33", "--resume", "{run_id:R91}"]
+
+[[stage]]
+name = "e91-apft-s34"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "lpft_no-agg_attentive:main:34", "--resume", "{run_id:R91}"]
+start_delay_s = 30
+
+[[stage]]
+name = "e91-apft-s35"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "lpft_no-agg_attentive:main:35", "--resume", "{run_id:R91}"]
+start_delay_s = 60
+
+[[stage]]
+name = "e91-lp-s33"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "frozen_mean_linear:main:33", "--resume", "{run_id:R91}"]
+start_delay_s = 90
+
+[[stage]]
+name = "e91-lp-s34"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "frozen_mean_linear:main:34", "--resume", "{run_id:R91}"]
+start_delay_s = 120
+
+[[stage]]
+name = "e91-lp-s35"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "frozen_mean_linear:main:35", "--resume", "{run_id:R91}"]
+start_delay_s = 150
+
+[[stage]]
+name = "e91-apft-heldout-s33"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "lpft_no-agg_attentive:participant_heldout:33", "--resume", "{run_id:R91}"]
+start_delay_s = 180
+
+[[stage]]
+name = "e91-apft-shuffled-s33"
+needs = ["e91-prepare"]
+experiment = "E9.1"
+args = ["--units", "lpft_no-agg_attentive:shuffled_labels:33", "--resume", "{run_id:R91}"]
+start_delay_s = 210
+
+# The CPU aggregate pass: trains nothing, reads the eight finished units, writes the record and the audit files
+# (<raw>/audit/<adaptation>/spec.toml). Its marker `e91` means "E9.1's record is written".
+[[stage]]
+name = "e91"
+needs = ["e91-apft-s33", "e91-apft-s34", "e91-apft-s35", "e91-lp-s33", "e91-lp-s34", "e91-lp-s35", "e91-apft-heldout-s33", "e91-apft-shuffled-s33"]
+command = ["{core_python}", "-m", "families.foundation.run_ubm", "--aggregate", "--device", "cpu", "--resume", "{run_id:R91}"]
