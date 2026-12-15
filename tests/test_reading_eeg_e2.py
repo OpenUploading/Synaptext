@@ -195,7 +195,8 @@ def test_shim_loads_bin_weights_despite_a_cached_safetensors():
     assert r.returncode == 0 and "loaded 737668096" in r.stdout, r.stdout[-2000:] + r.stderr[-3000:]
 
 
-def test_grad_ckpt_reaches_t5_only():
+def test_grad_ckpt_reaches_t5_only(monkeypatch, tmp_path):
+    monkeypatch.setenv("SYNAPTEXT_ROOT", str(tmp_path))  # train_args names the upstream checkout under it
     args = lambda model, flag: E.train_args("neuspeech", model, "task1_task2_task3", 312, 2e-5, 2e-5, 30, 32, "cuda",
                                             "EEG", grad_ckpt=flag)
     t5 = args("T5Translator", True)
@@ -557,6 +558,7 @@ def test_runners_run_upstream_on_cuda_only(monkeypatch, tmp_path):
     import inspect
     import subprocess
     from families.reading_eeg import run_e22, run_e24, run_e25
+    monkeypatch.setenv("SYNAPTEXT_ROOT", str(tmp_path))  # train_args names the upstream checkout under it
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("a CPU run started upstream"))
     # every train and eval step goes through E.shim(); on CPU it refuses before any subprocess starts
     with pytest.raises(SystemExit) as e:

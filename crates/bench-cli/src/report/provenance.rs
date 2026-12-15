@@ -318,9 +318,11 @@ mod tests {
     const EXP: &str = "[[experiment]]\nid = \"E1\"\ntitle = \"t\"\nname = \"t\"\nfamily = \"fam\"\nenv = \"core\"\n\
                        module = \"families.fam.run\"\nprocs = 1\nmethods = [\"m1\"]\n";
 
-    fn run(repo: &Path, args: &[&str], when: i64) {
+    /// git in `repo` at `when`, with its own identity and no user or system config, so that a machine without a
+    /// git identity (a CI runner) runs it the same way.
+    fn git_at(repo: &Path, args: &[&str], when: i64) -> std::process::Output {
         let date = format!("@{when} +0000");
-        let ok = Command::new("git")
+        Command::new("git")
             .arg("-C")
             .arg(repo)
             .args(args)
@@ -333,7 +335,11 @@ mod tests {
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .output()
-            .unwrap();
+            .unwrap()
+    }
+
+    fn run(repo: &Path, args: &[&str], when: i64) {
+        let ok = git_at(repo, args, when);
         assert!(ok.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ok.stderr));
     }
 
@@ -457,7 +463,9 @@ mod tests {
         let other = commit(&repo, "tolerance_points = 2.0\nfinding = \"x\"\n", "1.0", 3 * day);
         // side merges main in (by hand: both edits kept), then main merges side.
         run(&repo, &["checkout", "-q", "side"], 4 * day);
-        let _ = Command::new("git").arg("-C").arg(&repo).args(["merge", "-q", "--no-commit", "main"]).output();
+        // It stops on the conflict, so its exit code is not checked; MERGE_HEAD makes the next commit the merge.
+        let _ = git_at(&repo, &["merge", "-q", "--no-commit", "main"], 4 * day);
+        assert!(repo.join(".git/MERGE_HEAD").exists(), "the merge started");
         commit(&repo, "tolerance_points = 3.0\nfinding = \"x\"\n", "1.0", 4 * day);
         let keys = [Key::ExperimentPoints("E1".into()), Key::ExperimentCount("E1".into()), Key::Target("a".into())];
         let exp = walk(&repo, EXPERIMENTS_FILE, &keys[..2]);

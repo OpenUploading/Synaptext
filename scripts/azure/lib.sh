@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Helpers for the step scripts that scripts/azure/entry.sh starts on an Azure ML node. Source it after
 # $SYNAPTEXT_ROOT/env.sh (entry.sh writes it). The helpers in the last section are for the submitting machine instead
 # (submit.sh, submit_batch.sh; bash 3.2, as macOS ships it).
