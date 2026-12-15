@@ -5,6 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/OpenUploading/Synaptext?sort=semver)](https://github.com/OpenUploading/Synaptext/releases)
 [![Code licence: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
 [![Results licence: CC BY 4.0](https://img.shields.io/badge/results-CC%20BY%204.0-lightgrey)](LICENSES/CC-BY-4.0.txt)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25258291.svg)](https://doi.org/10.5281/zenodo.25258291)
 
 Published brain-to-text decoding methods (EEG, MEG, fMRI), re-run with the authors' code on the paper's own data and
 split, each measured value kept with its run record and the controls run for it: stricter held-out units, permutation
@@ -183,7 +184,9 @@ Yang, Y., Duan, Y., Liu, C., Wang, Y., Zhou, X., Lin, C.-T. & Zhang, Y. Brain-to
 
 When you use a measured value, also cite the record's run id and this repository's commit, and the method's own paper
 and dataset ([docs/references.md](docs/references.md), with BibTeX in [docs/references.bib](docs/references.bib)).
-[CITATION.cff](CITATION.cff) has the same information for citation tools.
+To cite the software itself, use its archive on Zenodo,
+[doi:10.5281/zenodo.25258291](https://doi.org/10.5281/zenodo.25258291), which always leads to the newest version;
+each release also has a DOI of its own. [CITATION.cff](CITATION.cff) has the same information for citation tools.
 
 ## Licence
 
