@@ -169,9 +169,10 @@ E3.5 controls:
 | E4.9 | d'Ascoli 2025 word retrieval | — | d'Ascoli et al. 2025, 250-word top-10 (families/listening_meg/SPEC.md, A-D); optional: follow the recipe on ds007523 | — | Code is in the paper's supplementary material. Not yet set up in the bench | ⛔ |
 | E4.10 | MEG-XL memory probe for E4.3: the smoke run (1% of the training split, 1 epoch, the full run's batch and sequence shapes) with upstream's gradient checkpointing, CUDA allocator capped at 25 GiB | — | None: measures the training peak; an out-of-memory error means E4.3 does not fit a shared card | About 30 min on a shared A100 with ≥ 35 GiB (35,840 MiB) free | E4.3 prepare stage; one A100 card that passes the gate | ⬜ |
 
-E4.5 controls (they ran on Azure ML; `synaptext measure E4.5` does not run them: `families/listening_meg/setup.sh`
-does not cover E4.5, since its controls re-score E4.4's trained models and E4.3's saved predictions, and `synaptext
-doctor` lists it as not covered):
+E4.5 controls (they ran on Azure ML; `synaptext measure E4.5` does not run them. `families/listening_meg/setup.sh`
+sets up E4.5 as it sets up E4.4: the same env, data and prepare step. But its controls re-score E4.4's trained models
+and E4.3's saved predictions, which `synaptext measure` cannot finish yet, so `measure` and `synaptext doctor` give
+E4.5 as not wired, with that reason):
 - brainmagick side:
   - Shuffle the brain-signal–audio pairing: shuffled once at training; 100 permutations at test.
   - Sweep the candidate-set size: N = 50, 100, 250, 500, 1,000, 1,363.
