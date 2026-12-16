@@ -23,7 +23,7 @@
 //! In the README figure each experiment has one row, its headline: the row marked `headline = true` in its panel, or
 //! the first. A headline row must be higher-is-better, so that one axis serves every row; `pipeline/figure.toml`
 //! is refused otherwise. The ring is the row's strongest control, the one with the highest value among all its
-//! controls, chance included; the filled dot is our measured value; the number at the right is measured minus that
+//! controls, chance included: the best score with the brain signal removed or scrambled. The filled dot is our measured value; the number at the right is measured minus that
 //! control.
 //!
 //! The SVG is text with no timestamp, so the same inputs give the same bytes and `synaptext dashboard --check` can tell
@@ -934,9 +934,11 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let pal = theme.palette();
     let title = "Our measured values against the strongest control we ran, one headline value per experiment";
     let explain = format!(
-        "Every row shares one axis, {}, with higher better. The ring is the strongest of the controls we \
-                   ran on the same split, chance included; the dot is our measured value; the number at the right is \
-                   the dot minus the ring, and \"vs\" names the control it was measured against.",
+        "Every row shares one axis, {}, with higher better. The dot is our measured value. The ring is the best \
+                   score we got with the brain signal removed or scrambled, the strongest of the controls we ran on the \
+                   same split (chance, a permutation null, or the model given noise, zero or shuffled input). \
+                   The number at the right is the dot minus the ring, and \"vs\" names that control: the further the \
+                   dot is to the right of the ring, the more the decoder draws on the brain signal.",
         axis_words(headline_axis(fig).0)
     );
     let mut head = String::new();
@@ -952,8 +954,8 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let mut x = MARGIN;
     let items: [(&str, &str); 3] = [
         ("dot", "our measured value"),
-        ("ring", "strongest control on the same split"),
-        ("line", "the difference between them, written at the right"),
+        ("ring", "best score with the brain signal removed or scrambled (strongest control)"),
+        ("line", "the difference"),
     ];
     for (what, text) in items {
         match what {
@@ -1094,8 +1096,9 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
 
     let desc = format!(
         "{title}: {}, grouped by family, each on one shared axis from {} where higher is better. For each, the \
-         filled dot is our measured value and the ring is the strongest of the controls we ran on the same split: the \
-         one with the highest value among them, chance included (chance, a permutation null, or the same model given \
+         filled dot is our measured value and the ring is the strongest of the controls we ran on the same split, the \
+         best score with the brain signal removed or scrambled: the one with the highest value among them, chance \
+         included (chance, a permutation null, or the same model given \
          noise, zero or shuffled input, as each experiment ran them). A line joins the two, and the number at the right \
          is the measured value minus that control, with the control's kind. Every measured quantity with all its \
          controls is in the detail figure, {DETAIL_LIGHT}.",
@@ -1870,6 +1873,7 @@ mod tests {
         // The title and description say what the ring is: the strongest control, not every control.
         assert!(s.contains("<title id=\"title\">Our measured values against the strongest control we ran"), "{s}");
         assert!(s.contains("the ring is the strongest of the controls we ran on the same split"), "{s}");
+        assert!(s.contains("best score with the brain signal removed or scrambled (strongest control)"), "{s}");
     }
 
     #[test]
