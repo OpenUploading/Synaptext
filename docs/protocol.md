@@ -25,6 +25,12 @@ This page holds the rules that every run, record and results page of the bench f
 
 **Results pages show measured values.** The README, `results/README.md`, the site, docs/experiments.md (its source column and status cells) and docs/COVERAGE.md show our measured values with our own controls: nominal chance, the permutation null, noise or shuffled input. They also give the per-seed spread, the held-out unit, n and the run count, drawn as figures where they help. They show no published value, gap, tolerance band or within/outside-tolerance state. A paper is cited as the source of its method.
 
+**One exception (issue OpenUploading/Synaptext#27).** The repository owner allowed seven published comparisons
+from that issue's table on README.md's results section, for that issue only. They are in `pipeline/published/comparisons.toml`, shown in a
+block of their own below our tables, each labelled as a published value with the paper and figure or table it comes
+from. Synaptext has not run them, and they are not compared with our values. No other page shows them, and the rule
+above holds for everything else.
+
 **Counting.** A results page counts only what was run: "{e} experiments, {q} quantities: {m} measured, {i} not yet run", with the number of runs; measured and not yet run count quantities. The README figure's footer counts experiments not yet run, by family. Survey audit values are listed apart from the bench's own runs.
 
 **Results text holds numbers.** It gives no causes, does not rank methods, and hides no measured row.

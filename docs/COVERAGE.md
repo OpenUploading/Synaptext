@@ -46,7 +46,7 @@ Foundation encoders (Phase 9) have no survey row: the survey reports no value fo
 
 Intracranial ECoG / sEEG (Phase 10) has no section of its own: its one survey row, Angrick 2024, is under Attempted speech, and E10.1 is listed under [Experiments with no survey number](#experiments-with-no-survey-number).
 
-**A name to keep apart.** The bench's "NeuSpeech" (E2.4, E2.5) is Jo et al.'s repository `NeuSpeech/EEG-To-Text` for ZuCo, not Yang et al. 2024's NeuSpeech MEG decoder, whose rows below are "not selected".
+**A name to keep apart.** E2.4 (and E2.5's T5) run Jo et al.'s BART and T5 study, from their repository `NeuSpeech/EEG-To-Text` for ZuCo; the results pages name them after Jo et al. Yang et al. 2024's NeuSpeech is a different model, an MEG decoder built on Whisper, with entries of its own under listening MEG below ("not selected"). E2.2, E2.3 and E2.5's BART run Wang & Ji's EEG-To-Text.
 
 ## Inner and imagined speech
 

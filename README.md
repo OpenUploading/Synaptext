@@ -30,50 +30,175 @@ Each row is one experiment's headline value (the dot) against the strongest of t
 Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
 
 <details>
-<summary>The same values as a table</summary>
+<summary>The same values as tables, by signal, paradigm and task</summary>
 
-| Experiment | Measured quantity | Metric | Measured | Our controls | Held out | Runs |
-|---|---|---|---:|---|---|---:|
-| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | inner · trial CV | balanced accuracy (higher is better) | 0.222 | chance 0.250 | trial | 2 |
-| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | inner · session held out | balanced accuracy (higher is better) | 0.263 | chance 0.250 · null 0.250; 1 of 10 participants above the permutation null (p < 0.05, each) | session | 2 |
-| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | inner · participant held out | balanced accuracy (higher is better) | 0.252 | chance 0.250 | participant | 2 |
-| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | pronounced · trial CV | balanced accuracy (higher is better) | 0.412 | chance 0.250 | trial | 2 |
-| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | pronounced · session held out | balanced accuracy (higher is better) | 0.321 | chance 0.250 · null 0.250; 7 of 10 participants above the permutation null (p < 0.05, each) | session | 2 |
-| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | pronounced · participant held out | balanced accuracy (higher is better) | 0.255 | chance 0.250 | participant | 2 |
-| [GLIM · released checkpoint](results/README.md#E2.1) | 24-way identification | nway24 (higher is better) | 0.101 | chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 · shuffled 0.074 | sentence | 1 |
-| [GLIM · released checkpoint](results/README.md#E2.1) | BLEU-1 (MTV) | bleu1_mtv (higher is better) | 0.265 | noise 0.180 · zero 0.171 · shuffled 0.231 | sentence | 1 |
-| [EEG-To-Text · ZuCo 1.0](results/README.md#E2.2) | teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe (higher is better) | 0.377 ± 0.0045 | noise 0.375 · zero 0.374 · shuffled 0.376 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | 1 |
-| [EEG-To-Text · ZuCo 1.0](results/README.md#E2.2) | generation · BLEU-1, NLTK on subwords | bleu1_nltk_bpe (higher is better) | 0.088 ± 0.011 | noise 0.106 · zero 0.080 · shuffled 0.088 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | 1 |
-| [EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)](results/README.md#E2.3) | teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe (higher is better) | 0.404 ± 0.0015 | noise 0.401 · zero 0.403 · shuffled 0.404 | sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own) | 1 |
-| [NeuSpeech · BART and T5](results/README.md#E2.4) | BART · teacher forcing · BLEU-1 | bleu1 (higher is better) | 0.389 ± 0.0045 | noise 0.389 · zero 0.389 · shuffled 0.388 · noise-trained 0.394 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | 1 |
-| [NeuSpeech · BART and T5](results/README.md#E2.4) | T5 · teacher forcing · BLEU-1 | bleu1 (higher is better) | 0.436 ± 0.0011 | noise 0.433 · zero 0.435 · shuffled 0.435 · noise-trained 0.435 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | 1 |
-| [Sentence-disjoint retrain](results/README.md#E2.5) | Wang BART · teacher forcing · word BLEU-1 | bleu1 (higher is better) | 0.242 ± 0.0036 | noise 0.246 · zero 0.240 · shuffled 0.241 | sentence (disjoint across tasks) | 1 |
-| [GLIM · trained from scratch](results/README.md#E2.6) | 24-way identification | nway24 (higher is better) | 0.100 | chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 · shuffled 0.070 | sentence | 1 |
-| [GLIM · trained from scratch](results/README.md#E2.6) | BLEU-1 (MTV) | bleu1_mtv (higher is better) | 0.205 | noise 0.136 · zero 0.123 · shuffled 0.180 | sentence | 1 |
-| [LibriBrain · speech detection](results/README.md#E4.1) | speech vs silence · F1 | f1_speech (higher is better) | 0.900 ± 0.0009 | chance 0.774 · constant 0.869 · noise 0.879 · shuffled 0.878 | session | 2 |
-| [LibriBrain · phoneme classification](results/README.md#E4.2) | 39 phonemes · micro-F1 | f1_micro (higher is better) | 0.119 ± 0.0002 | chance 0.044 · constant 0.103 · noise 0.085 · zero 0.103 · shuffled 0.087 | session | 1 |
-| [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | chance 0.200 · null 0.200 · noise 0.200 | segment | 1 |
-| [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | chance 0.200 · null 0.200 · noise 0.199 | segment | 1 |
-| [brainmagick · MEG-MASC segment retrieval](results/README.md#E4.4) | segment retrieval · top-10 | top10 (higher is better) | 0.696 ± 0.0031 | chance 0.0070 · null 0.0070 · noise 0.0074 · zero 0.0070 · shuffled 0.0074 | segment | 1 |
-| [brainmagick · Brennan EEG segment retrieval](results/README.md#E4.6) | segment retrieval · top-10 | top10 (higher is better) | 0.244 ± 0.059 | chance 0.053 · null 0.053 · noise 0.055 · zero 0.053 · shuffled 0.055 | segment | 2 |
-| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore | bertscore (higher is better) | 0.807 | null 0.790 | story | 1 |
-| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · WER | wer (lower is better) | 0.934 | null 0.966 | story | 1 |
-| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore · models refit on the GPU | bertscore (higher is better) | 0.805 | shuffled 0.791 · substitute 0.790 | story | 1 |
-| [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S2 · BERTScore | bertscore (higher is better) | 0.809 | null 0.790 · shuffled 0.793 · substitute 0.791 | story | 1 |
-| [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S3 · BERTScore | bertscore (higher is better) | 0.811 | null 0.790 · shuffled 0.794 · substitute 0.791 | story | 1 |
-| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · sentence held out | balanced accuracy (higher is better) | 0.087 ± 0.0051 | chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | sentence | 1 |
-| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | linear probe · sentence held out | balanced accuracy (higher is better) | 0.086 ± 0.0017 | chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | sentence | 1 |
-| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · participant held out | balanced accuracy (higher is better) | 0.046 | chance 0.034 · null 0.037 | participant | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · story's last part held out | retrieval AUC (higher is better) | 0.574 ± 0.021 | chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | story position | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | linear probe · story's last part held out | retrieval AUC (higher is better) | 0.512 ± 0.0001 | chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 | story position | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · participant held out | retrieval AUC (higher is better) | 0.543 | chance 0.500 · null 0.500 · within-sentence null 0.539 | participant | 1 |
-| [Verwoert 2022 · sEEG → spectrogram (linear)](results/README.md#E10.1) | 10 participants · 23-bin spectrogram | Pearson r (higher is better) | 0.694 | null 0.291 · noise 0.0006 · shuffled -0.0007 | contiguous tenth of the recording | 1 |
-| [Verwoert 2022 · sEEG → spectrogram (linear)](results/README.md#E10.1) | 995 word segments · own word | Pearson r (higher is better) | 0.677 | null 0.444 | contiguous tenth of the recording | 1 |
-| [Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)](results/README.md#E10.2) | 3 closed-loop sessions · every sample | mel80_r (higher is better) | 0.601 ± 0.0097 | null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | closed-loop session | 1 |
+**ECoG · attempted speech · speech reconstruction** · primary control: pairing shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)](results/README.md#E10.2) | 3 closed-loop sessions · every sample | mel80_r (higher is better) | 0.601 ± 0.0097 | 0.341 | +0.260 | noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | closed-loop session | none | [method](families/intracranial/SPEC.md) · [20261214T112304Z-e102](results/intracranial/angrick_delayed_synthesis/20261214T112304Z-e102.json) | 1 |
+
+**sEEG · overt speech · speech reconstruction**
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Verwoert 2022 · sEEG → spectrogram (linear)](results/README.md#E10.1) | 10 participants · 23-bin spectrogram | Pearson r (higher is better) | 0.694 | time shift: 0.291 | +0.403 | noise 0.0006 · shuffled -0.0007 | contiguous tenth of the recording | none | [method](families/intracranial/SPEC.md) · [20261214T095216Z-e101](results/intracranial/verwoert_linear/20261214T095216Z-e101.json) | 1 |
+| [Verwoert 2022 · sEEG → spectrogram (linear)](results/README.md#E10.1) | 995 word segments · own word | Pearson r (higher is better) | 0.677 | pairing shuffle: 0.444 | +0.233 | — | contiguous tenth of the recording | none | [method](families/intracranial/SPEC.md) · [20261214T095216Z-e101](results/intracranial/verwoert_linear/20261214T095216Z-e101.json) | 1 |
+
+**EEG · overt speech · word classification** · primary control: label shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | pronounced · trial CV | balanced accuracy (higher is better) | 0.412 | N/A: no label shuffle run (null) for this row | N/A | chance 0.250 | trial | 4 classes | [method](families/inner_speech_eeg/SPEC.md) · [20261210T232609Z-h1](results/inner_speech_eeg/riemann_lr_h1/20261210T232609Z-h1.json) | 2 |
+| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | pronounced · session held out | balanced accuracy (higher is better) | 0.321 | 0.250 | +0.072 | chance 0.250; 7 of 10 participants above the permutation null (p < 0.05, each) | session | 4 classes | [method](families/inner_speech_eeg/SPEC.md) · [20261210T232609Z-h1](results/inner_speech_eeg/riemann_lr_h1/20261210T232609Z-h1.json) | 2 |
+| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | pronounced · participant held out | balanced accuracy (higher is better) | 0.255 | N/A: no label shuffle run (null) for this row | N/A | chance 0.250 | participant | 4 classes | [method](families/inner_speech_eeg/SPEC.md) · [20261210T232609Z-h1](results/inner_speech_eeg/riemann_lr_h1/20261210T232609Z-h1.json) | 2 |
+
+**EEG · inner speech · word classification** · primary control: label shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | inner · trial CV | balanced accuracy (higher is better) | 0.222 | N/A: no label shuffle run (null) for this row | N/A | chance 0.250 | trial | 4 classes | [method](families/inner_speech_eeg/SPEC.md) · [20261210T232609Z-h1](results/inner_speech_eeg/riemann_lr_h1/20261210T232609Z-h1.json) | 2 |
+| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | inner · session held out | balanced accuracy (higher is better) | 0.263 | 0.250 | +0.013 | chance 0.250; 1 of 10 participants above the permutation null (p < 0.05, each) | session | 4 classes | [method](families/inner_speech_eeg/SPEC.md) · [20261210T232609Z-h1](results/inner_speech_eeg/riemann_lr_h1/20261210T232609Z-h1.json) | 2 |
+| [Held-out unit: trial vs session vs participant](results/README.md#E1.1) | inner · participant held out | balanced accuracy (higher is better) | 0.252 | N/A: no label shuffle run (null) for this row | N/A | chance 0.250 | participant | 4 classes | [method](families/inner_speech_eeg/SPEC.md) · [20261210T232609Z-h1](results/inner_speech_eeg/riemann_lr_h1/20261210T232609Z-h1.json) | 2 |
+
+**EEG · typing · keystroke classification** · primary control: pairing shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · sentence held out | balanced accuracy (higher is better) | 0.087 ± 0.0051 | 0.064 | +0.023 | chance 0.034 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | sentence | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
+| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | linear probe · sentence held out | balanced accuracy (higher is better) | 0.086 ± 0.0017 | 0.066 | +0.021 | chance 0.034 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | sentence | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
+| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · participant held out | balanced accuracy (higher is better) | 0.046 | 0.037 | +0.008 | chance 0.034 | participant | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
+
+**EEG · reading · sentence retrieval** · primary control: input shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [GLIM · released checkpoint](results/README.md#E2.1) | 24-way sentence match after text generation | nway24 (higher is better) | 0.101 | 0.074 | +0.027 | chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 | sentence | 24 candidate sentences, matched to the generated text | [method](https://arxiv.org/abs/2505.17099) · [20261210T002926Z-e21](results/reading_eeg/glim_e21/20261210T002926Z-e21.json) | 1 |
+| [GLIM · trained from scratch](results/README.md#E2.6) | 24-way sentence match after text generation | nway24 (higher is better) | 0.100 | 0.070 | +0.030 | chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 | sentence | 24 candidate sentences, matched to the generated text | [method](https://arxiv.org/abs/2505.17099) · [20261210T044841Z-e26](results/reading_eeg/glim_e26/20261210T044841Z-e26.json) | 1 |
+
+**EEG · reading · controlled sentence decoding** · primary control: input shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Wang & Ji EEG-To-Text · ZuCo 1.0](results/README.md#E2.2) | teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe (higher is better) | 0.377 ± 0.0045 | 0.376 | 0.000 | noise 0.375 · zero 0.374 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | the reference prefix (teacher forcing) | [method](https://arxiv.org/abs/2112.02690) · [20261204T131905Z-e22](results/reading_eeg/eeg_to_text_wang_e22/20261204T131905Z-e22.json) | 1 |
+| [Wang & Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)](results/README.md#E2.3) | teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe (higher is better) | 0.404 ± 0.0015 | 0.404 | 0.000 | noise 0.401 · zero 0.403 | sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own) | the reference prefix (teacher forcing) | [method](https://arxiv.org/abs/2112.02690) · [20261208T224706Z-e23](results/reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23.json) | 1 |
+| [Jo et al. · BART and T5 (ZuCo 1.0)](results/README.md#E2.4) | BART · teacher forcing · BLEU-1, NLTK on subwords | bleu1 (higher is better) | 0.389 ± 0.0045 | 0.388 | 0.000 | noise 0.389 · zero 0.389 · noise-trained 0.394 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | the reference prefix (teacher forcing) | [method](https://arxiv.org/abs/2405.06459v4) · [20261208T224706Z-e24](results/reading_eeg/neuspeech_e24/20261208T224706Z-e24.json) | 1 |
+| [Jo et al. · BART and T5 (ZuCo 1.0)](results/README.md#E2.4) | T5 · teacher forcing · BLEU-1, NLTK on subwords | bleu1 (higher is better) | 0.436 ± 0.0011 | 0.435 | +0.001 | noise 0.433 · zero 0.435 · noise-trained 0.435 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | the reference prefix (teacher forcing) | [method](https://arxiv.org/abs/2405.06459v4) · [20261208T224706Z-e24](results/reading_eeg/neuspeech_e24/20261208T224706Z-e24.json) | 1 |
+| [Wang & Ji BART · revised ZuCo split](results/README.md#E2.5) | Wang & Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows | bleu1 (higher is better) | 0.242 ± 0.0036 | 0.241 | +0.001 | noise 0.246 · zero 0.240 | sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label | the reference prefix (teacher forcing) | [method](families/reading_eeg/SPEC.md) · [20261208T224706Z-e25](results/reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json) | 1 |
+| [Wang & Ji BART · revised ZuCo split](results/README.md#E2.5) | Wang & Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored | bleu1 (higher is better) | 0.248 ± 0.012 | 0.247 | +0.001 | noise 0.252 · zero 0.246 | sentence, revised ZuCo split: the 844 of 1,068 test rows that share no training or validation label | the reference prefix (teacher forcing) | [method](families/reading_eeg/SPEC.md) · [re-score](docs/audits/e25-rescore/e25-rescore.json) of [20261208T224706Z-e25](results/reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json) | 1 |
+
+**EEG · reading · open-vocabulary sentence decoding** · primary control: input shuffle
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [GLIM · released checkpoint](results/README.md#E2.1) | BLEU-1 (MTV) | bleu1_mtv (higher is better) | 0.265 | 0.231 | +0.033 | noise 0.180 · zero 0.171 | sentence | none (no reference prefix) | [method](https://arxiv.org/abs/2505.17099) · [20261210T002926Z-e21](results/reading_eeg/glim_e21/20261210T002926Z-e21.json) | 1 |
+| [Wang & Ji EEG-To-Text · ZuCo 1.0](results/README.md#E2.2) | generation · BLEU-1, NLTK on subwords | bleu1_nltk_bpe (higher is better) | 0.088 ± 0.011 | 0.088 | 0.000 | noise 0.106 · zero 0.080 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | none (no reference prefix) | [method](https://arxiv.org/abs/2112.02690) · [20261204T131905Z-e22](results/reading_eeg/eeg_to_text_wang_e22/20261204T131905Z-e22.json) | 1 |
+| [GLIM · trained from scratch](results/README.md#E2.6) | BLEU-1 (MTV) | bleu1_mtv (higher is better) | 0.205 | 0.180 | +0.025 | noise 0.136 · zero 0.123 | sentence | none (no reference prefix) | [method](https://arxiv.org/abs/2505.17099) · [20261210T044841Z-e26](results/reading_eeg/glim_e26/20261210T044841Z-e26.json) | 1 |
+
+**EEG · listening · word retrieval** · primary control: noise input
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · story's last part held out | retrieval AUC (higher is better) | 0.574 ± 0.021 | 0.506 | +0.068 | chance 0.500 · null 0.500 · within-sentence null 0.507 · zero 0.500 · shuffled-label 0.497 | story position | 481 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | linear probe · story's last part held out | retrieval AUC (higher is better) | 0.512 ± 0.0001 | 0.501 | +0.011 | chance 0.500 · null 0.500 · within-sentence null 0.501 · zero 0.500 | story position | 481 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · participant held out | retrieval AUC (higher is better) | 0.543 | N/A: no noise input run (noise) for this row | N/A | chance 0.500 · null 0.500 · within-sentence null 0.539 | participant | 481 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
+
+**EEG · listening · audio retrieval** · primary control: noise input
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [brainmagick · Brennan EEG segment retrieval](results/README.md#E4.6) | segment retrieval · top-10 | top10 (higher is better) | 0.244 ± 0.059 | 0.055 | +0.189 | chance 0.053 · null 0.053 · zero 0.053 · shuffled 0.055 | segment | 190 candidate segments | [method](https://doi.org/10.1038/s42256-023-00714-5) · [20261214T054254Z-all](results/listening_meg/brainmagick_brennan/20261214T054254Z-all.json) | 2 |
+
+**MEG · listening · speech detection** · primary control: noise input
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [LibriBrain · speech detection](results/README.md#E4.1) | speech vs silence · F1 | f1_speech (higher is better) | 0.900 ± 0.0009 | 0.879 | +0.021 | chance 0.774 · constant 0.869 · shuffled 0.878 | session | none | [method](https://arxiv.org/abs/2506.02098v1) · [20261211T153304Z-speech](results/listening_meg/libribrain_speech/20261211T153304Z-speech.json) | 2 |
+
+**MEG · listening · phoneme classification** · primary control: noise input
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [LibriBrain · phoneme classification](results/README.md#E4.2) | 39 phonemes · micro-F1 | f1_micro (higher is better) | 0.119 ± 0.0002 | 0.085 | +0.034 | chance 0.044 · constant 0.103 · zero 0.103 · shuffled 0.087 | session | 39 classes | [method](https://arxiv.org/abs/2506.02098v1) · [20261208T205515Z-phoneme](results/listening_meg/libribrain_phoneme/20261208T205515Z-phoneme.json) | 1 |
+
+**MEG · listening · word retrieval** · primary control: noise input
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | 0.200 | +0.418 | chance 0.200 · null 0.200 | segment | 50 candidate words | [method](https://arxiv.org/abs/2602.02494v2) · [20261208T233757Z-megxl](results/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl.json) | 1 |
+| [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | 0.199 | +0.361 | chance 0.200 · null 0.200 | segment | 50 candidate words | [method](https://arxiv.org/abs/2602.02494v2) · [20261211T015429Z-megxl](results/listening_meg/megxl_word_retrieval/20261211T015429Z-megxl.json) | 1 |
+
+**MEG · listening · audio retrieval** · primary control: noise input
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [brainmagick · MEG-MASC segment retrieval](results/README.md#E4.4) | segment retrieval · top-10 | top10 (higher is better) | 0.696 ± 0.0031 | 0.0074 | +0.689 | chance 0.0070 · null 0.0070 · zero 0.0070 · shuffled 0.0074 | segment | 1,428 candidate segments | [method](https://doi.org/10.1038/s42256-023-00714-5) · [20261209T045755Z-all](results/listening_meg/brainmagick_gwilliams/20261209T045755Z-all.json) | 1 |
+
+**fMRI · listening · continuous semantic decoding** · primary control: LM + timing
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore | bertscore (higher is better) | 0.807 | 0.790 | +0.017 | — | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261204T132941Z-tang2023-s1](results/semantic_fmri/tang2023_decoder_s1/20261204T132941Z-tang2023-s1.json) | 1 |
+| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · WER | wer (lower is better) | 0.934 | 0.966 | −0.032 | — | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261204T132941Z-tang2023-s1](results/semantic_fmri/tang2023_decoder_s1/20261204T132941Z-tang2023-s1.json) | 1 |
+| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore · models refit on the GPU | bertscore (higher is better) | 0.805 | N/A: no LM + timing run (null) for this row | N/A | shuffled 0.791 · substitute 0.790 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261211T174158Z-controls-s1](results/semantic_fmri/tang2023_controls/20261211T174158Z-controls-s1.json) | 1 |
+| [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S2 · BERTScore | bertscore (higher is better) | 0.809 | 0.790 | +0.018 | shuffled 0.793 · substitute 0.791 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261209T050232Z-tang2023-s2](results/semantic_fmri/tang2023_decoder_s2/20261209T050232Z-tang2023-s2.json) | 1 |
+| [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S3 · BERTScore | bertscore (higher is better) | 0.811 | 0.790 | +0.021 | shuffled 0.794 · substitute 0.791 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261209T021409Z-tang2023-s3](results/semantic_fmri/tang2023_decoder_s3/20261209T021409Z-tang2023-s3.json) | 1 |
+
+Primary controls: one per benchmark, split, input condition and scoring protocol, fixed in pipeline/figure.toml. The difference is the measured value minus the control's, before rounding: positive favours the model where higher is better, negative where lower is better (WER).
+
+| Control type | How it is made | What the difference tests |
+|---|---|---|
+| label shuffle | the class labels permuted within each recording session, many times | performance beyond session-specific chance |
+| input shuffle | the trained model given the test neural input of another test example | dependence on the correctly paired neural input |
+| pairing shuffle | the saved predictions kept, the true targets permuted among them (within participant or session) | whether the predictions identify the individual targets |
+| noise input | the trained model given Gaussian noise in place of the test input (the family's SPEC says how it is matched) | what remains once the recorded waveform is removed |
+| time shift | the neural signal shifted in time against the target | dependence on the time-locked neural signal |
+| LM + timing | the language model and the predicted word times kept, the brain likelihood randomized (200 null sequences) | content beyond the language prior and timing |
 
 </details>
 
 Every experiment run, with its runs and records: [results/README.md](results/README.md) · the data table of every record: [results/index.csv](results/index.csv) · [results site](https://openuploading.github.io/Synaptext/).
+
+<!-- published-exception:start -->
+
+<details>
+<summary>Published comparisons, not measured by Synaptext (7 values)</summary>
+
+For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row. Synaptext has not run these methods, and the values are not compared with ours.
+
+**MEG · listening · word retrieval** (published)
+
+| Method | Published quantity | Metric | Published score | Published control (type) | Score minus control | Test-time information | Published in |
+|---|---|---|---:|---|---:|---|---|
+| [Joint word decoder of d'Ascoli et al. 2025, trained by Jayalath & Parker Jones](https://doi.org/10.1038/s41467-025-65499-0) | real MEG, overlapping windows decoded jointly · LibriBrain100 subject 0 · top-1 of 50 | balanced top-1 accuracy (higher is better) | 0.223 | 0.220 (synthetic input) | +0.003 | the 50 most frequent words as candidates | published: [Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic signal cut at the true word onsets, overlap kept)](https://arxiv.org/abs/2609.40359) |
+| [Isolated variant of d'Ascoli et al. 2025's decoder, trained by Jayalath & Parker Jones](https://arxiv.org/abs/2609.40359) | real MEG, each word window decoded on its own · LibriBrain100 subject 0 · top-1 of 50 | balanced top-1 accuracy (higher is better) | 0.095 | 0.058 (synthetic input) | +0.037 | the 50 most frequent words as candidates | published: [Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic windows generated independently)](https://arxiv.org/abs/2609.40359) |
+
+**MEG · listening · controlled sentence decoding** (published)
+
+| Method | Published quantity | Metric | Published score | Published control (type) | Score minus control | Test-time information | Published in |
+|---|---|---|---:|---|---:|---|---|
+| [SimpleB2T (Jayalath & Parker Jones 2026)](https://arxiv.org/abs/2609.40359) | Core set, 1 MEG sample per word | WER (lower is better) | 0.656 | 0.738 (LM only) | −0.082 | the word count of each sentence and a 92-word vocabulary (Core: 100 sentences) | published: [Jayalath & Parker Jones 2026, Table 1 (65.6 ± 0.8 and LM only 73.8, in %)](https://arxiv.org/abs/2609.40359) |
+| [SimpleB2T (Jayalath & Parker Jones 2026)](https://arxiv.org/abs/2609.40359) | Core set, 5 MEG samples per word | WER (lower is better) | 0.366 | 0.738 (LM only) | −0.372 | the word count of each sentence and a 92-word vocabulary (Core: 100 sentences) | published: [Jayalath & Parker Jones 2026, Table 1 (36.6 ± 1.7 and LM only 73.8, in %)](https://arxiv.org/abs/2609.40359) |
+
+**MEG · listening · open-vocabulary sentence decoding** (published)
+
+| Method | Published quantity | Metric | Published score | Published control (type) | Score minus control | Test-time information | Published in |
+|---|---|---|---:|---|---:|---|---|
+| [NeuSpeech (Yang et al. 2024), evaluated in the MAD paper](https://arxiv.org/abs/2403.01748) | MEG-MASC, story cable spool fort held out · 4 s windows | BLEU-1 (higher is better) | 0.0549 | 0.0586 (random sentence) | −0.0037 | none (no reference prefix) | published: [Yang et al. 2024 (MAD, v2), Table 2, B-1 in %](https://arxiv.org/abs/2406.01512v2) |
+| [MAD (Yang et al. 2024)](https://arxiv.org/abs/2406.01512v2) | MEG-MASC, story cable spool fort held out · 4 s windows | BLEU-1 (higher is better) | 0.0686 | 0.0586 (random sentence) | +0.0100 | none (no reference prefix) | published: [Yang et al. 2024 (MAD, v2), Table 2, B-1 in %](https://arxiv.org/abs/2406.01512v2) |
+| [Beam + fill, unpooled (Jayalath et al. 2025)](https://arxiv.org/abs/2505.13446) | MEG-MASC | BLEU (as Table 2 names it) (higher is better) | 0.18 | 0.04 (random words) | +0.14 | segments start at word onsets; whether out-of-vocabulary positions are given is not stated in Table 2 | published: [Jayalath et al. 2025, Table 2 (.18 ± .003, random .04 ± .001); control in Appendix I](https://arxiv.org/abs/2505.13446) |
+
+| Control type (as the paper made it) | How it is made | What the difference tests |
+|---|---|---|
+| synthetic input | training and testing on synthetic signals cut at the true word onsets, or generated window by window | how much shared timing survives without neural content |
+| LM only | the same prompt, vocabulary and known word count as the decoder, with no brain input | the language prior under those constraints |
+| random sentence | a whole test sentence drawn at random | text overlap of a random sentence |
+| random words | words drawn at random from the story's vocabulary (the paper's appendix says how) | text overlap of random words from the same vocabulary |
+
+</details>
+
+<!-- published-exception:end -->
+
 <!-- results:end -->
 
 Each value states its held-out unit, n and the controls run for it: a permutation null or chance level where the task
