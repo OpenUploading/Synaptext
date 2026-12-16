@@ -50,7 +50,13 @@ pub fn split(r: &Row) -> (Controls, Controls) {
 fn on_input(k: Kind) -> bool {
     matches!(
         k,
-        Kind::Noise | Kind::Zero | Kind::Shuffled | Kind::NoiseTrained | Kind::ShuffledLabels | Kind::Substitute
+        Kind::Noise
+            | Kind::Zero
+            | Kind::Shuffled
+            | Kind::TimeShifted
+            | Kind::NoiseTrained
+            | Kind::ShuffledLabels
+            | Kind::Substitute
     )
 }
 
@@ -70,8 +76,21 @@ fn values(cs: &[(Kind, f64)]) -> String {
     cs.iter().map(|(k, x)| format!("{} {}", k.word(), figure::value(*x))).collect::<Vec<_>>().join(" · ")
 }
 
-/// What the row leaves open, from its two lists only.
+/// What the row leaves open, from its two lists only, then the controls that gave no output to score.
 pub fn open(r: &Row) -> String {
+    let silent: String = r
+        .no_output
+        .iter()
+        .filter(|o| o.is_total())
+        .map(|o| format!(" Its {} control gave no output (0 samples).", o.kind.word()))
+        .collect();
+    if r.controls.is_empty() && !silent.is_empty() {
+        return format!("No control gave a value to compare with.{silent}");
+    }
+    format!("{}{silent}", open_by_value(r))
+}
+
+fn open_by_value(r: &Row) -> String {
     let (sep, not) = split(r);
     if r.controls.is_empty() {
         return "No control has been run for this quantity yet.".into();
@@ -285,6 +304,7 @@ mod tests {
             run_id: "r1".into(),
             record: "fam/m".into(),
             runs: vec!["r1".into()],
+            no_output: vec![],
             above_null: None,
         }
     }
@@ -303,6 +323,23 @@ mod tests {
         // Below chance is not separated either.
         let r = row(Direction::Higher, 0.222, None, &[(Kind::Chance, 0.25)]);
         assert_eq!(open(&r), "Not yet separated from its chance control.");
+    }
+
+    /// A control that gave no output is named in the Open cell, never read as a control not yet run; a time-shifted
+    /// input counts as a control on the input.
+    #[test]
+    fn a_control_with_no_output_is_named_and_time_shifted_input_is_on_the_input() {
+        let silent = figure::NoOutput { kind: Kind::Noise, silent: 3, of: 3 };
+        let mut r = row(Direction::Higher, 0.6, Some(0.01), &[]);
+        r.no_output = vec![silent];
+        assert_eq!(open(&r), "No control gave a value to compare with. Its noise control gave no output (0 samples).");
+        let mut r = row(Direction::Higher, 0.6, Some(0.01), &[(Kind::TimeShifted, -0.04)]);
+        r.no_output = vec![silent];
+        assert_eq!(
+            open(&r),
+            "Separated from every control run on this split. Its noise control gave no output (0 samples)."
+        );
+        assert_eq!(standing([&r]), Standing::Separated);
     }
 
     #[test]

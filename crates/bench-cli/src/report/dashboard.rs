@@ -849,6 +849,33 @@ fn experiment(
 
 #[cfg(test)]
 mod tests {
+    use super::figure::{Direction, Kind, NoOutput, Row};
+
+    /// A control that gave no output is a cell entry "no output (0 samples)", never a number.
+    #[test]
+    fn the_controls_table_says_no_output_for_a_control_without_one() {
+        let r = Row {
+            label: "mel r".into(),
+            metric: "r".into(),
+            direction: Direction::Higher,
+            held_out: "word".into(),
+            measured: 0.6,
+            spread: Some(0.01),
+            controls: vec![(Kind::TimeShifted, -0.04)],
+            notes: vec![],
+            run_id: "r1".into(),
+            record: "fam/m".into(),
+            runs: vec!["r1".into()],
+            no_output: vec![NoOutput { kind: Kind::Noise, silent: 3, of: 3 }],
+            above_null: None,
+        };
+        let mut s = String::new();
+        super::controls_table(&mut s, std::slice::from_ref(&r));
+        let line = s.lines().nth(2).unwrap();
+        assert!(line.contains("| time-shifted -0.040 · noise: no output (0 samples) |"), "{line}");
+        assert!(!line.contains("noise 0"), "{line}");
+    }
+
     #[test]
     fn the_page_links_from_the_results_folder() {
         let md = "[r](results/read/m/x.json) [p](docs/protocol.md) [s](#sources) [w](https://example.org/a) \
