@@ -1,7 +1,7 @@
 """synaptext_sdk.controls: the control registry of method envs (docs/plugins.md, "Controls in method envs").
 
 Standard library only and never importing `synaptext`: checked here on the source, as the 3.8/3.9 import job will do
-on real interpreters (docs/dev-layer.md 3.2).
+on real interpreters (docs/design/dev-layer.md 3.2).
 """
 import ast
 import sys

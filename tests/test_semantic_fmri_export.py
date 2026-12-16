@@ -1,4 +1,4 @@
-"""families/semantic_fmri/export_windows.py (docs/dev-layer.md section 7, decision 4): the per-window export of a Tang 2023 decode.
+"""families/semantic_fmri/export_windows.py (docs/design/dev-layer.md section 7, decision 4): the per-window export of a Tang 2023 decode.
 
 On a synthetic score file of the patched evaluator's layout: the file reads back to exactly the arrays of the score
 file, carries the window grid, no word sequences, and refuses a score file, grid or record that do not match. On the

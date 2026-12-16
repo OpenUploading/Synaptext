@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev layer M4a, the manifest job, on one Azure ML node (docs/dev-layer.md section 6, M4a). Builds the split
+# Dev layer M4a, the manifest job, on one Azure ML node (docs/design/dev-layer.md section 6, M4a). Builds the split
 # manifest of protocol libribrain-speech-ses12@1 from upstream's own window labels and prints it to the job log, from
 # which it is committed with the protocol (the protocol pins its sha256, so the manifest exists before any dev run).
 # Submit from a clean checkout of main with

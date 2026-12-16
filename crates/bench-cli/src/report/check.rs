@@ -125,18 +125,18 @@ const OS_CLUTTER: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
 /// The directory of a method's per-unit exports (`results/<family>/<method>/units/`, e.g. Tang's per-window scores).
 const UNITS_DIR: &str = "units";
 
-/// Where a dev record belongs instead (docs/dev-layer.md section 4).
+/// Where a dev record belongs instead (docs/design/dev-layer.md section 4).
 const DEV_HOME: &str =
-    "dev records stay in their project's records/ and in $SYNAPTEXT_RUNS/_dev/ (docs/dev-layer.md section 4)";
+    "dev records stay in their project's records/ and in $SYNAPTEXT_RUNS/_dev/ (docs/design/dev-layer.md section 4)";
 
-/// What results/ may hold (docs/dev-layer.md section 4, Records):
+/// What results/ may hold (docs/design/dev-layer.md section 4, Records):
 /// * `index.json` / `index.csv` and the results page `README.md` at the top (and `REDACTIONS.md`, which the public
 ///   repository's export writes), family directories, and the community submissions' `submissions/`, which
 ///   `synaptext check` checks apart (`submit::check_all`, docs/submit.md);
 /// * `<family>/<method>/<run_id>.json` records of a run of the authors' code (lineage `upstream`) of a method that an experiment in
 ///   pipeline/experiments.toml lists;
 /// * `<family>/<method>/units/<run_id>.<what>.json`: per-unit exports of the record `<run_id>.json` beside units/
-///   (Tang's per-window scores, decision 4 of docs/dev-layer.md section 7). Flat JSON files only; each is checked
+///   (Tang's per-window scores, decision 4 of docs/design/dev-layer.md section 7). Flat JSON files only; each is checked
 ///   like a record.
 ///
 /// Everything else is an error, so a dev run copied into results/ never reaches `synaptext report`:
@@ -899,7 +899,10 @@ mod tests {
         let one = |name: &str, v: Value, needle: &str| {
             put(name, &v);
             let err = results_tree_problems(repo, &f.cfg);
-            assert!(err.len() == 1 && err[0].contains(needle) && err[0].contains("dev-layer.md"), "{needle}: {err:?}");
+            assert!(
+                err.len() == 1 && err[0].contains(needle) && err[0].contains("design/dev-layer.md"),
+                "{needle}: {err:?}"
+            );
             assert!(has(&check_results(repo, &f.cfg).1, needle), "synaptext check reports it");
             std::fs::remove_file(dir.join(name)).unwrap();
         };

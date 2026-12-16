@@ -1,4 +1,4 @@
-# X6b's search space (docs/dev-layer.md 3.9), declared here before the first trial. The pipeline
+# X6b's search space (docs/design/dev-layer.md 3.9), declared here before the first trial. The pipeline
 # pipeline/pipelines/x6b_tune.toml copies it into the project as tunes/lr.toml, and `synaptext tune run` locks it at the
 # first trial. Two learning rates around the card's 3e-4, each trained at seed 0 and scored on val only; the chosen
 # one is trained again at the card's seeds (0, 1, 2), preregistered and tested against the anchor.

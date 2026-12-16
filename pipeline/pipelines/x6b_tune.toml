@@ -1,4 +1,4 @@
-# X6b on a fresh machine (docs/dev-layer.md 3.9): a real `synaptext tune` on `libribrain_speech` under
+# X6b on a fresh machine (docs/design/dev-layer.md 3.9): a real `synaptext tune` on `libribrain_speech` under
 # `libribrain-speech-ses12@1`. Started by families/listening_meg/azure_x6b_tune.sh after the node setup.
 #
 # The search space is families/listening_meg/dev/tunes/lr.toml: lr in {1e-4, 1e-3} at seed 0, budget 2, max of

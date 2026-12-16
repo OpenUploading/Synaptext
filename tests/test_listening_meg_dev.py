@@ -1,6 +1,6 @@
 """The `libribrain_speech` dev driver (M4a): windows and the split manifest, the recipe against E4.1's config,
 block scoring, the record's guards, the runtime's attestation and the card. Core env only: upstream, torch and the
-data are faked; the run itself is checked on a node (docs/dev-layer.md section 6, M4a).
+data are faked; the run itself is checked on a node (docs/design/dev-layer.md section 6, M4a).
 """
 import gzip
 import hashlib

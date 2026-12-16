@@ -1,4 +1,4 @@
-"""LibriBrain speech windows as the dev layer's units (M4a; docs/dev-layer.md section 6, M4a).
+"""LibriBrain speech windows as the dev layer's units (M4a; docs/design/dev-layer.md section 6, M4a).
 
 Upstream's speech detection (libribrain-experiments@08e4d8f, `libribrain_speech_simplified` on frozen-pnpl@dc85ce0)
 cuts each run into consecutive, non-overlapping 0.5 s windows (tmin 0, tmax 0.5) and labels a window with the

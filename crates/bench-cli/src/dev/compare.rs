@@ -1,4 +1,4 @@
-//! `synaptext compare`: a dev run against its anchor (docs/dev-layer.md 3.9, 3.11 "The call"). Rust finds the two evaluation
+//! `synaptext compare`: a dev run against its anchor (docs/design/dev-layer.md 3.9, 3.11 "The call"). Rust finds the two evaluation
 //! dirs, builds the request from the locked protocol and the project's test-use ledger, runs
 //! `python -m synaptext.compare` in the core env, and shows its result. For an anchor evaluated on test, it adds the
 //! drift rows: the anchor's cells against our measured record of the protocol's `[drift]` experiment (E2.5 for
@@ -55,7 +55,7 @@ pub fn find_anchor(runs: &Path, key: &str, split: &str) -> Result<PathBuf> {
     )
 }
 
-/// The request of the comparison contract (docs/dev-layer.md 3.11, "The call").
+/// The request of the comparison contract (docs/design/dev-layer.md 3.11, "The call").
 pub fn request(
     variant: &Path,
     against: &Path,
@@ -176,7 +176,7 @@ pub fn native_cells(anchor: &Value) -> Vec<String> {
     cells
 }
 
-/// The anchor's drift rows against the protocol's `[drift]` record (docs/dev-layer.md 3.9, "Drift check"). For each
+/// The anchor's drift rows against the protocol's `[drift]` record (docs/design/dev-layer.md 3.9, "Drift check"). For each
 /// cell of the anchor's `native` block, a row has:
 /// - the anchor's value from upstream's own scorer (`native`, mean over seeds, as the measured record was scored);
 /// - its value from the protocol's scorer (`summary`);

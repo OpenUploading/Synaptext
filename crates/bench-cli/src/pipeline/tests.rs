@@ -749,7 +749,7 @@ fn shipped_pipelines_are_valid_and_plan_as_the_step_scripts_did() {
         assert!(ix.contains_key(n.as_str()), "{n} not in e55_s1");
     }
     assert!(s1.stages.iter().all(|s| s.command.as_deref().unwrap().iter().all(|a| !a.contains("run_models"))));
-    // azure_e53_export.sh: one CPU export per subject from the E5.3 states mounted read-only (docs/dev-layer.md
+    // azure_e53_export.sh: one CPU export per subject from the E5.3 states mounted read-only (docs/design/dev-layer.md
     // section 7, decision 4).
     let export = load("e53_export");
     assert_eq!(run_names(&export, None), ["e53-export-s2", "e53-export-s3"]);

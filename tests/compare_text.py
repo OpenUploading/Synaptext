@@ -1,6 +1,6 @@
 """E2.5-shaped decoded text for the bench compare tests; stdlib only, Python 3.8 compatible.
 
-ZuCo's licence is unverified (docs/dev-layer.md, decision 3), so no ZuCo sentence is committed. The references below
+ZuCo's licence is unverified (docs/design/dev-layer.md, decision 3), so no ZuCo sentence is committed. The references below
 are invented, written in the style of ZuCo's material (movie-review sentences and biographical sentences, punctuation
 attached to words, numbers, quotes, hyphens, possessives). The hypotheses imitate what Wang's BART decoder emits on
 the sentence-disjoint split: frequent-word salads, partial copies, a repeated token, an empty string, hypotheses

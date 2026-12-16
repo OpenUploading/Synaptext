@@ -3,7 +3,7 @@
 <!-- description: What synaptext compare computes when it tests a changed method against its baseline on the same machine: paired tests, control differences, outcomes. -->
 <!-- nav: How compare decides -->
 
-`synaptext/compare.py` compares a variant (a changed copy of a measured method) with its anchor (the unchanged method, run on the same machine) under a locked protocol, and returns the outcome. It is the library behind `synaptext compare`: the Rust command resolves the protocol, the runs and the ledger, then calls Python, as `synaptext audit` does. The design is [`dev-layer.md`](dev-layer.md) sections 3.4 and 3.9, and section 3.11 there holds the input contract (evaluation dirs, sidecar rows, the request). This page describes what is computed, the result document and the exit codes. Dev layer M1a.
+`synaptext/compare.py` compares a variant (a changed copy of a measured method) with its anchor (the unchanged method, run on the same machine) under a locked protocol, and returns the outcome. It is the library behind `synaptext compare`: the Rust command resolves the protocol, the runs and the ledger, then calls Python, as `synaptext audit` does. The design is [`design/dev-layer.md`](design/dev-layer.md) sections 3.4 and 3.9, and section 3.11 there holds the input contract (evaluation dirs, sidecar rows, the request). This page describes what is computed, the result document and the exit codes. Dev layer M1a.
 
 ## Call
 
@@ -11,7 +11,7 @@
 python -m synaptext.compare < request.json          # or --request request.json
 ```
 
-- The request is one JSON object (`dev-layer.md` 3.11).
+- The request is one JSON object (`design/dev-layer.md` 3.11).
 - The last line on stdout is the result document. Progress messages go to stderr.
 - From Python: `synaptext.compare.compare(request)` returns the document, or raises `CompareError` (a subclass, `NotComparable`, for refusals).
 
@@ -26,7 +26,7 @@ python -m synaptext.compare < request.json          # or --request request.json
 
 ## Invalid evidence
 
-Each case below gives `invalid` (exit 5), with the arm and field named in `reasons` where one arm is at fault. The rules are those of `docs/dev-layer.md` 3.11.
+Each case below gives `invalid` (exit 5), with the arm and field named in `reasons` where one arm is at fault. The rules are those of `docs/design/dev-layer.md` 3.11.
 
 - **A guard failed:** `guards.failed` is not empty, or `guards.ok` is false, in either record. The writer reports undeclared protected-path edits and attestation mismatches there.
 - **The record is malformed:**
@@ -73,7 +73,7 @@ Statistics:
   - A unit's rows of both cells and every seed swap arms together.
   - The p value is one-sided: the variant's gain over the control must be larger than the anchor's.
   - `better` needs every DiD positive with p < α. All of them are required, so there is no further correction.
-  - The protocol must name at least one control in `brain_specific`; an empty list is refused, so `better` never comes without a DiD ([dev-layer.md](dev-layer.md) section 7, item 7).
+  - The protocol must name at least one control in `brain_specific`; an empty list is refused, so `better` never comes without a DiD ([design/dev-layer.md](design/dev-layer.md) section 7, item 7).
 - **Per participant.** The headline's two-sided p within each participant, then Benjamini-Hochberg q values across participants, reported as k of n (and how many of them go each way).
 - **Cells.** Every cell both runs have, with each arm's mean and seed SD per metric: autoregressive cells under `cells`, teacher-forced ones under `teacher_forced`.
   - The real cell decides the verdict (`in_verdict`).

@@ -7,8 +7,8 @@
 it was built, and kept as the record of why it works as it does. Built so far: `synaptext zoo`, `protocol`,
 `dev new|check|setup|prereg|drift`, `train`, `test`, `tune` (experimental), `compare`, `submit` and `recompute`, with
 the measured method cards `wang_bart` and `libribrain_speech` and the example card `linear_eeg_example` (section 6).
-The command pages describe what exists: [compare.md](compare.md), [submit.md](submit.md), [views.md](views.md), and
-the [CLI guide](../crates/bench-cli/README.md). Section 6 keeps the log of the runs that checked each slice; their job
+The command pages describe what exists: [compare.md](../compare.md), [submit.md](../submit.md), [views.md](../views.md), and
+the [CLI guide](../../crates/bench-cli/README.md). Section 6 keeps the log of the runs that checked each slice; their job
 names identify them in the maintainers' logs.
 
 **Built and not built.** This page is the design as approved, and its command blocks are the design's sketches. Some of
@@ -16,7 +16,7 @@ what it sketches was not built, or was built differently. These commands do not 
 `dev export`, `dev rebase`, `dev diff`, `dev anchor`, `dev gc`, `data import`, `protocol verify`, `protocol
 materialize`, `protocol labels`, `protocol controls`, `zoo fetch`, `zoo search`, `score` and `ui`. `synaptext train` has no
 `--smoke`, `--subjects` or `--stage`, and `synaptext dev setup` takes no `--yes`. The blocks that use them are marked
-as sketches. For the commands as built, see `synaptext <command> --help`, [AGENTS.md](../AGENTS.md) and README's
+as sketches. For the commands as built, see `synaptext <command> --help`, [AGENTS.md](../../AGENTS.md) and README's
 first run.
 
 The design started from three candidate designs, each reviewed independently twice; the appendix maps every item those
@@ -361,7 +361,7 @@ synaptext submit records/fmri-lmdec/<run> --licence CC-BY-4.0   # builds a submi
 - **Controls** follow E5.5's definition: the test responses with their TR order shuffled, and responses to another story. Both should fall to the null.
 - **Scoring.**
   - The patched upstream evaluator runs in the `tang2023` env with `--null 200`.
-  - The null sequences come from `generate_null` applied to the group's own predicted times, which gives a language-model-only baseline matched to their timing (evaluation rule 7, [protocol](protocol.md) §3).
+  - The null sequences come from `generate_null` applied to the group's own predicted times, which gives a language-model-only baseline matched to their timing (evaluation rule 7, [protocol](../protocol.md) §3).
   - Then `record_tang2023.py`'s statistics: story-level p, BH q across metrics, window-level q.
 - **Compare.**
   - The unit is the 20 s window per subject, and the test is a circular block sign-flip (blocks of 5 windows), with BH across the 4 metrics.
@@ -447,7 +447,7 @@ synaptext submit records/fmri-lmdec/<run> --licence CC-BY-4.0   # builds a submi
 | Label store builder | `synaptext/labels.py` | Python, core | `$SYNAPTEXT_ROOT/labels/<protocol>/labels.jsonl.gz` plus `labels.json` (sha256, n). Never committed. |
 | Lineage and dev records | `synaptext/lineage.py`; `synaptext/records.py: write_dev_record` | Python, core | `write_dev_record` refuses any path inside `<repo>/results/`. |
 | Scoring env | `envs/score`, lock `families/score/lock/score.txt` | CPU | nltk, torchmetrics, the BART and T5 tokenizers, jiwer, rouge, with versions pinned to the method envs; parity-tested. |
-| Community submissions | `results/submissions/<family>/<slug>/` | TOML, JSON | PR-reviewed; `synaptext check` validates them ([submit.md](submit.md)). `synaptext dashboard` and `synaptext site` show them in a Community results section, apart from the measured values. |
+| Community submissions | `results/submissions/<family>/<slug>/` | TOML, JSON | PR-reviewed; `synaptext check` validates them ([submit.md](../submit.md)). `synaptext dashboard` and `synaptext site` show them in a Community results section, apart from the measured values. |
 | Templates | `templates/project/`, `templates/method/`, `templates/external/`, `templates/tutorial/` | files | Tutorials double as milestone acceptance tests. |
 
 ### 3.3 Method card (abridged)
@@ -522,7 +522,7 @@ gpu_mem_mib = 15360                            # E2.2's measured peak plus margi
 - `upstream_tree` equals the tree that `setup.sh` builds from the lock and the series.
 
 A card with `status = "planned"` (the default is `"measured"`) describes a method not measured yet: `synaptext method new`
-writes one ([extending.md](extending.md), section 2). `synaptext check` reports its problems as warnings, `synaptext method check`
+writes one ([extending.md](../extending.md), section 2). `synaptext check` reports its problems as warnings, `synaptext method check`
 lists them with what `synaptext measure` still needs, and `synaptext dev new` refuses to build on it.
 
 A card with `status = "example"` is one of the bench's own example baselines, not a published method (section 3.14).
@@ -564,7 +564,7 @@ metric = { "bleu1.torchmetrics_word@1" = "bleu1" }   # protocol key -> the field
 cells = { wang_bart = "wang_{input}_{decoding}", neuspeech_t5 = "t5_{input}_{decoding}" }
 ```
 
-The first M1 slice's file is [`pipeline/protocols/zuco1-srnrtsr-disjoint@1.toml`](../pipeline/protocols/zuco1-srnrtsr-disjoint@1.toml): its controls are E2.5's (`zero`, `shuffled` required and brain-specific; `noise` shown), and its manifest is built from E2.5's view by `families/reading_eeg/dev/units.py`. `synaptext check` validates protocols, manifests and cards (crates/bench-cli/README.md, `synaptext check`).
+The first M1 slice's file is [`pipeline/protocols/zuco1-srnrtsr-disjoint@1.toml`](../../pipeline/protocols/zuco1-srnrtsr-disjoint@1.toml): its controls are E2.5's (`zero`, `shuffled` required and brain-specific; `noise` shown), and its manifest is built from E2.5's view by `families/reading_eeg/dev/units.py`. `synaptext check` validates protocols, manifests and cards (crates/bench-cli/README.md, `synaptext check`).
 
 `exclude` leaves units of the view out by id. Each is set to None in the loaded view, so the native loader skips it as it skips a missing sample, and every slot keeps its position: a file-order cut does not move. The manifest lists them under `excluded`, with the role their slot would have had, and `synaptext check` requires that list to equal the protocol's. The first M1 slice's protocol excludes 32 units. E2.5's view is disjoint by canonical sentence (the text most participants have at a slot), but one participant's TSR labels at 32 train and val slots are the sentences of later val and test slots. The units are left out, so the test units stay E2.5's and only train and val differ. `units.py` refuses a manifest in which a unit's own label, or a difflib >= 0.9 match of it, is in two roles.
 
@@ -700,7 +700,7 @@ Changes:
   - **Unpaired fallback.** `--against zoo:<method>@<protocol>` is labelled `unpaired, other run`. A comparison never falls back to paper-split numbers under a leak-free protocol.
   - **Registering a measurement run as the anchor.** A future measurement run with prediction sidecars and kept checkpoints can be registered with `synaptext dev anchor register`, but only on the same GPU model, env lock and protocol. This matters for GLIM, MEG-XL and brainmagick, where anchors are expensive.
   - **Unverified recipes.** GLIM training is labelled `recipe unverified` until E2.6 is within tolerance.
-- **Statistics** (`synaptext/compare.py`, following [protocol](protocol.md) §3):
+- **Statistics** (`synaptext/compare.py`, following [protocol](../protocol.md) §3):
   - **Raw difference.** Per protocol unit, on the seed-averaged metric with seeds paired:
     - corpus metrics (corpus BLEU, corpus WER, balanced accuracy): a swap test on predictions (`synaptext.audit.swap_test`);
     - per-sample metrics (GLIM per-sample BLEU, nway24): a sign-flip;
@@ -734,7 +734,7 @@ Changes:
   - **Preregistration**: `synaptext dev prereg <config> --hypothesis TEXT [--direction better|worse|different]`, before the first test evaluation. It writes the hypothesis, the direction, the headline metric, the protocol and the `[compare]` block to `.bench/prereg/<config>.json`, once. `synaptext test` refuses a `[compare]` block that is not the preregistered one and writes the preregistration's sha256 into the ledger line. `synaptext compare` reports whether the preregistration was in place at the first test use. A comparison without one is reported as not preregistered; its outcome does not change.
   - Every compared number shows the counts. When several configs in a project were tested against the same anchor, compare prints the p values adjusted across them (Holm) next to the unadjusted ones.
   - The ledger is cooperative. A submission includes it, and the `verified` tier re-runs.
-- **Tuning** (`crates/bench-cli/src/dev/tune.rs`). `synaptext tune` searches a card's knobs on val. It is experimental: the command, its flags and its files may change in any release ([stability.md](stability.md)). Test stays untouched until a chosen config is preregistered and tested.
+- **Tuning** (`crates/bench-cli/src/dev/tune.rs`). `synaptext tune` searches a card's knobs on val. It is experimental: the command, its flags and its files may change in any release ([stability.md](../stability.md)). Test stays untouched until a chosen config is preregistered and tested.
   - **The space is declared first.** It is a file in the project, `tunes/<name>.toml` (`synaptext tune new <config> --name N` writes a starter). It holds:
     - the base config;
     - the knobs, as a list of values each (`search = "grid"`), or as a distribution each (`search = "random"`, `trials = N`, `sampler_seed`: `[values]`, `{ uniform = [a, b] }`, `{ loguniform = [a, b] }`, `{ int = [a, b] }`);
@@ -757,8 +757,8 @@ Changes:
     - The chosen config is trained again at the card's seeds, so its test comparison pairs with the anchor's seeds as any other config does. The card's seeds are kept even where they overlap a trial's seed: the overlap touches val only, and test is unaffected by it. The search's val scores never become the result.
     - `synaptext test` refuses a trial config at any time. It refuses the chosen config while its tune's result is missing or differs from the one its `[tune]` block names, its knobs are not the chosen ones, or it has no preregistration. For a tuned config, `synaptext dev prereg` is required, and it writes the tune (name, space sha256, trials started, rule) into the preregistration.
   - **What compare and submit show.** `synaptext compare` shows how many configs each arm was chosen from on val (`tuning.configs_on_val`): a tuned variant counts its project's trials, failed ones included, and the anchor counts 1. On val, a tuned config's scores are marked as selection-affected, and only test counts. `synaptext submit` includes `tune_result.json` and refuses a tuned config whose result is not the one named, whose trials lack ledger lines, or whose comparison's tuning count is not the ledger's.
-  - **On a node (X6b).** [`pipeline/pipelines/x6b_tune.toml`](../pipeline/pipelines/x6b_tune.toml), started by [`families/listening_meg/azure_x6b_tune.sh`](../families/listening_meg/azure_x6b_tune.sh), runs a tune on `libribrain_speech` under `libribrain-speech-ses12@1`, from the search to `synaptext submit`:
-    - the space [`families/listening_meg/dev/tunes/lr.toml`](../families/listening_meg/dev/tunes/lr.toml): lr in {1e-4, 1e-3} at seed 0, budget 2;
+  - **On a node (X6b).** [`pipeline/pipelines/x6b_tune.toml`](../../pipeline/pipelines/x6b_tune.toml), started by [`families/listening_meg/azure_x6b_tune.sh`](../../families/listening_meg/azure_x6b_tune.sh), runs a tune on `libribrain_speech` under `libribrain-speech-ses12@1`, from the search to `synaptext submit`:
+    - the space [`families/listening_meg/dev/tunes/lr.toml`](../../families/listening_meg/dev/tunes/lr.toml): lr in {1e-4, 1e-3} at seed 0, budget 2;
     - the chosen config trained at seeds 0–2 beside the anchor;
     - prereg, test of both arms, compare on val and test, and submit.
 
@@ -779,7 +779,7 @@ Changes:
 
 ### 3.11 Comparison sidecars: the contract between the scorer and `synaptext compare`
 
-Agreed between the scorer side (sidecars, run dirs, Rust `synaptext compare`) and `synaptext/compare.py` on 2026-12-10. Changes go through both sides, then into this section. [`docs/compare.md`](compare.md) describes the result document.
+Agreed between the scorer side (sidecars, run dirs, Rust `synaptext compare`) and `synaptext/compare.py` on 2026-12-10. Changes go through both sides, then into this section. [`docs/compare.md`](../compare.md) describes the result document.
 
 **Evaluation dir.** One per run and split: `<run_dir>/<split>/{record.json, units.jsonl.gz[, predictions.jsonl.gz]}`, with `<split>` `val` or `test`. `synaptext test` evaluates the same checkpoints on test later, so val and test never share a record. Anchors are laid out the same way. Rust maps `<run_id> --split X` to that dir.
 
@@ -844,7 +844,7 @@ Agreed between the scorer side (sidecars, run dirs, Rust `synaptext compare`) an
 
 ### 3.12 The dev driver's stage contract (the first M1 slice, `wang_bart`)
 
-Rust (`synaptext train`, `synaptext test`) resolves a config, then starts the card's `[driver] module` from the core env, one stage per process. For `wang_bart` that is [`families/reading_eeg/dev/wang.py`](../families/reading_eeg/dev/wang.py):
+Rust (`synaptext train`, `synaptext test`) resolves a config, then starts the card's `[driver] module` from the core env, one stage per process. For `wang_bart` that is [`families/reading_eeg/dev/wang.py`](../../families/reading_eeg/dev/wang.py):
 
 | Stage | Arguments | What it does |
 |---|---|---|
@@ -865,9 +865,9 @@ The upstream calls are the measurement runners' own functions (`eeg2text.train`,
 
 The driver refuses another card, a protocol it has no task mapping for, and a knob set that is not exactly the card's.
 
-**The shim's `--dev-spec`** (schema `synaptext.dev_spec/1`, [`dev/runtime.py`](../families/reading_eeg/dev/runtime.py)): `dataset`, `tasks` (the pickles in load order), `roles`, `exclude`, `replace`, `count` (the card's replaceable symbols), `out`, and for eval `eval_role`. The runtime replaces classes before the authors' script imports them (both modules must come from `--src`), counts instantiations, sets excluded units to None in the loaded view, builds the loader's `dev` phase in place of `test` when `eval_role` is `val`, and applies the zero and shuffled controls (the shim's `apply_variant`) to the evaluated role. It writes `out/attest.json` (schema `synaptext.dev_attest/1`: the unit ids per phase in loader order, the excluded ids, what is bound at each target and how often it was built, the first `generate()` kwargs, the interpreter, torch, CUDA and card) and, for eval, `out/predictions.jsonl` (index, unit id, the prediction string the authors' eval scored, its decoded target). Without `--dev-spec` the shim never imports the runtime.
+**The shim's `--dev-spec`** (schema `synaptext.dev_spec/1`, [`dev/runtime.py`](../../families/reading_eeg/dev/runtime.py)): `dataset`, `tasks` (the pickles in load order), `roles`, `exclude`, `replace`, `count` (the card's replaceable symbols), `out`, and for eval `eval_role`. The runtime replaces classes before the authors' script imports them (both modules must come from `--src`), counts instantiations, sets excluded units to None in the loaded view, builds the loader's `dev` phase in place of `test` when `eval_role` is `val`, and applies the zero and shuffled controls (the shim's `apply_variant`) to the evaluated role. It writes `out/attest.json` (schema `synaptext.dev_attest/1`: the unit ids per phase in loader order, the excluded ids, what is bound at each target and how often it was built, the first `generate()` kwargs, the interpreter, torch, CUDA and card) and, for eval, `out/predictions.jsonl` (index, unit id, the prediction string the authors' eval scored, its decoded target). Without `--dev-spec` the shim never imports the runtime.
 
-**Labels and scoring.** [`dev/labels.py`](../families/reading_eeg/dev/labels.py) builds the label store under `$SYNAPTEXT_ROOT/labels/<protocol>` from the view, after checking every pickle and every label against the manifest's sha256s; it is never committed. [`dev/score.py`](../families/reading_eeg/dev/score.py) takes each prediction from the runtime and its target from the store by unit id, and writes per-unit statistics with `synaptext/unit_stats.py`. Both run in the Wang env on CPU.
+**Labels and scoring.** [`dev/labels.py`](../../families/reading_eeg/dev/labels.py) builds the label store under `$SYNAPTEXT_ROOT/labels/<protocol>` from the view, after checking every pickle and every label against the manifest's sha256s; it is never committed. [`dev/score.py`](../../families/reading_eeg/dev/score.py) takes each prediction from the runtime and its target from the store by unit id, and writes per-unit statistics with `synaptext/unit_stats.py`. Both run in the Wang env on CPU.
 
 **Two scorings.** The record's `summary` is the protocol's scorer against the store's full sentence. E2.5 scored upstream's decoded target, which the loader truncates to 56 BART tokens, so the two can differ on long sentences. The record also keeps upstream's own metrics per seed and cell under `native`. The anchor's drift check against E2.5 (`[drift]`, 2.0 points) reads `native`, the same scorer on the same targets as E2.5; it shows the protocol scorer's value beside it.
 
@@ -875,18 +875,18 @@ The driver refuses another card, a protocol it has no task mapping for, and a kn
 
 ### 3.13 The `libribrain_speech` driver (the first M4 slice)
 
-[`families/listening_meg/dev/libribrain.py`](../families/listening_meg/dev/libribrain.py) follows the stage contract of section 3.12 for LibriBrain speech detection (card [`pipeline/zoo/libribrain_speech/method.toml`](../pipeline/zoo/libribrain_speech/method.toml), E4.1's method). Where it differs:
+[`families/listening_meg/dev/libribrain.py`](../../families/listening_meg/dev/libribrain.py) follows the stage contract of section 3.12 for LibriBrain speech detection (card [`pipeline/zoo/libribrain_speech/method.toml`](../../pipeline/zoo/libribrain_speech/method.toml), E4.1's method). Where it differs:
 
-- **Configured by a file.** Upstream's `hpo.py` reads one YAML config, so the card's knobs and protected keys name YAML keys (`yaml:optimizer.config.lr`, `yaml:trainer.max_epochs`, `yaml:data.dataloader.batch_size`; protected `yaml:data.datasets`, `yaml:general.seed` and the paths). [`dev/recipe.py`](../families/listening_meg/dev/recipe.py) derives a dev run's training config from E4.1's (`run_libribrain.write_config`): the `test` partition is removed, the knobs set their keys, the paths point into the run. With no knob changed it is E4.1's config without its test partition, so `hpo.py` scores val only and test is touched only by `synaptext test`. The seed is `hpo.py`'s `--run-index`, so seeds are 0 to 9.
-- **Stages.** `prepare` (CPU, LibriBrain env, [`dev/prep.py`](../families/listening_meg/dev/prep.py)) writes E4.1's config, each seed's training config and the label store. `train` runs `hpo.py` under `hpo_launch.py --dev-spec` with E4.1's arguments, keeps the best checkpoint (upstream's `save_top_k = 1` on validation balanced accuracy), then evaluates the val cells. `test` evaluates the test cells from that checkpoint. [`dev/evaluate.py`](../families/listening_meg/dev/evaluate.py) loads the checkpoint with upstream's `ClassificationModule.load_from_checkpoint`, builds the role with upstream's `get_datasets_from_config` (standardised with the training partition's statistics, as in `hpo.py`) and scores it with upstream's `run_validation`.
+- **Configured by a file.** Upstream's `hpo.py` reads one YAML config, so the card's knobs and protected keys name YAML keys (`yaml:optimizer.config.lr`, `yaml:trainer.max_epochs`, `yaml:data.dataloader.batch_size`; protected `yaml:data.datasets`, `yaml:general.seed` and the paths). [`dev/recipe.py`](../../families/listening_meg/dev/recipe.py) derives a dev run's training config from E4.1's (`run_libribrain.write_config`): the `test` partition is removed, the knobs set their keys, the paths point into the run. With no knob changed it is E4.1's config without its test partition, so `hpo.py` scores val only and test is touched only by `synaptext test`. The seed is `hpo.py`'s `--run-index`, so seeds are 0 to 9.
+- **Stages.** `prepare` (CPU, LibriBrain env, [`dev/prep.py`](../../families/listening_meg/dev/prep.py)) writes E4.1's config, each seed's training config and the label store. `train` runs `hpo.py` under `hpo_launch.py --dev-spec` with E4.1's arguments, keeps the best checkpoint (upstream's `save_top_k = 1` on validation balanced accuracy), then evaluates the val cells. `test` evaluates the test cells from that checkpoint. [`dev/evaluate.py`](../../families/listening_meg/dev/evaluate.py) loads the checkpoint with upstream's `ClassificationModule.load_from_checkpoint`, builds the role with upstream's `get_datasets_from_config` (standardised with the training partition's statistics, as in `hpo.py`) and scores it with upstream's `run_validation`.
 - **Cells and controls.** `cls_meg` (the windows as they are), `cls_noise` (`gauss_clip10@1`: standard Gaussian noise of the window's shape, clipped at upstream's ±10, seeded per seed and window) and `cls_shuffled` (`circshift_half@1`: the role's N windows rotated by N // 2 against their labels).
-- **Units.** A 0.5 s window is one sample of the classifier; the comparison unit is a block of 20 consecutive windows of one run ([`dev/windows.py`](../families/listening_meg/dev/windows.py)). The split manifest holds one unit per training run and one per val or test block; a unit's text key is its chapter (`<task>/ses-<session>`). Block statistics are sums, so the metric over blocks equals the metric over their windows.
+- **Units.** A 0.5 s window is one sample of the classifier; the comparison unit is a block of 20 consecutive windows of one run ([`dev/windows.py`](../../families/listening_meg/dev/windows.py)). The split manifest holds one unit per training run and one per val or test block; a unit's text key is its chapter (`<task>/ses-<session>`). Block statistics are sums, so the metric over blocks equals the metric over their windows.
 - **Metrics.** `f1_speech.binary@1` (speech-class F1, E4.1's headline) and `bal_acc.macro@1`, from upstream's predictions against the label store. Each seed's `cls_meg` also gets E4.1's circular-shift null (1000 rotations of at least 10% of the windows), in `summary.cls_meg.<f1>.null`.
 - **Native values.** `native` keeps upstream's own `run_validation` metrics of `cls_meg` per seed, under E4.1's record names (`f1_speech`, `bal_acc`, `f1_macro`, `f1_micro`): the drift check's side of E4.1's record. E4.1's record has no cells, only `summary.all`, so the protocol's `[drift] cells` maps the card onto that fixed key, and the drift check compares the real cell `cls_meg` with it, not the controls.
 - **Seeds.** The card names E4.1's seeds (`seeds = [0, 1, 2]`); `synaptext dev new` writes a card's seeds into the starter config (E2.5's when a card names none), because `hpo.py` takes seeds 0 to 9 only.
-- **The runtime's attestation.** `--dev-spec` makes [`dev/runtime.py`](../families/listening_meg/dev/runtime.py) wrap upstream's `get_datasets_from_config`: the training run attests its training run keys and its validation window ids, and refuses a config with a test partition. The eval attests each cell's window ids. Without `--dev-spec`, E4.1's invocation is unchanged.
-- **The manifest job.** Run on main fe45600 as job `teal_pillow_xwsz5rv3rc` (4 min on one a100x8-lp node, CPU): 360 units, 84 training runs, 134 val blocks (2,670 windows), 142 test blocks (2,832 windows, E4.1's), no chapter in two roles. The protocol pins its manifest's sha256, so the manifest is built on a node before any dev run: [`families/listening_meg/azure_m4a_manifest.sh`](../families/listening_meg/azure_m4a_manifest.sh) sets up E4.1's env and data, then [`pipeline/pipelines/dev_m4a_manifest.toml`](../pipeline/pipelines/dev_m4a_manifest.toml) writes E4.1's config, the manifest, and the label store built back from it, and prints the manifest to the job log (CPU only).
-- **The run job.** [`families/listening_meg/azure_m4a.sh`](../families/listening_meg/azure_m4a.sh) sets up the node and runs [`pipeline/pipelines/dev_m4a.toml`](../pipeline/pipelines/dev_m4a.toml), the whole loop in a fresh project:
+- **The runtime's attestation.** `--dev-spec` makes [`dev/runtime.py`](../../families/listening_meg/dev/runtime.py) wrap upstream's `get_datasets_from_config`: the training run attests its training run keys and its validation window ids, and refuses a config with a test partition. The eval attests each cell's window ids. Without `--dev-spec`, E4.1's invocation is unchanged.
+- **The manifest job.** Run on main fe45600 as job `teal_pillow_xwsz5rv3rc` (4 min on one a100x8-lp node, CPU): 360 units, 84 training runs, 134 val blocks (2,670 windows), 142 test blocks (2,832 windows, E4.1's), no chapter in two roles. The protocol pins its manifest's sha256, so the manifest is built on a node before any dev run: [`families/listening_meg/azure_m4a_manifest.sh`](../../families/listening_meg/azure_m4a_manifest.sh) sets up E4.1's env and data, then [`pipeline/pipelines/dev_m4a_manifest.toml`](../../pipeline/pipelines/dev_m4a_manifest.toml) writes E4.1's config, the manifest, and the label store built back from it, and prints the manifest to the job log (CPU only).
+- **The run job.** [`families/listening_meg/azure_m4a.sh`](../../families/listening_meg/azure_m4a.sh) sets up the node and runs [`pipeline/pipelines/dev_m4a.toml`](../../pipeline/pipelines/dev_m4a.toml), the whole loop in a fresh project:
   - `synaptext dev new --fork` and `dev check`;
   - `train` for the anchor and the empty-delta variant;
   - `compare --split val`;
@@ -900,7 +900,7 @@ The driver refuses another card, a protocol it has no task mapping for, and a kn
 
 ### 3.14 Example cards (`linear_eeg_example`)
 
-An example card shows the dev loop on a laptop's CPU, on data anyone can make. [`pipeline/zoo/linear_eeg_example/method.toml`](../pipeline/zoo/linear_eeg_example/method.toml) is a **band-power + logistic-regression example baseline, not a published method**: log band power (theta 4–8 Hz, alpha 8–13 Hz, beta 13–30 Hz; Welch) of each channel over an item, standardised on the training items, then scikit-learn's `LogisticRegression` (knobs `c` and `max_iter`; `random_state` is the seed). Its code is the bench's own, [`synaptext/examples/linear_eeg.py`](../synaptext/examples/linear_eeg.py), and it follows the stage contract of section 3.12. Where an example card differs from a measured one:
+An example card shows the dev loop on a laptop's CPU, on data anyone can make. [`pipeline/zoo/linear_eeg_example/method.toml`](../../pipeline/zoo/linear_eeg_example/method.toml) is a **band-power + logistic-regression example baseline, not a published method**: log band power (theta 4–8 Hz, alpha 8–13 Hz, beta 13–30 Hz; Welch) of each channel over an item, standardised on the training items, then scikit-learn's `LogisticRegression` (knobs `c` and `max_iter`; `random_state` is the seed). Its code is the bench's own, [`synaptext/examples/linear_eeg.py`](../../synaptext/examples/linear_eeg.py), and it follows the stage contract of section 3.12. Where an example card differs from a measured one:
 
 - **Never measured.** It names no paper, upstream or experiment (`measured_in` and `control_runs` are empty, and no experiment lists it in `methods`). It never enters `results/`, and `synaptext measure` refuses its id. Its records are dev records, under the project, like every dev run's (section 4), and each says `"example": "an example baseline of the bench …"`.
 - **CPU.** `resources.gpus_per_seed = 0`: `synaptext train`, `test` and `tune run` run its seeds one after another on CPU, and refuse `--gpu`. The fit is a light linear one, which the bench's rule for model fits allows on CPU; network training stays on GPUs. `synaptext check` refuses `gpus_per_seed = 0` for every card whose status is not `example`.
@@ -994,7 +994,7 @@ Each dev submission shows:
 
 An audit submission shows its metric, the pairing null, each control with its swap-test p, and the split-leakage count. Local protocols never appear.
 
-**How a result gets in** ([submit.md](submit.md)).
+**How a result gets in** ([submit.md](../submit.md)).
 1. `synaptext submit <run dir> --licence LICENCE` runs `synaptext compare --split test` itself and writes `results/submissions/<family>/<slug>/` with:
    - `submission.toml`;
    - the variant's and the anchor's test `record.json` and `units.jsonl.gz`;
@@ -1359,6 +1359,6 @@ Launching from the UI, if ever, sits behind `--allow-launch`, as `synaptext mcp`
 | Silent-failure guards: instantiation, key audit, blind pass, TF never in a verdict | 3.8 |
 | Compare refusals, seed pairing, `seeds_min` | 3.9 |
 | Provenance of every number | 3.8 (record) |
-| Statistics per [protocol](protocol.md) §3 | 3.9 |
+| Statistics per [protocol](../protocol.md) §3 | 3.9 |
 | Short time to a first modified-model result; costs stated | 2.1, M1, 7.5 |
 | Own and extra data must not leak; local protocols never in a submission | 2.2, 3.8, 5 |

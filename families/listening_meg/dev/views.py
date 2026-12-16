@@ -1,5 +1,5 @@
 """View builder `libribrain-h5@1`: a local speech dataset as the tree upstream's LibriBrain loader reads (X4,
-docs/extensibility.md §3.3 and §4.2; the dev layer's requirements).
+docs/design/extensibility.md §3.3 and §4.2; the dev layer's requirements).
 
     python -m families.listening_meg.dev.views build --spec SPEC.json --out DIR [--knobs JSON]
 

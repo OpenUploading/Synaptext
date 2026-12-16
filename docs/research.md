@@ -25,7 +25,7 @@ The whole dev loop on a laptop, after the quick start and from the same checkout
 6. compare them against the anchor and the controls.
 
 The method is `linear_eeg_example`, a band-power + logistic-regression **example baseline, not a published method**.
-It fits on CPU, is never measured and never enters `results/` ([dev-layer.md](dev-layer.md) section 3.14).
+It fits on CPU, is never measured and never enters `results/` ([design/dev-layer.md](design/dev-layer.md) section 3.14).
 The data are generated, never real recordings: two classes of one-second items, one class carrying a 10 Hz rhythm.
 
 <!-- first-run:start; tests/test_first_run.py runs the block below as written -->
@@ -110,8 +110,8 @@ synaptext dev prereg <config> --hypothesis "..."                 # before the fi
   whose `[data]` section accepts the data ([views.md](views.md)).
 - **Tuning:** `synaptext tune` searches a card's knobs on val only, within a space and a trial budget declared before
   the first trial; test stays untouched until the chosen config is preregistered and tested
-  ([dev-layer.md](dev-layer.md), "Tuning").
-- **Docs:** [dev-layer.md](dev-layer.md), with a walk-through in section 2.1 and the run of this sequence on a fresh
+  ([design/dev-layer.md](design/dev-layer.md), "Tuning").
+- **Docs:** [design/dev-layer.md](design/dev-layer.md), with a walk-through in section 2.1 and the run of this sequence on a fresh
   machine in section 6; [compare.md](compare.md) for the comparison rule.
 
 ### 3. Add a method
@@ -139,7 +139,7 @@ synaptext measure <experiment>                                   # env, data (as
 | Audit your own decoder | `synaptext audit spec.toml` ([audit.md](audit.md)); for EEG/MEG-to-text, `task = "generation"` checks teacher forcing, the same text with and without the signal, and noise, zero and shuffled-input controls ([Generated text](audit.md#generated-text)); `synaptext audit --example NAME` runs a synthetic example; from a notebook, `synaptext.audit.audit(fit_predict, X, y, trials=...)`, with the wheel installed in the notebook's Python or from a clone ([audit-python.md](audit-python.md#before-you-start)); for a paper, `--export latex` prints a table of the checks, a Methods paragraph and a BibTeX entry ([audit.md](audit.md#for-a-paper)) | Available; needs the core env (`synaptext setup core`). Give prediction files from any framework, or a Python `fit_predict` that the bench runs under each control. Seven synthetic examples with known results are in [`examples/audit/`](../examples/audit/). A fit that needs a GPU asks for it in the spec and passes `synaptext run`'s GPU gates (`--gpu N`) |
 | Use it from a coding agent | [AGENTS.md](../AGENTS.md), the skill [`packaging/skills/synaptext/`](../packaging/skills/synaptext/SKILL.md), `synaptext mcp` ([MCP server](../crates/bench-cli/MCP.md)) | Available. Commands print one JSON document with `--json` and use fixed exit codes; MCP tools that start or download something are off unless `--allow-launch` is given |
 | Add a method, a dataset or a family | `synaptext method new <id> --family <family> [--from <method>]` scaffolds the method; `synaptext method check <id>` lists what `synaptext measure` still needs ([extending.md](extending.md)) | By pull request ([Contributing a method](../CONTRIBUTING.md#contributing-a-method)). A worked example that `synaptext check` accepts is in [`examples/extending/`](../examples/extending/) |
-| Train a variant of a measured method and compare it with a same-machine baseline | The development layer ([dev-layer.md](dev-layer.md)): `synaptext zoo` and `synaptext protocol` show what can be built on; `synaptext dev new`, `synaptext train`, `synaptext test` and `synaptext compare` run the loop | Available for two measured methods: [`pipeline/zoo/wang_bart`](../pipeline/zoo/wang_bart/method.toml) (EEG-To-Text) under the protocol `zuco1-srnrtsr-disjoint@1`, run end to end on a fresh machine, and [`pipeline/zoo/libribrain_speech`](../pipeline/zoo/libribrain_speech/method.toml) (LibriBrain speech detection) under `libribrain-speech-ses12@1` |
+| Train a variant of a measured method and compare it with a same-machine baseline | The development layer ([design/dev-layer.md](design/dev-layer.md)): `synaptext zoo` and `synaptext protocol` show what can be built on; `synaptext dev new`, `synaptext train`, `synaptext test` and `synaptext compare` run the loop | Available for two measured methods: [`pipeline/zoo/wang_bart`](../pipeline/zoo/wang_bart/method.toml) (EEG-To-Text) under the protocol `zuco1-srnrtsr-disjoint@1`, run end to end on a fresh machine, and [`pipeline/zoo/libribrain_speech`](../pipeline/zoo/libribrain_speech/method.toml) (LibriBrain speech detection) under `libribrain-speech-ses12@1` |
 
 ## Toward an application
 

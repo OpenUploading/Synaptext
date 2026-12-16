@@ -228,7 +228,7 @@ enum Cmd {
         #[command(subcommand)]
         cmd: Option<browse::ProtocolCmd>,
     },
-    /// Development layer (docs/dev-layer.md): `new` project, `check` a config, `setup` a local protocol's view,
+    /// Development layer (docs/design/dev-layer.md): `new` project, `check` a config, `setup` a local protocol's view,
     /// `prereg` a test comparison, `drift` of an anchor's test cells.
     Dev {
         #[command(subcommand)]

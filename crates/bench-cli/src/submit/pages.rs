@@ -30,7 +30,7 @@ pub const BOARD_HEAD: [&str; 9] = [
 ];
 /// The board page's file in the built site.
 pub const BOARD_PAGE: &str = "community.html";
-/// More test evaluations of one config than this are flagged (docs/dev-layer.md section 7, decision 8).
+/// More test evaluations of one config than this are flagged (docs/design/dev-layer.md section 7, decision 8).
 const MANY_TEST_USES: u64 = 5;
 
 /// What one submission shows, for both renderers: plain text, escaped by each.

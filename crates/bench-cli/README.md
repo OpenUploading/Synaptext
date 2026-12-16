@@ -151,12 +151,12 @@ Commands that only read the repository (`check`, `list`, `report`) never create 
 | `synaptext dev new <dir> --from <method> [--fork]` | Make a dev-layer project: a starter config (the card's recipe, empty delta), `records/`, and with `--fork` a fork of the pinned upstream tree |
 | `synaptext dev check <config> [--anchor] [--static]` | Resolve a dev config against its card and protocol and list its problems; start nothing |
 | `synaptext dev setup <config>` | For a config on a local protocol (`local:<name>@<v>`): write the view spec (`python -m synaptext.datacard view-spec`), then run the driver's `setup` stage, a CPU job that builds files and fits no model, which runs the card's `[data]` view builder and manifest builder in the method env; `setup.json` under `<workspace>/views/<method>/<protocol>/v<n>/` names the view, its manifest and their sha256, and resolution checks it before every run (docs/views.md) |
-| `synaptext train <config> [--anchor] --gpu N ...` | Train a dev config (or its anchor) on the protocol's seeds, one card per seed, and evaluate val (an example card runs its seeds on CPU, with no `--gpu`; [docs/dev-layer.md](../../docs/dev-layer.md) §3.14); writes a dev record outside `results/` |
+| `synaptext train <config> [--anchor] --gpu N ...` | Train a dev config (or its anchor) on the protocol's seeds, one card per seed, and evaluate val (an example card runs its seeds on CPU, with no `--gpu`; [docs/design/dev-layer.md](../../docs/design/dev-layer.md) §3.14); writes a dev record outside `results/` |
 | `synaptext test <config> --run <id> [--anchor] --gpu N ...` | Evaluate a trained dev run on test, counted in the project's test-use ledger |
 | `synaptext recompute [DIR...] [--mark]` | Recompute each dev submission's comparison from its per-unit scores and check it against `compare.json`; `--mark` sets the tier of a matching one to `recomputed` ([docs/submit.md](../../docs/submit.md), "Recompute") |
 | `synaptext submit <run dir or audit record> [--licence CC-BY-4.0\|CC0-1.0] [--out DIR] [--include-diff]` | Package a tested dev run or a `synaptext audit` record as a community submission (`results/submissions/<family>/<slug>/`): records, per-unit scores, the comparison it runs itself, the ledger, the preregistration, `CHECKLIST.md` and `SHA256SUMS`. Refuses, writing nothing, when controls, the ledger, the anchor or the frozen block are missing, or the licence is not CC-BY-4.0 (the default) or CC0-1.0 ([docs/submit.md](../../docs/submit.md)) |
 | `synaptext compare <run> [--split val\|test] [--against DIR]` | Compare a dev run with its anchor under the protocol's locked rule. Shows the outcome, the controls' DiD, the per-participant table (BH), the preregistration and, for an anchor on test, the drift rows |
-| `synaptext tune new <config> --name N`, `synaptext tune run <space> --gpu N ... [--dry-run] [--allow-failed]`, `synaptext tune show <space>` | Experimental ([docs/stability.md](../../docs/stability.md)). A val-only search over a card's knobs ([docs/dev-layer.md](../../docs/dev-layer.md) §3.9, `src/dev/tune.rs`). The space (`tunes/<name>.toml`: base, knobs as a grid or random distributions, metric and goal, seeds, the `max_trials` budget) is locked at the first trial. Each trial is a generated config trained by `synaptext train` under a fixed run id, with a ledger line written before it starts. The best on val is written as `configs/<base>_tuned-<name>.toml` at the card's seeds. `synaptext test` refuses trials, and refuses the chosen config until it is preregistered |
+| `synaptext tune new <config> --name N`, `synaptext tune run <space> --gpu N ... [--dry-run] [--allow-failed]`, `synaptext tune show <space>` | Experimental ([docs/stability.md](../../docs/stability.md)). A val-only search over a card's knobs ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) §3.9, `src/dev/tune.rs`). The space (`tunes/<name>.toml`: base, knobs as a grid or random distributions, metric and goal, seeds, the `max_trials` budget) is locked at the first trial. Each trial is a generated config trained by `synaptext train` under a fixed run id, with a ledger line written before it starts. The best on val is written as `configs/<base>_tuned-<name>.toml` at the card's seeds. `synaptext test` refuses trials, and refuses the chosen config until it is preregistered |
 | `synaptext dev prereg <config> --hypothesis TEXT [--direction better\|worse\|different]` | Preregister a config's test comparison before its first test use: the hypothesis, the direction, the headline metric, the protocol and the `[compare]` block, in `.bench/prereg/<config>.json`. It is written once: the same statement again changes nothing, and a different one, or one after the first test use, exits 1 |
 | `synaptext dev drift <anchor run>` | An anchor's test cells against our measured record of the protocol's `[drift]` experiment, each within or outside its tolerance, or `unreferenced` when the protocol names no record for the method. Exit 1 when a cell is outside |
 | `synaptext data add <dir> --modality M --task T --name N --licence L --access A`, `synaptext data check <name> [--deep]`, `synaptext data list`, `synaptext data show <name>`, `synaptext data example eeg-classes <dir>` | Describe recordings of one's own (BIDS or the minimal layout) as a dataset under `<workspace>/datasets/local/<name>/`: card, files manifest, recordings table, item index, local label store; never copies the recordings. Runs `python -m synaptext.datacard` in the core env, as `audit` does; exit 0, 1 refused, 3 a reader's module is missing ([docs/data.md](../../docs/data.md)). `data example` writes a synthetic dataset (never real recordings) to try it on |
@@ -331,7 +331,7 @@ What it checks:
   tolerance. A target that sets `tolerance_points` is an error when it is a count target, or when its
   experiment has no `tolerance_points` for it to replace (or no experiment lists its method).
 - **`results/`:** a `done` experiment without a non-smoke record in this checkout is a warning.
-- **Only upstream-run records in `results/`** ([docs/dev-layer.md](../../docs/dev-layer.md) section 4). Dev
+- **Only upstream-run records in `results/`** ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) section 4). Dev
   records stay in their project and in `$SYNAPTEXT_RUNS/_dev/`, so each of these is an error:
   - a record whose `kind` is `dev`, whose `lineage` is not `upstream`, that has a `comparison_dev`, or whose
     `raw_dir` lies under a `_dev` directory. A record without `kind` and `lineage` (every record written before
@@ -345,7 +345,7 @@ What it checks:
   - At the top of `results/`, only `index.json`, `index.csv`, family directories and, in the public repository,
     the `REDACTIONS.md` its export writes. Only OS clutter
     (`.DS_Store`) is skipped. JSON is read as `synaptext report` reads it, so Python's bare `NaN` is accepted.
-- **Method cards and protocols of the dev layer** ([docs/dev-layer.md](../../docs/dev-layer.md) sections 3.3
+- **Method cards and protocols of the dev layer** ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) sections 3.3
   and 3.4). Every `pipeline/zoo/<method>/method.toml` and `pipeline/protocols/<id>.toml` is read with unknown keys refused. Errors:
   - a card whose `id` is not its directory, whose `measured_in` or `control_runs` name no experiment of its family,
     whose `upstream.<name>.lock_key` is not pinned in `families/<family>/upstream.lock`, whose `upstream_tree` is not
@@ -1010,7 +1010,7 @@ The others are not wired, and `measure` and `doctor` say why:
 
 ### The dev layer: `synaptext dev`, `synaptext train`, `synaptext test`, `synaptext compare`
 
-The development layer ([docs/dev-layer.md](../../docs/dev-layer.md)) runs a changed version of a
+The development layer ([docs/design/dev-layer.md](../../docs/design/dev-layer.md)) runs a changed version of a
 measured method (a *variant*: other knobs, a replaced class, commits on a fork of the upstream tree) against its
 *anchor* (the card's measurement recipe on the pinned tree), same protocol, same seeds, same machine. It never
 touches the measurement path: dev records go to the project's `records/` and to `$SYNAPTEXT_RUNS/_dev/`, never to
@@ -1034,7 +1034,7 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
   keys), the replaced symbols against the card's `hooks.replace`, the seeds and checkpoints, the fork (clean, its
   `synaptext/upstream` tree is the card's `upstream_tree`, edits to protected paths declared), or for the anchor the pinned
   clone (a card with no patch series) or the patched worktree `upstream/_patched/<dir>` (its staged tree must be the
-  card's `upstream_tree`). The resolved config (`synaptext.dev_resolved/1`, docs/dev-layer.md 3.12) names everything a run depends on; its
+  card's `upstream_tree`). The resolved config (`synaptext.dev_resolved/1`, docs/design/dev-layer.md 3.12) names everything a run depends on; its
   hash of the anchor's inputs is the anchor key, under which the anchor's runs are kept
   (`$SYNAPTEXT_RUNS/_dev/_anchors/<key>/<run_id>/`). A variant's raw outputs go to `$SYNAPTEXT_RUNS/_dev/<project>/<config>/<run_id>/`
   and its records to `<project>/records/<config>/<run_id>/<split>/` (`record.json`, `units.jsonl.gz`).

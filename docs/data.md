@@ -3,7 +3,7 @@
 <!-- description: Describe a directory of your own EEG, MEG, iEEG or fMRI recordings as a checked dataset with synaptext data add, without copying or uploading it. -->
 <!-- nav: Your recordings as a dataset -->
 
-`synaptext data add` describes a directory of recordings as a dataset the toolkit can use. `synaptext data check` checks it, and `synaptext data list` and `synaptext data show` read it. [`synaptext protocol new`](protocols-local.md) builds a locked protocol on a dataset, and `synaptext dev new --protocol local:…` trains a method on it ([views.md](views.md)). The design is in [`extensibility.md`](extensibility.md).
+`synaptext data add` describes a directory of recordings as a dataset the toolkit can use. `synaptext data check` checks it, and `synaptext data list` and `synaptext data show` read it. [`synaptext protocol new`](protocols-local.md) builds a locked protocol on a dataset, and `synaptext dev new --protocol local:…` trains a method on it ([views.md](views.md)). The design is in [`design/extensibility.md`](design/extensibility.md).
 
 ## 1. What it does, and what it never does
 

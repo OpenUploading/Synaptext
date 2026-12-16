@@ -55,7 +55,7 @@ Upstream method code is fetched from its authors' repositories at the commits pi
   - `synaptext doctor`, `check`, `list`, `fetch`, `run`, `status` and `stop`, with resource gates on cores, memory, disk and GPUs.
   - `synaptext pipeline` for multi-stage runs.
 - **Auditing.** `synaptext audit` runs the leakage and shortcut controls on any decoder's saved predictions or on a dataset, with seven built-in examples (`--example`).
-- **Developing against measured baselines** (docs/dev-layer.md).
+- **Developing against measured baselines** (docs/design/dev-layer.md).
   - `synaptext zoo` and `protocol` browse the method cards and the locked protocols.
   - `synaptext dev new|check|setup|prereg|drift`, `train`, `test` and `compare`: a variant against its anchor under a locked comparison rule, with a test-use ledger and preregistration.
   - `synaptext tune` searches knobs on validation data only, and every trial is counted.

@@ -1,4 +1,4 @@
-//! Protocols of the dev layer (docs/dev-layer.md 3.4): `pipeline/protocols/<id>.toml`, the locked evaluation unit, and
+//! Protocols of the dev layer (docs/design/dev-layer.md 3.4): `pipeline/protocols/<id>.toml`, the locked evaluation unit, and
 //! its split manifest `pipeline/protocols/splits/<id>.json` (ids, roles and text hashes, never text). A protocol names
 //! its manifest relative to `pipeline/` (`manifest = "protocols/splits/<id>.json"`), so the versioned files keep their
 //! bytes wherever the checkout keeps `pipeline/`. `synaptext check` validates both here; the method cards that allow a

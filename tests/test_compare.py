@@ -1,7 +1,7 @@
 """synaptext compare: outcomes on synthetic sidecars with known effects, the statistics, refusals, the entry point,
 the sufficient statistics, and audit.swap_test unchanged without `pair`.
 
-The sidecars follow the contract in docs/dev-layer.md ("Comparison sidecars"): one row per (unit, seed, cell) with the
+The sidecars follow the contract in docs/design/dev-layer.md ("Comparison sidecars"): one row per (unit, seed, cell) with the
 sufficient statistics of each metric, and a record whose summary those statistics match.
 """
 import ast
@@ -150,7 +150,7 @@ def test_a_gain_that_also_shows_under_the_controls_is_not_brain_specific(tmp_pat
 
 
 def test_a_did_inside_the_seed_spread_does_not_pass(tmp_path):
-    """Seen in run 2 of the first M4 slice (docs/dev-layer.md, section 6):
+    """Seen in run 2 of the first M4 slice (docs/design/dev-layer.md, section 6):
     an empty delta whose control cell moved from seed to seed, as two trainings of one seed do. The
     swap test holds each seed's model fixed, so its p is small; the DiD is inside the seed spread and does not pass."""
     shift = {("ar_zero", 312): -0.09, ("ar_zero", 1312): -0.03, ("ar_zero", 2312): 0.03}

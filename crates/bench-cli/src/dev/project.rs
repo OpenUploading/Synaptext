@@ -1,4 +1,4 @@
-//! A researcher's project (docs/dev-layer.md 2.0, 2.1): `bench-project.toml`, `configs/*.toml`, an optional `fork/`,
+//! A researcher's project (docs/design/dev-layer.md 2.0, 2.1): `bench-project.toml`, `configs/*.toml`, an optional `fork/`,
 //! `records/` and the state directory `.bench/` (resolved configs, the test-use ledger, frozen comparison choices).
 
 use anyhow::{bail, Context, Result};
@@ -62,7 +62,7 @@ impl Project {
     }
 }
 
-/// A dev config (docs/dev-layer.md 2.1): the base method, the protocol and the delta.
+/// A dev config (docs/design/dev-layer.md 2.1): the base method, the protocol and the delta.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct DevConfig {
@@ -115,7 +115,7 @@ pub struct Code {
     /// `<module>.<symbol>` (a card hook) -> `<module>:<symbol>` in the run's source tree.
     #[serde(default)]
     pub replace: BTreeMap<String, String>,
-    /// Protected paths the fork edits on purpose (docs/dev-layer.md 3.3).
+    /// Protected paths the fork edits on purpose (docs/design/dev-layer.md 3.3).
     #[serde(default)]
     pub declare: Vec<String>,
 }
@@ -145,7 +145,7 @@ impl Default for Checkpoints {
     }
 }
 
-/// The comparison choice, frozen at the config's first test evaluation (docs/dev-layer.md 3.9).
+/// The comparison choice, frozen at the config's first test evaluation (docs/design/dev-layer.md 3.9).
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct CompareChoice {
@@ -197,7 +197,7 @@ pub fn segment(s: &str) -> bool {
 pub fn starter_config(method: &str, protocol: &str, fork: bool, hooks: &[String], seeds: &[i64]) -> String {
     let seeds = if seeds.is_empty() { &DEFAULT_SEEDS[..] } else { seeds };
     let mut s = format!(
-        "# A dev config (docs/dev-layer.md 2.1). With nothing below changed this is the measurement recipe of {method}\n\
+        "# A dev config (docs/design/dev-layer.md 2.1). With nothing below changed this is the measurement recipe of {method}\n\
          # under {protocol}: `synaptext train` on it runs what the anchor runs, on your fork's code when [code] fork is set.\n\
          base = \"{method}\"\n\
          protocol = \"{protocol}\"\n\

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev layer M1a on one Azure ML node (docs/dev-layer.md section 6). Started by scripts/azure/entry.sh from
+# Dev layer M1a on one Azure ML node (docs/design/dev-layer.md section 6). Started by scripts/azure/entry.sh from
 # the repo root; submit from a clean checkout of main with
 #   AZ_CLUSTER=a100x8-lp AZ_TIMEOUT=28800 scripts/azure/submit.sh m1a families/reading_eeg/azure_m1a.sh
 #

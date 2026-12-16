@@ -107,7 +107,7 @@ def train_args(repo: str, model: str, task_name: str, seed: int, lr1: float, lr2
                src: Path | None = None, dev_spec: Path | None = None) -> list[str]:
     """upstream_shim.py train arguments. grad_ckpt reaches T5Translator only.
 
-    src and dev_spec are the dev layer's (docs/dev-layer.md section 4, permitted change (a)): src is the source tree
+    src and dev_spec are the dev layer's (docs/design/dev-layer.md section 4, permitted change (a)): src is the source tree
     to run (default: the pinned clone, as every measurement runner uses), dev_spec the shim's --dev-spec file. With
     neither, the arguments are exactly the measurement runners' (tests/test_reading_eeg_wang_golden.py)."""
     args = ["train", "--src", str(src if src is not None else upstream_src(repo)), "--seed", str(seed)]

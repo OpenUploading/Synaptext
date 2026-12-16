@@ -1,4 +1,4 @@
-//! Method cards of the dev layer (docs/dev-layer.md 3.3): `pipeline/zoo/<method>/method.toml`, one per method the
+//! Method cards of the dev layer (docs/design/dev-layer.md 3.3): `pipeline/zoo/<method>/method.toml`, one per method the
 //! bench has run and measured that a researcher can build on. `synaptext check` validates every card in the same pass as
 //! `experiments.toml`: the experiments that measured it, its upstream pins, env lock and setup, its knobs and protected
 //! keys, its controls, and the protocols it allows (`protocol.rs`).
@@ -88,7 +88,7 @@ pub struct Card {
     pub protocols: Protocols,
     pub resources: Resources,
     /// What local datasets the method runs on, and the view builder that writes its native view of one
-    /// (docs/extensibility.md §4.2). Without it, the card runs on the protocols it allows only.
+    /// (docs/design/extensibility.md §4.2). Without it, the card runs on the protocols it allows only.
     #[serde(default)]
     pub data: Option<Data>,
 }

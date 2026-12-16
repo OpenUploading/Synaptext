@@ -1,4 +1,4 @@
-"""The data contract (docs/data.md; design: docs/extensibility.md): any recordings, BIDS or the minimal layout,
+"""The data contract (docs/data.md; design: docs/design/extensibility.md): any recordings, BIDS or the minimal layout,
 described by one dataset card, a files manifest, a recordings table, an item index and a local label store.
 
 `synaptext data add|check|list|show` runs `python -m synaptext.datacard`. The recordings stay where they are: the toolkit

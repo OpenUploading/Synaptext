@@ -3,7 +3,7 @@
 <!-- description: Add metrics, splitters, controls, protocol templates or method cards to Synaptext as a plugin package, with contract tests and recorded provenance. -->
 <!-- nav: Plugins -->
 
-A plugin adds metrics, splitters, controls, protocol templates or method cards to the toolkit without a change to this repository. Each kind has one interface and one contract test. Everything a plugin adds is listed with its provenance, and a dev record that used it keeps that provenance. The design is in [`extensibility.md`](extensibility.md), section 4.
+A plugin adds metrics, splitters, controls, protocol templates or method cards to the toolkit without a change to this repository. Each kind has one interface and one contract test. Everything a plugin adds is listed with its provenance, and a dev record that used it keeps that provenance. The design is in [`design/extensibility.md`](design/extensibility.md), section 4.
 
 ```bash
 synaptext plugins list --json                     # every contribution: built in, installed, from TOML registries
@@ -22,7 +22,7 @@ Both commands run in the core env (`<workspace>/envs/core`, or `--python`), wher
 | `splitter` | `Splitter(unit, split)`: the item-index column it holds out, and `split(values, spec, seed) -> {value: role}` | With fractions, and with explicit test and val values, each value gets exactly one of train, val and test. Every role has a value. The same seed gives the same roles. |
 | `control` | `Control(apply)`: `apply(inputs, meta, rng) -> inputs`, for a whole role's inputs (a numpy array, items first; `meta` holds the run's `seed` and the items' `index`) | On float32 and float64 arrays: the output has the input's shape and dtype, is finite, differs from the input, and is the same for the same seed. The input is left as it was. |
 | `template` | a protocol template file ([`pipeline/protocols/templates/README.md`](../pipeline/protocols/templates/README.md)) | It parses, and its id is its file name. Its tasks, held-out units (a built-in or a plugin splitter's), `disjoint_on` and decoding are known. The headline is a primary metric. The brain-specific controls are required ones. The comparison block is the bench's. |
-| `card` | a method card directory (`method.toml`, [`dev-layer.md`](dev-layer.md)) | `method.toml` parses, its id is the directory's name, and it names a family and a title. |
+| `card` | a method card directory (`method.toml`, [`design/dev-layer.md`](design/dev-layer.md)) | `method.toml` parses, its id is the directory's name, and it names a family and a title. |
 
 The contract tests check the interface, not whether a method is good: they run the contribution's own code on synthetic inputs.
 
@@ -86,7 +86,7 @@ path = "vendor/mymethod"
 ### Controls in method envs
 
 A control runs where the method runs: in the method's own env, which has its pinned Python and packages and no `synaptext`. There the control registry is `synaptext_sdk.controls` (`packaging/sdk/python/`, standard library only, Python 3.8 and later):
-- **Built-in controls** are the bench's measured definitions, in their family's code, and take that method's own inputs. `gauss_clip10@1` and `circshift_half@1` are LibriBrain's (`families/listening_meg/dev/controls.py`); `example_gauss@1` and `example_derange@1` are the example card's (`synaptext/examples/linear_eeg.py`, [dev-layer.md](dev-layer.md) section 3.14); `synaptext plugins list --kind control` lists them with their family and the sha256 of that file. The EEG-To-Text (Wang and Ji) controls `zero@1`, `derange_within_participant@1` and `wang_rand_like@1` are applied by that method's own wrapper and are not in the registry yet.
+- **Built-in controls** are the bench's measured definitions, in their family's code, and take that method's own inputs. `gauss_clip10@1` and `circshift_half@1` are LibriBrain's (`families/listening_meg/dev/controls.py`); `example_gauss@1` and `example_derange@1` are the example card's (`synaptext/examples/linear_eeg.py`, [design/dev-layer.md](design/dev-layer.md) section 3.14); `synaptext plugins list --kind control` lists them with their family and the sha256 of that file. The EEG-To-Text (Wang and Ji) controls `zero@1`, `derange_within_participant@1` and `wang_rand_like@1` are applied by that method's own wrapper and are not in the registry yet.
 - **A plugin's controls** take the whole role as one numpy array and return one of the same shape and dtype, the contract `synaptext plugins check` tests. The plugin registers them for method envs under the entry point group `synaptext_sdk.plugins`, with the same plugin name, and the entry point gives a mapping `{name: apply}` or an object with such a mapping as `controls`. The module it names must import nothing from `synaptext`. In the example, that module is `controls.py`, and the package's `__init__.py` imports nothing.
 - **In the core env**, `synaptext plugins list` and `check` read that group too. A control both entry points give is listed once, and the `synaptext_sdk.plugins` group cannot take a plugin name another distribution holds.
 - **Where they are used.** A method card's `[controls]` names its controls. The LibriBrain dev driver hands them to `dev/evaluate.py`, which looks each one up by name. A built-in control is applied window by window; a plugin's gets the role's windows as one array. The dev record lists the plugin controls it used under `plugins`, with their provenance.
@@ -104,7 +104,7 @@ Every contribution carries its provenance:
 
 Plugins are code that runs on your machine, as forks are. The dev layer's protections stay:
 - the protocol locks;
-- the test-use ledger ([dev-layer.md](dev-layer.md));
+- the test-use ledger ([design/dev-layer.md](design/dev-layer.md));
 - scoring in a separate process;
 - the attestation of item ids.
 

@@ -1,6 +1,6 @@
 # Example card: a band-power + logistic-regression example baseline that the bench wrote to show the dev loop on a
 # CPU. It is NOT a published method: no paper, no upstream code, no measured run. It is never measured, never enters
-# results/, and `synaptext measure` refuses it (docs/dev-layer.md, "Example cards").
+# results/, and `synaptext measure` refuses it (docs/design/dev-layer.md, "Example cards").
 #
 # Log band power (theta, alpha, beta; Welch) of each EEG channel over an item, standardised on the training items, then
 # scikit-learn's LogisticRegression. A light linear fit, so it runs on CPU (gpus_per_seed = 0, allowed for example

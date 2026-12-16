@@ -4,7 +4,7 @@ families/reading_eeg/dev/wang.py, the label store, the scorer and synaptext.reco
 No GPU, no data, no Wang env: every `bash -c` the driver starts is stubbed as in tests/test_reading_eeg_wang_golden.py
 (whose Recorder and stubs this file reuses), and the runtime is exercised on a small fake upstream tree.
 
-The central check (docs/dev-layer.md section 4, "Golden snapshots"): the empty-delta dev run's upstream invocations
+The central check (docs/design/dev-layer.md section 4, "Golden snapshots"): the empty-delta dev run's upstream invocations
 equal E2.5's Wang invocations in tests/golden/reading_eeg/E2.5.json apart from the added --dev-spec and, for a fork,
 --src. The dev driver calls the measurement runners' own functions, so a change to them shows in both tests.
 """

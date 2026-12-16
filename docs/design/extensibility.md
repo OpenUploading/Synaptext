@@ -3,17 +3,22 @@
 <!-- description: The design record behind local datasets, local protocols, view builders and plugins; the pages of each command describe what was built. -->
 <!-- nav: Extensibility (design record) -->
 
+**Who this page is for:** readers who want to know why local datasets, local protocols, view builders and plugins
+work as they do. To use them, read [data.md](../data.md), [protocols-local.md](../protocols-local.md),
+[views.md](../views.md) and [plugins.md](../plugins.md). To add a method or dataset to the bench itself, read
+[extending.md](../extending.md).
+
 **Status.** This page is the design record for extending the toolkit with your own data, written and approved on
-2026-12-11 before any of it was built. Its phases X1 to X4 are built: datasets ([data.md](data.md)), local protocols
-with `protocol export` ([protocols-local.md](protocols-local.md)), the plugin registry ([plugins.md](plugins.md)) and
-view builders ([views.md](views.md)). Those pages describe the commands as they work; where this page differs, they
+2026-12-11 before any of it was built. Its phases X1 to X4 are built: datasets ([data.md](../data.md)), local protocols
+with `protocol export` ([protocols-local.md](../protocols-local.md)), the plugin registry ([plugins.md](../plugins.md)) and
+view builders ([views.md](../views.md)). Those pages describe the commands as they work; where this page differs, they
 are right. Sections 6 and 7 are the build plan as it stood, kept as a record.
 
 **Naming.** The toolkit is Synaptext: the CLI `synaptext`, the Python package `synaptext`, environment variables `SYNAPTEXT_*`. `<workspace>` is the toolkit's workspace (`$SYNAPTEXT_ROOT`).
 
 It extends the development layer ([`dev-layer.md`](dev-layer.md)) and does not change the measurement path (`synaptext run`, `synaptext measure`, `results/`, `pipeline/published/targets.csv`, `synaptext report`).
 
-**Requirement (2026-12-11).** The toolkit must let others keep training and tuning the bench's methods on new data of their own, through one unified path, with strong extensibility. This is for research and for applications alike: build on the baselines, train on your own data, tune, compare against the controls, and take a model toward use. The records and the controls are the same either way; a measured value says nothing about whether a model is ready for any use ([`research.md`](research.md), "Toward an application").
+**Requirement (2026-12-11).** The toolkit must let others keep training and tuning the bench's methods on new data of their own, through one unified path, with strong extensibility. This is for research and for applications alike: build on the baselines, train on your own data, tune, compare against the controls, and take a model toward use. The records and the controls are the same either way; a measured value says nothing about whether a model is ready for any use ([`research.md`](../research.md), "Toward an application").
 
 **Basis.** origin/main `fe45600`. As read at that commit, the dev layer runs only the bench's own protocols:
 - `zuco1-srnrtsr-disjoint@1` is the one protocol on main;
@@ -75,9 +80,9 @@ synaptext data add /lab/eeg-sentences --modality eeg --task sentences --layout m
 - **The data stays where it is.** The card records the directory it was added from (`root`). The toolkit never copies, moves or uploads a recording.
 - **Runs** in the core env. Readers that need heavy libraries (`mne`, `mne-bids`, `nibabel`) use optional extras of the core env, installed with `synaptext setup core --extra nibabel --extra h5py` (MNE is part of the core env). `synaptext data check` reports a reader whose extra is missing (rule `reader_available`). The minimal layout's reader and the item index use the standard library only. CPU only.
 - It reads every recording's header, not the signal, except where a check needs samples (section 2.5).
-- Like every command: `--json`, no prompt without a TTY, non-zero exit on failure, no site paths ([`protocol.md`](protocol.md) §5).
+- Like every command: `--json`, no prompt without a TTY, non-zero exit on failure, no site paths ([`protocol.md`](../protocol.md) §5).
 
-Exit codes, as the rest of the CLI: 0 ok, 1 refused (with the failing checks), 2 usage, 3 this machine cannot (a reader's extra is missing). Warnings do not change the exit code ([data.md](data.md)).
+Exit codes, as the rest of the CLI: 0 ok, 1 refused (with the failing checks), 2 usage, 3 this machine cannot (a reader's extra is missing). Warnings do not change the exit code ([data.md](../data.md)).
 
 ### 2.2 The dataset card
 
@@ -240,7 +245,7 @@ synaptext train … ; synaptext test … ; synaptext compare …                
 - `synaptext dev setup` runs the card's view builder once per (dataset sha256, protocol sha256, builder version). It writes the native view under `<workspace>/views/<method>/<protocol>/`, with a view manifest of its own (files and sha256). It then checks that the items the native loader builds equal the protocol's items for each role, by id and label sha256: the same attestation as `dev/units.py` gives for ZuCo today.
 - The anchor on local data is the card's measurement recipe on the local protocol (no code delta), as in Story 2. Drift against a measured record does not apply (`[drift]` is absent); the comparison rule and the controls do.
 - **Keep training.** `[checkpoints] init_from` (a zoo checkpoint or another dev run) and `[data] extra_train = ["local:other"]` work as the dev layer describes. Items of `extra_train` whose `text_key_sha256` is in the protocol's val or test are refused and counted.
-- **Tuning** stays on val: `[knobs]` and configs, with test use counted in the ledger. `synaptext tune run tunes/<name>.toml` (X6, docs/dev-layer.md §3.9) runs a grid or random search over knobs declared before the first trial, each trial a dev run counted in the ledger, and chooses on val only. The chosen config is trained again at the card's seeds. The test split stays untouched until `synaptext dev prereg` and `synaptext test` on that config.
+- **Tuning** stays on val: `[knobs]` and configs, with test use counted in the ledger. `synaptext tune run tunes/<name>.toml` (X6, docs/design/dev-layer.md §3.9) runs a grid or random search over knobs declared before the first trial, each trial a dev run counted in the ledger, and chooses on val only. The chosen config is trained again at the card's seeds. The test split stays untouched until `synaptext dev prereg` and `synaptext test` on that config.
 
 ### 3.4 Records and sharing
 

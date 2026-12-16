@@ -1,4 +1,4 @@
-//! Preregistration (docs/dev-layer.md 3.9 and 5): `synaptext dev prereg <config> --hypothesis TEXT` writes down, before the
+//! Preregistration (docs/design/dev-layer.md 3.9 and 5): `synaptext dev prereg <config> --hypothesis TEXT` writes down, before the
 //! config's first test use, what its test comparison is for:
 //! - the hypothesis, in the researcher's words;
 //! - the expected direction;

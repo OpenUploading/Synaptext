@@ -1,4 +1,4 @@
-"""What a plugin contributes, by kind (docs/plugins.md, docs/extensibility.md §4).
+"""What a plugin contributes, by kind (docs/plugins.md, docs/design/extensibility.md §4).
 
 A plugin is a `Plugin` object. An outside package exposes it under the entry point group `synaptext.plugins`:
 
@@ -18,7 +18,7 @@ runs:
   splitter   `Splitter`: the item-index column it holds out (`unit`) and `split(values, spec, seed) -> {value: role}`,
              which gives each value of that column one role (train, val or test).
   control    `Control`: `apply(inputs, meta, rng) -> inputs`, an array of the input's shape and dtype that differs
-             from it (docs/dev-layer.md; the inputs of a whole role, `meta` with the seed and item indices).
+             from it (docs/design/dev-layer.md; the inputs of a whole role, `meta` with the seed and item indices).
   template   a protocol template file (pipeline/protocols/templates/README.md), named by its file name.
   card       a method card directory (pipeline/zoo/<method>/method.toml), named by its directory.
 
