@@ -4,7 +4,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/OpenUploading/Synaptext/main/scripts/install.sh | sh
 #   curl -fsSL .../scripts/install.sh | sh -s -- --version v0.1.0
 #
-# It downloads the static Linux binary for this machine's architecture (x86_64 or aarch64), checks its SHA-256
+# It downloads the binary for this machine (Linux, static: x86_64 or aarch64; macOS 11 or newer: Apple silicon or
+# Intel), checks its SHA-256
 # against the release's SHA256SUMS, and installs it as ~/.local/bin/synaptext. It also links ~/.local/bin/bench, the
 # CLI's older name, to it until a later release removes it, but only when no other `bench` is there: a file of that
 # name that is not already a link to synaptext is left as it is, with a note. It never needs root and changes nothing
@@ -75,13 +76,23 @@ case $version in latest | v*) ;; *) version=v$version ;; esac
 
 os=$(uname -s)
 arch=$(uname -m)
-[ "$os" = Linux ] || die "no prebuilt synaptext for $os yet; build it from a checkout: cargo install --locked --path crates/bench-cli"
+from_source="build it from a checkout: cargo install --locked --path crates/bench-cli"
+case $os in
+  Linux) libc=unknown-linux-musl ;;
+  Darwin)
+    libc=apple-darwin
+    # A shell under Rosetta 2 on Apple silicon says x86_64; the native binary is the one to install.
+    [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" != 1 ] || arch=arm64 ;;
+  *) die "no prebuilt synaptext for $os yet; $from_source" ;;
+esac
 case $arch in
-  x86_64 | amd64) target=x86_64-unknown-linux-musl ;;
-  aarch64 | arm64) target=aarch64-unknown-linux-musl ;;
-  *) die "no prebuilt synaptext for $arch; build it from a checkout: cargo install --locked --path crates/bench-cli" ;;
+  x86_64 | amd64) target=x86_64-$libc ;;
+  aarch64 | arm64) target=aarch64-$libc ;;
+  *) die "no prebuilt synaptext for $os on $arch; $from_source" ;;
 esac
 asset=synaptext-$target.tar.gz
+# Releases before the macOS binaries have only the Linux ones.
+[ "$os" != Darwin ] || from_source="releases before the macOS binaries have none for macOS: name a newer one with --version, or $from_source"
 
 token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
 if [ -n "$from" ]; then
@@ -148,14 +159,14 @@ elif [ -n "$token" ]; then
   tag=$(tr ',' '\n' <"$tmp/release.json" | sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
   for f in "$asset" SHA256SUMS; do
     id=$(asset_id "$f" <"$tmp/release.json")
-    [ -n "$id" ] || die "release ${tag:-$version} of $slug has no asset $f"
+    [ -n "$id" ] || die "release ${tag:-$version} of $slug has no asset $f; $from_source"
     get "$api/repos/$slug/releases/assets/$id" "$tmp/$f" application/octet-stream || die "download of $f failed"
   done
 else
   if [ "$version" = latest ]; then base=$web/$slug/releases/latest/download; else base=$web/$slug/releases/download/$version; fi
   tag=$version
   get "$base/SHA256SUMS" "$tmp/SHA256SUMS" || die "no release '$version' of $slug at $base; $hint"
-  get "$base/$asset" "$tmp/$asset" || die "download of $base/$asset failed"
+  get "$base/$asset" "$tmp/$asset" || die "download of $base/$asset failed; $from_source"
 fi
 
 sha256() {

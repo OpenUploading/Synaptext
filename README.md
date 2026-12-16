@@ -81,8 +81,9 @@ dataset version. Which of the survey's methods are run, and why the others are n
 
 ## Quick start
 
-Linux with git, [uv](https://docs.astral.sh/uv/), [Rust](https://rustup.rs) and a C compiler (`build-essential` on
-Debian and Ubuntu); macOS and Windows are untested.
+Linux or macOS with git, [uv](https://docs.astral.sh/uv/), [Rust](https://rustup.rs) and a C compiler
+(`build-essential` on Debian and Ubuntu, the Xcode command line tools on macOS); CI runs the block below on both.
+Windows is untested.
 
 <!-- quick-start:start; tests/quick_start.sh runs the block below as written -->
 ```bash
