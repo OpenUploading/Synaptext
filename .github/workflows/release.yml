@@ -6,6 +6,8 @@
 #                  suffix must also be on main
 #   build          static musl binaries for x86_64 and aarch64 (cross-compiled with cargo-zigbuild), each smoke
 #                  tested (aarch64 under qemu)
+#   build-macos    macOS binaries for Apple silicon (aarch64) and Intel (x86_64), built on a macOS runner, each
+#                  smoke tested (x86_64 under Rosetta 2)
 #   wheel          the `synaptext` wheel (x86-64 Linux, manylinux2014) and the sdist, built and checked by
 #                  scripts/wheel/release_dist.sh, the commands the test batch runs (tests/wheel_install_azure.sh)
 #   dist           the release's files in one artifact (`release-files`): synaptext-<target>.tar.gz, the wheel, the
@@ -16,7 +18,9 @@
 #                  and `synaptext doctor --json` in a checkout of the tag, as a non-root user with an empty home. For
 #                  an rc, install.sh downloads from the prerelease; for a tag without a suffix, no release exists yet,
 #                  so install.sh takes the same files from the run's `release-files` (`--from`)
-#   release        tags without a suffix only, after fresh-machine has passed on both architectures: the full GitHub
+#   fresh-machine-macos  the same on a macOS runner (Apple silicon), with an empty home: install.sh, then `synaptext
+#                  check` and `synaptext doctor --json` in a checkout of the tag
+#   release        tags without a suffix only, after fresh-machine has passed on both architectures and on macOS: the full GitHub
 #                  release, marked latest. Created once and never edited into one, so an archive connected to the
 #                  repository (Zenodo) acts on its `published` event, and a failed check leaves no full release and
 #                  no DOI. If the release already exists the job fails: its files are never replaced
@@ -143,6 +147,67 @@ jobs:
           path: dist/synaptext-${{ matrix.target }}.tar.gz
           if-no-files-found: error
 
+  build-macos:
+    needs: meta
+    if: github.event_name == 'push'
+    # An Apple silicon runner: aarch64 natively, x86_64 cross-compiled with Apple's own toolchain and run under Rosetta 2.
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        target: [aarch64-apple-darwin, x86_64-apple-darwin]
+    env:
+      # The oldest macOS the binaries run on.
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust toolchain
+        # The Rust version is written once, in scripts/wheel/release_dist.sh.
+        run: |
+          tc=$(bash scripts/wheel/release_dist.sh --rust-toolchain)
+          rustup toolchain install "$tc" --profile minimal --target "${{ matrix.target }}"
+          rustup default "$tc"
+      - name: Build
+        working-directory: crates/bench-cli
+        run: cargo build --locked --release --target "${{ matrix.target }}"
+      - name: Smoke test
+        env:
+          BIN: crates/bench-cli/target/${{ matrix.target }}/release/synaptext
+          T: ${{ matrix.target }}
+        run: |
+          file "$BIN"
+          want=arm64; [ "$T" = x86_64-apple-darwin ] && want=x86_64
+          file "$BIN" | grep -q "Mach-O 64-bit executable $want" || { echo "::error::not a $want Mach-O executable"; exit 1; }
+          # Only system libraries: a binary that needs a Homebrew library would not run on a fresh Mac.
+          otool -L "$BIN"
+          ! otool -L "$BIN" | tail -n +2 | grep -Ev '^[[:space:]]+/(usr/lib|System/Library)/' ||
+            { echo "::error::links a library outside /usr/lib and /System/Library"; exit 1; }
+          if [ "$want" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            softwareupdate --install-rosetta --agree-to-license
+          fi
+          "$BIN" --version | grep -q '^synaptext '
+          "$BIN" check
+      - name: Package
+        env:
+          T: ${{ matrix.target }}
+        run: |
+          mkdir -p "dist/stage"
+          cp "crates/bench-cli/target/$T/release/synaptext" dist/stage/
+          for f in LICENSE LICENSES/CC-BY-4.0.txt; do [ ! -f "$f" ] || cp "$f" dist/stage/; done
+          tar -C dist/stage -czf "dist/synaptext-$T.tar.gz" .
+          tar -tzvf "dist/synaptext-$T.tar.gz"
+          (cd dist && shasum -a 256 "synaptext-$T.tar.gz")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: synaptext-${{ matrix.target }}
+          path: dist/synaptext-${{ matrix.target }}.tar.gz
+          if-no-files-found: error
+
   wheel:
     needs: meta
     if: github.event_name == 'push'
@@ -165,7 +230,7 @@ jobs:
           if-no-files-found: error
 
   dist:
-    needs: [meta, build, wheel]
+    needs: [meta, build, build-macos, wheel]
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -193,7 +258,7 @@ jobs:
           {
             echo "\`synaptext\` ${TAG}, built from ${GITHUB_SHA} by [this run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})."
             echo
-            echo "Static Linux binaries (musl) for x86_64 and aarch64. Install:"
+            echo "Static Linux binaries (musl) for x86_64 and aarch64, and macOS binaries for Apple silicon and Intel (macOS 11 or newer). Install:"
             echo
             echo '```sh'
             echo "curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${TAG}/scripts/install.sh | sh -s -- --version ${TAG}"
@@ -320,14 +385,76 @@ jobs:
           path: out/
           if-no-files-found: warn
 
+  fresh-machine-macos:
+    needs: [meta, dist, prerelease]
+    # The same conditions as fresh-machine.
+    if: >-
+      !cancelled() && needs.meta.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (needs.dist.result == 'success' &&
+        (needs.prerelease.result == 'success' || (needs.prerelease.result == 'skipped' && !contains(needs.meta.outputs.tag, '-')))))
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.meta.outputs.tag }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      FRESH: ${{ (github.event_name == 'push' && !contains(needs.meta.outputs.tag, '-')) && 'from-run' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/release
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.FRESH != ''
+        with:
+          name: release-files
+          path: release-files
+      - name: Install synaptext and run it with an empty home
+        # No container on macOS: the user part of fresh_machine.sh runs with a new, empty home and only the system's
+        # PATH and the variables it needs, so nothing of the runner's own setup is seen.
+        run: |
+          home=$(mktemp -d "$RUNNER_TEMP/home.XXXXXX")
+          from=""; [ -z "$FRESH" ] || from="$PWD/release-files"
+          rc=0
+          env -i HOME="$home" PATH=/usr/bin:/bin:/usr/sbin:/sbin TAG="$TAG" REPO="$REPO" GH_TOKEN="$GH_TOKEN" \
+            FRESH_FROM="$from" sh scripts/release/fresh_machine.sh --as-user || rc=$?
+          mkdir -p out && cp -R "$home/out/." out/
+          exit "$rc"
+      - name: Judge the results
+        run: |
+          set -x
+          cat out/uname.txt out/version.txt
+          grep -q '^Darwin .* arm64$' out/uname.txt
+          grep -q "sha256 ok: synaptext-aarch64-apple-darwin.tar.gz" out/install.log
+          base=${TAG#v}; base=${base%%-*}
+          grep -qx "synaptext $base" out/version.txt
+          grep -qx "bench $base" out/bench-version.txt
+          [ "$(cat out/check.rc)" = 0 ]
+          grep -Eq ' 0 errors' out/check.txt
+          [ "$(cat out/doctor.rc)" = 0 ]
+          jq -e -s 'length == 1' out/doctor.json
+          jq -e '.command == "doctor" and .ok == true' out/doctor.json
+          jq -e '.machine.arch == "aarch64" and (.machine.os | startswith("macos"))' out/doctor.json
+          jq -e '.experiments | length > 0' out/doctor.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fresh-machine-macos
+          path: out/
+          if-no-files-found: warn
+
   release:
-    needs: [meta, dist, fresh-machine]
+    needs: [meta, dist, fresh-machine, fresh-machine-macos]
     # Each need's result is named. The implicit success() would also look at jobs further up the chain, where
     # `prerelease` is skipped for this very tag, and so skip this job. `needs.fresh-machine.result` is 'success' only
     # when both matrix legs passed.
     if: >-
       !cancelled() && github.event_name == 'push' && !contains(needs.meta.outputs.tag, '-') &&
-      needs.meta.result == 'success' && needs.dist.result == 'success' && needs.fresh-machine.result == 'success'
+      needs.meta.result == 'success' && needs.dist.result == 'success' && needs.fresh-machine.result == 'success' &&
+      needs.fresh-machine-macos.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -408,7 +535,7 @@ jobs:
 
   minutes:
     # Not after `pypi`, which may wait days for its approval.
-    needs: [meta, build, wheel, dist, prerelease, fresh-machine, release]
+    needs: [meta, build, build-macos, wheel, dist, prerelease, fresh-machine, fresh-machine-macos, release]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

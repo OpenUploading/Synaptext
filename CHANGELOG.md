@@ -9,6 +9,12 @@ stable surface adds its line under "Unreleased".
 
 ## [Unreleased]
 
+### Added
+
+- macOS binaries of `synaptext` for Apple silicon and Intel (macOS 11 or newer), `synaptext-aarch64-apple-darwin.tar.gz`
+  and `synaptext-x86_64-apple-darwin.tar.gz`, each checked on a clean macOS runner before the release is made;
+  `scripts/install.sh` installs them on macOS (docs/releasing.md).
+
 ## [0.1.0] - 2026-12-15
 
 The first public release.

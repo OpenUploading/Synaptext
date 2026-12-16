@@ -14,13 +14,17 @@ is [`.github/workflows/release.yml`](../.github/workflows/release.yml), the inst
 |---|---|
 | `synaptext-x86_64-unknown-linux-musl.tar.gz` | `synaptext` for 64-bit x86 Linux, statically linked (musl), plus `LICENSE` and the CC BY 4.0 text for results |
 | `synaptext-aarch64-unknown-linux-musl.tar.gz` | The same for 64-bit ARM Linux |
+| `synaptext-aarch64-apple-darwin.tar.gz` | `synaptext` for macOS on Apple silicon (macOS 11 or newer), linked only to system libraries |
+| `synaptext-x86_64-apple-darwin.tar.gz` | The same for macOS on Intel |
 | `synaptext-<version>-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl` | The pip wheel: `synaptext` and the bench's files, for x86-64 Linux with glibc 2.17 or newer |
 | `synaptext-<version>.tar.gz` | The sdist, from which pip builds the wheel on other systems (needs Rust and a C compiler) |
 | `SHA256SUMS` | The SHA-256 of each file above, in `sha256sum` format |
 
-The binaries are static, so they run on any Linux distribution whatever its glibc version. Asset names carry no
-version, so `releases/latest/download/<asset>` always names the newest full release. macOS and Windows binaries
-are not built yet: on macOS, build from a checkout (`cargo install --locked --path crates/bench-cli`).
+The Linux binaries are static, so they run on any Linux distribution whatever its glibc version. The macOS binaries
+are built on a macOS runner and link only the system's own libraries; they are not signed, and `scripts/install.sh`
+downloads them with curl, which macOS does not quarantine. Releases up to v0.1.0 have no macOS binaries: there, build
+from a checkout (`cargo install --locked --path crates/bench-cli`). Asset names carry no version, so
+`releases/latest/download/<asset>` always names the newest full release. Windows binaries are not built.
 
 `synaptext` works on a checkout of this repository (it reads `pipeline/`, `results/` and the family
 code), so installing the binary is one step and cloning the repository is the other.
@@ -77,11 +81,15 @@ no token is used, and the checksum is checked as usual. It exits 0 only when the
      that a tag without a suffix is on `main`;
    - **build**: cross-compiles both targets on an x86_64 runner with `cargo zigbuild --locked --release`, checks
      that each binary is static, and runs `synaptext --version` and `synaptext check` with it (aarch64 under qemu);
+   - **build-macos**: builds both macOS targets on an Apple silicon runner with `cargo build --locked --release`
+     (`MACOSX_DEPLOYMENT_TARGET` 11.0), checks that each is a Mach-O executable of its architecture linked only to
+     libraries under `/usr/lib` and `/System/Library`, and runs `synaptext --version` and `synaptext check` with it
+     (x86_64 under Rosetta 2);
    - **wheel**: builds and checks the wheel and the sdist with
      [`scripts/wheel/release_dist.sh`](../scripts/wheel/release_dist.sh), the same script the test batch runs
      ([ci.md](ci.md#the-pip-wheel-on-azure-ml)). Its build tools are installed from a hashed requirements file, and
      it checks `twine check --strict`, `tests/wheel_metadata.py`, and the snapshot's commit against the tag's;
-   - **dist**: puts the two archives, the wheel, the sdist, `SHA256SUMS` and the release notes into one workflow
+   - **dist**: puts the four archives, the wheel, the sdist, `SHA256SUMS` and the release notes into one workflow
      artifact, `release-files`, from which every later job takes them;
    - **prerelease** (a tag with a suffix): creates the GitHub prerelease with those files. A re-run replaces its
      files;
@@ -94,7 +102,10 @@ no token is used, and the checksum is checked as usual. It exits 0 only when the
      `synaptext check` exits 0 with 0 errors, and `synaptext doctor --json` exits 0 with exactly one JSON document on
      stdout that has `"ok": true`, the expected `machine.arch`, and the experiments. The outputs are kept as
      workflow artifacts (`fresh-machine-x86_64`, `fresh-machine-aarch64`);
-   - **release** (a tag without a suffix, after fresh-machine has passed on both architectures): creates the full
+   - **fresh-machine-macos**: the same steps (the user part of `scripts/release/fresh_machine.sh`) on an Apple silicon
+     macOS runner, with a new empty home and only the system's `PATH`; it expects the `aarch64-apple-darwin` archive
+     and a `machine.os` of macOS. Its outputs are the artifact `fresh-machine-macos`;
+   - **release** (a tag without a suffix, after fresh-machine has passed on both architectures and on macOS): creates the full
      GitHub release, marked latest. It is created once and never made by editing a prerelease, so an archive
      connected to the repository (Zenodo) acts on its `published` event. A failed check leaves no full release and
      no archive record. If the release already exists, the job fails and says so: a full release's files are never
