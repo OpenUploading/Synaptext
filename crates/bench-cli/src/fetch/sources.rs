@@ -38,9 +38,33 @@ pub struct RemoteFile {
     pub url: String,
     /// Environment variable holding a bearer token for the download (Dryad).
     pub token_env: Option<String>,
+    /// Environment variables holding a Dryad API application's client id and secret, from which a token is minted
+    /// for each download request when `token_env` is unset.
+    pub client_env: Option<(String, String)>,
+}
+
+/// Whether the environment variable `v` is set to something other than blanks.
+pub fn env_set(v: &str) -> bool {
+    std::env::var(v).is_ok_and(|t| !t.trim().is_empty())
 }
 
 impl RemoteFile {
+    /// Whether the credentials the download needs are in the environment: its token variable, or both client
+    /// variables. True for a file that needs none.
+    pub fn credentials_set(&self) -> bool {
+        match &self.token_env {
+            None => true,
+            Some(t) => env_set(t) || self.client_env.as_ref().is_some_and(|(i, s)| env_set(i) && env_set(s)),
+        }
+    }
+    /// The variables to name when the credentials are missing: `$TOKEN` or `$TOKEN (or $ID and $SECRET)`.
+    pub fn credentials_wanted(&self) -> String {
+        match (&self.token_env, &self.client_env) {
+            (None, _) => String::new(),
+            (Some(t), None) => format!("${t}"),
+            (Some(t), Some((i, s))) => format!("${t} (or ${i} and ${s})"),
+        }
+    }
     /// sha256 if known, else md5, else size only.
     pub fn algo(&self) -> Algo {
         if self.sha256.is_some() {
@@ -97,9 +121,16 @@ pub fn resolve_source(src: &Source, listed: Vec<Listed>) -> Result<(Vec<RemoteFi
         v.iter().map(|r| Regex::new(r).with_context(|| format!("bad regex {r:?}"))).collect()
     };
     let (inc, exc) = (compile(inc)?, compile(exc)?);
-    let token_env = match src {
-        Source::Dryad { token_env, .. } => Some(token_env.clone()),
-        _ => None,
+    let (token_env, client_env) = match src {
+        Source::Dryad { token_env, client_id_env, client_secret_env, .. } => {
+            let client = match (client_id_env, client_secret_env) {
+                (Some(i), Some(s)) => Some((i.clone(), s.clone())),
+                (None, None) => None,
+                _ => bail!("a dryad source sets client_id_env and client_secret_env together, or neither"),
+            };
+            (Some(token_env.clone()), client)
+        }
+        _ => (None, None),
     };
     let sub = src.dest_subdir().trim_end_matches('/');
     let mut out = Vec::new();
@@ -116,7 +147,15 @@ pub fn resolve_source(src: &Source, listed: Vec<Listed>) -> Result<(Vec<RemoteFi
         let sha256 =
             l.sha256.as_deref().map(|h| normalise(Algo::Sha256, h)).transpose().with_context(|| path.clone())?;
         let md5 = l.md5.as_deref().map(|h| normalise(Algo::Md5, h)).transpose().with_context(|| path.clone())?;
-        out.push(RemoteFile { path, size: l.size, sha256, md5, url: l.url, token_env: token_env.clone() });
+        out.push(RemoteFile {
+            path,
+            size: l.size,
+            sha256,
+            md5,
+            url: l.url,
+            token_env: token_env.clone(),
+            client_env: client_env.clone(),
+        });
     }
     Ok((out, dropped))
 }
@@ -715,21 +754,34 @@ pub mod tests {
         let src2 = Source::Dryad {
             doi: "d".into(),
             token_env: "DRYAD_TOKEN".into(),
+            client_id_env: None,
+            client_secret_env: None,
             dest_subdir: "x".into(),
             include: vec!["^x/".into()],
             exclude: vec![],
         };
         assert!(resolve_source(&src2, vec![l("a")]).unwrap().0.is_empty());
-        let src3 = Source::Dryad {
+        let dryad = |id: Option<&str>, secret: Option<&str>| Source::Dryad {
             doi: "d".into(),
             token_env: "DRYAD_TOKEN".into(),
+            client_id_env: id.map(str::to_string),
+            client_secret_env: secret.map(str::to_string),
             dest_subdir: "x".into(),
             include: vec![],
             exclude: vec![],
         };
-        let (f, _) = resolve_source(&src3, vec![l("a")]).unwrap();
+        let (f, _) = resolve_source(&dryad(None, None), vec![l("a")]).unwrap();
         assert_eq!(f[0].token_env.as_deref(), Some("DRYAD_TOKEN"));
+        assert_eq!(f[0].client_env, None);
+        assert_eq!(f[0].credentials_wanted(), "$DRYAD_TOKEN");
         assert_eq!(f[0].path, "x/a");
+        let (f, _) = resolve_source(&dryad(Some("DRYAD_ID"), Some("DRYAD_SECRET")), vec![l("a")]).unwrap();
+        assert_eq!(f[0].client_env, Some(("DRYAD_ID".into(), "DRYAD_SECRET".into())));
+        assert_eq!(f[0].credentials_wanted(), "$DRYAD_TOKEN (or $DRYAD_ID and $DRYAD_SECRET)");
+        for half in [dryad(Some("DRYAD_ID"), None), dryad(None, Some("DRYAD_SECRET"))] {
+            let e = resolve_source(&half, vec![l("a")]).unwrap_err().to_string();
+            assert!(e.contains("together, or neither"), "{e}");
+        }
 
         let a = resolve_source(&http_source(&["a.zip"], "zips"), http_parts(&["a.zip"])).unwrap().0;
         let b = resolve_source(&http_source(&["zips/a.zip"], ""), http_parts(&["zips/a.zip"])).unwrap().0;
@@ -737,6 +789,27 @@ pub mod tests {
         let c = resolve_source(&http_source(&["b.zip"], "zips"), http_parts(&["b.zip"])).unwrap().0;
         let m = merge(vec![c, a]).unwrap();
         assert_eq!(m.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["zips/a.zip", "zips/b.zip"]);
+    }
+
+    #[test]
+    fn credentials_are_set_by_the_token_or_by_both_client_variables() {
+        // PATH is set in every environment; the other names are set in none.
+        let f = |token: Option<&str>, client: Option<(&str, &str)>| RemoteFile {
+            path: "a".into(),
+            size: None,
+            sha256: None,
+            md5: None,
+            url: "u".into(),
+            token_env: token.map(str::to_string),
+            client_env: client.map(|(i, s)| (i.to_string(), s.to_string())),
+        };
+        let unset = "SYNAPTEXT_TEST_VARIABLE_THAT_IS_NOT_SET";
+        assert!(f(None, None).credentials_set());
+        assert!(f(Some("PATH"), None).credentials_set());
+        assert!(!f(Some(unset), None).credentials_set());
+        assert!(f(Some(unset), Some(("PATH", "PATH"))).credentials_set());
+        assert!(!f(Some(unset), Some(("PATH", unset))).credentials_set());
+        assert!(!f(Some(unset), Some((unset, "PATH"))).credentials_set());
     }
 
     fn http_parts(paths: &[&str]) -> Vec<Listed> {

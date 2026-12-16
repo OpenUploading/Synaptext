@@ -1245,13 +1245,19 @@ include = ['^data/']
 ```
 
 **`dryad`**: a Dryad dataset by DOI. Listing is anonymous. Downloads need a bearer token, read from the
-environment variable named by `token_env`.
+environment variable named by `token_env`. When that variable is unset and the source names `client_id_env` and
+`client_secret_env` (both or neither), the client id and secret of a Dryad API application are read from those
+instead, and a fresh token is minted from them (`POST https://datadryad.org/oauth/token`) for every download request:
+a token expires within hours, before a large file finishes. The id and secret go only to that endpoint, the token
+only to `https://datadryad.org`, and none of them is ever printed.
 
 ```toml
 [[source]]
 kind = "dryad"
 doi = "10.5061/dryad.xxxxxxxx"     # placeholder
 token_env = "DRYAD_TOKEN"          # the token itself never goes in the file
+client_id_env = "DRYAD_ID"         # optional, with client_secret_env
+client_secret_env = "DRYAD_SECRET"
 ```
 
 **`http`**: explicit URLs. Give at least a size or a checksum for each file, so it can be verified.
