@@ -104,7 +104,7 @@ def test_listening_megs_setup_covers_e45_with_e44s_env_data_and_prepare(tmp_path
 # The package each tool comes in, as families/lib/workspace.sh's _bench_tool_hint names it; uv is not an apt package.
 TOOL_PACKAGE = {"md5sum": "coreutils", "sha256sum": "coreutils", "timeout": "coreutils", "stat": "coreutils",
                 "df": "coreutils", "sort": "coreutils", "nice": "coreutils", "flock": "util-linux",
-                "xargs": "findutils", "find": "findutils", "awk": "gawk"}
+                "xargs": "findutils", "find": "findutils", "awk": "gawk", "cc": "gcc"}
 
 
 def packages_setup_checks(setup):

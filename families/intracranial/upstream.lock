@@ -1,0 +1,10 @@
+# Upstream code for the intracranial (ECoG/sEEG) family, pinned to exact commits (docs/protocol.md §5).
+# Format: <owner>/<repo>@<sha>  <clone dir under $SYNAPTEXT_ROOT/upstream/>
+# `setup.sh env` clones each repo at exactly this sha. Never commit upstream code into this repo.
+# Head of the default branch and its licence, read with `gh api` on 2026-12-14 (families/intracranial/SPEC.md §2).
+# The other candidates' code is pinned when their own setup lands.
+neuralinterfacinglab/SingleWordProductionDutch@cfb563696a8d44207532e3777ba6c5aabaf68805  neuralinterfacinglab__SingleWordProductionDutch
+cronelab/delayed-speech-synthesis@643d7d48d8b97d69c01e9431e8666ba75ccd53a1  cronelab__delayed-speech-synthesis
+# The LPCNet submodule of cronelab/delayed-speech-synthesis (.gitmodules: extensions/lpcnet/LPCNet), at the commit the
+# superproject records (git tree of 643d7d4). BSD-3-Clause. Its vocoder weights are a separate download, pinned in setup.sh.
+xiph/LPCNet@2159b4f85d9839d9627f1843a1cb5ea298c63159  xiph__LPCNet

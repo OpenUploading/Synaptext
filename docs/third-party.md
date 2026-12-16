@@ -30,6 +30,9 @@ of upstream code; see [HuthLab changes](#huthlab-changes-semantic_fmri).
 | [neural-processing-lab/frozen-pnpl](https://github.com/neural-processing-lab/frozen-pnpl) | `dc85ce0` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/libribrain-experiments](https://github.com/neural-processing-lab/libribrain-experiments) | `08e4d8f` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/MEG-XL](https://github.com/neural-processing-lab/MEG-XL) | `97da041` | listening_meg | MIT | 1 | patch under MIT |
+| [neuralinterfacinglab/SingleWordProductionDutch](https://github.com/neuralinterfacinglab/SingleWordProductionDutch) | `cfb5636` | intracranial | MIT | 1 | patch under MIT |
+| [cronelab/delayed-speech-synthesis](https://github.com/cronelab/delayed-speech-synthesis) | `643d7d4` | intracranial | MIT | 2 | patches under MIT |
+| [xiph/LPCNet](https://github.com/xiph/LPCNet) | `2159b4f` | intracranial | BSD-3-Clause | 0 | fetched at run time only |
 | [facebookresearch/universal-brain](https://github.com/facebookresearch/universal-brain) | `8c70c63` | foundation | MIT | 0 | fetched at run time only |
 | [facebookresearch/neuroai](https://github.com/facebookresearch/neuroai) | `d275466` | foundation | MIT | 0 | fetched at run time only |
 
@@ -104,6 +107,8 @@ not hold (status above); for HuthLab/semantic-decoding it holds `families/semant
 | neural-processing-lab/frozen-pnpl | `families/listening_meg/patches/frozen_pnpl_readonly_stats.diff` |
 | neural-processing-lab/libribrain-experiments | `families/listening_meg/patches/libribrain_experiments_validation.diff` |
 | neural-processing-lab/MEG-XL | `families/listening_meg/patches/megxl_resume_rope.diff` |
+| neuralinterfacinglab/SingleWordProductionDutch | `families/intracranial/patches/0001-reconstruction_minimal-PCA-and-regression-on-the-GPU.patch` |
+| cronelab/delayed-speech-synthesis | `families/intracranial/patches/angrick-0001-decode_online-ZMQ-port-from-the-config.patch`, `angrick-0002-development_amplifier-port-option.patch` |
 
 ## Vendored code
 
@@ -179,4 +184,6 @@ and the hosts that keep them available.
 Pretrained models and tokenizers that the upstream code loads are downloaded at run time from their hosts and used
 under their own terms. None is stored in this repository. The foundation family's checkpoints are under CC BY-NC 4.0
 (non-commercial), and w2v-BERT 2.0 is under MIT ([families/foundation/SPEC.md](../families/foundation/SPEC.md),
-section 9); each record names the checkpoint, its revision and its licence.
+section 9); each record names the checkpoint, its revision and its licence. The intracranial family's E10.2 builds
+the LPCNet vocoder (xiph/LPCNet, BSD-3-Clause) with the pretrained weights its build script names
+(`lpcnet_data-72061bc.tar.gz` from media.xiph.org), checked against the sha256 in `families/intracranial/setup.sh`.

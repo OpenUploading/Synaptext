@@ -982,6 +982,12 @@ than the recorded run; each record lists the versions it ran with.
     time, never redistributed; env `foundation_ubm`. `prepare` runs on a card (the w2v-BERT extraction); `measure`
     runs the eight units one after another on one card (peak 12.7 GiB); the project's cluster job puts one unit on each of
     eight cards.
+  - E10.1 and E10.2, intracranial ECoG / sEEG, through `families/intracranial/setup.sh`. E10.1: Verwoert et al.
+    2022 sEEG from OSF nrgx6, one zip of 2.79 GB (CC BY 4.0); env `intracranial_verwoert` (torch 2.7.1+cu126), one
+    card (8 GiB). E10.2: Angrick et al. 2024 ECoG from OSF 49rt7, about 4.06 GB (CC BY 4.0); env
+    `intracranial_angrick` with the authors' LPCNet build (`need` lists the C compiler); one card and 48 cores, since
+    the run trains the three seeds at once and then replays the three closed-loop sessions in real time, six
+    replays at once (57 min in the project's cluster job on one A100 node).
 
 Supported means wired: the steps exist and the family script says it covers the experiment. Run end to end on a
 fresh machine so far: E1.1, E1.5 and E2.2, in one clean-machine job on 2026-12-11

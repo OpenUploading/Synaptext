@@ -1,0 +1,19 @@
+# Direct requirements of the Verwoert et al. 2022 scripts (neuralinterfacinglab/SingleWordProductionDutch, README
+# "Dependencies": numpy, scipy, scikit-learn, pandas, pynwb; viz_results.py adds matplotlib). The README gives no
+# versions. The scripts use names that later releases removed: np.float and np.int (gone in numpy 1.24) and the numpy
+# aliases scipy.hanning, scipy.zeros and scipy.real (extract_features.py failed on scipy 1.15.3 in job
+# loving_dress_930xxbkg6t). So numpy and scipy are pinned to their last releases of 2022 that have them all:
+# numpy 1.23.5 and scipy 1.9.3. torch is for the bench's GPU fit (verwoert_torch.py, patches/0001): the +cu126 build
+# the listening_meg envs run on the A100 nodes. `setup.sh lock E10.1` resolves this file into
+# intracranial_verwoert.txt on a node; `setup.sh env E10.1` syncs the env to that file.
+torch==2.7.1+cu126
+numpy==1.23.5
+scipy==1.9.3
+scikit-learn
+pandas
+# With numpy 1.23.5, uv picked pynwb 2.8.3, the last release that allows it, and hdmf 6.2.0, which pynwb 2.8.3 does
+# not cap. hdmf 6 makes NWBFile abstract, so reading the iBIDS files failed (job stoic_net_53krbqfzhv): hdmf stays
+# on the 3.x line that pynwb 2.8 was released with.
+pynwb==2.8.3
+hdmf>=3.14,<4
+matplotlib

@@ -847,3 +847,66 @@ setup_differences = [
 ]
 status = "done"
 finding = "Retrieval among 481 test words on NeuralBench's split of the story (its last three audio files; the same 31 participants in each partition), 14,911 test windows, inverse normalized rank (chance 0.5) against the pairing null within participant: AP-FT 0.574 (seeds 0.597 / 0.556 / 0.567, SD 0.021) against a null mean of 0.500; frozen linear probe 0.512 (0.512 / 0.512 / 0.512, SD 0.0001) against 0.500; every seed above it (p = 0.001). Within participant and sentence the null means are 0.507 (AP-FT) and 0.501 (probe), every seed p = 0.001; over all test windows 0.500. Top-5 accuracy 2.5 / 1.7 / 1.8% (AP-FT) and 1.0 / 1.2 / 1.1% (probe), nominal 1.04% (5/481). Noise input 0.506 and 0.501, zero input 0.500; AP-FT trained on shuffled targets 0.497 (its participant null 0.500, p = 0.94); AP-FT with 7 participants held out 0.543 over 14,903 windows and 2,129 candidates, against its participant null 0.500 and its participant-and-sentence null 0.539 (95th percentile 0.540, p = 0.001)."
+
+# E10.1 (families/intracranial/SPEC.md §2): the authors' reconstruction_minimal.py with its fit on the GPU (patches/0001),
+# then the bench's controls on the same folds. The method is deterministic, so it runs once; the controls draw with
+# 3 seeds. Memory: one participant's features in float64 (about 30,000 frames x up to 1,143 columns, 0.3 GB), its SVD,
+# and 50 shifted spectrograms solved at once (0.3 GB); 8 GiB leaves room for the allocator.
+[[experiment]]
+id = "E10.1"
+title = "Verwoert et al. 2022: linear spectrogram reconstruction from sEEG (10 participants, 100 Dutch words), 10-fold within participant, controls with 3 seeds"
+name = "Verwoert 2022 · sEEG → spectrogram (linear)"
+issue = 569
+family = "intracranial"
+env = "intracranial_verwoert"
+module = "families.intracranial.run_e101"
+args = ["--seeds", "0,1,2", "--shifts", "1000"]
+procs = 1
+cores_per_proc = 4
+gpus = 1
+gpu_mem_mib = 8192
+criterion = "measured_only"   # Fig. 4a gives bars only; no target is read off a figure
+datasets = ["verwoert2022"]
+methods = ["verwoert_linear"]
+setup_differences = [
+    "the PCA and linear regression fitted in float64 torch on one A100 (patch `0001-reconstruction_minimal-PCA-and-regression-on-the-GPU.patch`), not sklearn on the CPU; GPU vs CPU within 3.4e-13 in r on the first 4000 frames of each participant (job dreamy_pot_9fhgxb5t3j)",
+    "pinned environment Python 3.10.22, numpy 1.23.5, scipy 1.9.3, pynwb 2.8.3 (upstream gives no versions)",
+]
+status = "done"
+finding = "Pearson r of the reconstructed and the original 23-bin log-mel spectrogram, 10 participants, 10 contiguous folds within each: mean 0.694 (SD 0.115 across participants, range 0.520 to 0.862). The method is deterministic, so it ran once; the controls ran with 3 seeds. Refitted shift null: mean 0.290 in each seed (1,000 shifts per seed and participant), every participant above it (p = 0.001). Noise input 0.003, 0.000 and -0.001; time-shuffled input 0.000, -0.003 and 0.001; zero input gives a constant prediction (r undefined). Over 995 word segments, matched words 0.677, each reconstruction against another word's spectrogram 0.441, 0.445 and 0.446."
+
+# E10.2 (families/intracranial/SPEC.md §2): the authors' models trained again (replicate.sh stages 3-4), each online
+# session replayed through their decoder (stages 5, 7, 8), scored by the bench (angrick_replay.py). The published value is
+# a number in the paper's text for the same participant and the same recorded sessions, so it is registered
+# (pipeline/published/targets.csv, angrick-online-mel80-r); the run differs from the paper's in the ways listed here, so a
+# gap reads as setup, not as a claim about the paper.
+[[experiment]]
+id = "E10.2"
+title = "Angrick et al. 2024: neural VAD and bidirectional LSTM to LPCNet, trained 3 times (seeds 0-2), each closed-loop session replayed offline through the authors' decoder; 80-band mel r per sample"
+name = "Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)"
+issue = 569
+family = "intracranial"
+env = "intracranial_angrick"
+module = "families.intracranial.run_e102"
+args = ["--seeds", "0,1,2"]
+procs = 1
+cores_per_proc = 48                           # six real-time replays at once, each a decoder (feature extraction and
+gpus = 1                                      # LPCNet on the CPU) and an amplifier; the three seeds' training at once
+gpu_mem_mib = 40960                           # estimate, not measured: three trainings, then six decoders, on one card
+datasets = ["angrick2024"]
+methods = ["angrick_delayed_synthesis"]
+setup_differences = [
+    "the models are trained again, once per seed (0, 1, 2; upstream sets no seed); the participant heard the authors' own models in the closed-loop sessions",
+    "each closed-loop session is replayed offline from its recorded .mat through the authors' development_amplifier.py and decode_online.py, in real time on one node, not run live; the ZMQ port is set per replay (patches angrick-0001, angrick-0002)",
+    "the 80-band mel Pearson r per sample is the bench's implementation of the paper's Methods, since the scoring code is not public: the authors' spectrogram call (eval/figure_2ab.py) and MelFilterBank (local/common.py), the original sample cut from the session's microphone recording over the decoder's speech segment",
+    "ezmsg 3.1.0, the first public release, with the bench's ezmsg.eeg TimeSeriesMessage (angrick_ezmsg_eeg.py), not the authors' unreleased ezmsg 3.0.0 and its eeg extension",
+    "LPCNet built from xiph/LPCNet@2159b4f with its pretrained weights lpcnet_data-72061bc (sha256 pinned in setup.sh) by the authors' setup.py, with a no-op valgrind/memcheck.h (angrick_valgrind_memcheck.h) for the one codebook tool that includes it; the nodes have no valgrind headers",
+    "the contamination analysis (replicate.sh stage 1, MATLAB) is not run; the contaminated channels stored in the recordings are used as the authors' code reads them",
+    "the two OSF recordings of 2022-10-27 (one training run and its syllable-repetition recording) store `states` as a bare vector that the authors' code cannot index; it is read as StimulusCode in a converted copy, after a check that it is one (angrick_replay.py mirror); prepare_corpus.py sees the offline days' syllable-repetition recordings only",
+    "the OSF microphone recordings hold 4 bytes per sample, while the authors' LPC encoder takes 16-bit PCM only: the offline days' audio is converted to int16 by a standard conversion before prepare_corpus.py (angrick_replay.py mirror, one log line per file); the score is unaffected, since a log-mel Pearson r does not change with the waveform's scale",
+]
+# Tolerance: the bench's, set before any run (d7376255, before the first score). The published SD is over samples (0.18);
+# with about 178 samples its standard error is about 0.014.
+tolerance_points = 5.0
+status = "done"
+finding = "Pearson r of the original and synthesized 80-band log-mel spectrograms per sample, over every synthesized sample of the three closed-loop sessions replayed offline: mean 0.601 over 3 seeds (0.609, 0.605 and 0.590; SD over samples 0.236; 191 to 199 samples per seed, 210 trials). Samples that overlap a trial: 0.625, 0.633 and 0.617. Shuffled pairing within session: null mean 0.324 to 0.352 (largest 0.400 in 1,000 permutations per seed), p = 0.001 in each seed; against another sample of the same word 0.455 to 0.491, of a different word 0.355 to 0.374. The mean spectrogram of the other spoken samples of the same word scores 0.670 to 0.735 against each original. Noise input: no speech detected with seeds 1 and 2, 94 samples at 0.007 with seed 0; time-shifted input -0.043 to -0.039. All 27 replays received the recording sample for sample, none run twice."

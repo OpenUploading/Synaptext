@@ -15,6 +15,7 @@ Maintainers review and merge pull requests, run the test batch, and decide propo
 | Listening · MEG / EEG | `families/listening_meg/`, `pipeline/zoo/libribrain_speech/` | Xinliang Zhou ([@xinliangzhou](https://github.com/xinliangzhou)) |
 | Listening · fMRI → meaning | `families/semantic_fmri/` | Xinliang Zhou ([@xinliangzhou](https://github.com/xinliangzhou)) |
 | Attempted speech | `families/attempted_speech/` | Xinliang Zhou ([@xinliangzhou](https://github.com/xinliangzhou)) |
+| Intracranial · ECoG / sEEG | `families/intracranial/` | Xinliang Zhou ([@xinliangzhou](https://github.com/xinliangzhou)) |
 | Foundation models | `families/foundation/` | Xinliang Zhou ([@xinliangzhou](https://github.com/xinliangzhou)) |
 | Documentation | `docs/`, `README.md`, `CONTRIBUTING.md` | Xinliang Zhou ([@xinliangzhou](https://github.com/xinliangzhou)) |
 

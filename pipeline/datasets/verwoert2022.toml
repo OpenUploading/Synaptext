@@ -1,0 +1,11 @@
+name = "verwoert2022"
+description = "Verwoert et al. 2022 SingleWordProductionDutch-iBIDS: sEEG and audio of 10 participants reading 100 Dutch words aloud, OSF nrgx6, one zip of 2.79 GB (2,794,936,886 bytes) checked against the OSF API's sha256 (families/intracranial/SPEC.md)"
+license = "CC-BY-4.0"
+dest = "verwoert2022"
+
+[[source]]
+kind = "osf"
+node = "nrgx6"
+folder = ""
+recursive = true
+dest_subdir = "download"
