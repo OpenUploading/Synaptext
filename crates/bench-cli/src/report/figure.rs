@@ -2783,7 +2783,7 @@ measured = "/summary/train13/acc"
         assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).is_ok());
     }
 
-    /// Every row says what it decodes (issue #27): a row with no task, on its own or from its panel, is an error.
+    /// Every row says what it decodes (issue Synaptext#27): a row with no task, on its own or from its panel, is an error.
     #[test]
     fn a_row_without_a_task_is_an_error_and_a_row_may_override_its_panels() {
         let f = fixture("", &[]);
@@ -2826,7 +2826,7 @@ measured = "/summary/ar"
         assert!(e.contains("unknown variant"), "{e}");
     }
 
-    /// Issue #27's grouping: a panel names its signal, paradigm and primary control, a row may override the paradigm
+    /// Issue Synaptext#27's grouping: a panel names its signal, paradigm and primary control, a row may override the paradigm
     /// and the primary, the primary's value is the control of its kind (or none, shown as N/A), and a type read
     /// from a kind it cannot be made from is an error.
     #[test]
@@ -2904,7 +2904,7 @@ controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
         }
     }
 
-    /// E2.5's second denominator (issue #27): a row may read a re-score of its record's saved outputs from a file
+    /// E2.5's second denominator (issue Synaptext#27): a row may read a re-score of its record's saved outputs from a file
     /// under docs/audits/, which must name the run the row reads; its controls come from the same file.
     #[test]
     fn a_rescored_row_reads_its_values_from_the_rescore_of_the_same_run() {
@@ -2979,7 +2979,7 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         assert!(e.contains("a re-scored row's controls come from its re-score file"), "{e}");
     }
 
-    /// The checkout's figure as issue #27 asks: every row has a task, teacher-forced rows are controlled decoding and
+    /// The checkout's figure as issue Synaptext#27 asks: every row has a task, teacher-forced rows are controlled decoding and
     /// generation rows open-vocabulary, GLIM's 24-way row is a sentence match after text generation, and E2.5 shows
     /// both denominators under the revised split's name, never "disjoint across tasks".
     #[test]
@@ -3020,7 +3020,7 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         assert!(e24.row.iter().all(|r| r.label.ends_with("BLEU-1, NLTK on subwords")));
     }
 
-    /// Issue #27's names: E2.2 and E2.3 run Wang & Ji's model, E2.4 Jo et al.'s BART and T5 (whose code repository is
+    /// Issue Synaptext#27's names: E2.2 and E2.3 run Wang & Ji's model, E2.4 Jo et al.'s BART and T5 (whose code repository is
     /// called NeuSpeech, which is also the name of Yang et al.'s unrelated MEG decoder), E2.5 Wang & Ji's BART on
     /// Synaptext's revised ZuCo split. The ids stay.
     #[test]
@@ -3043,7 +3043,7 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         }
     }
 
-    /// Issue #27's columns: every row of the checkout's figure has a signal, a paradigm, a primary control and a
+    /// Issue Synaptext#27's columns: every row of the checkout's figure has a signal, a paradigm, a primary control and a
     /// method link, and every row that gives its test-time information gives it in words.
     #[test]
     fn every_checkout_row_has_a_signal_paradigm_primary_control_and_method_link() {

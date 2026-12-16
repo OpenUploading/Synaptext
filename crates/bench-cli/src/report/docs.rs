@@ -1424,7 +1424,7 @@ mod tests {
         let zuco = BTreeMap::from([("1.0".to_string(), vec!["z".to_string()])]);
         assert!(published_hits("docs/extending.md", "The paper used ZuCo 1.0.", &zuco).is_empty(), "allowed");
         assert_eq!(published_hits("docs/other.md", "The paper used ZuCo 1.0.", &zuco).len(), 1, "only on its page");
-        // Issue #27's labelled block in README.md: passed over between its markers, and only there and only in README.md
+        // Issue Synaptext#27's labelled block in README.md: passed over between its markers, and only there and only in README.md
         let block = format!(
             "{}\n| Method | Published score |\n|---|---:|\n| A | 39.31 |\n{}\nThe paper reports 39.31.",
             super::super::published::START,

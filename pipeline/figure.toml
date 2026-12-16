@@ -44,7 +44,7 @@
 # audio_retrieval, sentence_retrieval, controlled_sentence_decoding (the reference fed in as the decoder's prefix:
 # teacher forcing), open_vocabulary_sentence_decoding (no reference prefix, no fixed vocabulary),
 # continuous_semantic_decoding, speech_reconstruction. Every row has one; `synaptext dashboard --check` fails otherwise.
-# Groups (issue #27): modality (intracortical, ecog, seeg, eeg, meg, fmri) and paradigm (attempted_speech,
+# Groups (issue Synaptext#27): modality (intracortical, ecog, seeg, eeg, meg, fmri) and paradigm (attempted_speech,
 # overt_speech, inner_speech, typing, reading, listening; a row may override it) with the task make the README table's
 # groups, invasive signals and produced speech first. primary = { type, kind }: the control the table compares each row
 # with, one per benchmark, split, input condition and scoring protocol, fixed here before a new run is scored; `type`

@@ -638,7 +638,7 @@ mod tests {
         cmd_dashboard(&f.paths, &f.cfg, None, true).unwrap();
     }
 
-    /// Issue #27's tables: a group that names its signal and paradigm is headed by them and by the primary control
+    /// Issue Synaptext#27's tables: a group that names its signal and paradigm is headed by them and by the primary control
     /// its rows share; each row shows that control's value and the difference from it, or N/A and the run that is
     /// missing; the control types used are explained once, below the tables.
     #[test]
@@ -698,7 +698,7 @@ mod tests {
         assert!(!read(&f, "README.md").contains(super::super::published::START));
         std::fs::write(
             f.paths.repo.join(super::super::published::FILE),
-            "issue = \"OpenUploading/Synaptext#27\"\nexception = \"For issue #27 only.\"\n[[comparison]]\n\
+            "issue = \"OpenUploading/Synaptext#27\"\nexception = \"For issue Synaptext#27 only.\"\n[[comparison]]\n\
              modality = \"meg\"\nparadigm = \"listening\"\ntask = \"word_retrieval\"\nmethod = \"Joint decoder\"\n\
              method_url = \"https://doi.org/10.1038/s41467-025-65499-0\"\nlabel = \"joint decoding · top-1 of 50\"\n\
              metric = \"balanced top-1 accuracy\"\ndirection = \"higher\"\nscore = 0.223\ncontrol = 0.220\n\
@@ -718,7 +718,7 @@ mod tests {
         cmd_dashboard(&f.paths, &f.cfg, None, true).unwrap();
     }
 
-    /// The checkout's README: its measured tables show no published value, and the issue #27 block shows exactly the
+    /// The checkout's README: its measured tables show no published value, and the issue Synaptext#27 block shows exactly the
     /// seven comparisons that exception allows, each labelled published and citing its source.
     #[test]
     fn the_checkout_readme_keeps_the_seven_published_values_in_their_labelled_block() {
