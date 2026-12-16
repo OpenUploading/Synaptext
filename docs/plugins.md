@@ -35,7 +35,7 @@ The contract tests check the interface, not whether a method is good: they run t
 
 ## 2. Writing one
 
-[`examples/plugin/`](../examples/plugin/) is a package with one contribution of each kind, to copy:
+[`examples/plugin/`](../examples/plugin/) is a package with contributions of each kind (two metrics), to copy:
 
 ```toml
 # pyproject.toml
@@ -50,7 +50,7 @@ example = "synaptext_example_plugin.controls:CONTROLS"
 from synaptext.plugins import Control, Metric, Plugin, Splitter
 
 plugin = Plugin(
-    metrics={"cer.example@1": Metric({"agg": "ratio"}, cer_unit, False, examples)},
+    metrics={        "cer.example@1": Metric({"agg": "ratio"}, cer_unit, False, cer_examples),        "wer.example@1": Metric({"agg": "ratio"}, wer_unit, False, wer_examples),    },
     splitters={"block@1": Splitter("block", by_block)},
     controls={"flip_time@1": Control(flip_time)},
     templates=[HERE / "templates" / "sentences-cer@1.toml"],
