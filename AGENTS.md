@@ -104,7 +104,8 @@ each such command and flag `[experimental]` (or `[internal]`, for the bench's ow
 `synaptext measure` is currently wired for E1.1, E1.2, E1.3, E1.4, E1.5, E1.7 and E1.8 (inner-speech EEG, CPU, about
 7 GB of data) and, on a GPU, every experiment that is not `planned` and that its family's `setup.sh` covers:
 E1.6 (inner-speech EEG, EEGNet), E2.1–E2.6 (reading EEG, ZuCo 31 GB, with ZuCo 2.0 99 GB), E4.1–E4.3 (listening MEG,
-LibriBrain about 60 GB; E4.3 a whole 80 GB card), and E9.1 and E9.3 (an EEG foundation model's released checkpoint).
+LibriBrain about 60 GB; E4.3 a whole 80 GB card), E9.1 and E9.3 (an EEG foundation model's released checkpoint), and
+E10.1 and E10.2 (intracranial sEEG and ECoG, 2.79 GB and 4.06 GB from OSF; E10.2 also needs 48 cores and a C compiler).
 Wired is not tested: only E1.1, E1.5 and E2.2 have been run end to end on a fresh machine
 (`measure.run_end_to_end` in `synaptext doctor --json`, with the job and commit). E5.2–E5.6 are not wired yet:
 they need the subjects' models, a separate GPU fit that `synaptext run` leaves out (E5.4 recomputes from E5.2's and

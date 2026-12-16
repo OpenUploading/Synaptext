@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bench <bench@localhost>
+Date: Mon, 14 Dec 2026 12:00:00 +0000
+Subject: [PATCH] decode_online: ZMQ port from the config
+
+The [Decoding] section of the config template names a port, but configure() connected to 5556 whatever it said. Read it (5556 when absent), so that several offline replays can run on one machine, each on its own port.
+---
+ decode_online.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/decode_online.py b/decode_online.py
+index 6820035..34d290a 100644
+--- a/decode_online.py
++++ b/decode_online.py
+@@ -37,6 +37,7 @@ class NeuroprosthesisSettings(ez.Settings):
+     vad_model_weights: Optional[Path] = None
+     normalization_statistics: Optional[Path] = None
+     block_size: int = 256
++    port: int = 5556
+ 
+ 
+ class Neuroprosthesis(ez.System):
+@@ -99,7 +100,7 @@ class Neuroprosthesis(ez.System):
+     def configure(self) -> None:
+         # Configure the ZMQ connector for communication with the amplifier
+         self.CONNECTOR.apply_settings(ZMQConnectorSettings(
+-            fs=self.SETTINGS.fs, address=self.SETTINGS.address, port=5556
++            fs=self.SETTINGS.fs, address=self.SETTINGS.address, port=self.SETTINGS.port
+         ))
+ 
+         # Settings for extracting high-gamma activity
+@@ -203,6 +204,7 @@ def build_neuroprostetics_settings(settings_filename: str, run_name: str, overwr
+         vad_model_weights=vad_model_weights,
+         normalization_statistics=normalization_statistics,
+         block_size=settings_config.getint('Decoding', 'block_size'),
++        port=settings_config.getint('Decoding', 'port', fallback=5556),
+     )
+ 
+     return settings

@@ -1,0 +1,14 @@
+name = "chen2024_hb02"
+description = "Chen et al. 2024 (Nat Mach Intell) participant HB02, the one participant of 48 whose hybrid-density ECoG and speech audio are public: Mendeley Data fp4bv9gtwk version 2, one HDF5 file (1,180,837,672 bytes) with the sha256 Mendeley's API lists (families/intracranial/SPEC.md)"
+license = "CC-BY-4.0"
+dest = "chen2024_hb02"
+
+[[source]]
+kind = "http"
+dest_subdir = "download"
+
+[[source.file]]
+url = "https://data.mendeley.com/public-files/datasets/fp4bv9gtwk/files/1360e65e-9f66-49c7-8f42-b0ea9c677a6b/file_downloaded"
+path = "HB02.h5"
+size = 1180837672
+sha256 = "018294464a291521a6f6c14878ec04dd95ac3e953123dfe3c54a75d1f9c8aa5d"

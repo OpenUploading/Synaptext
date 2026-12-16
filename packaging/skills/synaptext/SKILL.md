@@ -53,7 +53,8 @@ Wired today: E1.1, E1.2, E1.3, E1.4, E1.5, E1.7, E1.8 (inner-speech EEG, no GPU,
 E1.1 took about 30 minutes with 10 worker processes), and on a GPU every experiment that is not `planned` and that
 its family's `setup.sh` covers, which `measure` calls: E2.1–E2.6 (reading EEG, ZuCo from OSF and its Hugging Face
 mirror, 31 GB, with ZuCo 2.0 99 GB; E2.6 needs eight cards), E4.1–E4.3 (listening MEG, LibriBrain about 60 GB; E4.3 a whole 80 GB card),
-E1.6 (inner-speech EEG, EEGNet), and E9.1 and E9.3 (an EEG foundation model's released checkpoint).
+E1.6 (inner-speech EEG, EEGNet), E9.1 and E9.3 (an EEG foundation model's released checkpoint), and E10.1 and E10.2
+(intracranial sEEG and ECoG, 2.79 GB and 4.06 GB from OSF; E10.2 also needs 48 cores and a C compiler).
 Only E1.1, E1.5 and E2.2 have been run end to end on a fresh machine. `bash families/<family>/setup.sh need <id>` prints what an experiment's setup
 needs (tools, disk, CUDA version) as one JSON line. A step with status `cannot_run_here` (exit 3) names what
 this machine lacks in its `detail`.

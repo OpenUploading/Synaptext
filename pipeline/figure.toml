@@ -42,7 +42,7 @@
 # Axes run from 0; a negative value (a correlation can be one) moves the lower end below 0, rounded down to a tenth.
 
 # The plan phases the figure covers; their experiments that have not started are listed as "not yet run".
-phases = [1, 2, 3, 4, 5, 9]
+phases = [1, 2, 3, 4, 5, 9, 10]
 
 # --- Inner-speech EEG -------------------------------------------------------------------------------------------
 
@@ -552,4 +552,50 @@ controls = [
   { kind = "chance", value = 0.5, note = "random ranking" },
   { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean" },
   { kind = "null_sentence", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/pairing_null_sentence/mean" },
+]
+
+# --- Intracranial ECoG / sEEG -----------------------------------------------------------------------------------
+
+[[panel]]
+experiment = "E10.1"
+record = "intracranial/verwoert_linear"
+held_out = "contiguous tenth of the recording"
+
+# Deterministic method: one run, so no seed spread; its controls ran with seeds 0, 1 and 2 and are drawn as their mean.
+# Zero input is not drawn: it gives a constant prediction, whose r is undefined (null in the record), not "no output".
+[[panel.row]]
+label = "10 participants · 23-bin spectrogram"
+metric = "Pearson r"
+direction = "higher"
+measured = "/summary/mean_r"
+controls = [
+  { kind = "null", at = ["/summary/by_seed/0/shift_null_mean", "/summary/by_seed/1/shift_null_mean", "/summary/by_seed/2/shift_null_mean"], note = "refitted shift null" },
+  { kind = "noise", at = ["/summary/by_seed/0/noise_mean_r", "/summary/by_seed/1/noise_mean_r", "/summary/by_seed/2/noise_mean_r"] },
+  { kind = "shuffled", at = ["/summary/by_seed/0/shuffled_input_mean_r", "/summary/by_seed/1/shuffled_input_mean_r", "/summary/by_seed/2/shuffled_input_mean_r"] },
+]
+
+[[panel.row]]
+label = "995 word segments · own word"
+metric = "Pearson r"
+direction = "higher"
+measured = ["/summary/by_seed/0/words_matched_mean_r", "/summary/by_seed/1/words_matched_mean_r", "/summary/by_seed/2/words_matched_mean_r"]
+controls = [
+  { kind = "null", at = ["/summary/by_seed/0/words_shuffled_mean_r", "/summary/by_seed/1/words_shuffled_mean_r", "/summary/by_seed/2/words_shuffled_mean_r"], note = "pairing null across words" },
+]
+
+[[panel]]
+experiment = "E10.2"
+record = "intracranial/angrick_delayed_synthesis"
+held_out = "closed-loop session"
+
+[[panel.row]]
+label = "3 closed-loop sessions · every sample"
+metric = "mel80_r"
+direction = "higher"
+measured = ["/summary/by_seed/0/mel80_r", "/summary/by_seed/1/mel80_r", "/summary/by_seed/2/mel80_r"]
+spread = "/summary/online/seed_sd"
+controls = [
+  { kind = "null", at = ["/summary/by_seed/0/shuffled_pairing/null_mean", "/summary/by_seed/1/shuffled_pairing/null_mean", "/summary/by_seed/2/shuffled_pairing/null_mean"], note = "pairing null within session" },
+  { kind = "noise", at = ["/summary/by_seed/0/noise_input/mel80_r", "/summary/by_seed/1/noise_input/mel80_r", "/summary/by_seed/2/noise_input/mel80_r"], samples = ["/summary/by_seed/0/noise_input/samples", "/summary/by_seed/1/noise_input/samples", "/summary/by_seed/2/noise_input/samples"] },
+  { kind = "time_shifted", at = ["/summary/by_seed/0/shifted_input/mel80_r", "/summary/by_seed/1/shifted_input/mel80_r", "/summary/by_seed/2/shifted_input/mel80_r"] },
 ]

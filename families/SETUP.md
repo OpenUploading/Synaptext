@@ -1,7 +1,7 @@
 # Family setup on any machine
 
 How a family's environments, data and derived files are set up without site knowledge, and the
-contract `synaptext measure` calls. Families that follow it have a `families/<family>/setup.sh`; today: `reading_eeg`, `listening_meg`, `semantic_fmri`, `inner_speech_eeg`.
+contract `synaptext measure` calls. Families that follow it have a `families/<family>/setup.sh`; today: `reading_eeg`, `listening_meg`, `semantic_fmri`, `inner_speech_eeg`, `intracranial`.
 
 ## Workspace
 
@@ -38,6 +38,7 @@ family's `env`, `data` and `prepare` steps check for, and the libraries its envs
 |---|---|
 | `foundation` | `sudo apt-get install git curl coreutils findutils g++ pkg-config libicu-dev` |
 | `inner_speech_eeg` | `sudo apt-get install coreutils findutils` |
+| `intracranial` | `sudo apt-get install git curl tar unzip coreutils findutils gcc` |
 | `listening_meg` | `sudo apt-get install git curl coreutils findutils` |
 | `reading_eeg` | `sudo apt-get install git curl coreutils findutils util-linux` |
 | `semantic_fmri` | `sudo apt-get install git curl unzip coreutils findutils` |

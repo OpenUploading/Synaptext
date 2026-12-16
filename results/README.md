@@ -6,8 +6,8 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 14 experiments, 88 quantities: 87 measured, 1 not yet run; 17 runs.
-- **Measured, no published value:** 2 experiments, 6 quantities; 2 runs.
+- **Measured:** 15 experiments, 89 quantities: 88 measured, 1 not yet run; 18 runs.
+- **Measured, no published value:** 3 experiments, 8 quantities; 3 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
 ## Reading · EEG → text
@@ -503,6 +503,48 @@ How the null is built: 200 fresh word sequences from the same language model at 
 
 10 of 24 values with a preregistered bound are at or above it.
 
+## Intracranial · ECoG / sEEG
+
+Data: Verwoert et al. 2022.
+
+<a id="E10.1"></a>
+
+### Verwoert 2022 · sEEG → spectrogram (linear) <sub>E10.1</sub>
+
+Method: Verwoert et al. 2022 · Data: Verwoert et al. 2022 SingleWordProductionDutch-iBIDS · held-out unit: contiguous tenth of the recording · 2 measured, no published value · run: [20261214T095216Z-e101](intracranial/verwoert_linear/20261214T095216Z-e101.json) · 3 seeds.
+
+| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---:|---:|---|---:|
+| 10 participants · 23-bin spectrogram | Pearson r | contiguous tenth of the recording | 0.6936 | — | null 0.291 · noise 0.0006 · shuffled -0.0007 | 1 |
+| 995 word segments · own word | Pearson r | contiguous tenth of the recording | 0.6766 | — | null 0.444 | 1 |
+
+<a id="E10.2"></a>
+
+### Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) <sub>E10.2</sub>
+
+Method: Angrick et al. 2024 · Data: Angrick et al. 2024 CortiCom ALS ECoG · held-out unit: day · 1 measured · run: [20261214T112304Z-e102](intracranial/angrick_delayed_synthesis/20261214T112304Z-e102.json) · 3 seeds.
+
+| condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
+|---|---|---|---|---:|---:|---:|---|
+| online | mel80_r | day | 1 participant, 3 closed-loop sessions | 0.6011 | 0.0097 | 1 | 20261214T112304Z-e102 |
+
+Our controls on the same split, as the README figure and the detail figure draw them:
+
+| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---:|---:|---|---:|
+| 3 closed-loop sessions · every sample | mel80_r | closed-loop session | 0.6011 | 0.0097 | null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | 1 |
+
+Setup:
+
+- the models are trained again, once per seed (0, 1, 2; upstream sets no seed); the participant heard the authors' own models in the closed-loop sessions
+- each closed-loop session is replayed offline from its recorded .mat through the authors' development_amplifier.py and decode_online.py, in real time on one node, not run live; the ZMQ port is set per replay (patches angrick-0001, angrick-0002)
+- ezmsg 3.1.0, the first public release, with the bench's ezmsg.eeg TimeSeriesMessage (angrick_ezmsg_eeg.py), not the authors' unreleased ezmsg 3.0.0 and its eeg extension
+- LPCNet built from xiph/LPCNet@2159b4f with its pretrained weights lpcnet_data-72061bc (sha256 pinned in setup.sh) by the authors' setup.py, with a no-op valgrind/memcheck.h (angrick_valgrind_memcheck.h) for the one codebook tool that includes it; the nodes have no valgrind headers
+- the contamination analysis (replicate.sh stage 1, MATLAB) is not run; the contaminated channels stored in the recordings are used as the authors' code reads them
+- the two OSF recordings of 2022-10-27 (one training run and its syllable-repetition recording) store `states` as a bare vector that the authors' code cannot index; it is read as StimulusCode in a converted copy, after a check that it is one (angrick_replay.py mirror); prepare_corpus.py sees the offline days' syllable-repetition recordings only
+- the OSF microphone recordings hold 4 bytes per sample, while the authors' LPC encoder takes 16-bit PCM only: the offline days' audio is converted to int16 by a standard conversion before prepare_corpus.py (angrick_replay.py mirror, one log line per file); the score is unaffected, since a log-mel Pearson r does not change with the waveform's scale
+- 1 more note compares the setup with the paper's; it is in the run record.
+
 ## Foundation models
 
 Data: NeuralBench-EEG typing (DECOMEG).
@@ -517,8 +559,8 @@ How the null is built: the test labels permuted among the saved predictions, 1,0
 
 | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---:|---:|---|---:|
-| AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
-| linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
+| AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
+| linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
 | AP-FT · participant held out | balanced accuracy | participant | 0.0456 | — | chance 0.034 · null 0.037 | 1 |
 
 <a id="E9.2"></a>
@@ -545,9 +587,9 @@ How the null is built: the test labels permuted among the saved predictions, 1,0
 
 | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---:|---:|---|---:|
-| AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
-| linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
-| AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · sentence null 0.539 | 1 |
+| AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
+| linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
+| AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · within-sentence null 0.539 | 1 |
 
 ## Inner-speech leakage audit (ours)
 

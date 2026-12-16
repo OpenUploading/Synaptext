@@ -25,7 +25,7 @@ with the same controls, and lets you build on the baselines. It accompanies the 
   <img alt="One headline measured value per experiment, grouped by family, each against the strongest control we ran on the same split, with the difference; every control is in the detail figure and the table below." src="docs/figures/results.svg">
 </picture>
 
-Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or shuffled input. The number at the right is the dot minus the ring. All rows share one axis, 0 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
+Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or shuffled input. The number at the right is the dot minus the ring. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
 
 Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
 
@@ -61,12 +61,15 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 | [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore · models refit on the GPU | bertscore (higher is better) | 0.805 | shuffled 0.791 · substitute 0.790 | story | 1 |
 | [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S2 · BERTScore | bertscore (higher is better) | 0.809 | null 0.790 · shuffled 0.793 · substitute 0.791 | story | 1 |
 | [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S3 · BERTScore | bertscore (higher is better) | 0.811 | null 0.790 · shuffled 0.794 · substitute 0.791 | story | 1 |
-| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · sentence held out | balanced accuracy (higher is better) | 0.087 ± 0.0051 | chance 0.034 · null 0.064 · sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | sentence | 1 |
-| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | linear probe · sentence held out | balanced accuracy (higher is better) | 0.086 ± 0.0017 | chance 0.034 · null 0.066 · sentence null 0.067 · noise 0.035 · zero 0.034 | sentence | 1 |
+| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · sentence held out | balanced accuracy (higher is better) | 0.087 ± 0.0051 | chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | sentence | 1 |
+| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | linear probe · sentence held out | balanced accuracy (higher is better) | 0.086 ± 0.0017 | chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | sentence | 1 |
 | [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · participant held out | balanced accuracy (higher is better) | 0.046 | chance 0.034 · null 0.037 | participant | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · story's last part held out | retrieval AUC (higher is better) | 0.574 ± 0.021 | chance 0.500 · null 0.500 · sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | story position | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | linear probe · story's last part held out | retrieval AUC (higher is better) | 0.512 ± 0.0001 | chance 0.500 · null 0.500 · sentence null 0.501 · noise 0.501 · zero 0.500 | story position | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · participant held out | retrieval AUC (higher is better) | 0.543 | chance 0.500 · null 0.500 · sentence null 0.539 | participant | 1 |
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · story's last part held out | retrieval AUC (higher is better) | 0.574 ± 0.021 | chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | story position | 1 |
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | linear probe · story's last part held out | retrieval AUC (higher is better) | 0.512 ± 0.0001 | chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 | story position | 1 |
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · participant held out | retrieval AUC (higher is better) | 0.543 | chance 0.500 · null 0.500 · within-sentence null 0.539 | participant | 1 |
+| [Verwoert 2022 · sEEG → spectrogram (linear)](results/README.md#E10.1) | 10 participants · 23-bin spectrogram | Pearson r (higher is better) | 0.694 | null 0.291 · noise 0.0006 · shuffled -0.0007 | contiguous tenth of the recording | 1 |
+| [Verwoert 2022 · sEEG → spectrogram (linear)](results/README.md#E10.1) | 995 word segments · own word | Pearson r (higher is better) | 0.677 | null 0.444 | contiguous tenth of the recording | 1 |
+| [Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)](results/README.md#E10.2) | 3 closed-loop sessions · every sample | mel80_r (higher is better) | 0.601 ± 0.0097 | null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | closed-loop session | 1 |
 
 </details>
 

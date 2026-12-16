@@ -38,6 +38,11 @@ name = "Inner speech · EEG"
 data = "Nieto et al. 2022"
 
 [[family]]
+id = "intracranial"
+name = "Intracranial · ECoG / sEEG"
+data = "Verwoert et al. 2022"
+
+[[family]]
 id = "foundation"
 name = "Foundation models"
 data = "NeuralBench-EEG typing (DECOMEG)"

@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bench <bench@localhost>
+Date: Sun, 13 Dec 2026 23:16:40 -0800
+Subject: [PATCH] reconstruction_minimal: PCA and regression on the GPU
+
+The bench fits no model on CPU. Upstream fits sklearn's PCA and
+LinearRegression on the CPU in each fold. This patch sends that step to
+verwoert_torch.pca_ols_fold (the bench's own file,
+families/intracranial/verwoert_torch.py, which setup.sh copies next to
+this script), which fits the same PCA and least-squares regression in
+float64 torch on a CUDA device. The script stops at its start unless a
+CUDA device is there (verwoert_torch.require_cuda).
+
+Not changed: the folds, the z-scoring, the 50 components, the
+evaluation, upstream's random-shift control, Griffin-Lim and the files
+written. The unused sklearn objects stay, so the diff stays small.
+---
+ reconstruction_minimal.py | 19 +++++++------------
+ 1 file changed, 7 insertions(+), 12 deletions(-)
+
+diff --git a/reconstruction_minimal.py b/reconstruction_minimal.py
+index 71ecf24..c7c90cf 100644
+--- a/reconstruction_minimal.py
++++ b/reconstruction_minimal.py
+@@ -9,6 +9,7 @@ from sklearn.linear_model import LinearRegression
+ 
+ import reconstructWave as rW
+ import MelFilterBank as mel
++import verwoert_torch  # bench patch 0001: the bench's own file, which setup.sh copies next to this script
+ 
+ 
+ def createAudio(spectrogram, audiosr=16000, winLength=0.05, frameshift=0.01):
+@@ -44,6 +45,8 @@ def createAudio(spectrogram, audiosr=16000, winLength=0.05, frameshift=0.01):
+ 
+ 
+ if __name__=="__main__":
++    #bench patch 0001: every model fit runs on a GPU; stop here unless one is there
++    verwoert_torch.require_cuda('reconstruction_minimal.py')
+     feat_path = r'./features'
+     result_path = r'./results'
+     pts = ['sub-%02d'%i for i in range(1,11)]
+@@ -82,18 +85,10 @@ if __name__=="__main__":
+             trainData=(data[train,:]-mu)/std
+             testData=(data[test,:]-mu)/std
+ 
+-            #Fit PCA to training data
+-            pca.fit(trainData)
+-            #Get percentage of explained variance by selected components
+-            explainedVariance[pNr,k] =  np.sum(pca.explained_variance_ratio_[:numComps])
+-            #Tranform data into component space
+-            trainData=np.dot(trainData, pca.components_[:numComps,:].T)
+-            testData = np.dot(testData, pca.components_[:numComps,:].T)
+-            
+-            #Fit the regression model
+-            est.fit(trainData, spectrogram[train, :])
+-            #Predict the reconstructed spectrogram for the test data
+-            rec_spec[test, :] = est.predict(testData)
++            #bench patch 0001: the PCA and the regression are fitted on the GPU, in float64 torch, with the same
++            #steps as the sklearn calls they replace (verwoert_torch.pca_ols_fold)
++            rec_spec[test, :], explainedVariance[pNr,k] = verwoert_torch.pca_ols_fold(
++                trainData, spectrogram[train, :], testData, numComps)
+ 
+             #Evaluate reconstruction of this fold
+             for specBin in range(spectrogram.shape[1]):

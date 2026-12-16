@@ -1836,6 +1836,7 @@ mod tests {
             }
         }
         let want = [
+            "angrick2024",
             "brennan2019",
             "brennan2019_elec",
             "decomeg_eeg",
@@ -1843,6 +1844,7 @@ mod tests {
             "gwilliams2022",
             "libribrain",
             "tang2023",
+            "verwoert2022",
             "zuco1",
             "zuco2",
         ];

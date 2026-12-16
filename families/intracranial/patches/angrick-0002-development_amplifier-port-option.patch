@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bench <bench@localhost>
+Date: Mon, 14 Dec 2026 12:00:00 +0000
+Subject: [PATCH] development_amplifier: --port option
+
+Amplifier() takes a port, the command line did not pass one. Default 5556, as before.
+---
+ development_amplifier.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/development_amplifier.py b/development_amplifier.py
+index 924eba5..f26cc45 100644
+--- a/development_amplifier.py
++++ b/development_amplifier.py
+@@ -161,6 +161,7 @@ if __name__ == "__main__":
+     parser.add_argument("--loop", "-l", help="Restart after all samples have been sent.", action="store_true")
+     parser.add_argument("--seconds", "-s", help="Specifies how many seconds should be sent. Defaults to 0, which means "
+                                                 "all samples should be sent.", default=0)
++    parser.add_argument("--port", help="Local TCP port to publish on.", default=5556)
+ 
+     args = parser.parse_args()
+     mat_file = args.mat_file
+@@ -168,7 +169,8 @@ if __name__ == "__main__":
+     logger.info(f'tools:development-amplifier {mat_file} --package_size {package_size} --loop {args.loop} '
+                 f'--seconds {args.seconds}')
+ 
+-    amplifier = Amplifier(mat_file=mat_file, package_size=package_size, loop=args.loop, seconds=int(args.seconds))
++    amplifier = Amplifier(mat_file=mat_file, package_size=package_size, loop=args.loop, seconds=int(args.seconds),
++                          port=int(args.port))
+     try:
+         amplifier.stream()
+     except KeyboardInterrupt:

@@ -1,0 +1,9 @@
+# The patch series of each upstream clone of the intracranial family (patches/<name>.patch, applied in this order).
+# setup.sh env applies a clone's patches to a copy of its pristine clone at $SYNAPTEXT_ROOT/upstream/_patched/<clone>;
+# the pinned clone itself stays pristine.
+# E10.1, Verwoert et al. 2022: the PCA and least-squares fit on the GPU.
+# E10.2, Angrick et al. 2024: the ZMQ port of the decoder and of the development amplifier set per replay, so that
+# several offline replays run on one node at once. Both default to upstream's 5556.
+# clone-dir                                      patches, in order
+neuralinterfacinglab__SingleWordProductionDutch  0001-reconstruction_minimal-PCA-and-regression-on-the-GPU
+cronelab__delayed-speech-synthesis               angrick-0001-decode_online-ZMQ-port-from-the-config angrick-0002-development_amplifier-port-option

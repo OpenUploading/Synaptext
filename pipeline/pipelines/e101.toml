@@ -1,0 +1,10 @@
+# E10.1 (Verwoert et al. 2022, linear spectrogram reconstruction from sEEG): the stage after node setup, run by
+# families/intracranial/azure_e101.sh as `synaptext pipeline run pipeline/pipelines/e101.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E10.1 the authors' linear reconstruction with its fit on one card, then the bench's controls with 3 seeds"
+
+# synaptext run E10.1 on a card, with the experiment's own arguments (--seeds 0,1,2 --shifts 1000): the authors'
+# reconstruction_minimal.py (patched), the harness check against it, the controls; writes the record.
+[[stage]]
+name = "e101"
+experiment = "E10.1"

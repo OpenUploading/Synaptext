@@ -1,0 +1,34 @@
+# Direct requirements of Angrick et al. 2024 (cronelab/delayed-speech-synthesis@643d7d4): its requirements.txt, pinned
+# as the authors pinned it, plus what its README installs apart.
+# - torch: the README gives no version ("all dependencies except PyTorch and ezmsg"). The +cu126 build the other
+#   families run on the A100 nodes.
+# - ezmsg: the authors used 3.0.0 with its sigproc, websocket and eeg extensions, installed from a local copy. 3.0.0 was
+#   never released: the public history of ezmsg-org/ezmsg starts at 3.1.0 (2022-12-13, "public release"), which keeps
+#   3.0's System, run_system and Message as deprecated aliases. Only ezmsg.eeg is missing from every public release;
+#   the code imports one class from it (TimeSeriesMessage), which families/intracranial/angrick_ezmsg_eeg.py supplies
+#   (setup.sh installs it as ezmsg/eeg/eegmessage.py beside the authors' scripts). decode_online.py imports nothing
+#   from sigproc or websocket.
+# - setuptools and wheel: the two Cython extensions (extensions/hga, extensions/lpcnet) are built into the env without
+#   build isolation, against this numpy and Cython.
+# - tomli: the bench's own, not the authors': run_e102.py writes its comparison with synaptext/targets.py, which reads
+#   pipeline/experiments.toml with tomllib, new in Python 3.11 (pyproject.toml: "tomli; python_version < '3.11'").
+# `setup.sh lock E10.2` resolves this file into intracranial_angrick.txt on a node; `setup.sh env E10.2` syncs to it.
+torch==2.7.1+cu126
+ezmsg==3.1.0
+numpy==1.26.3
+scipy==1.11.4
+pydub==0.25.1
+tqdm==4.66.1
+matplotlib==3.8.2
+Cython==3.0.8
+h5py==3.10.0
+tables==3.9.2
+scikit-learn==1.4.0
+pyzmq==25.0.0
+mne==1.6.1
+torchinfo==1.8.0
+tensorboard==2.16.2
+pandas==2.1.4
+setuptools<70
+wheel
+tomli==2.5.0
