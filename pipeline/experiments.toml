@@ -291,7 +291,7 @@ finding = "Balanced top-10 accuracy among the 50 most frequent words, fine-tuned
 id = "E4.10"
 title = "MEG-XL memory probe: E4.3 smoke run with gradient checkpointing, CUDA allocator capped at 25 GiB"
 name = "MEG-XL · memory probe"
-issue = 48
+issue = 555
 family = "listening_meg"
 env = "core"
 module = "families.listening_meg.run_megxl"
@@ -304,9 +304,11 @@ datasets = ["libribrain"]
 methods = ["megxl_word_retrieval"]
 setup_differences = [
     "memory probe with no published value: E4.3's setup with 1% of the training split, 1 epoch, upstream's gradient checkpointing on (YAML default off), and the CUDA allocator capped at 25 GiB on a shared A100",
+    "ran on one card of a whole Azure ML node with no other process on it, not on a card shared with other jobs; the cap is the same",
 ]
 tolerance_points = 3.0
-status = "planned"
+status = "done"
+finding = "Training peak of E4.3's smoke run (1% of the training split, 1 epoch, seed 42) with gradient checkpointing, the CUDA allocator capped at 25,600 MiB: 13,576 MiB allocated and 16,858 MiB reserved, with no out-of-memory error, on one A100 80GB. The probe took 31 min. Its smoke accuracy is not a result."
 
 # E4.4: MEG-MASC from OSF (families/listening_meg/fetch_megmasc.py), then the CPU stage
 # `python -m families.listening_meg.run_brainmagick --stage prepare --device cpu` (preprocessing cache) before the GPU

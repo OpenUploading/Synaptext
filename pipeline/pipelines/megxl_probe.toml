@@ -1,0 +1,19 @@
+# E4.10 (MEG-XL memory probe, no published value): run by families/listening_meg/azure_megxl.sh with the argument
+# `probe`, as `synaptext pipeline run pipeline/pipelines/megxl_probe.toml`, after the node setup E4.3 has (LibriBrain,
+# the MEG-XL env, weights and links). E4.3's prepare stage, then one `synaptext run E4.10` on one card with E4.10's own
+# arguments from pipeline/experiments.toml (--stage train --smoke --grad-ckpt --workers 3): 1% of the training split,
+# 1 epoch, the first seed, upstream's gradient checkpointing on, and the CUDA allocator capped at the experiment's
+# gpu_mem_mib (25,600 MiB) by `synaptext run`. The invocation writes its own smoke-tagged record, with the training
+# peak hpo_launch.py logs. Format: crates/bench-cli/README.md, `synaptext pipeline`.
+description = "E4.10 MEG-XL memory probe: CPU prepare, then the smoke run on one card with the allocator capped"
+
+# As megxl.toml: upstream with zero epochs fills the preprocessing cache and the T5 embedding cache. No model is
+# trained.
+[[stage]]
+name = "e43-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_megxl", "--stage", "prepare", "--device", "cpu"]
+
+[[stage]]
+name = "e410"
+needs = ["e43-prepare"]
+experiment = "E4.10"
