@@ -128,6 +128,17 @@ covers its subcommands.
 | `synaptext _span_edits clean` | internal | internal: `--upstream` |
 | `synaptext _span_edits from-patch` | internal | internal: `--upstream`, `--add-dir`, `--before` |
 
+**Experimental flags the guides use.** Some experimental flags appear in the guides' commands: `synaptext submit`'s
+`--submitter`, `--title` and `--slug`, `synaptext audit`'s `--dry-run` and `--out`, and `synaptext run`'s
+`--foreground`. For these, as for every experimental flag, `[experimental]` means:
+
+- the flag works as its guide and `--help` describe in this release, and the tests run it;
+- a later release may rename it, change what it takes or remove it, with a CHANGELOG line;
+- nothing more is promised: unlike a stable flag, it gets no [deprecation](#deprecation) period first.
+
+A script that must keep working from one release to the next uses only stable flags, or checks the CHANGELOG when it
+upgrades.
+
 ## Versioned files never change
 
 A file whose name or id carries `@<N>` is fixed once it is on `main`: a protocol, its split manifest, a protocol

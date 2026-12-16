@@ -244,7 +244,7 @@ def parse_help(text):
         if m:
             section = m.group(1)
             continue
-        if section == "Commands":
+        if section.lower().endswith("commands"):   # "Commands", and the top level's "Maintainer commands"
             m = re.match(r"^\s{2}([a-z][a-z0-9_-]*)\b", line)
             if m and m.group(1) != "help":
                 subs.add(m.group(1))

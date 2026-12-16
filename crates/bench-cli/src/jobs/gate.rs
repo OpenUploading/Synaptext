@@ -86,11 +86,12 @@ pub fn check_gpu_args(requested: &[u32], needed: u32) -> Result<(), String> {
     }
     let distinct: BTreeSet<_> = requested.iter().collect();
     if distinct.len() != requested.len() {
-        return Err(format!("--gpu names a card twice: {requested:?}"));
+        return Err(format!("--gpu names a GPU twice: {requested:?}"));
     }
     if requested.len() != needed as usize {
         return Err(format!(
-            "this experiment needs {needed} GPU(s); got {} --gpu flag(s); pick approved cards that are idle or not full (see gpu.share)",
+            "this experiment needs {needed} GPU(s); got {} --gpu flag(s); pick approved GPUs that are idle or not full \
+             (`synaptext doctor` lists them)",
             requested.len()
         ));
     }
@@ -202,7 +203,8 @@ pub fn gpu_gates(cfg: &Config, gpus: &[u32], needed: u32, need_mib: u64, usage: 
                     (_, Ok(st)) => {
                         gpu::decide(&st, &reserved, &approved, b.gpu.idle_mib, share, need_mib).map(|grant| {
                             let on_line = if reserved.contains(&i) {
-                                "; it is on the GUARD_RESERVED line, which does not refuse an approved card"
+                                "; the reservations file's GUARD_RESERVED line keeps it for other users, but an \
+                                 approved GPU is used all the same"
                             } else {
                                 ""
                             };
@@ -213,8 +215,8 @@ pub fn gpu_gates(cfg: &Config, gpus: &[u32], needed: u32, need_mib: u64, usage: 
                                 ),
                                 gpu::Grant::Shared { free_mib, need_mib, util_pct } => format!(
                                     "GPU {i} approved and shared with {} foreign compute processes: {free_mib} MiB free \
-                                     (needs {need_mib}), mean utilization {util_pct:.0}% (gpu.share: a card that is not \
-                                     full may be shared){on_line}",
+                                     (needs {need_mib}), mean utilization {util_pct:.0}% (the profile's [gpu.share] \
+                                     rules let a GPU that is not full be shared){on_line}",
                                     st.n_procs
                                 ),
                             }

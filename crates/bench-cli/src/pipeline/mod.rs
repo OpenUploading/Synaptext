@@ -798,7 +798,7 @@ pub fn cmd_check(paths: &Paths, cfg: &Config, file: &Path) -> Result<()> {
         bail!(broken_error(&broken));
     }
     let cards = cfg.approved_gpus();
-    println!("valid: {n} stage(s) would run ({gpu} on a card) over {} approved card(s); nothing started", cards.len());
+    println!("valid: {n} stage(s) would run ({gpu} on a GPU) over {} approved GPU(s); nothing started", cards.len());
     if paths.runs().is_err() {
         println!("note: SYNAPTEXT_RUNS is not set, so no marker was read and every stage shows as one to run");
     }
@@ -983,7 +983,7 @@ fn execute_pipeline(paths: &Paths, cfg: &Config, file: &Path) -> Result<Ran> {
     }
     let cards = cfg.approved_gpus();
     if jobs.iter().any(|j| j.gpu) && cards.is_empty() {
-        bail!("GPU stages to run, but no approved card (SYNAPTEXT_GPU_APPROVED / gpu.approved)");
+        bail!("GPU stages to run, but no approved GPU (SYNAPTEXT_GPU_APPROVED / gpu.approved)");
     }
     let handler = on_stop_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
     unsafe {

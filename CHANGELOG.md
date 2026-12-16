@@ -18,6 +18,12 @@ stable surface adds its line under "Unreleased".
   fresh Dryad token from an API application's id and secret for every request, so a download that outlasts one token
   (the B2T'24 language models) completes (crates/bench-cli/README.md).
 
+### Changed
+
+- `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
+  top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
+  examples; every argument has a description.
+
 ## [0.1.0] - 2026-12-15
 
 The first public release.
