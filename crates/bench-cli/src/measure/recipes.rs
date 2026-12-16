@@ -57,12 +57,21 @@ pub fn run_end_to_end(id: &str) -> Option<(&'static str, &'static str)> {
 
 /// Experiments a family script covers but that `synaptext measure` cannot finish yet, with the reason. Checked before
 /// the status, so an experiment here stays not wired when its status leaves `planned`.
-pub const NOT_FINISHABLE: [(&str, &str); 7] = [
+pub const NOT_FINISHABLE: [(&str, &str); 8] = [
     (
         "E4.4",
         "`synaptext run E4.4` runs `--stage all` (train, then eval), which needs the preprocessing and wav2vec feature \
          cache of run_brainmagick.py's CPU-only `--stage prepare`; `setup.sh prepare E4.4` makes only the MEG-MASC \
          completion files, so the run would stop on a missing cache. It is wired together with an end-to-end run",
+    ),
+    (
+        "E4.5",
+        "`setup.sh` sets up E4.5 (E4.4's env, data and prepare step), but `synaptext run E4.5` alone runs none of its \
+         controls: they are the stages of pipeline/pipelines/e45_brainmagick.toml (five brainmagick trainings with \
+         run_brainmagick.py --variant, then run_e45_brainmagick.py's re-scoring) and run_e45_megxl.py, which read \
+         E4.4's saved evaluations and preprocessing cache and E4.3's saved test predictions. E4.4 is not finishable \
+         yet, and `synaptext measure` has no step that runs an experiment's prerequisites first. It is wired \
+         together with E4.4's end-to-end run",
     ),
     (
         "E4.6",
@@ -398,7 +407,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = Config::load(&Paths::for_tests(repo, tmp.path().to_path_buf())).unwrap();
         let ids: Vec<&str> = NOT_FINISHABLE.iter().map(|(id, _)| *id).collect();
-        assert_eq!(ids, ["E4.4", "E4.6", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]);
+        assert_eq!(ids, ["E4.4", "E4.5", "E4.6", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]);
         for (id, why) in NOT_FINISHABLE {
             let mut e = cfg.experiment(id).unwrap().clone();
             e.status = "ready".into();
@@ -446,10 +455,11 @@ mod tests {
         // families/listening_meg/setup.sh, header: "prepare ... E4.1, E4.2: nothing." Pinned both ways: if one of them
         // gains a prepare step, or another experiment's prepare says done in an empty workspace, this test fails.
         const NOTHING_TO_PREPARE: [&str; 2] = ["E4.1", "E4.2"];
-        for id in
-            ["E2.1", "E2.2", "E2.3", "E2.4", "E2.5", "E2.6", "E4.1", "E4.2", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]
-        {
-            // E5.2-E5.6: their script covers them, but `synaptext measure` cannot finish them yet (NOT_FINISHABLE)
+        for id in [
+            "E2.1", "E2.2", "E2.3", "E2.4", "E2.5", "E2.6", "E4.1", "E4.2", "E4.5", "E5.2", "E5.3", "E5.4", "E5.5",
+            "E5.6",
+        ] {
+            // E4.5, E5.2-E5.6: their script covers them, but `synaptext measure` cannot finish them yet (NOT_FINISHABLE)
             let wired = not_finishable(id).map_or(Support::Wired, |w| Support::NotWired(w.into()));
             let st = &got[id];
             assert!(matches!(&st.env, Check::NotDone | Check::Cannot(_)), "{id}: {st:?}");

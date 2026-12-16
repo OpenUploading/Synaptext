@@ -899,9 +899,10 @@ def _body(text, name):
 
 
 def test_e44_and_e46_build_and_check_one_env_the_same_way():
-    """E4.6 maps to E4.4's env (bm), and nothing that builds or checks an env depends on the experiment."""
+    """E4.6 maps to E4.4's env (bm), as E4.5 does, and nothing that builds or checks an env depends on the
+    experiment."""
     text = SETUP.read_text()
-    assert re.search(r"^\s*E4\.4\|E4\.6\) ENV=bm ;;", text, re.M)
+    assert re.search(r"^\s*E4\.4\|(E4\.5\|)?E4\.6\) ENV=bm ;;", text, re.M)
     for f in ("clones_of", "env_inputs", "env_done", "build_env", "step_env"):
         assert "TARGET" not in _body(text, f), f
     for f in ("prepare_done", "step_prepare"):           # E4.6 branches off before E4.4's own lines

@@ -6,6 +6,7 @@ The run itself needs the public snapshot, Rust, maturin, uv and a large disk, an
 it will meet has a SPEC.md and either a setup.sh with the contract's steps or no experiment, the script is exported
 with the snapshot, and both scripts parse.
 """
+import json
 import re
 import shutil
 import subprocess
@@ -76,18 +77,28 @@ def test_the_scripts_parse(name):
 
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
-@pytest.mark.parametrize("step", [["env", "E4.5", "--check"], ["prepare", "E4.5"], ["need", "E4.5"]])
-def test_listening_megs_setup_says_plainly_that_it_does_not_cover_e45(tmp_path, step):
-    """`synaptext measure` and `doctor` show a step's exit-2 reason as why an experiment is not covered."""
-    reason = tmp_path / "reason"
+def test_listening_megs_setup_covers_e45_with_e44s_env_data_and_prepare(tmp_path):
+    """E4.5 is set up as E4.4 is: the bm env, MEG-MASC, the completion files. In an empty workspace its env and
+    prepare checks answer "not done" (exit 1), never "not covered" (exit 2), and `need` names E4.4's env and data.
+    `synaptext measure` still reports it as not finishable (recipes.rs, NOT_FINISHABLE)."""
     env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "SYNAPTEXT_ROOT": str(tmp_path / "ws"),
-           "SYNAPTEXT_REASON_FILE": str(reason)}
-    r = subprocess.run(["bash", str(FAMILIES / "listening_meg" / "setup.sh"), *step], env=env,
-                       capture_output=True, text=True)
-    assert r.returncode == 2, r.stderr
-    text = reason.read_text(encoding="utf-8")
-    assert text.startswith("E4.5 is not set up by this script: its controls re-score"), text
-    assert "usage:" not in text and "E4.4" in text and "E4.3" in text
+           "SYNAPTEXT_REASON_FILE": str(tmp_path / "reason")}
+
+    def setup(*step):
+        return subprocess.run(["bash", str(FAMILIES / "listening_meg" / "setup.sh"), *step], env=env,
+                              capture_output=True, text=True)
+
+    for step in (["env", "E4.5", "--check"], ["prepare", "E4.5", "--check"]):
+        r = setup(*step)
+        assert r.returncode == 1, (step, r.returncode, r.stderr)
+    need = {e: setup("need", e) for e in ("E4.4", "E4.5")}
+    for e, r in need.items():
+        assert r.returncode in (0, 3), (e, r.returncode, r.stderr)   # 3: this machine lacks a tool
+    e44, e45 = (json.loads(need[e].stdout) for e in ("E4.4", "E4.5"))
+    assert e45["experiment"] == "E4.5"
+    assert (e45["envs"], e45["datasets"], e45["disk_gb"], e45["cuda_min"]) == (
+        e44["envs"], e44["datasets"], e44["disk_gb"], e44["cuda_min"]), (e44, e45)
+    assert e45["envs"] == ["listening_meg_bm"] and e45["datasets"] == ["gwilliams2022"], e45
 
 
 # The package each tool comes in, as families/lib/workspace.sh's _bench_tool_hint names it; uv is not an apt package.
