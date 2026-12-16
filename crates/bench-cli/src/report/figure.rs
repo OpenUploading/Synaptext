@@ -73,8 +73,26 @@ struct PanelSpec {
     held_out: String,
     /// The task every row of the panel decodes, unless a row names its own.
     task: Option<Task>,
+    /// The recorded signal and the paradigm (a row may name its own paradigm): with the task, the table's group.
+    modality: Option<Modality>,
+    paradigm: Option<Paradigm>,
+    /// The control each row is compared with in the table, fixed for the group (a row may name its own).
+    primary: Option<PrimarySpec>,
+    /// The method's paper or protocol.
+    method_url: Option<String>,
+    /// What the model is given at test time besides the neural signal (candidates, a reference prefix, word count).
+    test_time: Option<String>,
     #[serde(default)]
     row: Vec<RowSpec>,
+}
+
+/// A row's primary control: its type, as the table names it, and the control kind of the row it reads.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PrimarySpec {
+    #[serde(rename = "type")]
+    ty: ControlType,
+    kind: Kind,
 }
 
 #[derive(Debug, Deserialize)]
@@ -88,6 +106,10 @@ struct RowSpec {
     held_out: Option<String>,
     /// The task this row decodes (overrides the panel's).
     task: Option<Task>,
+    /// The paradigm, primary control and test-time information of this row (each overrides the panel's).
+    paradigm: Option<Paradigm>,
+    primary: Option<PrimarySpec>,
+    test_time: Option<String>,
     record: Option<String>,
     tag: Option<String>,
     /// The row's values come from a re-score of its record's saved outputs, committed under docs/audits/: `measured`,
@@ -186,6 +208,145 @@ impl Task {
             Task::OpenVocabularySentenceDecoding => "open-vocabulary sentence decoding",
             Task::ContinuousSemanticDecoding => "continuous semantic decoding",
             Task::SpeechReconstruction => "speech reconstruction",
+        }
+    }
+}
+
+/// The recorded signal, invasive first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Modality {
+    Intracortical,
+    Ecog,
+    Seeg,
+    Eeg,
+    Meg,
+    Fmri,
+}
+
+impl Modality {
+    pub fn text(self) -> &'static str {
+        match self {
+            Modality::Intracortical => "Intracortical",
+            Modality::Ecog => "ECoG",
+            Modality::Seeg => "sEEG",
+            Modality::Eeg => "EEG",
+            Modality::Meg => "MEG",
+            Modality::Fmri => "fMRI",
+        }
+    }
+}
+
+/// What the participant does: produced speech (attempted, overt, inner) before perception (reading, listening).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Paradigm {
+    AttemptedSpeech,
+    OvertSpeech,
+    InnerSpeech,
+    Typing,
+    Reading,
+    Listening,
+}
+
+impl Paradigm {
+    pub fn text(self) -> &'static str {
+        match self {
+            Paradigm::AttemptedSpeech => "attempted speech",
+            Paradigm::OvertSpeech => "overt speech",
+            Paradigm::InnerSpeech => "inner speech",
+            Paradigm::Typing => "typing",
+            Paradigm::Reading => "reading",
+            Paradigm::Listening => "listening",
+        }
+    }
+}
+
+/// The type of a primary control, as the tables name it. The types that read one of our controls name the control
+/// kinds they may read; the others are used only by published comparisons (pipeline/published/comparisons.toml).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ControlType {
+    LabelShuffle,
+    InputShuffle,
+    PairingShuffle,
+    NoiseInput,
+    TimeShift,
+    LmTiming,
+    SyntheticInput,
+    LmOnly,
+    RandomSentence,
+    RandomWords,
+}
+
+impl ControlType {
+    pub fn text(self) -> &'static str {
+        match self {
+            ControlType::LabelShuffle => "label shuffle",
+            ControlType::InputShuffle => "input shuffle",
+            ControlType::PairingShuffle => "pairing shuffle",
+            ControlType::NoiseInput => "noise input",
+            ControlType::TimeShift => "time shift",
+            ControlType::LmTiming => "LM + timing",
+            ControlType::SyntheticInput => "synthetic input",
+            ControlType::LmOnly => "LM only",
+            ControlType::RandomSentence => "random sentence",
+            ControlType::RandomWords => "random words",
+        }
+    }
+    /// How the control is made, and what the difference from it tests.
+    pub fn procedure(self) -> (&'static str, &'static str) {
+        match self {
+            ControlType::LabelShuffle => (
+                "the class labels permuted within each recording session, many times",
+                "performance beyond session-specific chance",
+            ),
+            ControlType::InputShuffle => (
+                "the trained model given the test neural input of another test example",
+                "dependence on the correctly paired neural input",
+            ),
+            ControlType::PairingShuffle => (
+                "the saved predictions kept, the true targets permuted among them (within participant or session)",
+                "whether the predictions identify the individual targets",
+            ),
+            ControlType::NoiseInput => (
+                "the trained model given Gaussian noise in place of the test input (the family's SPEC says how it is matched)",
+                "what remains once the recorded waveform is removed",
+            ),
+            ControlType::TimeShift => (
+                "the neural signal shifted in time against the target",
+                "dependence on the time-locked neural signal",
+            ),
+            ControlType::LmTiming => (
+                "the language model and the predicted word times kept, the brain likelihood randomized (200 null sequences)",
+                "content beyond the language prior and timing",
+            ),
+            ControlType::SyntheticInput => (
+                "training and testing on synthetic signals cut at the true word onsets, or generated window by window",
+                "how much shared timing survives without neural content",
+            ),
+            ControlType::LmOnly => (
+                "the same prompt, vocabulary and known word count as the decoder, with no brain input",
+                "the language prior under those constraints",
+            ),
+            ControlType::RandomSentence => ("a whole test sentence drawn at random", "text overlap of a random sentence"),
+            ControlType::RandomWords => (
+                "words drawn at random from the story's vocabulary (the paper's appendix says how)",
+                "text overlap of random words from the same vocabulary",
+            ),
+        }
+    }
+    /// The control kinds a row may read for this type; empty for the types of published comparisons only.
+    pub fn kinds(self) -> &'static [Kind] {
+        match self {
+            ControlType::LabelShuffle | ControlType::PairingShuffle | ControlType::LmTiming => &[Kind::Null],
+            ControlType::InputShuffle => &[Kind::Shuffled],
+            ControlType::NoiseInput => &[Kind::Noise],
+            ControlType::TimeShift => &[Kind::Null, Kind::TimeShifted],
+            ControlType::SyntheticInput
+            | ControlType::LmOnly
+            | ControlType::RandomSentence
+            | ControlType::RandomWords => &[],
         }
     }
 }
@@ -307,6 +468,14 @@ pub struct Row {
     pub held_out: String,
     /// What the row decodes.
     pub task: Task,
+    /// The recorded signal and the paradigm; None only in a figure that does not give them.
+    pub modality: Option<Modality>,
+    pub paradigm: Option<Paradigm>,
+    /// The control the table compares the row with, and the kind it reads.
+    pub primary: Option<(ControlType, Kind)>,
+    /// The method's paper or protocol, and what the model is given at test time besides the neural signal.
+    pub method_url: Option<String>,
+    pub test_time: Option<String>,
     pub measured: f64,
     pub spread: Option<f64>,
     pub controls: Vec<(Kind, f64)>,
@@ -431,6 +600,15 @@ impl Row {
     /// The row's task as table text.
     pub fn task_text(&self) -> &'static str {
         self.task.text()
+    }
+    /// The primary control's value, when the row has that control.
+    pub fn primary_value(&self) -> Option<f64> {
+        let (_, k) = self.primary?;
+        self.controls.iter().find(|(c, _)| *c == k).map(|(_, x)| *x)
+    }
+    /// "EEG · reading · controlled sentence decoding": the table's group.
+    pub fn group(&self) -> (Option<Modality>, Option<Paradigm>, Task) {
+        (self.modality, self.paradigm, self.task)
     }
 }
 
@@ -727,6 +905,14 @@ fn panel(
         .or_else(|| main.get("n_seeds").and_then(serde_json::Value::as_u64).map(|n| n as usize));
     for rs in &ps.row {
         let what = || format!("row {:?}", rs.label);
+        let primary = rs.primary.or(ps.primary);
+        if let Some(p) = primary {
+            if !p.ty.kinds().contains(&p.kind) {
+                let kinds: Vec<&str> = p.ty.kinds().iter().map(|k| k.word()).collect();
+                let can = if kinds.is_empty() { "no control of ours".to_string() } else { kinds.join(" or ") };
+                bail!("{}: primary control {:?} reads {can}, not {}", what(), p.ty.text(), p.kind.word());
+            }
+        }
         let Some(task) = rs.task.or(ps.task) else {
             bail!(
                 "{}: no `task`: give the panel or the row one, so that it is compared only with rows of its task",
@@ -845,6 +1031,11 @@ fn panel(
             direction: rs.direction,
             held_out: rs.held_out.clone().unwrap_or_else(|| ps.held_out.clone()),
             task,
+            modality: ps.modality,
+            paradigm: rs.paradigm.or(ps.paradigm),
+            primary: primary.map(|p| (p.ty, p.kind)),
+            method_url: ps.method_url.clone(),
+            test_time: rs.test_time.clone().or_else(|| ps.test_time.clone()),
             measured,
             spread,
             controls,
@@ -1012,6 +1203,15 @@ pub fn measured_text(r: &Row) -> String {
 /// "chance 0.250 · null 0.250", with each control that gave no output as "noise: no output (0 samples)".
 pub fn controls_text(r: &Row) -> String {
     control_entries(r, " ").join(" · ")
+}
+
+/// The same, without the controls of kind `except` (the row's primary control, which its table shows apart).
+pub fn controls_text_except(r: &Row, except: Option<Kind>) -> String {
+    let Some(k) = except else { return controls_text(r) };
+    let mut rest = r.clone();
+    rest.controls.retain(|(c, _)| *c != k);
+    rest.no_output.retain(|o| o.kind != k);
+    controls_text(&rest)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1846,6 +2046,11 @@ mod tests {
             direction,
             held_out: "session".into(),
             task: Task::WordClassification,
+            modality: None,
+            paradigm: None,
+            primary: None,
+            method_url: None,
+            test_time: None,
             measured,
             spread,
             controls: controls.to_vec(),
@@ -2621,6 +2826,84 @@ measured = "/summary/ar"
         assert!(e.contains("unknown variant"), "{e}");
     }
 
+    /// Issue #27's grouping: a panel names its signal, paradigm and primary control, a row may override the paradigm
+    /// and the primary, the primary's value is the control of its kind (or none, shown as N/A), and a type read
+    /// from a kind it cannot be made from is an error.
+    #[test]
+    fn a_row_has_a_group_and_a_primary_control_of_a_kind_its_type_can_be_made_from() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-m.json", r#"{"summary": {"tf": 0.24, "ar": 0.09, "sh": 0.20}}"#);
+        let spec = |primary: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+task = "controlled_sentence_decoding"
+modality = "eeg"
+paradigm = "reading"
+primary = {primary}
+method_url = "https://arxiv.org/abs/2112.02690"
+test_time = "the reference prefix (teacher forcing)"
+record = "fam/m"
+held_out = "sentence"
+[[panel.row]]
+label = "teacher forcing"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/tf"
+controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
+[[panel.row]]
+label = "generation"
+task = "open_vocabulary_sentence_decoding"
+paradigm = "listening"
+primary = {{ type = "noise_input", kind = "noise" }}
+test_time = "none (no reference prefix)"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/ar"
+controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let fig = load(spec(r#"{ type = "input_shuffle", kind = "shuffled" }"#)).unwrap().unwrap();
+        let p = &fig.families[0].panels[0];
+        let (tf, ar) = (&p.rows[0], &p.rows[1]);
+        assert_eq!(tf.group(), (Some(Modality::Eeg), Some(Paradigm::Reading), Task::ControlledSentenceDecoding));
+        assert_eq!(ar.group(), (Some(Modality::Eeg), Some(Paradigm::Listening), Task::OpenVocabularySentenceDecoding));
+        assert_eq!(tf.primary, Some((ControlType::InputShuffle, Kind::Shuffled)));
+        assert_eq!(tf.primary_value(), Some(0.20));
+        assert_eq!(signed(tf.measured - 0.20), "+0.040");
+        assert_eq!(controls_text_except(tf, Some(Kind::Shuffled)), "");
+        assert_eq!(tf.method_url.as_deref(), Some("https://arxiv.org/abs/2112.02690"));
+        assert_eq!(tf.test_time.as_deref(), Some("the reference prefix (teacher forcing)"));
+        // The row's own primary: no noise run, so no value; its shuffled control stays among the others.
+        assert_eq!((ar.primary, ar.primary_value()), (Some((ControlType::NoiseInput, Kind::Noise)), None));
+        assert_eq!(controls_text_except(ar, Some(Kind::Noise)), controls_text(ar));
+        assert_eq!(ar.test_time.as_deref(), Some("none (no reference prefix)"));
+        // A lower-is-better difference keeps its sign: below the control is negative.
+        assert_eq!(signed(0.656 - 0.738), "\u{2212}0.082");
+        for (bad, why) in [
+            (
+                r#"{ type = "input_shuffle", kind = "null" }"#,
+                r#"primary control "input shuffle" reads shuffled, not null"#,
+            ),
+            (
+                r#"{ type = "label_shuffle", kind = "noise" }"#,
+                r#"primary control "label shuffle" reads null, not noise"#,
+            ),
+            (r#"{ type = "synthetic_input", kind = "null" }"#, "reads no control of ours, not null"),
+            (r#"{ type = "input_shuffle" }"#, "missing field `kind`"),
+        ] {
+            let e = format!("{:#}", load(spec(bad)).map(|_| ()).unwrap_err());
+            assert!(e.contains(why), "{why}: {e}");
+        }
+    }
+
     /// E2.5's second denominator (issue #27): a row may read a re-score of its record's saved outputs from a file
     /// under docs/audits/, which must name the run the row reads; its controls come from the same file.
     #[test]
@@ -2757,6 +3040,27 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         for id in ["E2.2", "E2.3", "E2.4", "E2.5"] {
             let n = name(id);
             assert!(!n.contains("NeuSpeech") && !n.to_lowercase().contains("unseen"), "{id}: {n}");
+        }
+    }
+
+    /// Issue #27's columns: every row of the checkout's figure has a signal, a paradigm, a primary control and a
+    /// method link, and every row that gives its test-time information gives it in words.
+    #[test]
+    fn every_checkout_row_has_a_signal_paradigm_primary_control_and_method_link() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join(SPEC)) else { return };
+        let spec: SpecFile = toml::from_str(&text).unwrap();
+        for p in &spec.panel {
+            assert!(p.modality.is_some(), "{}: no modality", p.experiment);
+            let url = p.method_url.as_deref().unwrap_or_else(|| panic!("{}: no method_url", p.experiment));
+            assert!(url.starts_with("https://") || repo.join(url).exists(), "{}: {url}", p.experiment);
+            for r in &p.row {
+                let what = format!("{} {:?}", p.experiment, r.label);
+                assert!(r.paradigm.or(p.paradigm).is_some(), "{what}: no paradigm");
+                assert!(r.primary.as_ref().or(p.primary.as_ref()).is_some(), "{what}: no primary control");
+                let tt = r.test_time.as_deref().or(p.test_time.as_deref());
+                assert!(tt.is_some_and(|t| !t.trim().is_empty()), "{what}: no test-time information");
+            }
         }
     }
 }

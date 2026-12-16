@@ -16,6 +16,7 @@ mod markdown;
 mod open_problems;
 mod plan;
 mod provenance;
+mod published;
 mod readme;
 pub(crate) mod records;
 pub mod site;

@@ -856,7 +856,7 @@ fn experiment(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::figure::{Direction, Kind, NoOutput, Row};
 
     /// A control that gave no output is a cell entry "no output (0 samples)", never a number.
@@ -868,6 +868,11 @@ mod tests {
             direction: Direction::Higher,
             held_out: "word".into(),
             task: figure::Task::SpeechReconstruction,
+            modality: None,
+            paradigm: None,
+            primary: None,
+            method_url: None,
+            test_time: None,
             measured: 0.6,
             spread: Some(0.01),
             controls: vec![(Kind::TimeShifted, -0.04)],

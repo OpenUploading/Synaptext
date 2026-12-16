@@ -44,6 +44,15 @@
 # audio_retrieval, sentence_retrieval, controlled_sentence_decoding (the reference fed in as the decoder's prefix:
 # teacher forcing), open_vocabulary_sentence_decoding (no reference prefix, no fixed vocabulary),
 # continuous_semantic_decoding, speech_reconstruction. Every row has one; `synaptext dashboard --check` fails otherwise.
+# Groups (issue #27): modality (intracortical, ecog, seeg, eeg, meg, fmri) and paradigm (attempted_speech,
+# overt_speech, inner_speech, typing, reading, listening; a row may override it) with the task make the README table's
+# groups, invasive signals and produced speech first. primary = { type, kind }: the control the table compares each row
+# with, one per benchmark, split, input condition and scoring protocol, fixed here before a new run is scored; `type`
+# is how the table names it (label_shuffle, input_shuffle, pairing_shuffle, noise_input, time_shift, lm_timing) and
+# `kind` the control of the row it reads (label, pairing and LM + timing read `null`; input shuffle `shuffled`; noise
+# `noise`; time shift `null` or `time_shifted`). A row without that control shows N/A and names the missing run. A row
+# may override it. method_url: the method's paper or protocol (an https:// address or a path in this repository).
+# test_time: what the model is given at test time besides the neural signal (candidates, a reference prefix).
 # rescore = { file, run } (row field): the row's values come from a re-score of its record's saved outputs with no
 # retraining, a JSON file under docs/audits/; `measured`, `spread` and every control's `at` point into it, `run` points
 # to the run id it re-scored, which must be the run the row reads, and its controls name no other record.
@@ -57,6 +66,11 @@ phases = [1, 2, 3, 4, 5, 9, 10]
 [[panel]]
 experiment = "E1.1"
 task = "word_classification"
+modality = "eeg"
+paradigm = "inner_speech"
+primary = { type = "label_shuffle", kind = "null" }
+method_url = "families/inner_speech_eeg/SPEC.md"
+test_time = "4 classes"
 record = "inner_speech_eeg/riemann_lr_h1"
 held_out = "trial"
 
@@ -92,6 +106,7 @@ controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
 
 [[panel.row]]
 label = "pronounced · trial CV"
+paradigm = "overt_speech"
 metric = "balanced accuracy"
 direction = "higher"
 measured = "/summary/pronounced/trial_cv"
@@ -100,6 +115,7 @@ controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
 
 [[panel.row]]
 label = "pronounced · session held out"
+paradigm = "overt_speech"
 metric = "balanced accuracy"
 direction = "higher"
 measured = "/summary/pronounced/session_holdout"
@@ -112,6 +128,7 @@ above_null = { share = "/summary/pronounced/frac_sig_session_holdout", of = "/n_
 
 [[panel.row]]
 label = "pronounced · participant held out"
+paradigm = "overt_speech"
 metric = "balanced accuracy"
 direction = "higher"
 measured = "/summary/pronounced/loso"
@@ -123,11 +140,16 @@ controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
 [[panel]]
 experiment = "E2.1"
 task = "sentence_retrieval"
+modality = "eeg"
+paradigm = "reading"
+primary = { type = "input_shuffle", kind = "shuffled" }
+method_url = "https://arxiv.org/abs/2505.17099"
 record = "reading_eeg/glim_e21"
 held_out = "sentence"
 
 [[panel.row]]
 label = "24-way sentence match after text generation"
+test_time = "24 candidate sentences, matched to the generated text"
 metric = "nway24"
 direction = "higher"
 measured = "/summary/eeg/nway24"
@@ -142,6 +164,7 @@ controls = [
 [[panel.row]]
 label = "BLEU-1 (MTV)"
 task = "open_vocabulary_sentence_decoding"
+test_time = "none (no reference prefix)"
 metric = "bleu1_mtv"
 direction = "higher"
 measured = "/summary/eeg/bleu1_mtv"
@@ -154,6 +177,10 @@ controls = [
 [[panel]]
 experiment = "E2.2"
 task = "controlled_sentence_decoding"
+modality = "eeg"
+paradigm = "reading"
+primary = { type = "input_shuffle", kind = "shuffled" }
+method_url = "https://arxiv.org/abs/2112.02690"
 record = "reading_eeg/eeg_to_text_wang_e22"
 # The record's cross_task_overlap: 7 of the 112 test sentences are in another task's training split (NR and TSR).
 held_out = "sentence within task (partial overlap: 7 of 112 test sentences in another task's training split)"
@@ -162,6 +189,7 @@ held_out = "sentence within task (partial overlap: 7 of 112 test sentences in an
 # (bleu_matched.py, NeuSpeech's scoring), `bleu1` of the Wang model (E2.5) is torchmetrics BLEU on words.
 [[panel.row]]
 label = "teacher forcing · BLEU-1, NLTK on subwords"
+test_time = "the reference prefix (teacher forcing)"
 metric = "bleu1_nltk_bpe"
 direction = "higher"
 measured = "/summary/tf_eeg/bleu1_nltk_bpe"
@@ -175,6 +203,7 @@ controls = [
 [[panel.row]]
 label = "generation · BLEU-1, NLTK on subwords"
 task = "open_vocabulary_sentence_decoding"
+test_time = "none (no reference prefix)"
 metric = "bleu1_nltk_bpe"
 direction = "higher"
 measured = "/summary/ar_eeg/bleu1_nltk_bpe"
@@ -188,6 +217,11 @@ controls = [
 [[panel]]
 experiment = "E2.3"
 task = "controlled_sentence_decoding"
+modality = "eeg"
+paradigm = "reading"
+primary = { type = "input_shuffle", kind = "shuffled" }
+method_url = "https://arxiv.org/abs/2112.02690"
+test_time = "the reference prefix (teacher forcing)"
 record = "reading_eeg/eeg_to_text_wang_e23"
 # The record's cross_task_overlap: 4 of the 106 test sentences are in training, 3 of NR v2.0's 36 in its own split.
 held_out = "sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own)"
@@ -207,6 +241,11 @@ controls = [
 [[panel]]
 experiment = "E2.4"
 task = "controlled_sentence_decoding"
+modality = "eeg"
+paradigm = "reading"
+primary = { type = "input_shuffle", kind = "shuffled" }
+method_url = "https://arxiv.org/abs/2405.06459v4"
+test_time = "the reference prefix (teacher forcing)"
 record = "reading_eeg/neuspeech_e24"
 # E2.2's split: the same Wang v1 pickles, task set (task1_task2_task3), participants and unique_sent 80/10/10 per task
 # (families/reading_eeg/SPEC.md §2.2, verified; both records give n_test 1198). E2.4's record has no
@@ -242,6 +281,11 @@ controls = [
 [[panel]]
 experiment = "E2.5"
 task = "controlled_sentence_decoding"
+modality = "eeg"
+paradigm = "reading"
+primary = { type = "input_shuffle", kind = "shuffled" }
+method_url = "families/reading_eeg/SPEC.md"
+test_time = "the reference prefix (teacher forcing)"
 record = "reading_eeg/disjoint_split_e25"
 # The revised ZuCo split is Synaptext's (families/reading_eeg/SPEC.md, C4 split). Its canonical sentences are disjoint
 # across train, validation and test, but one participant's labels are not (SPEC note of 2026-12-10): 27 of the 1,068
@@ -279,11 +323,16 @@ controls = [
 [[panel]]
 experiment = "E2.6"
 task = "sentence_retrieval"
+modality = "eeg"
+paradigm = "reading"
+primary = { type = "input_shuffle", kind = "shuffled" }
+method_url = "https://arxiv.org/abs/2505.17099"
 record = "reading_eeg/glim_e26"
 held_out = "sentence"
 
 [[panel.row]]
 label = "24-way sentence match after text generation"
+test_time = "24 candidate sentences, matched to the generated text"
 metric = "nway24"
 direction = "higher"
 measured = "/summary/eeg/nway24"
@@ -298,6 +347,7 @@ controls = [
 [[panel.row]]
 label = "BLEU-1 (MTV)"
 task = "open_vocabulary_sentence_decoding"
+test_time = "none (no reference prefix)"
 metric = "bleu1_mtv"
 direction = "higher"
 measured = "/summary/eeg/bleu1_mtv"
@@ -312,6 +362,11 @@ controls = [
 [[panel]]
 experiment = "E4.1"
 task = "speech_detection"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://arxiv.org/abs/2506.02098v1"
+test_time = "none"
 record = "listening_meg/libribrain_speech"
 held_out = "session"
 
@@ -336,6 +391,11 @@ controls = [
 [[panel]]
 experiment = "E4.2"
 task = "phoneme_classification"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://arxiv.org/abs/2506.02098v1"
+test_time = "39 classes"
 record = "listening_meg/libribrain_phoneme"
 held_out = "session"
 
@@ -359,6 +419,11 @@ controls = [
 [[panel]]
 experiment = "E4.3"
 task = "word_retrieval"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://arxiv.org/abs/2602.02494v2"
+test_time = "50 candidate words"
 record = "listening_meg/megxl_word_retrieval"
 held_out = "segment"
 
@@ -391,6 +456,11 @@ controls = [
 [[panel]]
 experiment = "E4.4"
 task = "audio_retrieval"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://doi.org/10.1038/s42256-023-00714-5"
+test_time = "1,428 candidate segments"
 record = "listening_meg/brainmagick_gwilliams"
 held_out = "segment"
 
@@ -417,6 +487,11 @@ controls = [
 [[panel]]
 experiment = "E4.6"
 task = "audio_retrieval"
+modality = "eeg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://doi.org/10.1038/s42256-023-00714-5"
+test_time = "190 candidate segments"
 record = "listening_meg/brainmagick_brennan"
 held_out = "segment"
 
@@ -445,6 +520,11 @@ controls = [
 [[panel]]
 experiment = "E5.2"
 task = "continuous_semantic_decoding"
+modality = "fmri"
+paradigm = "listening"
+primary = { type = "lm_timing", kind = "null" }
+method_url = "https://doi.org/10.1038/s41593-023-01304-9"
+test_time = "none beyond the language model"
 record = "semantic_fmri/tang2023_decoder_s1"
 held_out = "story"
 
@@ -479,6 +559,11 @@ controls = [
 [[panel]]
 experiment = "E5.3"
 task = "continuous_semantic_decoding"
+modality = "fmri"
+paradigm = "listening"
+primary = { type = "lm_timing", kind = "null" }
+method_url = "https://doi.org/10.1038/s41593-023-01304-9"
+test_time = "none beyond the language model"
 record = "semantic_fmri/tang2023_decoder_s2"
 held_out = "story"
 
@@ -510,6 +595,11 @@ controls = [
 [[panel]]
 experiment = "E9.1"
 task = "keystroke_classification"
+modality = "eeg"
+paradigm = "typing"
+primary = { type = "pairing_shuffle", kind = "null" }
+method_url = "https://github.com/facebookresearch/universal-brain"
+test_time = "29 keys"
 record = "foundation/ubm_base_eeg_typing"
 held_out = "sentence"
 
@@ -556,6 +646,11 @@ controls = [
 [[panel]]
 experiment = "E9.3"
 task = "word_retrieval"
+modality = "eeg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://github.com/facebookresearch/universal-brain"
+test_time = "481 candidate words"
 record = "foundation/ubm_base_eeg_speech"
 held_out = "story position"
 
@@ -605,6 +700,11 @@ controls = [
 [[panel]]
 experiment = "E10.1"
 task = "speech_reconstruction"
+modality = "seeg"
+paradigm = "overt_speech"
+primary = { type = "time_shift", kind = "null" }
+method_url = "families/intracranial/SPEC.md"
+test_time = "none"
 record = "intracranial/verwoert_linear"
 held_out = "contiguous tenth of the recording"
 
@@ -623,6 +723,7 @@ controls = [
 
 [[panel.row]]
 label = "995 word segments · own word"
+primary = { type = "pairing_shuffle", kind = "null" }
 metric = "Pearson r"
 direction = "higher"
 measured = ["/summary/by_seed/0/words_matched_mean_r", "/summary/by_seed/1/words_matched_mean_r", "/summary/by_seed/2/words_matched_mean_r"]
@@ -633,6 +734,11 @@ controls = [
 [[panel]]
 experiment = "E10.2"
 task = "speech_reconstruction"
+modality = "ecog"
+paradigm = "attempted_speech"
+primary = { type = "pairing_shuffle", kind = "null" }
+method_url = "families/intracranial/SPEC.md"
+test_time = "none"
 record = "intracranial/angrick_delayed_synthesis"
 held_out = "closed-loop session"
 

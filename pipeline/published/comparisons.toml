@@ -1,0 +1,125 @@
+# Published comparisons shown apart from our measured values in README.md's results section (crates/bench-cli
+# src/report/published.rs). The results pages show only our own measured values (docs/protocol.md §1). The repository
+# owner made one exception, for issue OpenUploading/Synaptext#27 only (2026-12-16): the seven published comparisons of
+# that issue's table may be shown, each labelled as a published value with its paper and figure or table. Synaptext has
+# not run these methods. Nothing here is compared with our values or used by `synaptext report`. Do not add rows for
+# any other purpose: a new published value goes in targets.csv, which no results page shows.
+#
+# Every value was read from the paper at the locator in `source` (HTML versions, 2026-12-16). 2609.40359 gives the
+# Fig. 1b values in the text of §1 and §2.3. Percentages are written as fractions. Each `control_type` names how the
+# paper's control is made (the README's control-type table).
+
+issue = "OpenUploading/Synaptext#27"
+exception = "For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row. Synaptext has not run these methods, and the values are not compared with ours."
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "word_retrieval"
+method = "Joint word decoder of d'Ascoli et al. 2025, trained by Jayalath & Parker Jones"
+method_url = "https://doi.org/10.1038/s41467-025-65499-0"
+label = "real MEG, overlapping windows decoded jointly · LibriBrain100 subject 0 · top-1 of 50"
+metric = "balanced top-1 accuracy"
+direction = "higher"
+score = 0.223
+control = 0.220
+control_type = "synthetic_input"
+source = "Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic signal cut at the true word onsets, overlap kept)"
+source_url = "https://arxiv.org/abs/2609.40359"
+test_time = "the 50 most frequent words as candidates"
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "word_retrieval"
+method = "Isolated variant of d'Ascoli et al. 2025's decoder, trained by Jayalath & Parker Jones"
+method_url = "https://arxiv.org/abs/2609.40359"
+label = "real MEG, each word window decoded on its own · LibriBrain100 subject 0 · top-1 of 50"
+metric = "balanced top-1 accuracy"
+direction = "higher"
+score = 0.095
+control = 0.058
+control_type = "synthetic_input"
+source = "Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic windows generated independently)"
+source_url = "https://arxiv.org/abs/2609.40359"
+test_time = "the 50 most frequent words as candidates"
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "controlled_sentence_decoding"
+method = "SimpleB2T (Jayalath & Parker Jones 2026)"
+method_url = "https://arxiv.org/abs/2609.40359"
+label = "Core set, 1 MEG sample per word"
+metric = "WER"
+direction = "lower"
+score = 0.656
+control = 0.738
+control_type = "lm_only"
+source = "Jayalath & Parker Jones 2026, Table 1 (65.6 ± 0.8 and LM only 73.8, in %)"
+source_url = "https://arxiv.org/abs/2609.40359"
+test_time = "the word count of each sentence and a 92-word vocabulary (Core: 100 sentences)"
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "controlled_sentence_decoding"
+method = "SimpleB2T (Jayalath & Parker Jones 2026)"
+method_url = "https://arxiv.org/abs/2609.40359"
+label = "Core set, 5 MEG samples per word"
+metric = "WER"
+direction = "lower"
+score = 0.366
+control = 0.738
+control_type = "lm_only"
+source = "Jayalath & Parker Jones 2026, Table 1 (36.6 ± 1.7 and LM only 73.8, in %)"
+source_url = "https://arxiv.org/abs/2609.40359"
+test_time = "the word count of each sentence and a 92-word vocabulary (Core: 100 sentences)"
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "open_vocabulary_sentence_decoding"
+method = "NeuSpeech (Yang et al. 2024), evaluated in the MAD paper"
+method_url = "https://arxiv.org/abs/2403.01748"
+label = "MEG-MASC, story cable spool fort held out · 4 s windows"
+metric = "BLEU-1"
+direction = "higher"
+score = 0.0549
+control = 0.0586
+control_type = "random_sentence"
+source = "Yang et al. 2024 (MAD, v2), Table 2, B-1 in %"
+source_url = "https://arxiv.org/abs/2406.01512v2"
+test_time = "none (no reference prefix)"
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "open_vocabulary_sentence_decoding"
+method = "MAD (Yang et al. 2024)"
+method_url = "https://arxiv.org/abs/2406.01512v2"
+label = "MEG-MASC, story cable spool fort held out · 4 s windows"
+metric = "BLEU-1"
+direction = "higher"
+score = 0.0686
+control = 0.0586
+control_type = "random_sentence"
+source = "Yang et al. 2024 (MAD, v2), Table 2, B-1 in %"
+source_url = "https://arxiv.org/abs/2406.01512v2"
+test_time = "none (no reference prefix)"
+
+[[comparison]]
+modality = "meg"
+paradigm = "listening"
+task = "open_vocabulary_sentence_decoding"
+method = "Beam + fill, unpooled (Jayalath et al. 2025)"
+method_url = "https://arxiv.org/abs/2505.13446"
+label = "MEG-MASC"
+metric = "BLEU (as Table 2 names it)"
+direction = "higher"
+score = 0.18
+control = 0.04
+control_type = "random_words"
+source = "Jayalath et al. 2025, Table 2 (.18 ± .003, random .04 ± .001); control in Appendix I"
+source_url = "https://arxiv.org/abs/2505.13446"
+test_time = "segments start at word onsets; whether out-of-vocabulary positions are given is not stated in Table 2"
