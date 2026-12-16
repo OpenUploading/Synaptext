@@ -131,7 +131,7 @@ The audit's H4 `analysis.md` computes the inner session difference from a sessio
 
 **Paradigm**: attempted speech, participants T12 (Willett 2023) and T15 (Card 2024) with Utah arrays in speech motor cortex. Inner speech from the same arrays (Kunz 2025) and the other invasive entries are listed, with their data and code access, in [docs/COVERAGE.md](COVERAGE.md#invasive-recordings-access-code-and-prerequisites).
 
-**Data**: Dryad, CC0 (doi:10.5061/dryad.x69p8czpq and doi:10.5061/dryad.dncjsxm85, checked 2026-12-16). B2T'25 is 11.6 GB; the B2T'24 core files are about 56 GB (compressed). **Downloading needs a Dryad API application**: its client id and secret are created in a project Dryad account and kept in the workspace Key Vault, never in git; `synaptext fetch` mints a token per request (#568). The Phase 3 data hold was lifted on 2026-12-14 (#4).
+**Data**: Dryad, CC0 (doi:10.5061/dryad.x69p8czpq and doi:10.5061/dryad.dncjsxm85, checked 2026-12-16). B2T'25 is 11.6 GB; the B2T'24 core files are about 56 GB (compressed). **Downloading needs a Dryad API application**: its client id and secret are created in a project Dryad account and kept in the workspace Key Vault, never in git; `synaptext fetch` mints a token per request. The Phase 3 data hold was lifted on 2026-12-14.
 
 **Code licences**: fwillett/speechBCI, cffan/neural_seq_decoder and Neuroprosthetics-Lab/nejm-brain-to-text have no licence file. They are fetched at run time, and our patches to them stay out of the public release ([docs/third-party.md](third-party.md)).
 
@@ -141,7 +141,7 @@ The audit's H4 `analysis.md` computes the inner session difference from a sessio
 
 | ID | Experiment | Split | Source | Compute | Prerequisites / blockers | Status |
 |---|---|---|---|---|---|---|
-| E3.0 | Download: all of B2T'25; the B2T'24 competitionData and the 3-gram and 5-gram LMs. Verify sha256 | — | — | About 70 GB (compressed) | The Dryad API application's id and secret in the workspace Key Vault; the download step is merged (#568) | ⛔ Waits for the Dryad credentials; the hold of 2026-12-04 was lifted on 2026-12-14 (#4) |
+| E3.0 | Download: all of B2T'25; the B2T'24 competitionData and the 3-gram and 5-gram LMs. Verify sha256 | — | — | About 70 GB (compressed) | The Dryad API application's id and secret in the workspace Key Vault; the download step is merged | ⛔ Waits for the Dryad credentials; the hold of 2026-12-04 was lifted on 2026-12-14 |
 | E3.1 | Build two environments: `b2txt25` (training; torch via the Alibaba Cloud mirror) and `b2txt25_lm` (LM decoding; libtorch bypassing download.pytorch.org). Run end to end on val with a 1-gram LM + the official checkpoint | val | — | Small | E3.0 (val data) | 🟨 Envs and the LM decoder built, decoder smoke test passes; the end-to-end val run waits for E3.0 |
 | E3.2 | Train the B2T'25 baseline GRU from scratch; measure the val phoneme error rate (PER) | Several blocks held out per day (upstream split) | B2T'25 README, val PER (SPEC.md C3). Also measured: the official checkpoint re-evaluated, beside its own logged value | GPU 2–4 h per seed | E3.0 | ⬜ |
 | E3.3 | B2T'25 val WER: 3-gram, 5-gram + OPT-6.7b, once each with the official checkpoint and our own | Same as above | None: no val WER is published (the papers' WERs are all on the hidden test set); measured only, as part of the LM ladder | 5-gram needs about 300 GB RAM; one process at a time | E3.1 | ⬜ |

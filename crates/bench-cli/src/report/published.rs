@@ -165,7 +165,7 @@ mod tests {
 
     const ONE: &str = r#"
 issue = "OpenUploading/Synaptext#27"
-exception = "For issue #27 only, these published values are shown here."
+exception = "For issue Synaptext#27 only, these published values are shown here."
 [[comparison]]
 modality = "meg"
 paradigm = "listening"
@@ -196,7 +196,7 @@ test_time = "50 candidate words"
         let b = block(&e);
         assert!(b.starts_with(START) && b.trim_end().ends_with(END), "{b}");
         assert!(b.contains("Published comparisons, not measured by Synaptext (1 values)"), "{b}");
-        assert!(b.contains("For issue #27 only"), "{b}");
+        assert!(b.contains("For issue Synaptext#27 only"), "{b}");
         assert!(b.contains("**MEG · listening · word retrieval** (published)"), "{b}");
         let row = b.lines().find(|l| l.contains("0.223")).unwrap();
         assert!(row.contains("| 0.223 | 0.220 (synthetic input) | +0.003 |"), "{row}");
