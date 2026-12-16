@@ -69,13 +69,13 @@ def test_the_example_plugin_is_discovered_and_keeps_its_contracts(example, capsy
     reg = R.discover(REPO)
     assert reg.problems == []
     mine = {c.name: c for c in reg.contributions.values() if c.plugin == "example"}
-    assert set(mine) == {"example:cer.example@1", "example:block@1", "example:flip_time@1",
+    assert set(mine) == {"example:cer.example@1", "example:wer.example@1", "example:block@1", "example:flip_time@1",
                          "example:sentences-cer@1", "example:example_cer"}
     cer = mine["example:cer.example@1"].provenance()
     assert (cer["source"], cer["dist"], cer["version"]) == ("entry_point", "synaptext-example-plugin", "0.1.0")
     assert cer["sha256"] == sha(EXAMPLE / "synaptext_example_plugin" / "plugin.py")
     code, doc = run(capsys, "--repo", REPO, "check", "example")
-    assert code == 0 and len(doc["results"]) == 5 and all(r["ok"] for r in doc["results"]), doc["lines"]
+    assert code == 0 and len(doc["results"]) == 6 and all(r["ok"] for r in doc["results"]), doc["lines"]
     code, doc = run(capsys, "--repo", REPO, "list", "--kind", "splitter")
     assert code == 0 and {c["name"] for c in doc["contributions"]} >= {"example:block@1", "trial@1"}
     assert [c["unit"] for c in doc["contributions"] if c["name"] == "example:block@1"] == ["block"]
