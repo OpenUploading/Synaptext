@@ -284,8 +284,10 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page) -> String {
                 s,
                 "Each row is one experiment's headline value (the dot) against the strongest of the controls we ran \
                  on the same split (the ring): the highest of chance, a permutation null, or the same model given \
-                 noise, zero or shuffled input. The number at the right is the dot minus the ring. All rows share one \
-                 axis, {}, higher is better.",
+                 noise, zero or shuffled input, so the ring is the best score with the brain signal removed or \
+                 scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of \
+                 the ring, the more the decoder draws on the brain signal. All rows share one axis, {}, higher is \
+                 better.",
                 figure::axis_words(figure::headline_axis(f).0)
             );
             for p in f.families.iter().flat_map(|x| &x.panels) {
@@ -539,8 +541,9 @@ mod tests {
             table below.\" src=\"docs/figures/results.svg\">\n</picture>\n\n\
             Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the \
             same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or \
-            shuffled input. The number at the right is the dot minus the ring. All rows share one axis, 0 to 1, \
-            higher is better.\n\n\
+            shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at \
+            the right is the dot minus the ring: the further the dot is to the right of the ring, the more the \
+            decoder draws on the brain signal. All rows share one axis, 0 to 1, higher is better.\n\n\
             Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
             <details>\n<summary>The same values as a table</summary>\n\n\
             | Experiment | Measured quantity | Metric | Measured | Our controls | Held out | Runs |\n\

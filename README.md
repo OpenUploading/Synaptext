@@ -25,7 +25,7 @@ with the same controls, and lets you build on the baselines. It accompanies the 
   <img alt="One headline measured value per experiment, grouped by family, each against the strongest control we ran on the same split, with the difference; every control is in the detail figure and the table below." src="docs/figures/results.svg">
 </picture>
 
-Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or shuffled input. The number at the right is the dot minus the ring. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
+Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of the ring, the more the decoder draws on the brain signal. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
 
 Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
 
