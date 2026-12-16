@@ -710,9 +710,13 @@ rewrites what lies between the markers. It shows only our own measured values. I
   pointer into the latest record of a `results/<family>/<method>/` directory (optionally filtered by a run-id tag), a
   list of pointers drawn as their mean. A detail row draws our measured value (a dot, with ±1 seed SD when the
   record has one) against the controls we ran on the same split: chance, permutation null mean, noise / zero /
-  shuffled input, a model trained and tested on noise, a constant prediction, another story's responses; each kind
-  has its own mark. Every detail row spans its metric's
-  whole scale, 0 to 1, with better to the right (a lower-is-better axis is turned around, and the row says so), and
+  shuffled input, input shifted in time against the target, a model trained and tested on noise, a constant
+  prediction, another story's responses; each kind has its own mark. A control that produced nothing to score (a null
+  value where its `samples` count is 0) is never drawn as a value: with output in none of its values it is a
+  labelled no-output mark beside the row ("noise: no output (0 samples)", in the README table, results/README.md and
+  docs/research.md too), and with output in some it is their mean and says how many gave none. Every detail row spans its metric's
+  whole scale, 0 to 1 (from below 0, rounded down to a tenth, when a value such as a correlation is negative; the
+  README figure's shared axis likewise), with better to the right (a lower-is-better axis is turned around, and the row says so), and
   the values are written at the right. Panels are grouped by family (the plan's phase, under the family's name in
   `pipeline/dashboard.toml`) in plan order; a panel whose record does not exist yet says "not yet run", and each
   family covered (`phases` in the file) lists, by display name, its plan experiments that have not started. A display

@@ -22,13 +22,24 @@
 # the first row when none is marked; it must be higher-is-better, or `synaptext dashboard` and its --check fail),
 # controls. Control kinds: chance, null (permutation
 # null mean), null_sentence (a permutation null within a smaller group, E9.1: participant and typed
-# sentence), noise / zero / shuffled (that input to the trained model at test time), noise_trained (a model trained
+# sentence), noise / zero / shuffled (that input to the trained model at test time), time_shifted (the input shifted
+# in time against the target, E10.2: the neural signal against the audio), noise_trained (a model trained
 # and tested on noise), shuffled_labels (the same model trained on
 # shuffled labels), constant (always predicts the most frequent class), substitute (another story's responses).
 # above_null = { share, of }: pointers to the fraction of participants above their own permutation null (p < 0.05)
 # and to the number of participants; the figures, the README and docs/research.md show "k of n participants above the
 # permutation null" beside the row. A control may read another record (`record`, `tag`). A `note` on a null names it in docs/research.md's open-problems
 # summary ("pairing null within participant"); without one it is "permutation null".
+# A control that can produce nothing to score (E10.2: noise input gave no speech segments in some seeds) gives
+# `samples`, the sample count of each value `at` points to, one pointer for each in the same order. A value that is
+# null where its count is 0 has no output: the control is drawn as the mean of the values with output and says how
+# many gave none, and when none gave any it is a labelled no-output mark beside the row, never a value on the axis,
+# and "no output (0 samples)" in every table. A null with samples, a number with 0 samples, or a null without
+# `samples` is an error. A control with `samples` is the row's only control of its kind. A null for another reason
+# is not no output (E10.1's zero input: a constant prediction leaves r undefined): leave that control out of the
+# figure and say why in the experiment's finding, rather than give it `samples`. Each control is an inline table and
+# must stay on one line, however long: TOML does not let an inline table break across lines.
+# Axes run from 0; a negative value (a correlation can be one) moves the lower end below 0, rounded down to a tenth.
 
 # The plan phases the figure covers; their experiments that have not started are listed as "not yet run".
 phases = [1, 2, 3, 4, 5, 9]

@@ -117,6 +117,10 @@ struct ControlSpec {
     note: Option<String>,
     record: Option<String>,
     tag: Option<String>,
+    /// The sample count of each value `at` points to, one pointer for each, in the same order. A value that is null
+    /// where its count is 0 is a control that produced nothing to score: shown as "no output (0 samples)", never as a
+    /// value. Without `samples`, every value must be a number.
+    samples: Option<Pointer>,
 }
 
 /// One JSON pointer, or several whose mean is drawn.
@@ -155,6 +159,8 @@ pub enum Kind {
     Noise,
     Zero,
     Shuffled,
+    /// The same model given its input shifted in time against the target (E10.2: the neural signal against the audio).
+    TimeShifted,
     NoiseTrained,
     /// The same model trained on shuffled labels.
     ShuffledLabels,
@@ -172,6 +178,7 @@ impl Kind {
             Kind::Noise => "noise",
             Kind::Zero => "zero",
             Kind::Shuffled => "shuffled",
+            Kind::TimeShifted => "time-shifted",
             Kind::NoiseTrained => "noise-trained",
             Kind::ShuffledLabels => "shuffled-label",
             Kind::Constant => "constant",
@@ -187,6 +194,7 @@ impl Kind {
             Kind::Noise => "noise input",
             Kind::Zero => "zero input",
             Kind::Shuffled => "shuffled input",
+            Kind::TimeShifted => "input shifted in time",
             Kind::NoiseTrained => "trained and tested on noise",
             Kind::ShuffledLabels => "trained on shuffled labels",
             Kind::Constant => "constant prediction",
@@ -242,8 +250,51 @@ pub struct Row {
     /// pointer resolves in it (and, with `condition`, its summary has that key). Oldest first; `run_id` is among them.
     /// The "Runs" of the README table and the "runs" of results/README.md count the same thing.
     pub runs: Vec<String>,
+    /// The controls that produced nothing to score in some or all of the values they average. One with no output at
+    /// all has no entry in `controls`; one with output in some has its mean over those there.
+    pub no_output: Vec<NoOutput>,
     /// Participants above their own permutation null (p < 0.05), of how many: `above_null` in pipeline/figure.toml.
     pub above_null: Option<(u64, u64)>,
+}
+
+/// A control that produced nothing to score (a null value where the sample count is 0) in `silent` of the `of`
+/// values it averages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoOutput {
+    pub kind: Kind,
+    pub silent: usize,
+    pub of: usize,
+}
+
+impl NoOutput {
+    /// No value at all: the control is a labelled mark, never a number.
+    pub fn is_total(&self) -> bool {
+        self.silent == self.of
+    }
+    /// "noise: no output (0 samples)".
+    pub fn text(&self) -> String {
+        format!("{}: no output (0 samples)", self.kind.word())
+    }
+}
+
+/// One control as text: "noise 0.0066", "noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples)", or for a
+/// control with no output at all, "noise: no output (0 samples)". Never a number where there was no output.
+fn control_entries(r: &Row, glue: &str) -> Vec<String> {
+    let mut out: Vec<String> = r
+        .controls
+        .iter()
+        .map(|(k, x)| {
+            let base = format!("{}{glue}{}", k.word(), value(*x));
+            match r.no_output.iter().find(|o| o.kind == *k && !o.is_total()) {
+                Some(o) => {
+                    format!("{base} (mean of {} of {}; {} gave no output, 0 samples)", o.of - o.silent, o.of, o.silent)
+                }
+                None => base,
+            }
+        })
+        .collect();
+    out.extend(r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text));
+    out
 }
 
 impl Row {
@@ -485,6 +536,50 @@ fn resolve(v: &serde_json::Value, p: &Pointer, run: &str) -> Result<f64> {
     }
 }
 
+/// The pointers of `p`, in order.
+fn pointers(p: &Pointer) -> Vec<&str> {
+    match p {
+        Pointer::One(ptr) => vec![ptr.as_str()],
+        Pointer::Mean(ptrs) => ptrs.iter().map(String::as_str).collect(),
+    }
+}
+
+/// A control's value at `at`, reading `samples` to tell a value with no output from a number: the mean over the
+/// values with output (None when none has any), with how many of how many had none. A value has no output only when
+/// it is null and its sample count is 0; a null with samples, a number with 0 samples, or a null without `samples`
+/// is an error, so a missing number is never read as no output, and no output never as a number.
+fn resolve_control(
+    v: &serde_json::Value,
+    at: &Pointer,
+    samples: Option<&Pointer>,
+    run: &str,
+) -> Result<(Option<f64>, usize, usize)> {
+    let Some(samples) = samples else {
+        let x = resolve(v, at, run)?;
+        return Ok((Some(x), 0, 1));
+    };
+    let (ats, counts) = (pointers(at), pointers(samples));
+    if ats.is_empty() || ats.len() != counts.len() {
+        bail!("`samples` needs one pointer for each value of `at`: {} for {}", counts.len(), ats.len());
+    }
+    let mut xs = Vec::new();
+    for (ptr, sp) in ats.iter().zip(&counts) {
+        let k = v
+            .pointer(sp)
+            .and_then(serde_json::Value::as_u64)
+            .with_context(|| format!("{sp} is not a whole number of samples in record {run}"))?;
+        match (v.pointer(ptr), k) {
+            (Some(serde_json::Value::Null), 0) => {}
+            (Some(serde_json::Value::Null), k) => bail!("{ptr} is null in record {run} although {sp} is {k}"),
+            (_, 0) => bail!("{sp} is 0 in record {run}, but {ptr} is not null"),
+            _ => xs.push(resolve(v, &Pointer::One((*ptr).to_string()), run)?),
+        }
+    }
+    let silent = ats.len() - xs.len();
+    let x = (!xs.is_empty()).then(|| xs.iter().sum::<f64>() / xs.len() as f64);
+    Ok((x, silent, ats.len()))
+}
+
 /// The index of the panel's headline row: the one marked `headline = true`, else the first. It must be
 /// higher-is-better, so that the README figure's one axis serves every row. Checked from the spec alone, so a panel
 /// not yet run is checked too.
@@ -555,11 +650,15 @@ fn panel(
         };
         let mut controls = Vec::new();
         let mut notes = Vec::new();
+        let mut no_output = Vec::new();
         for c in &rs.controls {
             if let Some(n) = c.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
                 notes.push((c.kind, n.to_string()));
             }
-            let x = match (&c.at, c.value) {
+            if c.samples.is_some() && rs.controls.iter().filter(|o| o.kind == c.kind).count() > 1 {
+                bail!("{}: a control with `samples` must be the row's only {} control", what(), c.kind.word());
+            }
+            let (x, silent, of) = match (&c.at, c.value) {
                 (Some(p), None) => {
                     let (cdir, ctag, ccond) = match &c.record {
                         Some(d) => (d.as_str(), c.tag.as_deref(), None),
@@ -568,19 +667,28 @@ fn panel(
                     let Some((crun, cv)) = cache.get(cdir, ctag, ccond)? else {
                         bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word());
                     };
-                    resolve(&cv, p, &crun).with_context(what)?
+                    resolve_control(&cv, p, c.samples.as_ref(), &crun)
+                        .with_context(|| format!("{}: its {} control", what(), c.kind.word()))?
                 }
                 (None, Some(x))
                     if c.kind == Kind::Chance
+                        && c.samples.is_none()
                         && c.note.as_deref().is_some_and(|n| !n.trim().is_empty())
                         && x.is_finite() =>
                 {
-                    x
+                    (Some(x), 0, 1)
                 }
-                (None, Some(_)) => bail!("{}: only a chance control may give a `value`, with a `note`", what()),
+                (None, Some(_)) => {
+                    bail!("{}: only a chance control may give a `value`, with a `note` and without `samples`", what())
+                }
                 _ => bail!("{}: a control needs exactly one of `at` and `value`", what()),
             };
-            controls.push((c.kind, x));
+            if let Some(x) = x {
+                controls.push((c.kind, x));
+            }
+            if silent > 0 {
+                no_output.push(NoOutput { kind: c.kind, silent, of });
+            }
         }
         let above_null = match &rs.above_null {
             Some(a) => {
@@ -612,6 +720,7 @@ fn panel(
             run_id: run,
             record: dir.to_string(),
             runs,
+            no_output,
             above_null,
         });
     }
@@ -767,8 +876,9 @@ pub fn measured_text(r: &Row) -> String {
 }
 
 /// "chance 0.250 · null 0.250".
+/// "chance 0.250 · null 0.250", with each control that gave no output as "noise: no output (0 samples)".
 pub fn controls_text(r: &Row) -> String {
-    r.controls.iter().map(|(k, x)| format!("{} {}", k.word(), value(*x))).collect::<Vec<_>>().join(" · ")
+    control_entries(r, " ").join(" · ")
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -785,18 +895,53 @@ const C_ROW_H: f64 = 16.0;
 const C_FAMILY_H: f64 = 19.0;
 const C_DOT_R: f64 = 4.5;
 
+/// The lower end of an axis: 0, or below 0 when a value drawn on it is negative (a correlation can be), rounded down
+/// to a tenth, so no mark lands left of the axis.
+fn low_end(values: impl IntoIterator<Item = f64>) -> f64 {
+    let min = values.into_iter().fold(0.0_f64, f64::min);
+    if min >= 0.0 {
+        0.0
+    } else {
+        // The small nudge keeps an exact tenth (−0.3, stored as −0.30000000000000004 × 10) from dropping a tenth more.
+        ((min * 10.0) + 1e-9).floor() / 10.0
+    }
+}
+
+/// The README figure's shared axis: from 0 (or below, see [`low_end`]) to 1 (or the largest value drawn).
+pub fn headline_axis(fig: &Figure) -> (f64, f64) {
+    let values: Vec<f64> = fig
+        .families
+        .iter()
+        .flat_map(|f| &f.panels)
+        .filter_map(|p| p.headline_row())
+        .flat_map(|r| std::iter::once(r.measured).chain(r.controls.iter().map(|(_, x)| *x)))
+        .collect();
+    (low_end(values.iter().copied()), values.iter().copied().fold(1.0_f64, f64::max))
+}
+
+/// "0 to 1", or "−0.1 to 1" when the axis goes below 0.
+pub fn axis_words(lo: f64) -> String {
+    if lo < 0.0 {
+        format!("\u{2212}{:.1} to 1", -lo)
+    } else {
+        "0 to 1".to_string()
+    }
+}
+
 /// The README figure as SVG text.
 pub fn svg(fig: &Figure, theme: Theme) -> String {
     let pal = theme.palette();
     let title = "Our measured values against the strongest control we ran, one headline value per experiment";
-    let explain =
-        "Every row shares one axis, 0 to 1, with higher better. The ring is the strongest of the controls we \
+    let explain = format!(
+        "Every row shares one axis, {}, with higher better. The ring is the strongest of the controls we \
                    ran on the same split, chance included; the dot is our measured value; the number at the right is \
-                   the dot minus the ring, then the ring's kind.";
+                   the dot minus the ring, then the ring's kind.",
+        axis_words(headline_axis(fig).0)
+    );
     let mut head = String::new();
     let mut y = MARGIN + 15.0;
     let _ = writeln!(head, r#"<text class="t1" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(title));
-    for l in wrap(explain, 11.0, W - 2.0 * MARGIN) {
+    for l in wrap(&explain, 11.0, W - 2.0 * MARGIN) {
         y += LINE_H;
         let _ = writeln!(head, r#"<text class="t2" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(&l));
     }
@@ -834,14 +979,8 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     }
 
     // The rows, grouped by family; families with nothing measured are only in the "Not yet run" line.
-    let px = |v: f64, hi: f64| C_PLOT_X0 + C_PLOT_W * v / hi;
-    let hi = fig
-        .families
-        .iter()
-        .flat_map(|f| &f.panels)
-        .filter_map(|p| p.headline_row())
-        .flat_map(|r| std::iter::once(r.measured).chain(r.controls.iter().map(|(_, x)| *x)))
-        .fold(1.0_f64, f64::max);
+    let (lo, hi) = headline_axis(fig);
+    let px = |v: f64, hi: f64| C_PLOT_X0 + C_PLOT_W * (v - lo) / (hi - lo);
     y += 22.0;
     let axis_y = y;
     y += 6.0;
@@ -880,9 +1019,17 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     // The shared axis: labels at the top, recessive grid lines through every row.
     let mut axis = String::new();
     if drawn > 0 {
-        for q in [0.0, 0.25, 0.5, 0.75, 1.0] {
-            let x = px(q * hi, hi);
-            let label = if q == 0.0 || q == 1.0 { end_label(q * hi) } else { format!("{}", q * hi) };
+        // 0 and the quarters up to the top; below 0, the lower end too.
+        let ticks: Vec<(f64, String)> = (lo < 0.0)
+            .then(|| (lo, end_label(lo)))
+            .into_iter()
+            .chain(
+                [0.0, 0.25, 0.5, 0.75, 1.0]
+                    .map(|q| (q * hi, if q == 0.0 || q == 1.0 { end_label(q * hi) } else { format!("{}", q * hi) })),
+            )
+            .collect();
+        for (v, label) in ticks {
+            let x = px(v, hi);
             let _ = writeln!(
                 axis,
                 r#"<text class="ax" x="{}" y="{}" text-anchor="middle">{}</text>"#,
@@ -945,13 +1092,14 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let height = (fy + MARGIN).ceil();
 
     let desc = format!(
-        "{title}: {}, grouped by family, each on one shared axis from 0 to 1 where higher is better. For each, the \
+        "{title}: {}, grouped by family, each on one shared axis from {} where higher is better. For each, the \
          filled dot is our measured value and the ring is the strongest of the controls we ran on the same split: the \
          one with the highest value among them, chance included (chance, a permutation null, or the same model given \
          noise, zero or shuffled input, as each experiment ran them). A line joins the two, and the number at the right \
          is the measured value minus that control, with the control's kind. Every measured quantity with all its \
          controls is in the detail figure, {DETAIL_LIGHT}.",
         plural(drawn, "experiment", "experiments"),
+        axis_words(lo),
     );
     let mut s = String::new();
     let _ = writeln!(
@@ -992,8 +1140,9 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
 fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> f64) {
     let cy = y + 8.0;
     let strong = strongest(r);
+    let silent: Vec<String> = r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text).collect();
     let tip = format!(
-        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        "{} · {} · {} ({}) · held out: {} · measured {} · {}{}{} · record {}",
         p.name,
         r.label,
         r.metric,
@@ -1003,8 +1152,10 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
         match strong {
             Some((k, x)) =>
                 format!("strongest control: {} {} · difference {}", k.word(), value(x), signed(r.measured - x)),
+            None if !silent.is_empty() => "no control with a value".to_string(),
             None => "no control in the record".to_string(),
         },
+        silent.iter().map(|t| format!(" · {t}")).collect::<String>(),
         r.above_null_text().map(|t| format!(" · {t}")).unwrap_or_default(),
         r.run_id
     );
@@ -1056,7 +1207,9 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
                 n(cy + 3.5),
                 value(r.measured)
             );
-            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">no control</text>"#, n(C_KIND_X), n(cy + 3.5));
+            // A control that gave no output is named as such, not left as a row without controls.
+            let what = if silent.is_empty() { "no control" } else { "no output" };
+            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">{what}</text>"#, n(C_KIND_X), n(cy + 3.5));
         }
     }
     s.push_str("</g>\n");
@@ -1070,13 +1223,17 @@ pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
     let pal = theme.palette();
     let mut body = String::new();
     let title = "Every measured quantity, each against all the controls we ran on the same split";
-    let explain = "Each row is one measured quantity over its metric's whole scale, 0 to 1, with better always to the \
+    // A row with a negative value (a correlation can be) runs below 0; say so only when one does.
+    let below = if fig.rows().any(|(_, r)| range(r).0 < 0.0) { " (below 0 where a value is negative)" } else { "" };
+    let explain = format!(
+        "Each row is one measured quantity over its metric's whole scale, 0 to 1{below}, with better always to the \
                    right (the axes of lower-is-better metrics are turned around). The dot is our measured value, the \
                    bar ±1 SD over seeds where there are several; the other marks are our controls. The values are \
-                   written at the right.";
+                   written at the right."
+    );
     let mut y = MARGIN + 15.0;
     let _ = writeln!(body, r#"<text class="t1" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(title));
-    for l in wrap(explain, 11.0, W - 2.0 * MARGIN) {
+    for l in wrap(&explain, 11.0, W - 2.0 * MARGIN) {
         y += LINE_H;
         let _ = writeln!(body, r#"<text class="t2" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(&l));
     }
@@ -1153,12 +1310,22 @@ pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
     s
 }
 
-/// The legend: the measured mark, then each control kind the figure uses, wrapping to more lines when needed.
-/// Returns the y below it.
+/// What a legend item shows.
+enum Item {
+    Measured,
+    Control(Kind),
+    NoOutput,
+}
+
+/// The legend: the measured mark, then each control kind the figure uses, then the no-output mark when a control
+/// gave none, wrapping to more lines when needed. Returns the y below it.
 fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
     let kinds: BTreeSet<Kind> = fig.rows().flat_map(|(_, r)| r.controls.iter().map(|(k, _)| *k)).collect();
-    let mut items: Vec<(Option<Kind>, &str)> = vec![(None, "our measured value (±1 seed SD)")];
-    items.extend(kinds.iter().map(|k| (Some(*k), k.legend())));
+    let mut items: Vec<(Item, &str)> = vec![(Item::Measured, "our measured value (±1 seed SD)")];
+    items.extend(kinds.iter().map(|k| (Item::Control(*k), k.legend())));
+    if fig.rows().any(|(_, r)| r.no_output.iter().any(NoOutput::is_total)) {
+        items.push((Item::NoOutput, "a control with no output to score, named at the right"));
+    }
     let mut x = x0;
     for (k, text) in items {
         let w = 16.0 + text_w(text, 11.0) * 0.86 + 18.0;
@@ -1168,7 +1335,7 @@ fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
         }
         let cy = y - 3.5;
         match k {
-            None => {
+            Item::Measured => {
                 let _ = writeln!(
                     s,
                     r#"<line class="sd" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
@@ -1179,12 +1346,31 @@ fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
                 );
                 let _ = writeln!(s, r#"<circle class="m" cx="{}" cy="{}" r="4.2"/>"#, n(x + 6.0), n(cy));
             }
-            Some(k) => s.push_str(&mark(k, x + 6.0, cy)),
+            Item::Control(k) => s.push_str(&mark(k, x + 6.0, cy)),
+            Item::NoOutput => s.push_str(&no_output_mark(x + 6.0, cy)),
         }
         let _ = writeln!(s, r#"<text class="lg" x="{}" y="{}">{}</text>"#, n(x + 16.0), n(y), esc(text));
         x += w;
     }
     y + 8.0
+}
+
+/// The mark of a control that gave no output: an empty dashed circle struck through, drawn beside its label and never
+/// on an axis, where it would read as a value.
+fn no_output_mark(x: f64, cy: f64) -> String {
+    let r = 4.2;
+    let d = r * std::f64::consts::FRAC_1_SQRT_2;
+    format!(
+        "<g class=\"no-output\"><circle class=\"kd\" cx=\"{}\" cy=\"{}\" r=\"{}\"/><line class=\"k\" x1=\"{}\" y1=\"{}\" \
+         x2=\"{}\" y2=\"{}\"/></g>\n",
+        n(x),
+        n(cy),
+        n(r),
+        n(x - d),
+        n(cy + d),
+        n(x + d),
+        n(cy - d)
+    )
 }
 
 /// A control's mark at (x, cy).
@@ -1229,6 +1415,18 @@ fn mark(k: Kind, x: f64, cy: f64) -> String {
             n(cy + 3.5),
             n(x + 3.5),
             n(cy - 3.5)
+        ),
+        // The zero input's square, sheared sideways: the same input, moved in time.
+        Kind::TimeShifted => format!(
+            r#"<polygon class="k" points="{},{} {},{} {},{} {},{}"/>"#,
+            n(x - 1.6),
+            n(cy - 3.4),
+            n(x + 4.8),
+            n(cy - 3.4),
+            n(x + 1.6),
+            n(cy + 3.4),
+            n(x - 4.8),
+            n(cy + 3.4)
         ),
         Kind::NoiseTrained => format!(r#"<circle class="k" cx="{}" cy="{}" r="{}"/>"#, n(x), n(cy), n(r)),
         // The null's diamond with a bar across it.
@@ -1330,15 +1528,19 @@ fn panel_svg(s: &mut String, p: &Panel, mut y: f64) -> f64 {
 
 /// The row's axis: the metric's whole scale, from 0 to 1 (or to the largest value drawn, should one exceed 1).
 /// Every row uses the same scale, so a small difference looks small.
+/// It starts below 0 when a value drawn is negative (see [`low_end`]).
 fn range(r: &Row) -> (f64, f64) {
     let sd = r.spread.unwrap_or(0.0).abs();
     let hi = r.controls.iter().map(|(_, x)| *x).fold(r.measured + sd, f64::max);
-    (0.0, hi.max(1.0))
+    let lo = low_end(std::iter::once(r.measured - sd).chain(r.controls.iter().map(|(_, x)| *x)));
+    (lo, hi.max(1.0))
 }
 
-/// An axis end: "0", "1", or the largest value when it exceeds 1.
+/// An axis end: "0", "1", the largest value when it exceeds 1, or a lower end below 0 ("−0.1", a minus sign).
 fn end_label(x: f64) -> String {
-    if x == x.round() {
+    if x < 0.0 {
+        format!("\u{2212}{:.1}", -x)
+    } else if x == x.round() {
         format!("{x:.0}")
     } else {
         format!("{x:.2}")
@@ -1387,8 +1589,10 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
         n(PLOT_X0 + PLOT_W),
         n(cy)
     );
-    for q in [0.25, 0.5, 0.75] {
-        let x = px(lo + q * (hi - lo));
+    // Ticks at the quarters of 0 to the top, and at 0 itself when the axis starts below it.
+    let zero = (lo < 0.0).then_some(0.0);
+    for v in zero.into_iter().chain([0.25, 0.5, 0.75].map(|q| q * hi)) {
+        let x = px(v);
         let _ = writeln!(
             s,
             r#"<line class="base" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
@@ -1422,11 +1626,19 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="4.2"/>"#, n(px(r.measured)), n(cy));
     let _ = writeln!(s, r#"<text class="v" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(cy + 3.5), esc(&measured_text(r)));
     // Lines break between controls, never inside one: each name and its value are joined by a no-break space.
-    let glued: Vec<String> = r.controls.iter().map(|(k, x)| format!("{}\u{a0}{}", k.word(), value(*x))).collect();
-    let lines = if glued.is_empty() { Vec::new() } else { wrap(&glued.join(" · "), 8.5, VALUES_W) };
+    let mut glued = control_entries(r, "\u{a0}");
+    glued.truncate(r.controls.len());
+    let mut lines = if glued.is_empty() { Vec::new() } else { wrap(&glued.join(" · "), 8.5, VALUES_W) };
     for (i, l) in lines.iter().enumerate() {
         let ly = cy + 3.5 + ROW_LINE * (i + 1) as f64;
         let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(ly), esc(l));
+    }
+    // A control with no output at all: its own line, the no-output mark and its label, and nothing on the axis.
+    for o in r.no_output.iter().filter(|o| o.is_total()) {
+        lines.push(o.text());
+        let ly = cy + 3.5 + ROW_LINE * lines.len() as f64;
+        s.push_str(&no_output_mark(VALUES_X + 4.2, ly - 3.0));
+        let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{}</text>"#, n(VALUES_X + 12.0), n(ly), esc(&o.text()));
     }
     s.push_str("</g>\n");
     y + 8.0 + ROW_LINE * (lines.len().max(1) as f64 + 1.0)
@@ -1499,6 +1711,7 @@ mod tests {
             run_id: "r1".into(),
             record: "fam/m".into(),
             runs: vec!["r1".into()],
+            no_output: vec![],
             above_null: None,
         }
     }
@@ -1879,6 +2092,198 @@ held_out = "trial"
         // No spec, no figure.
         std::fs::remove_file(repo.join(SPEC)).unwrap();
         assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).unwrap().is_none());
+    }
+
+    /// E10.2's shape: three seeds, a time-shifted input with output in each, and a noise input that gave none (null
+    /// value, 0 samples) in two seeds or in all three.
+    const NO_OUTPUT_RECORD: &str = r#"{"seeds": [0, 1, 2], "summary": {"r": 0.6, "sd": 0.01, "by_seed": {
+        "0": {"noise": {"samples": 94, "r": 0.0066}, "none": {"samples": 0, "r": null}, "shifted": {"samples": 190, "r": -0.04}},
+        "1": {"noise": {"samples": 0, "r": null}, "none": {"samples": 0, "r": null}, "shifted": {"samples": 190, "r": -0.05}},
+        "2": {"noise": {"samples": 0, "r": null}, "none": {"samples": 0, "r": null}, "shifted": {"samples": 196, "r": -0.03}}}}}"#;
+
+    fn no_output_spec(noise: &str) -> String {
+        format!(
+            r#"
+[[panel]]
+experiment = "E1.1"
+record = "fam/m"
+held_out = "word"
+[[panel.row]]
+label = "mel r"
+metric = "r"
+direction = "higher"
+measured = "/summary/r"
+spread = "/summary/sd"
+controls = [
+  {{ kind = "time_shifted", at = ["/summary/by_seed/0/shifted/r", "/summary/by_seed/1/shifted/r", "/summary/by_seed/2/shifted/r"] }},
+  {{ kind = "noise", at = ["/summary/by_seed/0/{noise}/r", "/summary/by_seed/1/{noise}/r", "/summary/by_seed/2/{noise}/r"], samples =["/summary/by_seed/0/{noise}/samples", "/summary/by_seed/1/{noise}/samples", "/summary/by_seed/2/{noise}/samples"] }},
+]
+"#
+        )
+    }
+
+    fn load_no_output(noise: &str) -> Result<Figure> {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        std::fs::write(repo.join(SPEC), no_output_spec(noise)).unwrap();
+        write(repo, "fam/m", "20261201T000000Z-a.json", NO_OUTPUT_RECORD);
+        Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).map(Option::unwrap)
+    }
+
+    /// The time-shifted input is a control kind of its own, with its own word, legend entry and mark.
+    #[test]
+    fn a_time_shifted_input_is_a_control_kind_of_its_own() {
+        let fig = load_no_output("noise").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(r.controls[0].0, Kind::TimeShifted);
+        assert!((r.controls[0].1 + 0.04).abs() < 1e-12, "{}", r.controls[0].1);
+        assert!(controls_text(r).starts_with("time-shifted -0.040 · "), "{}", controls_text(r));
+        let detail = detail_svg(&fig, Theme::Light);
+        assert!(detail.contains("input shifted in time"), "the legend names it");
+        let shape = mark(Kind::TimeShifted, 0.0, 0.0);
+        let others = [Kind::Noise, Kind::Zero, Kind::Shuffled, Kind::Null, Kind::NoiseTrained, Kind::ShuffledLabels];
+        assert!(others.iter().all(|k| mark(*k, 0.0, 0.0) != shape), "a mark of its own");
+        assert!(shape.contains(r#"class="k""#), "the controls' muted ink, like the others");
+    }
+
+    /// A negative value (a correlation can be one: E10.2's time-shifted input is about −0.04) moves the axis's lower
+    /// end below 0, to a tenth, in both figures and their words, so no mark lands left of the axis; with no negative
+    /// value the axis still starts at 0.
+    #[test]
+    fn a_negative_value_extends_the_axis_below_zero() {
+        assert_eq!(low_end([0.2, 0.0, 0.9]), 0.0);
+        assert_eq!(low_end([0.6, -0.0425]), -0.1);
+        assert_eq!(low_end([-0.3]), -0.3);
+        assert_eq!(low_end([-0.31]), -0.4);
+        assert_eq!(low_end([-1.0]), -1.0);
+        assert_eq!(end_label(-0.1), "\u{2212}0.1");
+        let fig = load_no_output("noise").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(range(r), (-0.1, 1.0));
+        assert_eq!(headline_axis(&fig), (-0.1, 1.0));
+        // The marks stay on the axis: the lowest value sits right of the axis start.
+        let x = PLOT_X0 + PLOT_W * (-0.04 - -0.1) / 1.1;
+        assert!(x > PLOT_X0, "{x}");
+        let detail = detail_svg(&fig, Theme::Light);
+        assert!(detail.contains(">\u{2212}0.1</text>"), "the lower end is labelled");
+        assert!(detail.contains("0 to 1 (below 0 where a value is negative)"));
+        let readme = svg(&fig, Theme::Light);
+        assert!(readme.contains("one axis, \u{2212}0.1 to 1,") && readme.contains("axis from \u{2212}0.1 to 1 where"));
+        assert!(readme.contains(">\u{2212}0.1</text>") && readme.contains(">0</text>"), "both the end and 0");
+        // Without a negative value nothing changes.
+        assert_eq!(range(&row("x", Direction::Higher, 0.5, Some(0.01), &[(Kind::Chance, 0.25)])), (0.0, 1.0));
+        assert!(!detail_svg(&figure(), Theme::Light).contains("below 0"));
+        assert!(svg(&figure(), Theme::Light).contains("one axis, 0 to 1,"));
+    }
+
+    /// A control with output in some seeds is the mean over those, and says how many gave none.
+    #[test]
+    fn a_control_with_output_in_some_seeds_is_their_mean_and_says_so() {
+        let fig = load_no_output("noise").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(r.controls.iter().map(|(k, _)| *k).collect::<Vec<_>>(), vec![Kind::TimeShifted, Kind::Noise]);
+        assert!((r.controls[1].1 - 0.0066).abs() < 1e-12);
+        assert_eq!(r.no_output, vec![NoOutput { kind: Kind::Noise, silent: 2, of: 3 }]);
+        assert!(
+            controls_text(r).ends_with("noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples)"),
+            "{}",
+            controls_text(r)
+        );
+    }
+
+    /// A control that gave no output in any seed has no value: it is never drawn on the axis, never written as 0,
+    /// and never left out as if it had not been run. Every page that lists controls says "no output (0 samples)".
+    #[test]
+    fn no_output_never_renders_as_zero() {
+        let fig = load_no_output("none").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(r.controls.iter().map(|(k, _)| *k).collect::<Vec<_>>(), vec![Kind::TimeShifted]);
+        assert_eq!(r.no_output, vec![NoOutput { kind: Kind::Noise, silent: 3, of: 3 }]);
+        assert_eq!(strongest(r).map(|(k, _)| k), Some(Kind::TimeShifted), "never the strongest control");
+        let text = controls_text(r);
+        assert!(text.ends_with(" · noise: no output (0 samples)"), "{text}");
+        for zero in ["noise 0", "noise\u{a0}0", "noise −0", "noise: 0"] {
+            assert!(!text.contains(zero), "{text}");
+        }
+        // The detail figure: no noise mark on the axis, the no-output mark and its label at the right.
+        let detail = detail_svg(&fig, Theme::Light);
+        // Two polygons: the time-shifted mark in the legend and on the axis; no noise triangle in either.
+        assert_eq!(detail.matches("<polygon").count(), 2);
+        assert!(!detail.contains("noise input"), "the legend lists only kinds drawn with a value");
+        assert_eq!(detail.matches(r#"<g class="no-output">"#).count(), 2, "one in the legend, one in the row");
+        assert!(detail.contains(">noise: no output (0 samples)</text>"));
+        assert!(!detail.contains("noise\u{a0}0") && !detail.contains("noise 0"));
+        // The README figure: the strongest control with a value, and the no-output control in the row's tip.
+        let readme = svg(&fig, Theme::Light);
+        assert!(readme.contains("strongest control: time-shifted"));
+        assert!(readme.contains(" · noise: no output (0 samples) · record "));
+        // No control with a value at all: the README figure says "no output", not "no control".
+        let mut only = fig.clone();
+        only.families[0].panels[0].rows[0].controls.clear();
+        let readme = svg(&only, Theme::Light);
+        assert!(readme.contains(">no output</text>") && !readme.contains(">no control</text>"));
+        assert_eq!(controls_text(&only.families[0].panels[0].rows[0]), "noise: no output (0 samples)");
+    }
+
+    /// No output is read only from a null value whose sample count is 0; anything else is an error, so a missing
+    /// number is never shown as no output, and no output never as a number.
+    #[test]
+    fn no_output_needs_a_null_value_and_zero_samples() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-a.json", NO_OUTPUT_RECORD);
+        let load = |controls: &str| {
+            let spec = format!(
+                "[[panel]]\nexperiment = \"E1.1\"\nrecord = \"fam/m\"\nheld_out = \"word\"\n[[panel.row]]\nlabel = \"r\"\n\
+                 metric = \"r\"\ndirection = \"higher\"\nmeasured = \"/summary/r\"\ncontrols = [{controls}]\n"
+            );
+            std::fs::write(repo.join(SPEC), spec).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+                .map(|_| ())
+                .map_err(|e| format!("{e:#}"))
+        };
+        // A null without `samples` is not a number.
+        let e = load(r#"{ kind = "noise", at = "/summary/by_seed/1/noise/r" }"#).unwrap_err();
+        assert!(e.contains("is not a number"), "{e}");
+        // A null whose count is not 0.
+        let e = load(
+            r#"{ kind = "noise", at = "/summary/by_seed/1/noise/r", samples = "/summary/by_seed/0/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("is null in record") && e.contains("is 94"), "{e}");
+        // A number whose count is 0.
+        let e = load(
+            r#"{ kind = "noise", at = "/summary/by_seed/0/noise/r", samples = "/summary/by_seed/1/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("is 0 in record") && e.contains("is not null"), "{e}");
+        // One count for each value.
+        let e = load(
+            r#"{ kind = "noise", at = ["/summary/by_seed/0/noise/r", "/summary/by_seed/1/noise/r"], samples = "/summary/by_seed/0/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("one pointer for each value"), "{e}");
+        // A count that is not a whole number.
+        let e =
+            load(r#"{ kind = "noise", at = "/summary/by_seed/1/noise/r", samples = "/summary/by_seed/0/noise/r" }"#)
+                .unwrap_err();
+        assert!(e.contains("is not a whole number of samples"), "{e}");
+        // Two controls of one kind, one with `samples`: which one a no-output note belongs to would be unclear.
+        let e = load(
+            r#"{ kind = "noise", at = "/summary/by_seed/0/noise/r", samples = "/summary/by_seed/0/noise/samples" },
+               { kind = "noise", at = "/summary/by_seed/0/shifted/r" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("the row's only noise control"), "{e}");
+        // A nominal chance value cannot take `samples`.
+        let e = load(
+            r#"{ kind = "chance", value = 0.5, note = "2 classes", samples = "/summary/by_seed/0/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("without `samples`"), "{e}");
+        // With output in every value, `samples` changes nothing.
+        load(r#"{ kind = "noise", at = "/summary/by_seed/0/noise/r", samples = "/summary/by_seed/0/noise/samples" }"#)
+            .unwrap();
     }
 
     /// The headline is the marked row, else the first; it must be higher-is-better, checked from the file alone (a

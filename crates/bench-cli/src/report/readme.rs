@@ -280,11 +280,13 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page) -> String {
                 figure::DARK,
                 figure::LIGHT
             );
-            s.push_str(
+            let _ = write!(
+                s,
                 "Each row is one experiment's headline value (the dot) against the strongest of the controls we ran \
                  on the same split (the ring): the highest of chance, a permutation null, or the same model given \
                  noise, zero or shuffled input. The number at the right is the dot minus the ring. All rows share one \
-                 axis, 0 to 1, higher is better.",
+                 axis, {}, higher is better.",
+                figure::axis_words(figure::headline_axis(f).0)
             );
             for p in f.families.iter().flat_map(|x| &x.panels) {
                 if let (Some(r), Some(t)) = (p.headline_row(), p.headline_row().and_then(figure::Row::above_null_text))
