@@ -20,11 +20,10 @@ These functions are experimental: their arguments and `AuditResult` may change i
   `crates/bench-cli/target/release/synaptext`; `cli=PATH` names it.
 - **A Python with numpy, scipy, scikit-learn and pandas** for the notebook. The core env (`synaptext setup core`, at
   `~/.synaptext/envs/core`) has them, and so may your own. The audit runs your code with this same interpreter.
-- **The `synaptext` Python package on the path.** The wheel installs the CLI only; it puts no package on Python's
-  path. The package is the `synaptext/` directory of a clone: start the notebook in the clone, or add it with
-  `import sys; sys.path.insert(0, "/path/to/Synaptext")`. With the wheel and no clone, the snapshot of the bench's
-  files that it unpacked holds the package too: `synaptext doctor --json` gives that directory as
-  `machine.workspace.repo`, which is the path to insert.
+- **The `synaptext` Python package.** `pip install` of the wheel into the notebook's Python installs the package
+  with the CLI, so `import synaptext` works there (`synaptext.__version__` is the wheel's version). In a clone, the
+  package is the clone's `synaptext/` directory: start the notebook in the clone. The audit modules need Python 3.10
+  or newer.
 
 Records go to `<out>/audit/<label>/<run_id>.json`; without `out`, to the workspace `synaptext audit` uses (`$SYNAPTEXT_ROOT`, else
 `~/.synaptext`). The tutorial writes to `audits/`, next to the notebook.
