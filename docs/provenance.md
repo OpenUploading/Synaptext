@@ -3,9 +3,11 @@
 <!-- description: Where the run records under results/ were made, which commit each one names, and how to check a record by what it carries. -->
 <!-- nav: Provenance -->
 
-This repository is a snapshot of commit `c5bd87c73cb4115390e1852ad7ca3372d1a132c4` of the project's private development repository, where the
-bench is developed and where its runs were made. Run records under [`results/`](../results/) are kept as they were
-written, so the `bench_commit` each one names is a commit of that repository, not of this one.
+The bench is developed in this repository and in a private development repository, and the two are kept in step:
+each change merged in one is brought to the other. This repository began as a snapshot of the private one's commit
+`c5bd87c73cb4115390e1852ad7ca3372d1a132c4`. The runs so far were made from the private repository, and run records
+under [`results/`](../results/) are kept as they were written, so the `bench_commit` each one names is a commit of
+that repository, not of this one.
 
 A record is checked by what it carries, not by its commit: its run id, the upstream commit and the numbered patches
 it ran with, the dataset version, and, where it records them, the sha256 of the data it read and of the scores it
