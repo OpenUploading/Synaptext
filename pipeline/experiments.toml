@@ -607,7 +607,7 @@ finding = "BLEU1@MTV 26.46 with EEG and 18.02 with noise input. SemKey original-
 [[experiment]]
 id = "E2.2"
 title = "EEG-To-Text (Wang & Ji) on ZuCo1 SR+NR+TSR: TF/AR x EEG/noise/zero/shuffled, 3 seeds"
-name = "EEG-To-Text · ZuCo 1.0"
+name = "Wang & Ji EEG-To-Text · ZuCo 1.0"
 issue = 36
 family = "reading_eeg"
 env = "core"
@@ -638,7 +638,7 @@ finding = "Teacher-forced BLEU-1 37.66 +/- 0.45. Autoregressive 8.75 +/- 1.07. 3
 [[experiment]]
 id = "E2.3"
 title = "EEG-To-Text (Wang & Ji) published recipe: ZuCo1 SR+NR + ZuCo2 NR (taskNRv2), TF/AR x EEG/noise/zero/shuffled, 3 seeds"
-name = "EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)"
+name = "Wang & Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)"
 issue = 62
 family = "reading_eeg"
 env = "core"
@@ -667,8 +667,8 @@ finding = "Wang & Ji's published recipe on ZuCo 1.0 SR+NR and 2.0 NR, 3 seeds, 1
 
 [[experiment]]
 id = "E2.4"
-title = "NeuSpeech (Jo et al.) BART and T5 on ZuCo1 SR+NR+TSR: training input x test input (EEG/noise), 3 seeds"
-name = "NeuSpeech · BART and T5"
+title = "Jo et al. BART and T5 (code: NeuSpeech/EEG-To-Text) on ZuCo1 SR+NR+TSR: training input x test input (EEG/noise), 3 seeds"
+name = "Jo et al. · BART and T5 (ZuCo 1.0)"
 issue = 37
 family = "reading_eeg"
 env = "core"
@@ -694,12 +694,12 @@ setup_differences = [
 ]
 tolerance_points = 2.0
 status = "done"
-finding = "NeuSpeech's BART and T5 on ZuCo 1.0 SR+NR+TSR, 3 seeds, sentence held out within task, 16 training-input x test-input x decoding cells: BLEU-1 as mean ± SD across seeds, EEG-trained and EEG-tested against noise-trained and noise-tested: T5 teacher-forced 0.4358 ± 0.0011 and 0.4351 ± 0.0030; T5 autoregressive 0.1562 ± 0.0037 and 0.1517 ± 0.0039; BART teacher-forced 0.3885 ± 0.0045 and 0.3941 ± 0.0018; BART autoregressive 0.1258 ± 0.0055 and 0.1342 ± 0.0014."
+finding = "Jo et al.'s BART and T5 (their code, NeuSpeech/EEG-To-Text) on ZuCo 1.0 SR+NR+TSR, 3 seeds, sentence held out within task, 16 training-input x test-input x decoding cells: BLEU-1 as mean ± SD across seeds, EEG-trained and EEG-tested against noise-trained and noise-tested: T5 teacher-forced 0.4358 ± 0.0011 and 0.4351 ± 0.0030; T5 autoregressive 0.1562 ± 0.0037 and 0.1517 ± 0.0039; BART teacher-forced 0.3885 ± 0.0045 and 0.3941 ± 0.0018; BART autoregressive 0.1258 ± 0.0055 and 0.1342 ± 0.0014."
 
 [[experiment]]
 id = "E2.5"
-title = "Controls: zero input, shuffled pairing, and a sentence-disjoint split (Wang BART and NeuSpeech T5 retrained)"
-name = "Sentence-disjoint retrain"
+title = "Controls: zero input, shuffled pairing, and Synaptext's revised ZuCo split (Wang & Ji BART and Jo et al.'s T5 retrained)"
+name = "Wang & Ji BART · revised ZuCo split"
 issue = 38
 family = "reading_eeg"
 env = "core"
@@ -714,11 +714,11 @@ datasets = ["zuco1"]
 methods = ["disjoint_split_e25"]
 setup_differences = [
     "the published value is Yin et al. 2025, Table 3, split (a): 51.22 on the original test set and 17.41 on the additional test set, whose difference, 33.81, the bench computes",
-    "Yin et al. score one model on two test sets, E2.5 trains one model per split (the E2.2 split and our sentence-disjoint split, `make_disjoint_split.py`: 103 cross-task duplicate slots and 19 within-task repeats dropped from ZuCo 1.0 SR+NR+TSR, then upstream's 80/10/10 cut) and scores each on its own test set",
+    "Yin et al. score one model on two test sets, E2.5 trains one model per split (the E2.2 split and Synaptext's revised ZuCo split, `make_disjoint_split.py`: 103 cross-task duplicate slots and 19 within-task repeats dropped from ZuCo 1.0 SR+NR+TSR, then upstream's 80/10/10 cut) and scores each on its own test set",
     "Yin et al.'s split (a) holds out subjects, with a text-stimuli leakage ratio of 22.50%",
     "the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split",
     "on Yin et al.'s split (f), EEG2Text scores 24.49 on the original test set and 23.71 on the additional one",
-    "the models are Wang BART (E2.2 recipe) and NeuSpeech T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
+    "the models are Wang & Ji BART (E2.2 recipe) and Jo et al.'s T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
     "T5 with gradient checkpointing",
     "seeds, env and data as E2.2 and E2.4",
 ]
@@ -733,7 +733,7 @@ setup_differences = [
 criterion = "relative"
 relative_fraction = 0.5
 status = "done"
-finding = "Teacher-forced BLEU-1, a model trained on the E2.2 split minus a model trained on the sentence-disjoint split, each scored on its own test set: 0.46 (Wang BART) and 0.91 (T5). Autoregressive: -0.97 (Wang BART) and 1.76 (T5). 3 seeds. On the disjoint split, by the separation rule of docs/research.md (better by more than twice the seed SD, and by at least 0.01), EEG input is not separated from noise, zero or shuffled input for either model or decoding mode: the largest difference is 0.0072 (Wang BART, autoregressive, EEG minus zero)."
+finding = "Teacher-forced BLEU-1, a model trained on the E2.2 split minus a model trained on the revised ZuCo split, each scored on its own test set: 0.46 (Wang & Ji BART) and 0.91 (Jo et al.'s T5). Autoregressive: -0.97 (Wang & Ji BART) and 1.76 (Jo et al.'s T5). 3 seeds. On the revised split, by the separation rule of docs/research.md (better by more than twice the seed SD, and by at least 0.01), EEG input is not separated from noise, zero or shuffled input for either model or decoding mode: the largest difference is 0.0072 (Wang & Ji BART, autoregressive, EEG minus zero)."
 
 # GLIM trained from scratch: upstream train.py as written (8 GPUs DDP, batch 72 per GPU, 200 epochs) through
 # glim_shim.py train (file logger, resume after preemption), then E2.1's four test passes and scoring on the

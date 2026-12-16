@@ -39,6 +39,14 @@
 # is not no output (E10.1's zero input: a constant prediction leaves r undefined): leave that control out of the
 # figure and say why in the experiment's finding, rather than give it `samples`. Each control is an inline table and
 # must stay on one line, however long: TOML does not let an inline table break across lines.
+# Task (panel field, a row may override it): what the row decodes, so that a reader compares only rows of one task:
+# word_classification, keystroke_classification, speech_detection, phoneme_classification, word_retrieval,
+# audio_retrieval, sentence_retrieval, controlled_sentence_decoding (the reference fed in as the decoder's prefix:
+# teacher forcing), open_vocabulary_sentence_decoding (no reference prefix, no fixed vocabulary),
+# continuous_semantic_decoding, speech_reconstruction. Every row has one; `synaptext dashboard --check` fails otherwise.
+# rescore = { file, run } (row field): the row's values come from a re-score of its record's saved outputs with no
+# retraining, a JSON file under docs/audits/; `measured`, `spread` and every control's `at` point into it, `run` points
+# to the run id it re-scored, which must be the run the row reads, and its controls name no other record.
 # Axes run from 0; a negative value (a correlation can be one) moves the lower end below 0, rounded down to a tenth.
 
 # The plan phases the figure covers; their experiments that have not started are listed as "not yet run".
@@ -48,6 +56,7 @@ phases = [1, 2, 3, 4, 5, 9, 10]
 
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "inner_speech_eeg/riemann_lr_h1"
 held_out = "trial"
 
@@ -113,11 +122,12 @@ controls = [{ kind = "chance", value = 0.25, note = "4 classes" }]
 
 [[panel]]
 experiment = "E2.1"
+task = "sentence_retrieval"
 record = "reading_eeg/glim_e21"
 held_out = "sentence"
 
 [[panel.row]]
-label = "24-way identification"
+label = "24-way sentence match after text generation"
 metric = "nway24"
 direction = "higher"
 measured = "/summary/eeg/nway24"
@@ -131,6 +141,7 @@ controls = [
 
 [[panel.row]]
 label = "BLEU-1 (MTV)"
+task = "open_vocabulary_sentence_decoding"
 metric = "bleu1_mtv"
 direction = "higher"
 measured = "/summary/eeg/bleu1_mtv"
@@ -142,6 +153,7 @@ controls = [
 
 [[panel]]
 experiment = "E2.2"
+task = "controlled_sentence_decoding"
 record = "reading_eeg/eeg_to_text_wang_e22"
 # The record's cross_task_overlap: 7 of the 112 test sentences are in another task's training split (NR and TSR).
 held_out = "sentence within task (partial overlap: 7 of 112 test sentences in another task's training split)"
@@ -162,6 +174,7 @@ controls = [
 
 [[panel.row]]
 label = "generation · BLEU-1, NLTK on subwords"
+task = "open_vocabulary_sentence_decoding"
 metric = "bleu1_nltk_bpe"
 direction = "higher"
 measured = "/summary/ar_eeg/bleu1_nltk_bpe"
@@ -174,6 +187,7 @@ controls = [
 
 [[panel]]
 experiment = "E2.3"
+task = "controlled_sentence_decoding"
 record = "reading_eeg/eeg_to_text_wang_e23"
 # The record's cross_task_overlap: 4 of the 106 test sentences are in training, 3 of NR v2.0's 36 in its own split.
 held_out = "sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own)"
@@ -192,6 +206,7 @@ controls = [
 
 [[panel]]
 experiment = "E2.4"
+task = "controlled_sentence_decoding"
 record = "reading_eeg/neuspeech_e24"
 # E2.2's split: the same Wang v1 pickles, task set (task1_task2_task3), participants and unique_sent 80/10/10 per task
 # (families/reading_eeg/SPEC.md §2.2, verified; both records give n_test 1198). E2.4's record has no
@@ -199,7 +214,7 @@ record = "reading_eeg/neuspeech_e24"
 held_out = "sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2)"
 
 [[panel.row]]
-label = "BART · teacher forcing · BLEU-1"
+label = "BART · teacher forcing · BLEU-1, NLTK on subwords"
 metric = "bleu1"
 direction = "higher"
 measured = "/summary/bart_eeg_eeg_tf/bleu1"
@@ -212,7 +227,7 @@ controls = [
 ]
 
 [[panel.row]]
-label = "T5 · teacher forcing · BLEU-1"
+label = "T5 · teacher forcing · BLEU-1, NLTK on subwords"
 metric = "bleu1"
 direction = "higher"
 measured = "/summary/t5_eeg_eeg_tf/bleu1"
@@ -226,11 +241,17 @@ controls = [
 
 [[panel]]
 experiment = "E2.5"
+task = "controlled_sentence_decoding"
 record = "reading_eeg/disjoint_split_e25"
-held_out = "sentence (disjoint across tasks)"
+# The revised ZuCo split is Synaptext's (families/reading_eeg/SPEC.md, C4 split). Its canonical sentences are disjoint
+# across train, validation and test, but one participant's labels are not (SPEC note of 2026-12-10): 27 of the 1,068
+# test rows share a training unit's label and 197 a validation unit's. Both denominators are shown: the record's
+# 1,068 rows, and the 844 rows left when both groups are dropped, from a re-score of the same run's saved outputs with
+# no retraining (SPEC note of 2026-12-11; docs/audits/e25-rescore/e25-rescore.json).
+held_out = "sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label"
 
 [[panel.row]]
-label = "Wang BART · teacher forcing · word BLEU-1"
+label = "Wang & Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows"
 metric = "bleu1"
 direction = "higher"
 measured = "/summary/wang_eeg_tf/bleu1"
@@ -241,13 +262,28 @@ controls = [
   { kind = "shuffled", at = "/summary/wang_shuffled_tf/bleu1" },
 ]
 
+[[panel.row]]
+label = "Wang & Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored"
+metric = "bleu1"
+direction = "higher"
+held_out = "sentence, revised ZuCo split: the 844 of 1,068 test rows that share no training or validation label"
+rescore = { file = "docs/audits/e25-rescore/e25-rescore.json", run = "/e25_run_id" }
+measured = "/cells/tf_eeg/without_both/bleu1/mean"
+spread = "/cells/tf_eeg/without_both/bleu1/seed_sd"
+controls = [
+  { kind = "noise", at = "/cells/tf_noise/without_both/bleu1/mean" },
+  { kind = "zero", at = "/cells/tf_zero/without_both/bleu1/mean" },
+  { kind = "shuffled", at = "/cells/tf_shuffled/without_both/bleu1/mean" },
+]
+
 [[panel]]
 experiment = "E2.6"
+task = "sentence_retrieval"
 record = "reading_eeg/glim_e26"
 held_out = "sentence"
 
 [[panel.row]]
-label = "24-way identification"
+label = "24-way sentence match after text generation"
 metric = "nway24"
 direction = "higher"
 measured = "/summary/eeg/nway24"
@@ -261,6 +297,7 @@ controls = [
 
 [[panel.row]]
 label = "BLEU-1 (MTV)"
+task = "open_vocabulary_sentence_decoding"
 metric = "bleu1_mtv"
 direction = "higher"
 measured = "/summary/eeg/bleu1_mtv"
@@ -274,6 +311,7 @@ controls = [
 
 [[panel]]
 experiment = "E4.1"
+task = "speech_detection"
 record = "listening_meg/libribrain_speech"
 held_out = "session"
 
@@ -297,6 +335,7 @@ controls = [
 
 [[panel]]
 experiment = "E4.2"
+task = "phoneme_classification"
 record = "listening_meg/libribrain_phoneme"
 held_out = "session"
 
@@ -319,6 +358,7 @@ controls = [
 
 [[panel]]
 experiment = "E4.3"
+task = "word_retrieval"
 record = "listening_meg/megxl_word_retrieval"
 held_out = "segment"
 
@@ -350,6 +390,7 @@ controls = [
 
 [[panel]]
 experiment = "E4.4"
+task = "audio_retrieval"
 record = "listening_meg/brainmagick_gwilliams"
 held_out = "segment"
 
@@ -375,6 +416,7 @@ controls = [
 
 [[panel]]
 experiment = "E4.6"
+task = "audio_retrieval"
 record = "listening_meg/brainmagick_brennan"
 held_out = "segment"
 
@@ -402,6 +444,7 @@ controls = [
 
 [[panel]]
 experiment = "E5.2"
+task = "continuous_semantic_decoding"
 record = "semantic_fmri/tang2023_decoder_s1"
 held_out = "story"
 
@@ -435,6 +478,7 @@ controls = [
 
 [[panel]]
 experiment = "E5.3"
+task = "continuous_semantic_decoding"
 record = "semantic_fmri/tang2023_decoder_s2"
 held_out = "story"
 
@@ -465,6 +509,7 @@ controls = [
 
 [[panel]]
 experiment = "E9.1"
+task = "keystroke_classification"
 record = "foundation/ubm_base_eeg_typing"
 held_out = "sentence"
 
@@ -510,6 +555,7 @@ controls = [
 
 [[panel]]
 experiment = "E9.3"
+task = "word_retrieval"
 record = "foundation/ubm_base_eeg_speech"
 held_out = "story position"
 
@@ -558,6 +604,7 @@ controls = [
 
 [[panel]]
 experiment = "E10.1"
+task = "speech_reconstruction"
 record = "intracranial/verwoert_linear"
 held_out = "contiguous tenth of the recording"
 
@@ -585,6 +632,7 @@ controls = [
 
 [[panel]]
 experiment = "E10.2"
+task = "speech_reconstruction"
 record = "intracranial/angrick_delayed_synthesis"
 held_out = "closed-loop session"
 

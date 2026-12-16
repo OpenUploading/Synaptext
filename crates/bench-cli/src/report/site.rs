@@ -714,7 +714,7 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
     let _ = write!(
         s,
         "<details class=\"exp\" id=\"exp-{id}\" data-exp=\"{id}\"><summary><span class=\"id\">{id}</span>\
-         <span class=\"what\"><b>{name}</b><small>{what} · held-out unit: {units} · measured only</small></span>\
+         <span class=\"what\"><b>{name}</b><small>{what} · task: {tasks} · held-out unit: {units} · measured only</small></span>\
          <span class=\"n\" title=\"Measured quantities\">{measured}<small>measured</small></span>\
          <span class=\"n\" title=\"Not yet run\">0<small>not yet run</small></span>\
          <span class=\"n\" title=\"Runs with a record\">{runs}<small>{runs_word}</small></span>\
@@ -722,6 +722,7 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
         id = esc(id),
         name = esc(&ctx.name(id)),
         what = esc(&what.join(" · ")),
+        tasks = esc(&p.tasks()),
         units = esc(&p.held_out()),
         measured = p.rows.len(),
         runs = runs.len(),
@@ -730,8 +731,8 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
     );
     let sc = (0.0, 1.0);
     s.push_str(
-        "<div class=\"tablewrap\"><table class=\"rows\"><thead><tr><th>Condition · our controls</th><th>Metric</th>\
-         <th>Held-out unit</th><th class=\"r\">Measured ± SD</th><th class=\"mk\">On a scale from 0 to 1</th>\
+        "<div class=\"tablewrap\"><table class=\"rows\"><thead><tr><th>Task</th><th>Condition · our controls</th>\
+         <th>Metric</th><th>Held-out unit</th><th class=\"r\">Measured ± SD</th><th class=\"mk\">On a scale from 0 to 1</th>\
          <th class=\"r\">Run</th></tr></thead><tbody>",
     );
     for (i, r) in p.rows.iter().enumerate() {
@@ -739,7 +740,8 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
         let _ = write!(
             s,
             "<tr data-id=\"{id}:{i}\" data-family=\"{f}\" data-dataset=\"{d}\" data-metric=\"{m}\" data-search=\"{q}\" \
-             tabindex=\"0\"><td>{label}<br><small>{controls}</small></td><td><code>{m}</code></td><td>{held}</td>",
+             tabindex=\"0\"><td>{task}</td><td>{label}<br><small>{controls}</small></td><td><code>{m}</code></td><td>{held}</td>",
+            task = esc(r.task_text()),
             id = esc(id),
             f = esc(family),
             d = esc(&dataset),
@@ -753,12 +755,16 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
         if let Some(sd) = r.spread {
             let _ = write!(s, " <small>± {}</small>", esc(&fmt_fixed(sd, 4)));
         }
+        // A re-scored row links the re-score file its values come from, not the record it re-scored.
+        let (href, what) = match &r.source {
+            Some(f) => (f.clone(), "re-score"),
+            None => (format!("results/{}/{}.json", r.record, r.run_id), "record"),
+        };
         let _ = write!(
             s,
-            "</td><td class=\"mk\">{}</td><td class=\"r\"><a href=\"{{{{repository}}}}/blob/{{{{commit}}}}/results/{}/{}.json\">record</a></td></tr>",
+            "</td><td class=\"mk\">{}</td><td class=\"r\"><a href=\"{{{{repository}}}}/blob/{{{{commit}}}}/{}\">{what}</a></td></tr>",
             strip(Some(r.measured), r.spread, sc),
-            esc(&r.record),
-            esc(&r.run_id)
+            esc(&href),
         );
     }
     s.push_str("</tbody></table></div></details>");
@@ -1538,7 +1544,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             repo.join(figure::SPEC),
-            "[[panel]]\nexperiment = \"E9.1\"\nrecord = \"found/u\"\nheld_out = \"sentence\"\n[[panel.row]]\n\
+            "[[panel]]\nexperiment = \"E9.1\"\ntask = \"keystroke_classification\"\nrecord = \"found/u\"\nheld_out = \"sentence\"\n[[panel.row]]\n\
              label = \"probe · sentence held out\"\nmetric = \"balanced accuracy\"\ndirection = \"higher\"\n\
              measured = \"/summary/acc/mean\"\nspread = \"/summary/acc/sd\"\ncontrols = [\
              { kind = \"chance\", value = 0.0344828, note = \"29 keys\" }, { kind = \"null\", at = \"/summary/null\" }, \

@@ -313,8 +313,8 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page) -> String {
             );
             s.push_str("<details>\n<summary>The same values as a table</summary>\n\n");
             s.push_str(
-                "| Experiment | Measured quantity | Metric | Measured | Our controls | Held out | Runs |\n\
-                 |---|---|---|---:|---|---|---:|\n",
+                "| Experiment | Task | Measured quantity | Metric | Measured | Our controls | Held out | Runs |\n\
+                 |---|---|---|---|---:|---|---|---:|\n",
             );
             for (p, r) in f.rows() {
                 let id = match p.phase {
@@ -327,7 +327,8 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page) -> String {
                 }
                 let _ = writeln!(
                     s,
-                    "| {id} | {} | {} ({}) | {} | {} | {} | {} |",
+                    "| {id} | {} | {} | {} ({}) | {} | {} | {} | {} |",
+                    r.task_text(),
                     cell(&r.label),
                     cell(&r.metric),
                     r.direction.text(),
@@ -427,11 +428,11 @@ mod tests {
     const README: &str = "# Bench\n\nIntro.\n\n## Results\n\n<!-- results:start -->\n<!-- results:end -->\n\n## More\n";
 
     /// The figure: one measured row with a noise control for E2.1 (method m2), and E2.2, whose record does not exist.
-    const FIG: &str = "[[panel]]\nexperiment = \"E2.1\"\nrecord = \"fam/m2\"\nheld_out = \"sentence\"\n\
+    const FIG: &str = "[[panel]]\nexperiment = \"E2.1\"\ntask = \"controlled_sentence_decoding\"\nrecord = \"fam/m2\"\nheld_out = \"sentence\"\n\
         [[panel.row]]\nlabel = \"teacher forcing · BLEU-1\"\nmetric = \"bleu1\"\ndirection = \"higher\"\n\
         measured = \"/summary/eeg/bleu1\"\nspread = \"/summary/eeg/bleu1_seed_sd\"\n\
         controls = [{ kind = \"noise\", at = \"/summary/noise/bleu1\" }]\n\
-        [[panel]]\nexperiment = \"E2.2\"\nrecord = \"fam/m5\"\nheld_out = \"sentence\"\n";
+        [[panel]]\nexperiment = \"E2.2\"\ntask = \"controlled_sentence_decoding\"\nrecord = \"fam/m5\"\nheld_out = \"sentence\"\n";
 
     /// m2's record: the comparison row `synaptext report` reads, and the summary the figure reads.
     fn m2(comparison: &str, bleu1: f64) -> String {
@@ -546,9 +547,10 @@ mod tests {
             decoder draws on the brain signal. All rows share one axis, 0 to 1, higher is better.\n\n\
             Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
             <details>\n<summary>The same values as a table</summary>\n\n\
-            | Experiment | Measured quantity | Metric | Measured | Our controls | Held out | Runs |\n\
-            |---|---|---|---:|---|---|---:|\n\
-            | [EEG-To-Text · ZuCo 1.0](results/README.md#E2.1) | teacher forcing · BLEU-1 | bleu1 (higher is better) | 0.088 ± 0.011 | \
+            | Experiment | Task | Measured quantity | Metric | Measured | Our controls | Held out | Runs |\n\
+            |---|---|---|---|---:|---|---|---:|\n\
+            | [EEG-To-Text · ZuCo 1.0](results/README.md#E2.1) | controlled sentence decoding | teacher forcing · BLEU-1 | \
+            bleu1 (higher is better) | 0.088 ± 0.011 | \
             noise 0.106 | sentence | 1 |\n\n</details>\n\n\
             Every experiment run, with its runs and records: [results/README.md](results/README.md) · the data table of \
             every record: [results/index.csv](results/index.csv).\n<!-- results:end -->\n\n## More\n";

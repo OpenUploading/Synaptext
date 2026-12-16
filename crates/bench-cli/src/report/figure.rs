@@ -71,6 +71,8 @@ struct PanelSpec {
     record: String,
     tag: Option<String>,
     held_out: String,
+    /// The task every row of the panel decodes, unless a row names its own.
+    task: Option<Task>,
     #[serde(default)]
     row: Vec<RowSpec>,
 }
@@ -84,8 +86,13 @@ struct RowSpec {
     measured: Pointer,
     spread: Option<Pointer>,
     held_out: Option<String>,
+    /// The task this row decodes (overrides the panel's).
+    task: Option<Task>,
     record: Option<String>,
     tag: Option<String>,
+    /// The row's values come from a re-score of its record's saved outputs, committed under docs/audits/: `measured`,
+    /// `spread` and every control's `at` point into that file instead of the record.
+    rescore: Option<RescoreSpec>,
     /// The row reads the latest record whose `summary` has this key (a condition such as `train13`), so two rows of
     /// one directory can read the records of two runs: the rule `synaptext report` applies to a target's condition.
     condition: Option<String>,
@@ -121,6 +128,66 @@ struct ControlSpec {
     /// where its count is 0 is a control that produced nothing to score: shown as "no output (0 samples)", never as a
     /// value. Without `samples`, every value must be a number.
     samples: Option<Pointer>,
+}
+
+/// A re-score of a run's saved outputs with no retraining (E2.5 on fewer test rows): `file` is a JSON file under
+/// docs/audits/, and `run` points to the run id it re-scored in that file, which must be the run the row reads.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RescoreSpec {
+    file: String,
+    run: String,
+}
+
+/// The directory a re-score file must be in.
+pub const AUDITS: &str = "docs/audits/";
+
+/// What a row decodes, so that a reader compares only rows of one task: word retrieval is not sentence decoding, and
+/// a teacher-forced sentence score is not an open-vocabulary one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Task {
+    /// A closed set of words, each trial one class (inner speech: four words).
+    WordClassification,
+    /// A closed set of keys, each keystroke one class (EEG typing).
+    KeystrokeClassification,
+    /// Speech against silence, window by window.
+    SpeechDetection,
+    /// A closed set of phonemes, window by window.
+    PhonemeClassification,
+    /// The heard word among a set of candidate words.
+    WordRetrieval,
+    /// The heard speech segment among a set of candidate audio segments.
+    AudioRetrieval,
+    /// The read sentence among a set of candidate sentences (GLIM: matched after text generation).
+    SentenceRetrieval,
+    /// Sentence text scored with the reference fed in as the decoder's prefix (teacher forcing).
+    ControlledSentenceDecoding,
+    /// Sentence text generated with no reference prefix and no fixed vocabulary.
+    OpenVocabularySentenceDecoding,
+    /// The meaning of continuous speech, decoded as text against the story (Tang et al.).
+    ContinuousSemanticDecoding,
+    /// The audio of speech, as a spectrogram or synthesized sound.
+    SpeechReconstruction,
+}
+
+impl Task {
+    /// The words the tables show.
+    pub fn text(self) -> &'static str {
+        match self {
+            Task::WordClassification => "word classification",
+            Task::KeystrokeClassification => "keystroke classification",
+            Task::SpeechDetection => "speech detection",
+            Task::PhonemeClassification => "phoneme classification",
+            Task::WordRetrieval => "word retrieval",
+            Task::AudioRetrieval => "audio retrieval",
+            Task::SentenceRetrieval => "sentence retrieval",
+            Task::ControlledSentenceDecoding => "controlled sentence decoding",
+            Task::OpenVocabularySentenceDecoding => "open-vocabulary sentence decoding",
+            Task::ContinuousSemanticDecoding => "continuous semantic decoding",
+            Task::SpeechReconstruction => "speech reconstruction",
+        }
+    }
 }
 
 /// One JSON pointer, or several whose mean is drawn.
@@ -238,6 +305,8 @@ pub struct Row {
     pub metric: String,
     pub direction: Direction,
     pub held_out: String,
+    /// What the row decodes.
+    pub task: Task,
     pub measured: f64,
     pub spread: Option<f64>,
     pub controls: Vec<(Kind, f64)>,
@@ -246,6 +315,8 @@ pub struct Row {
     /// The record the measured value comes from: its run id, and its directory under results/ (`<family>/<method>`).
     pub run_id: String,
     pub record: String,
+    /// The re-score file under docs/audits/ the values come from, when they are not the record's own.
+    pub source: Option<String>,
     /// Every non-smoke run record of that directory (and tag) that measured this quantity: the measured value's
     /// pointer resolves in it (and, with `condition`, its summary has that key). Oldest first; `run_id` is among them.
     /// The "Runs" of the README table and the "runs" of results/README.md count the same thing.
@@ -347,6 +418,19 @@ impl Panel {
         let mut seen = BTreeSet::new();
         let units: Vec<&str> = self.rows.iter().map(|r| r.held_out.as_str()).filter(|u| seen.insert(*u)).collect();
         units.join(", ")
+    }
+    /// The tasks of the panel's rows, in row order, each once.
+    pub fn tasks(&self) -> String {
+        let mut seen = BTreeSet::new();
+        let tasks: Vec<&str> = self.rows.iter().map(|r| r.task).filter(|t| seen.insert(*t)).map(Task::text).collect();
+        tasks.join(", ")
+    }
+}
+
+impl Row {
+    /// The row's task as table text.
+    pub fn task_text(&self) -> &'static str {
+        self.task.text()
     }
 }
 
@@ -516,6 +600,18 @@ impl Records {
         }
         Ok(self.loaded[&key].clone())
     }
+
+    /// A re-score file, as its path and JSON: a `.json` file under docs/audits/.
+    fn rescore(&self, r: &RescoreSpec) -> Result<(String, serde_json::Value)> {
+        let f = r.file.trim();
+        if !f.starts_with(AUDITS) || !f.ends_with(".json") || f.contains("..") {
+            bail!("rescore file {f:?} must be a .json file under {AUDITS}");
+        }
+        let p = self.repo.join(f);
+        let text = std::fs::read_to_string(&p).with_context(|| format!("reading {f}"))?;
+        let v = records::parse_value(&text).with_context(|| format!("parsing {f}"))?;
+        Ok((f.to_string(), v))
+    }
 }
 
 /// The number at `p` in `v` (the mean of several).
@@ -631,6 +727,12 @@ fn panel(
         .or_else(|| main.get("n_seeds").and_then(serde_json::Value::as_u64).map(|n| n as usize));
     for rs in &ps.row {
         let what = || format!("row {:?}", rs.label);
+        let Some(task) = rs.task.or(ps.task) else {
+            bail!(
+                "{}: no `task`: give the panel or the row one, so that it is compared only with rows of its task",
+                what()
+            );
+        };
         let (dir, tag) = match &rs.record {
             Some(d) => (d.as_str(), rs.tag.as_deref()),
             None => (ps.record.as_str(), ps.tag.as_deref()),
@@ -642,10 +744,35 @@ fn panel(
                 None => bail!("{}: no record in results/{dir}", what()),
             }
         };
-        let measured = resolve(&v, &rs.measured, &run).with_context(what)?;
-        let runs = cache.measured_in(dir, tag, cond, &rs.measured)?;
+        // A re-scored row reads its values from the re-score file, which must name the run the row reads.
+        let (src, source) = match &rs.rescore {
+            Some(rsc) => {
+                let (file, sv) = cache.rescore(rsc).with_context(what)?;
+                let named = sv.pointer(&rsc.run).and_then(serde_json::Value::as_str);
+                if named != Some(run.as_str()) {
+                    bail!(
+                        "{}: {file} re-scored run {:?}, but the row reads run {run}",
+                        what(),
+                        named.unwrap_or("none")
+                    );
+                }
+                if rs.controls.iter().any(|c| c.record.is_some()) {
+                    bail!(
+                        "{}: a re-scored row's controls come from its re-score file, not from another record",
+                        what()
+                    );
+                }
+                (sv, Some(file))
+            }
+            None => (v.clone(), None),
+        };
+        let measured = resolve(&src, &rs.measured, &run).with_context(what)?;
+        let runs = match &source {
+            Some(_) => vec![run.clone()],
+            None => cache.measured_in(dir, tag, cond, &rs.measured)?,
+        };
         let spread = match &rs.spread {
-            Some(p) => Some(resolve(&v, p, &run).with_context(what)?),
+            Some(p) => Some(resolve(&src, p, &run).with_context(what)?),
             None => None,
         };
         let mut controls = Vec::new();
@@ -664,8 +791,12 @@ fn panel(
                         Some(d) => (d.as_str(), c.tag.as_deref(), None),
                         None => (dir, tag, cond),
                     };
-                    let Some((crun, cv)) = cache.get(cdir, ctag, ccond)? else {
-                        bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word());
+                    let (crun, cv) = match &source {
+                        Some(_) => (run.clone(), src.clone()),
+                        None => match cache.get(cdir, ctag, ccond)? {
+                            Some(l) => l,
+                            None => bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word()),
+                        },
                     };
                     resolve_control(&cv, p, c.samples.as_ref(), &crun)
                         .with_context(|| format!("{}: its {} control", what(), c.kind.word()))?
@@ -713,12 +844,14 @@ fn panel(
             metric: rs.metric.clone(),
             direction: rs.direction,
             held_out: rs.held_out.clone().unwrap_or_else(|| ps.held_out.clone()),
+            task,
             measured,
             spread,
             controls,
             notes,
             run_id: run,
             record: dir.to_string(),
+            source,
             runs,
             no_output,
             above_null,
@@ -1146,8 +1279,9 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
     let strong = strongest(r);
     let silent: Vec<String> = r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text).collect();
     let tip = format!(
-        "{} · {} · {} ({}) · held out: {} · measured {} · {}{}{} · record {}",
+        "{} · {} · {} · {} ({}) · held out: {} · measured {} · {}{}{} · record {}",
         p.name,
+        r.task_text(),
         r.label,
         r.metric,
         r.direction.text(),
@@ -1566,7 +1700,8 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let px = |v: f64| PLOT_X0 + PLOT_W * (v - left) / (right - left);
     let controls = controls_text(r);
     let tip = format!(
-        "{} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        r.task_text(),
         r.label,
         r.metric,
         r.direction.text(),
@@ -1710,12 +1845,14 @@ mod tests {
             metric: "acc".into(),
             direction,
             held_out: "session".into(),
+            task: Task::WordClassification,
             measured,
             spread,
             controls: controls.to_vec(),
             notes: vec![],
             run_id: "r1".into(),
             record: "fam/m".into(),
+            source: None,
             runs: vec!["r1".into()],
             no_output: vec![],
             above_null: None,
@@ -2026,6 +2163,7 @@ mod tests {
     const SPEC_OK: &str = r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "fam/m"
 held_out = "session"
 [[panel.row]]
@@ -2041,6 +2179,7 @@ controls = [
 ]
 [[panel]]
 experiment = "E1.2"
+task = "word_classification"
 record = "fam/none"
 held_out = "trial"
 "#;
@@ -2113,6 +2252,7 @@ held_out = "trial"
             r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "fam/m"
 held_out = "word"
 [[panel.row]]
@@ -2241,7 +2381,7 @@ controls = [
         write(repo, "fam/m", "20261201T000000Z-a.json", NO_OUTPUT_RECORD);
         let load = |controls: &str| {
             let spec = format!(
-                "[[panel]]\nexperiment = \"E1.1\"\nrecord = \"fam/m\"\nheld_out = \"word\"\n[[panel.row]]\nlabel = \"r\"\n\
+                "[[panel]]\nexperiment = \"E1.1\"\ntask = \"word_classification\"\nrecord = \"fam/m\"\nheld_out = \"word\"\n[[panel.row]]\nlabel = \"r\"\n\
                  metric = \"r\"\ndirection = \"higher\"\nmeasured = \"/summary/r\"\ncontrols = [{controls}]\n"
             );
             std::fs::write(repo.join(SPEC), spec).unwrap();
@@ -2305,6 +2445,7 @@ controls = [
                 r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "{record}"
 held_out = "story"
 [[panel.row]]
@@ -2355,6 +2496,7 @@ measured = "/summary/bs"
                 r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "fam/m"
 held_out = "segment"
 [[panel.row]]
@@ -2434,5 +2576,187 @@ measured = "/summary/train13/acc"
         }
         std::fs::write(repo.join(SPEC), &ok_null).unwrap();
         assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).is_ok());
+    }
+
+    /// Every row says what it decodes (issue #27): a row with no task, on its own or from its panel, is an error.
+    #[test]
+    fn a_row_without_a_task_is_an_error_and_a_row_may_override_its_panels() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-m.json", r#"{"summary": {"tf": 0.24, "ar": 0.09}}"#);
+        let spec = |panel_task: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+{panel_task}
+record = "fam/m"
+held_out = "sentence"
+[[panel.row]]
+label = "teacher forcing"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/tf"
+[[panel.row]]
+label = "generation"
+task = "open_vocabulary_sentence_decoding"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/ar"
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let e = format!("{:#}", load(spec("")).map(|_| ()).unwrap_err());
+        assert!(e.contains(r#"row "teacher forcing": no `task`"#), "{e}");
+        let fig = load(spec(r#"task = "controlled_sentence_decoding""#)).unwrap().unwrap();
+        let p = &fig.families[0].panels[0];
+        let tasks: Vec<&str> = p.rows.iter().map(Row::task_text).collect();
+        assert_eq!(tasks, ["controlled sentence decoding", "open-vocabulary sentence decoding"]);
+        assert_eq!(p.tasks(), "controlled sentence decoding, open-vocabulary sentence decoding");
+        let e = format!("{:#}", load(spec(r#"task = "sentence decoding""#)).map(|_| ()).unwrap_err());
+        assert!(e.contains("unknown variant"), "{e}");
+    }
+
+    /// E2.5's second denominator (issue #27): a row may read a re-score of its record's saved outputs from a file
+    /// under docs/audits/, which must name the run the row reads; its controls come from the same file.
+    #[test]
+    fn a_rescored_row_reads_its_values_from_the_rescore_of_the_same_run() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(
+            repo,
+            "fam/m",
+            "20261201T000000Z-m.json",
+            r#"{"run_id": "20261201T000000Z-m", "summary": {"tf": 0.2424, "shuf": 0.2413}}"#,
+        );
+        write(repo, "fam/m", "20261202T000000Z-m-smoke.json", r#"{"summary": {"tf": 0.9}}"#);
+        let audits = repo.join("docs/audits/rs");
+        std::fs::create_dir_all(&audits).unwrap();
+        let rescore = |run: &str| {
+            std::fs::write(
+                audits.join("rs.json"),
+                format!(r#"{{"e25_run_id": "{run}", "cells": {{"eeg": {{"bleu1": {{"mean": 0.248, "seed_sd": 0.012}}}}, "shuf": {{"bleu1": {{"mean": 0.2466}}}}}}}}"#),
+            )
+            .unwrap();
+        };
+        let spec = |file: &str, control_record: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+task = "controlled_sentence_decoding"
+record = "fam/m"
+held_out = "sentence"
+[[panel.row]]
+label = "all rows"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/tf"
+controls = [{{ kind = "shuffled", at = "/summary/shuf" }}]
+[[panel.row]]
+label = "844 rows, re-scored"
+metric = "bleu1"
+direction = "higher"
+held_out = "sentence, 844 of 1,068 rows"
+rescore = {{ file = "{file}", run = "/e25_run_id" }}
+measured = "/cells/eeg/bleu1/mean"
+spread = "/cells/eeg/bleu1/seed_sd"
+controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} }}]
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let ok = "docs/audits/rs/rs.json";
+        rescore("20261201T000000Z-m");
+        let fig = load(spec(ok, "")).unwrap().unwrap();
+        let rows = &fig.families[0].panels[0].rows;
+        assert_eq!((rows[0].measured, rows[0].source.as_deref()), (0.2424, None));
+        let r = &rows[1];
+        assert_eq!((r.measured, r.spread, r.controls.clone()), (0.248, Some(0.012), vec![(Kind::Shuffled, 0.2466)]));
+        assert_eq!((r.run_id.as_str(), r.source.as_deref()), ("20261201T000000Z-m", Some(ok)));
+        assert_eq!(r.runs, ["20261201T000000Z-m"]);
+        assert_eq!(r.held_out, "sentence, 844 of 1,068 rows");
+        // A re-score of another run is refused, and so are files outside docs/audits/ and controls from a record.
+        rescore("20261130T000000Z-old");
+        let e = format!("{:#}", load(spec(ok, "")).map(|_| ()).unwrap_err());
+        assert!(e.contains(r#"re-scored run "20261130T000000Z-old", but the row reads run 20261201T000000Z-m"#), "{e}");
+        rescore("20261201T000000Z-m");
+        for bad in ["results/fam/m/20261201T000000Z-m.json", "docs/audits/../../x.json", "docs/audits/rs/rs.md"] {
+            let e = format!("{:#}", load(spec(bad, "")).map(|_| ()).unwrap_err());
+            assert!(e.contains("must be a .json file under docs/audits/"), "{bad}: {e}");
+        }
+        let e = format!("{:#}", load(spec(ok, r#", record = "fam/m""#)).map(|_| ()).unwrap_err());
+        assert!(e.contains("a re-scored row's controls come from its re-score file"), "{e}");
+    }
+
+    /// The checkout's figure as issue #27 asks: every row has a task, teacher-forced rows are controlled decoding and
+    /// generation rows open-vocabulary, GLIM's 24-way row is a sentence match after text generation, and E2.5 shows
+    /// both denominators under the revised split's name, never "disjoint across tasks".
+    #[test]
+    fn the_checkout_figure_names_each_rows_task_and_e25s_two_denominators() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join(SPEC)) else { return };
+        let spec: SpecFile = toml::from_str(&text).unwrap();
+        let task = |p: &PanelSpec, r: &RowSpec| r.task.or(p.task);
+        for p in &spec.panel {
+            for r in &p.row {
+                let t = task(p, r).unwrap_or_else(|| panic!("{} {:?} has no task", p.experiment, r.label));
+                let tf = r.label.contains("teacher forcing");
+                assert_eq!(tf, t == Task::ControlledSentenceDecoding, "{} {:?}: {t:?}", p.experiment, r.label);
+                if r.label.starts_with("generation") || r.label.starts_with("BLEU-1 (MTV)") {
+                    assert_eq!(t, Task::OpenVocabularySentenceDecoding, "{} {:?}", p.experiment, r.label);
+                }
+                if r.metric == "nway24" {
+                    assert_eq!(t, Task::SentenceRetrieval, "{}", p.experiment);
+                    assert_eq!(r.label, "24-way sentence match after text generation");
+                }
+            }
+        }
+        let e25 = spec.panel.iter().find(|p| p.experiment == "E2.5").unwrap();
+        assert!(!e25.held_out.contains("disjoint across tasks"), "{}", e25.held_out);
+        assert!(e25.held_out.contains("27 of the 1,068 test rows") && e25.held_out.contains("197"), "{}", e25.held_out);
+        let labels: Vec<&str> = e25.row.iter().map(|r| r.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "Wang & Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows",
+                "Wang & Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored"
+            ]
+        );
+        let rs = e25.row[1].rescore.as_ref().unwrap();
+        assert_eq!(rs.file, "docs/audits/e25-rescore/e25-rescore.json");
+        // E2.4's BLEU-1 is NLTK corpus BLEU on subwords, as E2.2's and E2.3's, and says so.
+        let e24 = spec.panel.iter().find(|p| p.experiment == "E2.4").unwrap();
+        assert!(e24.row.iter().all(|r| r.label.ends_with("BLEU-1, NLTK on subwords")));
+    }
+
+    /// Issue #27's names: E2.2 and E2.3 run Wang & Ji's model, E2.4 Jo et al.'s BART and T5 (whose code repository is
+    /// called NeuSpeech, which is also the name of Yang et al.'s unrelated MEG decoder), E2.5 Wang & Ji's BART on
+    /// Synaptext's revised ZuCo split. The ids stay.
+    #[test]
+    fn the_checkout_names_the_reading_eeg_experiments_after_their_methods() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join("pipeline/experiments.toml")) else { return };
+        let doc: toml::Value = toml::from_str(&text).unwrap();
+        let name = |id: &str| -> String {
+            let exps = doc["experiment"].as_array().unwrap();
+            let e = exps.iter().find(|e| e["id"].as_str() == Some(id)).unwrap_or_else(|| panic!("{id}"));
+            e["name"].as_str().unwrap().to_string()
+        };
+        assert!(name("E2.2").starts_with("Wang & Ji EEG-To-Text"));
+        assert!(name("E2.3").starts_with("Wang & Ji EEG-To-Text"));
+        assert_eq!(name("E2.4"), "Jo et al. · BART and T5 (ZuCo 1.0)");
+        assert_eq!(name("E2.5"), "Wang & Ji BART · revised ZuCo split");
+        for id in ["E2.2", "E2.3", "E2.4", "E2.5"] {
+            let n = name(id);
+            assert!(!n.contains("NeuSpeech") && !n.to_lowercase().contains("unseen"), "{id}: {n}");
+        }
     }
 }

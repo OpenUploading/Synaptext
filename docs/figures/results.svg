@@ -29,7 +29,7 @@
 <line class="rule" x1="16" y1="138" x2="864" y2="138"/>
 <text class="fh" x="16" y="150">Inner speech · EEG</text>
 <g class="row" data-experiment="E1.1">
-<title>Held-out unit: trial vs session vs participant · inner · session held out · balanced accuracy (higher is better) · held out: session · measured 0.263 · strongest control: null 0.250 · difference +0.013 · 1 of 10 participants above the permutation null (p &lt; 0.05, each) · record 20261210T232609Z-h1</title>
+<title>Held-out unit: trial vs session vs participant · word classification · inner · session held out · balanced accuracy (higher is better) · held out: session · measured 0.263 · strongest control: null 0.250 · difference +0.013 · 1 of 10 participants above the permutation null (p &lt; 0.05, each) · record 20261210T232609Z-h1</title>
 <text class="r" x="16" y="165.5">Held-out unit: trial vs session vs participant<tspan class="q" dx="7">inner · session held…</tspan></text>
 <circle class="m measured" cx="519.3" cy="162" r="4.5"/>
 <circle class="ring" cx="516.4" cy="162" r="4.5"/>
@@ -39,48 +39,48 @@
 <line class="rule" x1="16" y1="173" x2="864" y2="173"/>
 <text class="fh" x="16" y="185">Reading · EEG → text</text>
 <g class="row" data-experiment="E2.1">
-<title>GLIM · released checkpoint · 24-way identification · nway24 (higher is better) · held out: sentence · measured 0.101 · strongest control: shuffled 0.074 · difference +0.027 · record 20261210T002926Z-e21</title>
-<text class="r" x="16" y="200.5">GLIM · released checkpoint<tspan class="q" dx="7">24-way identification</tspan></text>
+<title>GLIM · released checkpoint · sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · strongest control: shuffled 0.074 · difference +0.027 · record 20261210T002926Z-e21</title>
+<text class="r" x="16" y="200.5">GLIM · released checkpoint<tspan class="q" dx="7">24-way sentence match after text generation</tspan></text>
 <circle class="m measured" cx="483.9" cy="197" r="4.5"/>
 <circle class="ring" cx="478.1" cy="197" r="4.5"/>
 <text class="v" x="742" y="200.5" text-anchor="end">+0.027</text>
 <text class="k" x="748" y="200.5">vs shuffled</text>
 </g>
 <g class="row" data-experiment="E2.2">
-<title>EEG-To-Text · ZuCo 1.0 · teacher forcing · BLEU-1, NLTK on subwords · bleu1_nltk_bpe (higher is better) · held out: sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) · measured 0.377 ± 0.0045 · strongest control: shuffled 0.376 · difference 0.000 · record 20261204T131905Z-e22</title>
-<text class="r" x="16" y="216.5">EEG-To-Text · ZuCo 1.0<tspan class="q" dx="7">teacher forcing · BLEU-1, NLTK on subwords</tspan></text>
+<title>Wang &amp; Ji EEG-To-Text · ZuCo 1.0 · controlled sentence decoding · teacher forcing · BLEU-1, NLTK on subwords · bleu1_nltk_bpe (higher is better) · held out: sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) · measured 0.377 ± 0.0045 · strongest control: shuffled 0.376 · difference 0.000 · record 20261204T131905Z-e22</title>
+<text class="r" x="16" y="216.5">Wang &amp; Ji EEG-To-Text · ZuCo 1.0<tspan class="q" dx="7">teacher forcing · BLEU-1, NLTK on su…</tspan></text>
 <circle class="m measured" cx="544" cy="213" r="4.5"/>
 <circle class="ring" cx="543.9" cy="213" r="4.5"/>
 <text class="v" x="742" y="216.5" text-anchor="end">0.000</text>
 <text class="k" x="748" y="216.5">vs shuffled</text>
 </g>
 <g class="row" data-experiment="E2.3">
-<title>EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0) · teacher forcing · BLEU-1, NLTK on subwords · bleu1_nltk_bpe (higher is better) · held out: sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own) · measured 0.404 ± 0.0015 · strongest control: shuffled 0.404 · difference 0.000 · record 20261208T224706Z-e23</title>
-<text class="r" x="16" y="232.5">EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)<tspan class="q" dx="7">teacher forcing · BLE…</tspan></text>
+<title>Wang &amp; Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0) · controlled sentence decoding · teacher forcing · BLEU-1, NLTK on subwords · bleu1_nltk_bpe (higher is better) · held out: sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own) · measured 0.404 ± 0.0015 · strongest control: shuffled 0.404 · difference 0.000 · record 20261208T224706Z-e23</title>
+<text class="r" x="16" y="232.5">Wang &amp; Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)<tspan class="q" dx="7">teacher fo…</tspan></text>
 <circle class="m measured" cx="549.9" cy="229" r="4.5"/>
 <circle class="ring" cx="549.9" cy="229" r="4.5"/>
 <text class="v" x="742" y="232.5" text-anchor="end">0.000</text>
 <text class="k" x="748" y="232.5">vs shuffled</text>
 </g>
 <g class="row" data-experiment="E2.4">
-<title>NeuSpeech · BART and T5 · BART · teacher forcing · BLEU-1 · bleu1 (higher is better) · held out: sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) · measured 0.389 ± 0.0045 · strongest control: noise-trained 0.394 · difference −0.006 · record 20261208T224706Z-e24</title>
-<text class="r" x="16" y="248.5">NeuSpeech · BART and T5<tspan class="q" dx="7">BART · teacher forcing · BLEU-1</tspan></text>
+<title>Jo et al. · BART and T5 (ZuCo 1.0) · controlled sentence decoding · BART · teacher forcing · BLEU-1, NLTK on subwords · bleu1 (higher is better) · held out: sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) · measured 0.389 ± 0.0045 · strongest control: noise-trained 0.394 · difference −0.006 · record 20261208T224706Z-e24</title>
+<text class="r" x="16" y="248.5">Jo et al. · BART and T5 (ZuCo 1.0)<tspan class="q" dx="7">BART · teacher forcing · BLEU-1, N…</tspan></text>
 <circle class="m measured" cx="546.6" cy="245" r="4.5"/>
 <circle class="ring" cx="547.8" cy="245" r="4.5"/>
 <text class="v" x="742" y="248.5" text-anchor="end">−0.006</text>
 <text class="k" x="748" y="248.5">vs noise-trained</text>
 </g>
 <g class="row" data-experiment="E2.5">
-<title>Sentence-disjoint retrain · Wang BART · teacher forcing · word BLEU-1 · bleu1 (higher is better) · held out: sentence (disjoint across tasks) · measured 0.242 ± 0.0036 · strongest control: noise 0.246 · difference −0.003 · record 20261208T224706Z-e25</title>
-<text class="r" x="16" y="264.5">Sentence-disjoint retrain<tspan class="q" dx="7">Wang BART · teacher forcing · word BLEU-1</tspan></text>
+<title>Wang &amp; Ji BART · revised ZuCo split · controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows · bleu1 (higher is better) · held out: sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label · measured 0.242 ± 0.0036 · strongest control: noise 0.246 · difference −0.003 · record 20261208T224706Z-e25</title>
+<text class="r" x="16" y="264.5">Wang &amp; Ji BART · revised ZuCo split<tspan class="q" dx="7">Wang &amp; Ji BART · teacher forcing…</tspan></text>
 <circle class="m measured" cx="514.7" cy="261" r="4.5"/>
 <circle class="ring" cx="515.4" cy="261" r="4.5"/>
 <text class="v" x="742" y="264.5" text-anchor="end">−0.003</text>
 <text class="k" x="748" y="264.5">vs noise</text>
 </g>
 <g class="row" data-experiment="E2.6">
-<title>GLIM · trained from scratch · 24-way identification · nway24 (higher is better) · held out: sentence · measured 0.100 · strongest control: shuffled 0.070 · difference +0.030 · record 20261210T044841Z-e26</title>
-<text class="r" x="16" y="280.5">GLIM · trained from scratch<tspan class="q" dx="7">24-way identification</tspan></text>
+<title>GLIM · trained from scratch · sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · strongest control: shuffled 0.070 · difference +0.030 · record 20261210T044841Z-e26</title>
+<text class="r" x="16" y="280.5">GLIM · trained from scratch<tspan class="q" dx="7">24-way sentence match after text generation</tspan></text>
 <circle class="m measured" cx="483.6" cy="277" r="4.5"/>
 <circle class="ring" cx="477.1" cy="277" r="4.5"/>
 <text class="v" x="742" y="280.5" text-anchor="end">+0.030</text>
@@ -89,7 +89,7 @@
 <line class="rule" x1="16" y1="288" x2="864" y2="288"/>
 <text class="fh" x="16" y="300">Listening · MEG / EEG</text>
 <g class="row" data-experiment="E4.1">
-<title>LibriBrain · speech detection · speech vs silence · F1 · f1_speech (higher is better) · held out: session · measured 0.900 ± 0.0009 · strongest control: noise 0.879 · difference +0.021 · record 20261211T153304Z-speech</title>
+<title>LibriBrain · speech detection · speech detection · speech vs silence · F1 · f1_speech (higher is better) · held out: session · measured 0.900 ± 0.0009 · strongest control: noise 0.879 · difference +0.021 · record 20261211T153304Z-speech</title>
 <text class="r" x="16" y="315.5">LibriBrain · speech detection<tspan class="q" dx="7">speech vs silence · F1</tspan></text>
 <circle class="m measured" cx="658.3" cy="312" r="4.5"/>
 <circle class="ring" cx="653.6" cy="312" r="4.5"/>
@@ -97,7 +97,7 @@
 <text class="k" x="748" y="315.5">vs noise</text>
 </g>
 <g class="row" data-experiment="E4.2">
-<title>LibriBrain · phoneme classification · 39 phonemes · micro-F1 · f1_micro (higher is better) · held out: session · measured 0.119 ± 0.0002 · strongest control: constant 0.103 · difference +0.016 · record 20261208T205515Z-phoneme</title>
+<title>LibriBrain · phoneme classification · phoneme classification · 39 phonemes · micro-F1 · f1_micro (higher is better) · held out: session · measured 0.119 ± 0.0002 · strongest control: constant 0.103 · difference +0.016 · record 20261208T205515Z-phoneme</title>
 <text class="r" x="16" y="331.5">LibriBrain · phoneme classification<tspan class="q" dx="7">39 phonemes · micro-F1</tspan></text>
 <circle class="m measured" cx="487.8" cy="328" r="4.5"/>
 <circle class="ring" cx="484.3" cy="328" r="4.5"/>
@@ -105,7 +105,7 @@
 <text class="k" x="748" y="331.5">vs constant</text>
 </g>
 <g class="row" data-experiment="E4.3">
-<title>MEG-XL · word retrieval · 100% of training · top-10 of 50 · balanced_top10_accuracy_retrieval50 (higher is better) · held out: segment · measured 0.617 ± 0.0022 · strongest control: chance 0.200 · difference +0.417 · record 20261208T233757Z-megxl</title>
+<title>MEG-XL · word retrieval · word retrieval · 100% of training · top-10 of 50 · balanced_top10_accuracy_retrieval50 (higher is better) · held out: segment · measured 0.617 ± 0.0022 · strongest control: chance 0.200 · difference +0.417 · record 20261208T233757Z-megxl</title>
 <text class="r" x="16" y="347.5">MEG-XL · word retrieval<tspan class="q" dx="7">100% of training · top-10 of 50</tspan></text>
 <line class="dl" x1="510" y1="344" x2="592" y2="344"/>
 <circle class="m measured" cx="596.5" cy="344" r="4.5"/>
@@ -114,7 +114,7 @@
 <text class="k" x="748" y="347.5">vs chance</text>
 </g>
 <g class="row" data-experiment="E4.4">
-<title>brainmagick · MEG-MASC segment retrieval · segment retrieval · top-10 · top10 (higher is better) · held out: segment · measured 0.696 ± 0.0031 · strongest control: shuffled 0.0074 · difference +0.689 · record 20261209T045755Z-all</title>
+<title>brainmagick · MEG-MASC segment retrieval · audio retrieval · segment retrieval · top-10 · top10 (higher is better) · held out: segment · measured 0.696 ± 0.0031 · strongest control: shuffled 0.0074 · difference +0.689 · record 20261209T045755Z-all</title>
 <text class="r" x="16" y="363.5">brainmagick · MEG-MASC segment retrieval<tspan class="q" dx="7">segment retrieval · top-10</tspan></text>
 <line class="dl" x1="467.9" y1="360" x2="609.2" y2="360"/>
 <circle class="m measured" cx="613.7" cy="360" r="4.5"/>
@@ -123,7 +123,7 @@
 <text class="k" x="748" y="363.5">vs shuffled</text>
 </g>
 <g class="row" data-experiment="E4.6">
-<title>brainmagick · Brennan EEG segment retrieval · segment retrieval · top-10 · top10 (higher is better) · held out: segment · measured 0.244 ± 0.059 · strongest control: shuffled 0.055 · difference +0.189 · record 20261214T054254Z-all</title>
+<title>brainmagick · Brennan EEG segment retrieval · audio retrieval · segment retrieval · top-10 · top10 (higher is better) · held out: segment · measured 0.244 ± 0.059 · strongest control: shuffled 0.055 · difference +0.189 · record 20261214T054254Z-all</title>
 <text class="r" x="16" y="379.5">brainmagick · Brennan EEG segment retrieval<tspan class="q" dx="7">segment retrieval · top-…</tspan></text>
 <line class="dl" x1="478.4" y1="376" x2="510.6" y2="376"/>
 <circle class="m measured" cx="515.1" cy="376" r="4.5"/>
@@ -134,7 +134,7 @@
 <line class="rule" x1="16" y1="387" x2="864" y2="387"/>
 <text class="fh" x="16" y="399">Listening · fMRI → meaning</text>
 <g class="row" data-experiment="E5.2">
-<title>Semantic decoder · subject S1 · S1 · BERTScore · bertscore (higher is better) · held out: story · measured 0.807 · strongest control: null 0.790 · difference +0.017 · record 20261204T132941Z-tang2023-s1</title>
+<title>Semantic decoder · subject S1 · continuous semantic decoding · S1 · BERTScore · bertscore (higher is better) · held out: story · measured 0.807 · strongest control: null 0.790 · difference +0.017 · record 20261204T132941Z-tang2023-s1</title>
 <text class="r" x="16" y="414.5">Semantic decoder · subject S1<tspan class="q" dx="7">S1 · BERTScore</tspan></text>
 <circle class="m measured" cx="637.8" cy="411" r="4.5"/>
 <circle class="ring" cx="634.1" cy="411" r="4.5"/>
@@ -142,7 +142,7 @@
 <text class="k" x="748" y="414.5">vs null</text>
 </g>
 <g class="row" data-experiment="E5.3">
-<title>Semantic decoder · subjects S2 and S3 · S2 · BERTScore · bertscore (higher is better) · held out: story · measured 0.809 · strongest control: shuffled 0.793 · difference +0.016 · record 20261209T050232Z-tang2023-s2</title>
+<title>Semantic decoder · subjects S2 and S3 · continuous semantic decoding · S2 · BERTScore · bertscore (higher is better) · held out: story · measured 0.809 · strongest control: shuffled 0.793 · difference +0.016 · record 20261209T050232Z-tang2023-s2</title>
 <text class="r" x="16" y="430.5">Semantic decoder · subjects S2 and S3<tspan class="q" dx="7">S2 · BERTScore</tspan></text>
 <circle class="m measured" cx="638.2" cy="427" r="4.5"/>
 <circle class="ring" cx="634.7" cy="427" r="4.5"/>
@@ -152,7 +152,7 @@
 <line class="rule" x1="16" y1="438" x2="864" y2="438"/>
 <text class="fh" x="16" y="450">Foundation models</text>
 <g class="row" data-experiment="E9.1">
-<title>Universal Brain Model (Meta) · EEG typing, Base · AP-FT · sentence held out · balanced accuracy (higher is better) · held out: sentence · measured 0.087 ± 0.0051 · strongest control: null 0.064 · difference +0.023 · record 20261211T061206Z-ubm</title>
+<title>Universal Brain Model (Meta) · EEG typing, Base · keystroke classification · AP-FT · sentence held out · balanced accuracy (higher is better) · held out: sentence · measured 0.087 ± 0.0051 · strongest control: null 0.064 · difference +0.023 · record 20261211T061206Z-ubm</title>
 <text class="r" x="16" y="465.5">Universal Brain Model (Meta) · EEG typing, Base<tspan class="q" dx="7">AP-FT · sentence hel…</tspan></text>
 <circle class="m measured" cx="480.8" cy="462" r="4.5"/>
 <circle class="ring" cx="475.8" cy="462" r="4.5"/>
@@ -160,7 +160,7 @@
 <text class="k" x="748" y="465.5">vs null</text>
 </g>
 <g class="row" data-experiment="E9.3">
-<title>Universal Brain Model (Meta) · EEG speech, Base · AP-FT · story's last part held out · retrieval AUC (higher is better) · held out: story position · measured 0.574 ± 0.021 · strongest control: within-sentence null 0.507 · difference +0.066 · record 20261211T152417Z-ubm</title>
+<title>Universal Brain Model (Meta) · EEG speech, Base · word retrieval · AP-FT · story's last part held out · retrieval AUC (higher is better) · held out: story position · measured 0.574 ± 0.021 · strongest control: within-sentence null 0.507 · difference +0.066 · record 20261211T152417Z-ubm</title>
 <text class="r" x="16" y="481.5">Universal Brain Model (Meta) · EEG speech, Base<tspan class="q" dx="7">AP-FT · story's last…</tspan></text>
 <line class="dl" x1="577" y1="478" x2="582.5" y2="478"/>
 <circle class="m measured" cx="587" cy="478" r="4.5"/>
@@ -171,7 +171,7 @@
 <line class="rule" x1="16" y1="489" x2="864" y2="489"/>
 <text class="fh" x="16" y="501">Intracranial · ECoG / sEEG</text>
 <g class="row" data-experiment="E10.1">
-<title>Verwoert 2022 · sEEG → spectrogram (linear) · 10 participants · 23-bin spectrogram · Pearson r (higher is better) · held out: contiguous tenth of the recording · measured 0.694 · strongest control: null 0.291 · difference +0.403 · record 20261214T095216Z-e101</title>
+<title>Verwoert 2022 · sEEG → spectrogram (linear) · speech reconstruction · 10 participants · 23-bin spectrogram · Pearson r (higher is better) · held out: contiguous tenth of the recording · measured 0.694 · strongest control: null 0.291 · difference +0.403 · record 20261214T095216Z-e101</title>
 <text class="r" x="16" y="516.5">Verwoert 2022 · sEEG → spectrogram (linear)<tspan class="q" dx="7">10 participants · 23-bin…</tspan></text>
 <line class="dl" x1="529.8" y1="513" x2="608.7" y2="513"/>
 <circle class="m measured" cx="613.2" cy="513" r="4.5"/>
@@ -180,7 +180,7 @@
 <text class="k" x="748" y="516.5">vs null</text>
 </g>
 <g class="row" data-experiment="E10.2">
-<title>Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) · 3 closed-loop sessions · every sample · mel80_r (higher is better) · held out: closed-loop session · measured 0.601 ± 0.0097 · strongest control: null 0.341 · difference +0.260 · record 20261214T112304Z-e102</title>
+<title>Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) · speech reconstruction · 3 closed-loop sessions · every sample · mel80_r (higher is better) · held out: closed-loop session · measured 0.601 ± 0.0097 · strongest control: null 0.341 · difference +0.260 · record 20261214T112304Z-e102</title>
 <text class="r" x="16" y="532.5">Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)<tspan class="q" dx="7">3 closed-loop…</tspan></text>
 <line class="dl" x1="540.7" y1="529" x2="588.5" y2="529"/>
 <circle class="m measured" cx="593" cy="529" r="4.5"/>

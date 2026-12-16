@@ -707,8 +707,8 @@ fn named_only_experiment(
 /// ran on the same split, with the number of run records that measured it.
 fn controls_table(s: &mut String, rows: &[figure::Row]) {
     s.push_str(
-        "| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |\n\
-         |---|---|---|---:|---:|---|---:|\n",
+        "| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |\n\
+         |---|---|---|---|---:|---:|---|---:|\n",
     );
     for r in rows {
         let mut controls = figure::controls_text(r);
@@ -717,6 +717,7 @@ fn controls_table(s: &mut String, rows: &[figure::Row]) {
         }
         s.push_str(&line(
             [
+                r.task_text().to_string(),
                 cell(&r.label),
                 cell(&r.metric),
                 cell(&r.held_out),
@@ -727,6 +728,13 @@ fn controls_table(s: &mut String, rows: &[figure::Row]) {
             ]
             .into_iter(),
         ));
+    }
+    // A re-scored row's values are not in its run record: say where they are.
+    let mut seen = std::collections::BTreeSet::new();
+    for r in rows {
+        if let Some(f) = r.source.as_deref().filter(|f| seen.insert(*f)) {
+            let _ = writeln!(s, "\nRe-scored from run {}'s saved outputs, with no retraining: [{f}]({f}).", r.run_id);
+        }
     }
 }
 
@@ -859,12 +867,14 @@ mod tests {
             metric: "r".into(),
             direction: Direction::Higher,
             held_out: "word".into(),
+            task: figure::Task::SpeechReconstruction,
             measured: 0.6,
             spread: Some(0.01),
             controls: vec![(Kind::TimeShifted, -0.04)],
             notes: vec![],
             run_id: "r1".into(),
             record: "fam/m".into(),
+            source: None,
             runs: vec!["r1".into()],
             no_output: vec![NoOutput { kind: Kind::Noise, silent: 3, of: 3 }],
             above_null: None,
