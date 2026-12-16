@@ -50,7 +50,10 @@ example = "synaptext_example_plugin.controls:CONTROLS"
 from synaptext.plugins import Control, Metric, Plugin, Splitter
 
 plugin = Plugin(
-    metrics={        "cer.example@1": Metric({"agg": "ratio"}, cer_unit, False, cer_examples),        "wer.example@1": Metric({"agg": "ratio"}, wer_unit, False, wer_examples),    },
+    metrics={
+        "cer.example@1": Metric({"agg": "ratio"}, cer_unit, False, cer_examples),
+        "wer.example@1": Metric({"agg": "ratio"}, wer_unit, False, wer_examples),
+    },
     splitters={"block@1": Splitter("block", by_block)},
     controls={"flip_time@1": Control(flip_time)},
     templates=[HERE / "templates" / "sentences-cer@1.toml"],
