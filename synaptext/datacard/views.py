@@ -1,5 +1,5 @@
 """The view spec: what a card's view builder reads to write a method's native view of a local dataset under a local
-protocol (docs/extensibility.md §3.3, X4).
+protocol (docs/design/extensibility.md §3.3, X4).
 
     spec = view_spec(workspace, "local:labmeg-run@1")
 

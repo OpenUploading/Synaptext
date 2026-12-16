@@ -1,4 +1,4 @@
-# Dev layer M4a, the manifest job (docs/dev-layer.md section 6, M4a): the split manifest of protocol
+# Dev layer M4a, the manifest job (docs/design/dev-layer.md section 6, M4a): the split manifest of protocol
 # libribrain-speech-ses12@1, built from upstream's own window labels on E4.1's partitions (families/listening_meg/dev/
 # prep.py, windows.py). Started by families/listening_meg/azure_m4a_manifest.sh after the node setup. CPU only.
 # The manifest is printed to the log between M4A-MANIFEST-BEGIN and M4A-MANIFEST-END (gzip, base64), with its sha256.

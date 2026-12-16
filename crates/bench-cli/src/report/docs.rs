@@ -1,7 +1,9 @@
 //! The documentation pages of the site, under `docs/` next to the results page: the repository's Markdown rendered
 //! with a sidebar, a CLI reference built from the CLI's own definition, and the Python API reference.
 //!
-//! - **Pages.** README.md (`index.html`), AGENTS.md, every `docs/*.md` and the CLI guide (crates/bench-cli/README.md)
+//! - **Pages.** README.md (`index.html`), AGENTS.md, every `docs/*.md` but docs/README.md (the docs' index on the
+//!   repository host; the sidebar is the site's), the design records `docs/design/*.md` (under their own heading, each
+//!   at `docs/<name>.html`) and the CLI guide (crates/bench-cli/README.md)
 //!   are rendered as GitHub renders them (tables, footnotes, task lists), each heading
 //!   with GitHub's anchor, so a link written for GitHub works here. docs/python-api.md is written by
 //!   scripts/docs/python_reference.py from the source and is rendered like the others.
@@ -66,16 +68,14 @@ const START_ORDER: [&str; 6] = [
 ];
 /// Guides' order: auditing, your own data, building on the methods, adding to the bench, the protocol and the
 /// project, then running it elsewhere. A guide not named here follows, by file name.
-const GUIDES_ORDER: [&str; 18] = [
+const GUIDES_ORDER: [&str; 16] = [
     "audit.html",
     "audit-python.html",
     "data.html",
     "views.html",
     "protocols-local.html",
-    "dev-layer.html",
     "compare.html",
     "submit.html",
-    "extensibility.html",
     "extending.html",
     "plugins.html",
     "protocol.html",
@@ -91,16 +91,21 @@ const COMMAND_PAGES: [(&str, &str); 12] = [
     ("audit", "docs/audit.md"),
     ("compare", "docs/compare.md"),
     ("data", "docs/data.md"),
-    ("dev", "docs/dev-layer.md"),
+    ("dev", "docs/design/dev-layer.md"),
     ("method", "docs/extending.md"),
     ("plugins", "docs/plugins.md"),
     ("protocol", "docs/protocols-local.md"),
     ("recompute", "docs/submit.md"),
     ("submit", "docs/submit.md"),
-    ("train", "docs/dev-layer.md"),
-    ("tune", "docs/dev-layer.md"),
-    ("zoo", "docs/dev-layer.md"),
+    ("train", "docs/design/dev-layer.md"),
+    ("tune", "docs/design/dev-layer.md"),
+    ("zoo", "docs/design/dev-layer.md"),
 ];
+/// The design records: how a part was designed and approved before it was built. Their pages keep the flat names
+/// they had in docs/ (`docs/<name>.html`), so an address written before the move still works.
+const DESIGN_DIR: &str = "docs/design";
+/// The docs' own index, for readers on the repository host. Not a page of the site, whose sidebar does that job.
+const DOCS_INDEX: &str = "docs/README.md";
 /// The description of the generated CLI reference; a Markdown page gives its own (`<!-- description: … -->`).
 const CLI_DESCRIPTION: &str =
     "Every synaptext command with its arguments and flags, generated from the CLI itself, with links to the CLI guide.";
@@ -109,8 +114,10 @@ const DESCRIPTION_CHARS: usize = 160;
 /// docs/*.md files listed under Reference rather than Guides.
 const REFERENCE: [&str; 4] =
     ["docs/python-api.md", "docs/results-schema.md", "docs/stability.md", "docs/third-party.md"];
+/// The group of the design records (DESIGN_DIR), shown only when there is one.
+const DESIGN_GROUP: &str = "Design records";
 /// The sidebar's groups, in order.
-const GROUPS: [&str; 3] = ["Start", "Guides", "Reference"];
+const GROUPS: [&str; 4] = ["Start", "Guides", "Reference", DESIGN_GROUP];
 /// The guide's section that heads the CLI reference.
 const JSON_SECTION: &str = "JSON output and exit codes";
 
@@ -279,15 +286,25 @@ fn page_list(repo: &Path, published: &BTreeMap<String, Vec<String>>) -> Result<(
     if repo.join(CONTRIBUTING).is_file() {
         pages.push(page(Some(CONTRIBUTING), "contributing.html", "Contributing", "Start"));
     }
-    let mut docs: Vec<String> = std::fs::read_dir(repo.join("docs"))
-        .context("reading docs/")?
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().to_string();
-            (e.path().is_file() && name.ends_with(".md")).then(|| format!("docs/{name}"))
-        })
-        .collect();
-    docs.sort();
+    // The Markdown files of a directory, as repository paths; none when it does not exist (DESIGN_DIR is optional).
+    let markdown_in = |dir: &str| -> Result<Vec<String>> {
+        let path = repo.join(dir);
+        if dir != "docs" && !path.is_dir() {
+            return Ok(Vec::new());
+        }
+        let mut found: Vec<String> = std::fs::read_dir(&path)
+            .with_context(|| format!("reading {dir}/"))?
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().to_string();
+                (e.path().is_file() && name.ends_with(".md")).then(|| format!("{dir}/{name}"))
+            })
+            .collect();
+        found.sort();
+        Ok(found)
+    };
+    let mut docs: Vec<String> = markdown_in("docs")?.into_iter().filter(|src| src != DOCS_INDEX).collect();
+    docs.extend(markdown_in(DESIGN_DIR)?);
     let hits_of = |src: &str| -> Vec<String> {
         let text = std::fs::read_to_string(repo.join(src)).unwrap_or_default();
         published_hits(src, &text, published)
@@ -311,19 +328,21 @@ fn page_list(repo: &Path, published: &BTreeMap<String, Vec<String>>) -> Result<(
     });
     let taken: BTreeSet<String> = pages.iter().map(|p| p.out.clone()).collect();
     for src in docs {
-        let stem = src.trim_start_matches("docs/").trim_end_matches(".md");
+        let stem = src.rsplit('/').next().unwrap_or(src.as_str()).trim_end_matches(".md").to_string();
         let out = format!("{stem}.html");
-        if taken.contains(&out) {
+        if taken.contains(&out) || pages.iter().any(|p| p.out == out) {
             bail!("{src} would be written to docs/{out}, which another page takes");
         }
-        let group = if START.contains(&src.as_str()) {
+        let group = if src.starts_with(&format!("{DESIGN_DIR}/")) {
+            DESIGN_GROUP
+        } else if START.contains(&src.as_str()) {
             "Start"
         } else if REFERENCE.contains(&src.as_str()) {
             "Reference"
         } else {
             "Guides"
         };
-        pages.push(Page { title: title(&src, stem), src: Some(src), out, group, anchor: None });
+        pages.push(Page { title: title(&src, &stem), src: Some(src), out, group, anchor: None });
     }
     // By group, then by the group's order list; the rest keep their order (fixed pages first, then by file name).
     pages.sort_by_key(|p| {
@@ -448,6 +467,9 @@ fn table_column(line: &str, pos: usize) -> usize {
 fn sidebar(pages: &[Page], current: &str, headings: &[Heading]) -> String {
     let mut s = String::new();
     for g in GROUPS {
+        if g == DESIGN_GROUP && !pages.iter().any(|p| p.group == g) {
+            continue;
+        }
         let _ = write!(s, "<h2>{g}</h2>\n<ul>\n");
         for p in pages.iter().filter(|p| p.group == g) {
             let here = p.anchor.is_none() && p.out == current;
@@ -1092,6 +1114,37 @@ mod tests {
                     .arg(Arg::new("gpu").long("gpu").value_name("N").action(ArgAction::Append).help("A card"))
                     .subcommand(Command::new("deep").about("Deeper").arg(Arg::new("what").required(true).help("What"))),
             )
+    }
+
+    #[test]
+    fn design_records_get_their_own_heading_and_the_docs_index_is_not_a_page() {
+        let d = repo();
+        let r = d.path();
+        let site = r.join("out");
+        let no_design = build(r, &site, "https://example.org/repo", "abc1234", &cli()).unwrap().unwrap();
+        let index = std::fs::read_to_string(site.join(OUT_DIR).join("index.html")).unwrap();
+        assert!(!index.contains(DESIGN_GROUP), "no design records, no heading: {index}");
+        for (p, t) in [
+            (
+                "docs/design/plan.md",
+                "# Plan\n\n<!-- description: A record. -->\n\nBuilt as [the guide](../guide.md#2-usage) says.\n",
+            ),
+            ("docs/README.md", "# Docs\n\n[Guide](guide.md) · [Plan](design/plan.md)\n"),
+        ] {
+            std::fs::create_dir_all(r.join(p).parent().unwrap()).unwrap();
+            std::fs::write(r.join(p), t).unwrap();
+        }
+        let site = r.join("out2");
+        let b = build(r, &site, "https://example.org/repo", "abc1234", &cli()).unwrap().unwrap();
+        assert_eq!(b.pages, no_design.pages + 1, "the record is a page; docs/README.md is not");
+        let docs = site.join(OUT_DIR);
+        assert!(!docs.join("README.html").exists());
+        let plan = std::fs::read_to_string(docs.join("plan.html")).unwrap();
+        assert!(plan.contains("href=\"guide.html#2-usage\""), "{plan}");
+        let sidebar = plan.split(&format!("<h2>{DESIGN_GROUP}</h2>")).nth(1).expect("the design heading");
+        assert!(sidebar.contains("href=\"plan.html\""), "{sidebar}");
+        let guides = plan.split("<h2>Guides</h2>").nth(1).unwrap().split("<h2>").next().unwrap();
+        assert!(!guides.contains("plan.html"), "a design record is not a guide: {guides}");
     }
 
     #[test]

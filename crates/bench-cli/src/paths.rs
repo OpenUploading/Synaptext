@@ -4,7 +4,7 @@
 //! `SYNAPTEXT_ROOT` is unset, the workspace defaults to `~/.synaptext`, with `<workspace>/datasets` and
 //! `<workspace>/runs`, so nobody needs site knowledge to start. `synaptext/paths.py` applies the same rules.
 //!
-//! The repository home (pipeline/, families/, synaptext/ ...) is found in this order (docs/dev-layer.md §6,
+//! The repository home (pipeline/, families/, synaptext/ ...) is found in this order (docs/design/dev-layer.md §6,
 //! "Packaging"): `--repo`; `$SYNAPTEXT_REPO`; the nearest directory above the current one with pipeline/experiments.toml
 //! (a checkout); then the snapshot packaged with this binary by the `synaptext` wheel (packaging/synaptext/), which
 //! is copied once to `<workspace>/home/<version>-<commit>/` and used from there, so the user's pip env is never

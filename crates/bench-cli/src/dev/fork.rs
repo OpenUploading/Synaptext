@@ -1,4 +1,4 @@
-//! Forks of a card's upstream tree (docs/dev-layer.md 3.6): a git repository whose tag `synaptext/upstream` is the pinned
+//! Forks of a card's upstream tree (docs/design/dev-layer.md 3.6): a git repository whose tag `synaptext/upstream` is the pinned
 //! commit with the card's patch series applied, on a branch `dev` the researcher commits to. The tag's tree must be
 //! the card's `upstream_tree`, so a run names its code as "the measured tree plus these commits".
 
@@ -457,7 +457,7 @@ mod tests {
         String::from_utf8(out.stdout).unwrap()
     }
 
-    /// Seen in run 3 of the first M4 slice (docs/dev-layer.md, section 6):
+    /// Seen in run 3 of the first M4 slice (docs/design/dev-layer.md, section 6):
     /// a dev project's fork goes to the state mount and back between two attempts of a job (sync.sh:
     /// `rsync -r`, which keeps no modes; entry.sh: `cp -r`), and git reads a changed executable bit as an uncommitted
     /// change, so `synaptext submit` refused the fork. The dev_m4a sequence makes the fork (`dev new --fork`) and

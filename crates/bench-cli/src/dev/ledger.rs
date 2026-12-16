@@ -1,4 +1,4 @@
-//! The test-use ledger and the frozen comparison choice (docs/dev-layer.md 3.9, "test use"): every `synaptext test` of a
+//! The test-use ledger and the frozen comparison choice (docs/design/dev-layer.md 3.9, "test use"): every `synaptext test` of a
 //! project appends one line to `.bench/ledger.jsonl` before its evaluation starts, and a config's first test use
 //! freezes its [compare] block in `.bench/frozen/<config>.json`. `synaptext compare` passes the counts to the comparison.
 //! A line carries the config's preregistration sha256 when it had one (`prereg.rs`), so the ledger shows that the

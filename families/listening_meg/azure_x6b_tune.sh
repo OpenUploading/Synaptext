@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# X6b on one Azure ML node (docs/dev-layer.md 3.9): a real `synaptext tune` on `libribrain_speech` under
+# X6b on one Azure ML node (docs/design/dev-layer.md 3.9): a real `synaptext tune` on `libribrain_speech` under
 # `libribrain-speech-ses12@1`. It covers the whole path from the search to test: two learning rates at seed 0 on val,
 # then the chosen config at the card's seeds, its preregistration, test of both arms, compare and submit. Started by
 # scripts/azure/entry.sh from the repo root; submit from a clean checkout of main with

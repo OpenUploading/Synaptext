@@ -1,4 +1,4 @@
-# The `synaptext` wheel (docs/dev-layer.md §6, "Packaging"): the Rust `synaptext` binary (maturin `bin`
+# The `synaptext` wheel (docs/design/dev-layer.md §6, "Packaging"): the Rust `synaptext` binary (maturin `bin`
 # bindings) plus, as data, a snapshot of the files `synaptext` reads (pipeline/ with its protocols/, zoo/ and published/,
 # families/, synaptext/, packaging/sdk/, examples/audit/, examples/datacard/, examples/plugin/, pyproject.toml) with the
 # build commit in a COMMIT file. Build it with

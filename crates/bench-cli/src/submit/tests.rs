@@ -533,7 +533,7 @@ fn the_m1a_test_records_hold_no_data_text_and_lack_only_their_sidecar() {
     assert!(has(&dev_refusals(&repo(), &a, tmp.path()), "not a variant run"));
 }
 
-/// Seen in run 3 of the first M4 slice (docs/dev-layer.md, section 6):
+/// Seen in run 3 of the first M4 slice (docs/design/dev-layer.md, section 6):
 /// submit looked up a classify protocol's controls as `ar_noise` and `ar_shuffled` and refused a
 /// LibriBrain run whose record names them `cls_noise` and `cls_shuffled`. The cells come from the protocol's prefix.
 #[test]

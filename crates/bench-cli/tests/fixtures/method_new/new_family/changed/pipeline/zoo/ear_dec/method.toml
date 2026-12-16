@@ -1,4 +1,4 @@
-# Method card (docs/dev-layer.md 3.3), written by `synaptext method new`. status = "planned" until the bench has
+# Method card (docs/design/dev-layer.md 3.3), written by `synaptext method new`. status = "planned" until the bench has
 # run and measured the method: `synaptext check` reports the card's gaps as warnings, and `synaptext method check ear_dec`
 # lists what `synaptext measure` still needs. Fill in the empty fields:
 #   paper                   an arXiv id or a DOI
@@ -7,7 +7,7 @@
 #                           applied; licence = the repository's licence, "none" when it states none
 #   env                     the Python and torch versions of the env lock
 #   controls                each control the run applies, as "<definition>@<version>" (SPEC.md, Controls)
-#   protocols, resources    for the dev layer once the method is measured (docs/dev-layer.md)
+#   protocols, resources    for the dev layer once the method is measured (docs/design/dev-layer.md)
 
 id = "ear_dec"
 family = "toy_ecog"

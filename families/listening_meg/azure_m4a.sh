@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dev layer M4a on one Azure ML node (docs/dev-layer.md section 6, M4a): `libribrain_speech` under
+# Dev layer M4a on one Azure ML node (docs/design/dev-layer.md section 6, M4a): `libribrain_speech` under
 # `libribrain-speech-ses12@1`, the whole M4 sequence once. Started by scripts/azure/entry.sh from the repo root;
 # submit from a clean checkout of main with
 #   AZ_CLUSTER=a100x8-lp AZ_TIMEOUT=10800 scripts/azure/submit.sh m4a families/listening_meg/azure_m4a.sh

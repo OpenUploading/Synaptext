@@ -49,7 +49,7 @@ T5ForConditionalGeneration that from_pretrained builds, so NeuSpeech's t5-large 
 BART and Wang runs never get it. t5_ckpt_equivalence.py checks that the loss, every gradient and one SGD step
 equal the run without it.
 
---dev-spec FILE (train and eval; the dev layer, docs/dev-layer.md 2.1 and 3.8) installs the dev runtime
+--dev-spec FILE (train and eval; the dev layer, docs/design/dev-layer.md 2.1 and 3.8) installs the dev runtime
 (families/reading_eeg/dev/runtime.py) before the upstream script runs: class replacement from the run's source tree
 and instantiation counts, the protocol's excluded units, evaluation of the val or test role, attestation of the unit
 ids the loader built, generate() kwargs and the decoded predictions. Without the flag none of that happens and the

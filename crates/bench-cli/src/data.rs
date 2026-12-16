@@ -1,4 +1,4 @@
-//! `synaptext data add|check|list|show` (docs/data.md; design docs/extensibility.md, X1): the data contract for
+//! `synaptext data add|check|list|show` (docs/data.md; design docs/design/extensibility.md, X1): the data contract for
 //! recordings of one's own. The work is `python -m synaptext.datacard` in the core env, as `synaptext audit`'s is; this
 //! module resolves the workspace and the interpreter, passes the arguments through, and prints the document
 //! (`--json`) or its lines. Exit codes are Python's: 0 ok (warnings allowed), 1 refused or an error, 3 a reader's
@@ -194,7 +194,7 @@ pub fn argv(cmd: &DataCmd, workspace: &Path, cwd: &Path) -> Vec<String> {
     v
 }
 
-/// `synaptext protocol new`: a local protocol from a dataset (docs/protocols-local.md; design docs/extensibility.md §3).
+/// `synaptext protocol new`: a local protocol from a dataset (docs/protocols-local.md; design docs/design/extensibility.md §3).
 #[derive(Args, Clone, Debug)]
 pub struct ProtocolNewArgs {
     /// The dataset, `local:<name>` or `<name>` (`synaptext data list`).

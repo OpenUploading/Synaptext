@@ -1,7 +1,7 @@
 """`synaptext compare`: a dev-layer variant against its same-machine anchor under a locked protocol (dev layer M1a).
 
-Design: docs/dev-layer.md 3.4 (protocol) and 3.9 (statistics and verdicts); the inputs and the request are the
-"Comparison sidecars" contract in the same document; docs/compare.md describes the result document.
+Design: docs/design/dev-layer.md 3.4 (protocol) and 3.9 (statistics and the comparison outcome); the inputs and the
+request are the "Comparison sidecars" contract in the same document; docs/compare.md describes the result document.
 
 Each arm is one evaluation dir, `<run_dir>/<split>/`, holding the run's dev `record.json` and its per-unit sidecar
 `units.jsonl.gz`: one row per (unit, seed, cell) with the sufficient statistics of every metric (synaptext/unit_stats.py).
@@ -59,7 +59,7 @@ STATISTICS_KEYS = ("metrics", "did", "per_participant", "cells", "teacher_forced
 ECHOED = (("run_id",), ("config",), ("split",), ("lineage", "kind"), ("method_env", "gpu"), ("attestation", "level"))
 # JSON read from an evaluation dir nests at most this deep, so nothing that walks or prints it can recurse too far
 MAX_DEPTH = 64
-# what a record must share with the other arm's (docs/dev-layer.md 3.9, Refusals)
+# what a record must share with the other arm's (docs/design/dev-layer.md 3.9, Refusals)
 SAME = (("protocol", "id"), ("protocol", "sha256"), ("protocol", "manifest_sha256"), ("protocol", "labels_sha256"),
         ("protocol", "scorers"), ("protocol", "controls"), ("method_env", "lock_sha256"), ("lineage", "base", "upstream_tree"),
         ("split",), ("units", "metrics"))
@@ -219,7 +219,7 @@ class Arm:
                 and isinstance(p.get("name"), str)} if isinstance(ps, list) else {}
 
     def check_record(self):
-        """The record's fields that compare reads have the shapes docs/dev-layer.md 3.11 gives them; a record that
+        """The record's fields that compare reads have the shapes docs/design/dev-layer.md 3.11 gives them; a record that
         does not is invalid evidence (exit 5), checked before anything reads it."""
         if self.problem:
             raise Invalid(f"{self.role}: {self.problem}")
@@ -460,7 +460,7 @@ def _request(req):
     brain = cmp.get("brain_specific")
     if not isinstance(brain, list) or not brain or not all(isinstance(c, str) and c for c in brain):
         raise CompareError(f"compare.brain_specific must name at least one control, got {brain!r}: better needs a "
-                           f"difference-in-differences against a control (docs/dev-layer.md 3.9)")
+                           f"difference-in-differences against a control (docs/design/dev-layer.md 3.9)")
     decoding = proto.get("decoding", "autoregressive")
     if decoding not in DECODING_PREFIX or decoding == "teacher_forced":
         raise CompareError(f"protocol.decoding {decoding!r}: the comparison outcome needs autoregressive decoding or a "

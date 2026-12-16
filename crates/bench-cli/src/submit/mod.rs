@@ -3,7 +3,7 @@
 //! and the checks `synaptext check` runs on every submission.
 //!
 //! Two kinds:
-//! * `dev`: a dev-layer run (`synaptext train` / `synaptext test` / `synaptext compare`, docs/dev-layer.md). It is packaged with its
+//! * `dev`: a dev-layer run (`synaptext train` / `synaptext test` / `synaptext compare`, docs/design/dev-layer.md). It is packaged with its
 //!   test evaluation, the paired anchor's, the resolved config, the comparison (run here by `synaptext compare`, not
 //!   pasted), the project's test-use ledger, the `[compare]` block frozen at the first test use, the preregistration
 //!   when there is one, and, on request, the fork's diff;
@@ -108,7 +108,7 @@ pub const TUNE_RESULT: &str = "tune_result.json";
 pub const AUDIT_FILES: [&str; 3] = [MANIFEST, "record.json", CHECKLIST];
 /// The input controls an audit submission needs at least one of (docs/audit.md, `control_<name>`).
 pub const AUDIT_CONTROLS: [&str; 4] = ["noise", "zero", "shuffled_input", "shuffled_train"];
-/// The units sidecar's row keys, sorted (docs/dev-layer.md 3.11).
+/// The units sidecar's row keys, sorted (docs/design/dev-layer.md 3.11).
 const ROW_KEYS: [&str; 5] = ["cell", "id", "participant", "scores", "seed"];
 const OS_CLUTTER: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
 
@@ -911,7 +911,7 @@ pub fn checklist(m: &Manifest) -> String {
     let own: &[&str] = if m.kind == "dev" {
         &[
             "that training and evaluation ran as the record says (code, environment, GPU)",
-            "that the test-use ledger is complete: it is cooperative (docs/dev-layer.md 3.9)",
+            "that the test-use ledger is complete: it is cooperative (docs/design/dev-layer.md 3.9)",
             "the fork's change, unless fork.patch is included or the fork can be fetched",
             "the submitter's identity and the right to share these files under the declared licence",
         ]

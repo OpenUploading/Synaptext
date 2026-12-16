@@ -15,7 +15,7 @@ out=${1:-$root/dist}
 [[ $# -eq 0 ]] || shift
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-# What `synaptext` reads from its home (docs/dev-layer.md §6, "Packaging"): pyproject.toml lists the core env.
+# What `synaptext` reads from its home (docs/design/dev-layer.md §6, "Packaging"): pyproject.toml lists the core env.
 # pipeline/ holds protocols/, zoo/ and published/.
 paths=(pipeline families synaptext packaging/sdk examples/audit examples/datacard examples/plugin pyproject.toml)
 stage="$root/packaging/synaptext/stage"

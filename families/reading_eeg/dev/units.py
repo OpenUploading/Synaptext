@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """The split manifest of a ZuCo protocol: the units Wang's loader builds from the protocol's view, their roles and
-label hashes (docs/dev-layer.md 3.4, 3.8 and 3.11; pipeline/protocols/splits/<protocol>.json).
+label hashes (docs/design/dev-layer.md 3.4, 3.8 and 3.11; pipeline/protocols/splits/<protocol>.json).
 
 A unit is one sentence slot of one participant, with the id ``zuco1/<task>/<slot>/<subject>``: slot is the sentence
 index in the view's pickle (its file order, four digits) and subject the participant. The ids come from upstream

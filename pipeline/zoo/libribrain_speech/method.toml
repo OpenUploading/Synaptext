@@ -1,5 +1,5 @@
 # Method card: LibriBrain speech detection (libribrain-experiments' speech classifier on frozen-pnpl), as the bench ran
-# and measured it in E4.1 (docs/dev-layer.md 3.3; M4a). A dev run builds on this: the same pinned code, env,
+# and measured it in E4.1 (docs/design/dev-layer.md 3.3; M4a). A dev run builds on this: the same pinned code, env,
 # config and controls as our measured run, under a protocol the card allows.
 #
 # Its protocol libribrain-speech-ses12@1 pins a split manifest built on a node from upstream's own window labels

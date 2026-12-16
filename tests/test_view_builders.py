@@ -1,5 +1,5 @@
 """X4 view builders: the view spec of a local protocol (synaptext/datacard/views.py) and `libribrain-h5@1`
-(families/listening_meg/dev/views.py), the tree upstream's LibriBrain loader reads (docs/extensibility.md §3.3).
+(families/listening_meg/dev/views.py), the tree upstream's LibriBrain loader reads (docs/design/extensibility.md §3.3).
 
 The datasets are synthetic: MEG speech recordings in the minimal layout (npy, and one LibriBrain-style h5), whose
 events alternate speech and silence. Upstream's dataset class is not in the core env, so its speech-label rule

@@ -1,4 +1,4 @@
-# Dev layer M1a on a fresh machine (docs/dev-layer.md section 6): `wang_bart` under
+# Dev layer M1a on a fresh machine (docs/design/dev-layer.md section 6): `wang_bart` under
 # `zuco1-srnrtsr-disjoint@1`, the whole M1 sequence once. Started by families/reading_eeg/azure_m1a.sh after the node
 # setup. The variant is the starter config of `synaptext dev new --fork` with its delta empty: the fork's code is the
 # measured tree, so the comparison checks the loop end to end. The anchor is checked against E2.5's Wang cells by

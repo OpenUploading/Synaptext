@@ -1,9 +1,9 @@
-//! The development layer's commands (docs/dev-layer.md, milestone M1a): `synaptext dev new`, `synaptext dev check`,
+//! The development layer's commands (docs/design/dev-layer.md, milestone M1a): `synaptext dev new`, `synaptext dev check`,
 //! `synaptext dev setup` (a local protocol's view, docs/views.md), `synaptext train`, `synaptext test`,
 //! `synaptext compare` and `synaptext tune` (a val-only search over knobs, `tune.rs`).
 //!
 //! A dev run is the card's driver (`[driver] module`, e.g. families/reading_eeg/dev/wang.py) started one stage per job
-//! from the core env, with the resolved config (`resolve.rs`, docs/dev-layer.md 3.12). Every stage is a job of the
+//! from the core env, with the resolved config (`resolve.rs`, docs/design/dev-layer.md 3.12). Every stage is a job of the
 //! same registry, behind the same gates, as `synaptext run`: `prepare` and `record` on CPU, one `train` / `test` job per
 //! seed, each on one card; with fewer cards than seeds the seeds queue for the cards. Dev records go to the project's
 //! `records/` (an anchor's to its run dir under `$SYNAPTEXT_RUNS/_dev/_anchors/`), never to results/.
@@ -328,7 +328,7 @@ fn cmd_new(paths: &Paths, dir: &Path, method: &str, with_fork: bool, protocol: O
     let pf = project::ProjectFile { name: name.clone(), bench: Some(commit(&paths.repo)), note: None };
     std::fs::write(
         dir.join(project::PROJECT_FILE),
-        format!("# A dev-layer project (docs/dev-layer.md 2.0)\n{}", toml::to_string(&pf)?),
+        format!("# A dev-layer project (docs/design/dev-layer.md 2.0)\n{}", toml::to_string(&pf)?),
     )?;
     std::fs::write(dir.join(".gitignore"), "fork/\n.bench/\n")?;
     std::fs::write(dir.join(project::RECORDS_DIR).join(".gitkeep"), "")?;
