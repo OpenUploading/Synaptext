@@ -160,6 +160,13 @@ for i in "${!SHAS[@]}"; do
   # A head that pins its own Rust toolchain installs it here, one at a time, not in parallel builds.
   ( cd "$H/repo" && RUSTUP_HOME="$SYNAPTEXT_ROOT/toolchains/rustup" CARGO_HOME="$SYNAPTEXT_ROOT/toolchains/cargo" \
       "$SYNAPTEXT_ROOT/toolchains/cargo/bin/cargo" --version >/dev/null 2>&1 ) || true
+  # So is the Rust version releases are built with (scripts/wheel/release_dist.sh --rust-toolchain), which the wheel
+  # check installs: heads that reach it at the same time would otherwise each run `rustup toolchain install` into the
+  # one shared toolchains/rustup, and all but one fail renaming their downloads.
+  rel=$(bash "$H/repo/scripts/wheel/release_dist.sh" --rust-toolchain 2>/dev/null) && [[ -n $rel ]] &&
+    { RUSTUP_HOME="$SYNAPTEXT_ROOT/toolchains/rustup" CARGO_HOME="$SYNAPTEXT_ROOT/toolchains/cargo" \
+        "$SYNAPTEXT_ROOT/toolchains/cargo/bin/rustup" toolchain install "$rel" --profile minimal >/dev/null 2>&1 ||
+        az_log "[${sha:0:7}] Rust $rel not installed before the heads: the wheel check installs it"; } || true
 done
 
 LOCK="$SYNAPTEXT_ROOT/tmp/pytest_batch.lock"
