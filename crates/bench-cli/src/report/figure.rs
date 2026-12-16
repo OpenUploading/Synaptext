@@ -174,7 +174,7 @@ impl Kind {
         match self {
             Kind::Chance => "chance",
             Kind::Null => "null",
-            Kind::NullSentence => "sentence null",
+            Kind::NullSentence => "within-sentence null",
             Kind::Noise => "noise",
             Kind::Zero => "zero",
             Kind::Shuffled => "shuffled",
@@ -190,7 +190,7 @@ impl Kind {
         match self {
             Kind::Chance => "chance",
             Kind::Null => "permutation null mean",
-            Kind::NullSentence => "permutation null within sentence",
+            Kind::NullSentence => "permutation null, pairs shuffled only within a sentence",
             Kind::Noise => "noise input",
             Kind::Zero => "zero input",
             Kind::Shuffled => "shuffled input",
@@ -887,10 +887,11 @@ pub fn controls_text(r: &Row) -> String {
 /// The labels: the experiment's name, then its headline quantity in a smaller muted size.
 const C_LABEL_W: f64 = 410.0;
 const C_PLOT_X0: f64 = 440.0;
-const C_PLOT_W: f64 = 280.0;
-/// The difference ends here (right-aligned); the control's kind starts at C_KIND_X.
-const C_DIFF_X: f64 = 782.0;
-const C_KIND_X: f64 = 788.0;
+const C_PLOT_W: f64 = 240.0;
+/// The difference ends here (right-aligned); "vs" and the control's kind start at C_KIND_X, with room for the longest
+/// kind ("vs within-sentence null").
+const C_DIFF_X: f64 = 742.0;
+const C_KIND_X: f64 = 748.0;
 const C_ROW_H: f64 = 16.0;
 const C_FAMILY_H: f64 = 19.0;
 const C_DOT_R: f64 = 4.5;
@@ -935,7 +936,7 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let explain = format!(
         "Every row shares one axis, {}, with higher better. The ring is the strongest of the controls we \
                    ran on the same split, chance included; the dot is our measured value; the number at the right is \
-                   the dot minus the ring, then the ring's kind.",
+                   the dot minus the ring, and \"vs\" names the control it was measured against.",
         axis_words(headline_axis(fig).0)
     );
     let mut head = String::new();
@@ -1196,7 +1197,9 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
                 n(cy + 3.5),
                 signed(r.measured - x)
             );
-            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">{}</text>"#, n(C_KIND_X), n(cy + 3.5), esc(k.word()));
+            // "vs" says what the number at its left is measured against.
+            let _ =
+                writeln!(s, r#"<text class="k" x="{}" y="{}">vs {}</text>"#, n(C_KIND_X), n(cy + 3.5), esc(k.word()));
         }
         None => {
             let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="{}"/>"#, n(xm), n(cy), n(C_DOT_R));
@@ -1834,13 +1837,13 @@ mod tests {
         // Measured minus the strongest control, signed, with the control's kind.
         let row = |id: &str| group(&s, &format!(r#"<g class="row" data-experiment="{id}">"#)).to_string();
         let meg = row("E4.4");
-        assert!(meg.contains(">+0.689</text>") && meg.contains(r#"<text class="k" x="788" y="#), "{meg}");
-        assert!(meg.contains(">chance</text>"), "{meg}");
+        assert!(meg.contains(">+0.689</text>") && meg.contains(r#"<text class="k" x="748" y="#), "{meg}");
+        assert!(meg.contains(">vs chance</text>"), "{meg}");
         let tang = row("E5.2");
-        assert!(tang.contains(">+0.017</text>") && tang.contains(">null</text>"), "{tang}");
+        assert!(tang.contains(">+0.017</text>") && tang.contains(">vs null</text>"), "{tang}");
         assert!(tang.contains("S1 · BERTScore") && !tang.contains("WER"), "the marked headline: {tang}");
         let disjoint = row("E2.5");
-        assert!(disjoint.contains(">\u{2212}0.004</text>") && disjoint.contains(">zero</text>"), "{disjoint}");
+        assert!(disjoint.contains(">\u{2212}0.004</text>") && disjoint.contains(">vs zero</text>"), "{disjoint}");
         // Grouped by family; a family with nothing measured has no heading, only its count in the footer.
         let text = visible(&s);
         assert!(text.find("Reading · EEG → text").unwrap() < text.find("Listening · MEG / EEG").unwrap());

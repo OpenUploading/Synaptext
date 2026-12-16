@@ -559,8 +559,8 @@ How the null is built: the test labels permuted among the saved predictions, 1,0
 
 | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---:|---:|---|---:|
-| AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
-| linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
+| AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
+| linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
 | AP-FT · participant held out | balanced accuracy | participant | 0.0456 | — | chance 0.034 · null 0.037 | 1 |
 
 <a id="E9.2"></a>
@@ -587,9 +587,9 @@ How the null is built: the test labels permuted among the saved predictions, 1,0
 
 | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---:|---:|---|---:|
-| AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
-| linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
-| AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · sentence null 0.539 | 1 |
+| AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
+| linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
+| AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · within-sentence null 0.539 | 1 |
 
 ## Inner-speech leakage audit (ours)
 

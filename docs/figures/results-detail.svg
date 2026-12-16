@@ -15,23 +15,23 @@
 <polygon class="k" points="293,87.3 297.2,91.5 293,95.7 288.8,91.5"/>
 <text class="lg" x="303" y="95">permutation null mean</text>
 <polygon class="k" points="442.2,87.3 446.4,91.5 442.2,95.7 438,91.5"/><line class="k" x1="438" y1="91.5" x2="446.4" y2="91.5"/>
-<text class="lg" x="452.2" y="95">permutation null within sentence</text>
-<polygon class="k" points="651.8,87.3 656,94.9 647.6,94.9"/>
-<text class="lg" x="661.8" y="95">noise input</text>
-<rect class="k" x="742.8" y="88.1" width="6.8" height="6.8"/>
-<text class="lg" x="756.2" y="95">zero input</text>
-<path class="k" d="M18.5 106L25.5 113M18.5 113L25.5 106"/>
-<text class="lg" x="32" y="113">shuffled input</text>
-<polygon class="k" points="131.2,106.1 137.6,106.1 134.4,112.9 128,112.9"/>
-<text class="lg" x="142.8" y="113">input shifted in time</text>
-<circle class="k" cx="282" cy="109.5" r="4.2"/>
-<text class="lg" x="292" y="113">trained and tested on noise</text>
-<polygon class="k" points="464.2,113.7 468.4,106.1 460,106.1"/>
-<text class="lg" x="474.2" y="113">trained on shuffled labels</text>
-<line class="kd" x1="640.8" y1="103" x2="640.8" y2="116"/>
-<text class="lg" x="650.8" y="113">constant prediction</text>
-<path class="k" d="M17.5 127.5L26.5 127.5M22 123L22 132"/>
-<text class="lg" x="32" y="131">another story's responses</text>
+<text class="lg" x="452.2" y="95">permutation null, pairs shuffled only within a sentence</text>
+<polygon class="k" points="22,105.3 26.2,112.9 17.8,112.9"/>
+<text class="lg" x="32" y="113">noise input</text>
+<rect class="k" x="113" y="106.1" width="6.8" height="6.8"/>
+<text class="lg" x="126.4" y="113">zero input</text>
+<path class="k" d="M201.7 106L208.7 113M201.7 113L208.7 106"/>
+<text class="lg" x="215.2" y="113">shuffled input</text>
+<polygon class="k" points="314.4,106.1 320.8,106.1 317.6,112.9 311.2,112.9"/>
+<text class="lg" x="326" y="113">input shifted in time</text>
+<circle class="k" cx="465.3" cy="109.5" r="4.2"/>
+<text class="lg" x="475.3" y="113">trained and tested on noise</text>
+<polygon class="k" points="647.4,113.7 651.6,106.1 643.2,106.1"/>
+<text class="lg" x="657.4" y="113">trained on shuffled labels</text>
+<line class="kd" x1="22" y1="121" x2="22" y2="134"/>
+<text class="lg" x="32" y="131">constant prediction</text>
+<path class="k" d="M155.7 127.5L164.7 127.5M160.2 123L160.2 132"/>
+<text class="lg" x="170.2" y="131">another story's responses</text>
 <line class="rule" x1="16" y1="143" x2="864" y2="143"/>
 <text class="fh" x="16" y="157">Inner speech · EEG</text>
 <g class="panel" data-experiment="E1.1">
@@ -585,7 +585,7 @@
 <text class="e" x="16" y="1852">Universal Brain Model (Meta) · EEG typing, Base<tspan class="tg" dx="6">E9.1</tspan></text>
 <text class="d" x="16" y="1866">DECOMEG · held out: sentence, participant · 1 run, 3 seeds</text>
 <g class="row">
-<title>AP-FT · sentence held out · balanced accuracy (higher is better) · held out: sentence · measured 0.087 ± 0.0051 · chance 0.034 · null 0.064 · sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 · record 20261211T061206Z-ubm</title>
+<title>AP-FT · sentence held out · balanced accuracy (higher is better) · held out: sentence · measured 0.087 ± 0.0051 · chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 · record 20261211T061206Z-ubm</title>
 <text class="r" x="16" y="1882.5">AP-FT · sentence held out</text>
 <text class="ax" x="16" y="1893.5">balanced accuracy · higher is better</text>
 <line class="base" x1="254" y1="1879" x2="524" y2="1879"/>
@@ -603,11 +603,11 @@
 <line class="sd" x1="276.1" y1="1879" x2="278.9" y2="1879"/>
 <circle class="m measured" cx="277.5" cy="1879" r="4.2"/>
 <text class="v" x="550" y="1882.5">0.087 ± 0.0051</text>
-<text class="ax" x="550" y="1893.5">chance 0.034 · null 0.064 · sentence null 0.064 · noise 0.037 ·</text>
-<text class="ax" x="550" y="1904.5">zero 0.034 · shuffled-label 0.037</text>
+<text class="ax" x="550" y="1893.5">chance 0.034 · null 0.064 · within-sentence null 0.064 ·</text>
+<text class="ax" x="550" y="1904.5">noise 0.037 · zero 0.034 · shuffled-label 0.037</text>
 </g>
 <g class="row">
-<title>linear probe · sentence held out · balanced accuracy (higher is better) · held out: sentence · measured 0.086 ± 0.0017 · chance 0.034 · null 0.066 · sentence null 0.067 · noise 0.035 · zero 0.034 · record 20261211T061206Z-ubm</title>
+<title>linear probe · sentence held out · balanced accuracy (higher is better) · held out: sentence · measured 0.086 ± 0.0017 · chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 · record 20261211T061206Z-ubm</title>
 <text class="r" x="16" y="1923.5">linear probe · sentence held out</text>
 <text class="ax" x="16" y="1934.5">balanced accuracy · higher is better</text>
 <line class="base" x1="254" y1="1920" x2="524" y2="1920"/>
@@ -624,8 +624,8 @@
 <line class="sd" x1="276.9" y1="1920" x2="277.8" y2="1920"/>
 <circle class="m measured" cx="277.3" cy="1920" r="4.2"/>
 <text class="v" x="550" y="1923.5">0.086 ± 0.0017</text>
-<text class="ax" x="550" y="1934.5">chance 0.034 · null 0.066 · sentence null 0.067 · noise 0.035 ·</text>
-<text class="ax" x="550" y="1945.5">zero 0.034</text>
+<text class="ax" x="550" y="1934.5">chance 0.034 · null 0.066 · within-sentence null 0.067 ·</text>
+<text class="ax" x="550" y="1945.5">noise 0.035 · zero 0.034</text>
 </g>
 <g class="row">
 <title>AP-FT · participant held out · balanced accuracy (higher is better) · held out: participant · measured 0.046 · chance 0.034 · null 0.037 · record 20261211T061206Z-ubm</title>
@@ -648,7 +648,7 @@
 <text class="e" x="16" y="2004">Universal Brain Model (Meta) · EEG speech, Base<tspan class="tg" dx="6">E9.3</tspan></text>
 <text class="d" x="16" y="2018">Brennan &amp; Hale 2019 EEG · held out: story position, participant · 1 run, 3 seeds</text>
 <g class="row">
-<title>AP-FT · story's last part held out · retrieval AUC (higher is better) · held out: story position · measured 0.574 ± 0.021 · chance 0.500 · null 0.500 · sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 · record 20261211T152417Z-ubm</title>
+<title>AP-FT · story's last part held out · retrieval AUC (higher is better) · held out: story position · measured 0.574 ± 0.021 · chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 · record 20261211T152417Z-ubm</title>
 <text class="r" x="16" y="2034.5">AP-FT · story's last part held out</text>
 <text class="ax" x="16" y="2045.5">retrieval AUC · higher is better</text>
 <line class="base" x1="254" y1="2031" x2="524" y2="2031"/>
@@ -666,11 +666,11 @@
 <line class="sd" x1="403.2" y1="2031" x2="414.6" y2="2031"/>
 <circle class="m measured" cx="408.9" cy="2031" r="4.2"/>
 <text class="v" x="550" y="2034.5">0.574 ± 0.021</text>
-<text class="ax" x="550" y="2045.5">chance 0.500 · null 0.500 · sentence null 0.507 · noise 0.506 ·</text>
-<text class="ax" x="550" y="2056.5">zero 0.500 · shuffled-label 0.497</text>
+<text class="ax" x="550" y="2045.5">chance 0.500 · null 0.500 · within-sentence null 0.507 ·</text>
+<text class="ax" x="550" y="2056.5">noise 0.506 · zero 0.500 · shuffled-label 0.497</text>
 </g>
 <g class="row">
-<title>linear probe · story's last part held out · retrieval AUC (higher is better) · held out: story position · measured 0.512 ± 0.0001 · chance 0.500 · null 0.500 · sentence null 0.501 · noise 0.501 · zero 0.500 · record 20261211T152417Z-ubm</title>
+<title>linear probe · story's last part held out · retrieval AUC (higher is better) · held out: story position · measured 0.512 ± 0.0001 · chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 · record 20261211T152417Z-ubm</title>
 <text class="r" x="16" y="2075.5">linear probe · story's last part h…</text>
 <text class="ax" x="16" y="2086.5">retrieval AUC · higher is better</text>
 <line class="base" x1="254" y1="2072" x2="524" y2="2072"/>
@@ -687,11 +687,11 @@
 <line class="sd" x1="392.2" y1="2072" x2="392.2" y2="2072"/>
 <circle class="m measured" cx="392.2" cy="2072" r="4.2"/>
 <text class="v" x="550" y="2075.5">0.512 ± 0.0001</text>
-<text class="ax" x="550" y="2086.5">chance 0.500 · null 0.500 · sentence null 0.501 · noise 0.501 ·</text>
-<text class="ax" x="550" y="2097.5">zero 0.500</text>
+<text class="ax" x="550" y="2086.5">chance 0.500 · null 0.500 · within-sentence null 0.501 ·</text>
+<text class="ax" x="550" y="2097.5">noise 0.501 · zero 0.500</text>
 </g>
 <g class="row">
-<title>AP-FT · participant held out · retrieval AUC (higher is better) · held out: participant · measured 0.543 · chance 0.500 · null 0.500 · sentence null 0.539 · record 20261211T152417Z-ubm</title>
+<title>AP-FT · participant held out · retrieval AUC (higher is better) · held out: participant · measured 0.543 · chance 0.500 · null 0.500 · within-sentence null 0.539 · record 20261211T152417Z-ubm</title>
 <text class="r" x="16" y="2116.5">AP-FT · participant held out</text>
 <text class="ax" x="16" y="2127.5">retrieval AUC · higher is better</text>
 <line class="base" x1="254" y1="2113" x2="524" y2="2113"/>
@@ -705,7 +705,7 @@
 <polygon class="k" points="399.4,2108.8 403.6,2113 399.4,2117.2 395.2,2113"/><line class="k" x1="395.2" y1="2113" x2="403.6" y2="2113"/>
 <circle class="m measured" cx="400.5" cy="2113" r="4.2"/>
 <text class="v" x="550" y="2116.5">0.543</text>
-<text class="ax" x="550" y="2127.5">chance 0.500 · null 0.500 · sentence null 0.539</text>
+<text class="ax" x="550" y="2127.5">chance 0.500 · null 0.500 · within-sentence null 0.539</text>
 </g>
 </g>
 <text class="nr" x="16" y="2154">Not yet run: Universal Brain Model (Meta) · EEG typing, Large, Universal Brain Model (Meta) · fMRI speech and word, Base</text>
