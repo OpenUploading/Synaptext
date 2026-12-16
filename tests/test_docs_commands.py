@@ -117,9 +117,33 @@ Options:
 """
 
 
+HELP_TOP_GROUPED = """The bench.
+
+Usage: synaptext [OPTIONS] <COMMAND>
+
+Commands:
+  audit     Audit a decoder
+  check     Validate pipeline/
+
+Maintainer commands:
+  dashboard  The results pages
+
+Options:
+      --json         Print one JSON document (exit codes: crates/bench-cli/README.md)
+  -h, --help         Print help
+
+Examples:
+  synaptext audit --example honest   audit a synthetic decoder
+  synaptext measure E1.1             measure a published experiment
+"""
+
+
 def test_help_pages_give_subcommands_and_flags():
     subs, flags = dc.parse_help(HELP_TOP)
     assert subs == {"check", "data"} and flags == {"--json", "-r", "--repo", "-h", "--help"}
+    subs, flags = dc.parse_help(HELP_TOP_GROUPED)
+    assert subs == {"audit", "check", "dashboard"}, "every group of commands counts; the examples are not commands"
+    assert flags == {"--json", "-h", "--help"}, "an example's --example is not a flag of the page"
     subs, flags = dc.parse_help(HELP_ADD)
     assert subs == set() and flags == {"--name", "--json"}, "a description's --title is not a flag"
 

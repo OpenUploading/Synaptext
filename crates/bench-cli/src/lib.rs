@@ -58,9 +58,7 @@ struct Cli {
     /// else the snapshot the synaptext wheel installed, copied to <workspace>/home/).
     #[arg(long, global = true)]
     repo: Option<PathBuf>,
-    /// Print one JSON document on stdout and nothing else (list, status, check, report, doctor, setup, measure,
-    /// method, zoo, protocol, audit, data, plugins, pipeline, site, dev, train, test, tune, compare, submit, recompute);
-    /// messages go to stderr. Exit codes: the CLI guide's "JSON output and exit codes".
+    /// Print one JSON document (exit codes: crates/bench-cli/README.md)
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
@@ -79,6 +77,7 @@ enum Cmd {
     List,
     /// Download a dataset with resume and checksum verification, and write its manifest.
     Fetch {
+        /// A dataset id from `synaptext list`, e.g. ds003626.
         dataset: String,
         /// Only verify files already on disk; never download.
         #[arg(long)]
@@ -101,6 +100,7 @@ enum Cmd {
     },
     /// Check the resource gates and launch an experiment under a supervisor.
     Run {
+        /// An experiment id from `synaptext list`, e.g. E1.1.
         experiment: String,
         /// GPU index to use; required when the experiment needs GPUs.
         #[arg(long = "gpu")]
@@ -189,6 +189,7 @@ enum Cmd {
     /// The same step as `measure`'s env step. Idempotent: a second call checks the env and builds nothing. Asks
     /// nothing. Exit 0 when the env is ready, 1 when a step failed or uv is missing.
     Setup {
+        /// What to build: `core` is the only one so far.
         #[arg(value_enum)]
         what: setup::What,
         /// Also install an optional extra of the core env (repeat): nibabel (fMRI NIfTI headers), h5py (H5 and .hf5
@@ -227,12 +228,13 @@ enum Cmd {
         #[command(subcommand)]
         cmd: Option<browse::ProtocolCmd>,
     },
-    /// Development layer (docs/dev-layer.md): make a project and check a config against its card and protocol.
+    /// Development layer (docs/dev-layer.md): `new` project, `check` a config, `setup` a local protocol's view,
+    /// `prereg` a test comparison, `drift` of an anchor's test cells.
     Dev {
         #[command(subcommand)]
         cmd: dev::DevCmd,
     },
-    /// Train a dev config (or, with --anchor, its anchor): one job per seed, one card each, then the val evaluation
+    /// Train a dev config (or, with --anchor, its anchor): one job per seed, one GPU each, then the val evaluation
     /// and the dev record in the project's records/. Never writes to results/.
     Train(dev::TrainArgs),
     /// Evaluate a trained dev run on the test split: counted in the project's test-use ledger; the config's first
@@ -286,6 +288,7 @@ enum SpanEditsCmd {
         /// Verify only: write nothing.
         #[arg(long)]
         check: bool,
+        /// The edit files, in the order to apply them.
         #[arg(required = true)]
         files: Vec<PathBuf>,
     },
@@ -293,8 +296,10 @@ enum SpanEditsCmd {
     /// stands in the pristine checkout DIR. Findings name the edit and the line of its text, never the text.
     #[command(hide = true)]
     Clean {
+        /// The pristine upstream checkout at the pinned commit.
         #[arg(long)]
         upstream: PathBuf,
+        /// The edit files to check.
         #[arg(required = true)]
         files: Vec<PathBuf>,
     },
@@ -302,10 +307,12 @@ enum SpanEditsCmd {
     /// is written under --add-dir, a directory beside the edit file, which names it `<DIR's last name>/<path>`.
     #[command(hide = true)]
     FromPatch {
+        /// The patch file to convert.
         patch: PathBuf,
         /// The upstream it applies to, `owner/repo@sha`.
         #[arg(long)]
         upstream: Option<String>,
+        /// Where a new file's content is written (a directory beside the edit file).
         #[arg(long)]
         add_dir: Option<PathBuf>,
         /// The tree as it stands before this patch: the edit file then holds each touched file's sha256 before and
@@ -345,6 +352,7 @@ fn span_edits_main(cmd: SpanEditsCmd, json: bool) -> Result<()> {
 
 #[derive(clap::Args)]
 struct MeasureArgs {
+    /// An experiment id from `synaptext list`, e.g. E1.1.
     experiment: String,
     /// GPU index to use; required when the experiment needs GPUs.
     #[arg(long = "gpu")]
@@ -374,7 +382,7 @@ fn renamed(cmd: Cmd) -> Cmd {
 
 #[derive(Subcommand)]
 enum PipelineCmd {
-    /// Run the stages in dependency order, every ready stage at once, one GPU stage per approved card; skip stages
+    /// Run the stages in dependency order, every ready stage at once, one GPU stage per approved GPU; skip stages
     /// already marked done (the CLI guide says where); exit non-zero listing the stages that failed.
     Run {
         /// Pipeline file (or a name under pipeline/pipelines/).
@@ -402,7 +410,45 @@ pub fn display_name(argv0: Option<&std::ffi::OsStr>) -> &'static str {
 /// The command-line definition, for the CLI reference of the docs site (report/docs.rs), with the stability marks
 /// `--help` shows (stability.rs).
 pub fn cli_command() -> clap::Command {
-    stability::mark(Cli::command())
+    help_layout(stability::mark(Cli::command()))
+}
+
+/// The commands the top-level `--help` lists first, in this order: the three main uses.
+const MAIN_FIRST: [&str; 3] = ["audit", "measure", "dev"];
+
+/// The commands that keep the bench's own pipelines, records and pages: listed under a heading of their own, after
+/// the others.
+const MAINTAINER: [&str; 6] = ["pipeline", "report", "dashboard", "site", "recompute", "method"];
+
+/// The top-level `--help`'s closing block: one command for each main use.
+const EXAMPLES: &str = "Examples:
+  synaptext audit --example honest                          audit a synthetic decoder whose outcome is known
+  synaptext measure E1.1                                    measure a published experiment with its controls
+  synaptext dev new ~/my-project --from linear_eeg_example  start a project on a baseline (docs/research.md)
+";
+
+/// The top-level `--help`: the commands in two groups, the main ones first (audit, measure, dev, then the rest in
+/// their order) and the maintainers' after, then the options and the examples. Each group is laid out by clap
+/// itself; the subcommands' own help pages keep clap's default layout.
+fn help_layout(cmd: clap::Command) -> clap::Command {
+    let shown: Vec<clap::Command> = cmd.get_subcommands().filter(|s| !s.is_hide_set()).cloned().collect();
+    let (mut main, maint): (Vec<_>, Vec<_>) = shown.into_iter().partition(|s| !MAINTAINER.contains(&s.get_name()));
+    let first = |n: &str| MAIN_FIRST.iter().position(|m| *m == n).unwrap_or(MAIN_FIRST.len());
+    main.sort_by_key(|s| first(s.get_name()));
+    let group = |subs: Vec<clap::Command>| {
+        let mut g = clap::Command::new("group").disable_help_subcommand(true).help_template("{subcommands}");
+        for (i, s) in subs.into_iter().enumerate() {
+            g = g.subcommand(s.display_order(i));
+        }
+        g.render_help().to_string().trim_end().to_string()
+    };
+    let template = format!(
+        "{{before-help}}{{about-with-newline}}\n{{usage-heading}} {{usage}}\n\nCommands:\n{}\n\nMaintainer \
+         commands:\n{}\n\nOptions:\n{{options}}\n\n{EXAMPLES}{{after-help}}",
+        group(main),
+        group(maint)
+    );
+    cmd.help_template(template)
 }
 
 pub fn main() {
@@ -415,7 +461,7 @@ pub fn main() {
 
 fn real_main() -> Result<()> {
     let name = display_name(std::env::args_os().next().as_deref());
-    let matches = stability::mark(Cli::command()).name(name).bin_name(name).get_matches();
+    let matches = cli_command().name(name).bin_name(name).get_matches();
     let mut cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
     cli.cmd = renamed(cli.cmd);
     if let Cmd::Audit(mut a) = cli.cmd {
@@ -741,6 +787,40 @@ mod tests {
         assert!(offered.len() >= 25, "{offered:?}");
         let missing: Vec<&&str> = offered.iter().filter(|n| !named(n)).collect();
         assert!(missing.is_empty(), "commands the CLI offers but AGENTS.md does not name: {missing:?}");
+    }
+
+    /// The top-level help: audit, measure and dev first; the maintainers' commands under their own heading; every
+    /// shown command exactly once, no hidden one; then the options and the examples.
+    #[test]
+    fn the_top_level_help_puts_the_main_uses_first_and_groups_the_maintainers_commands() {
+        let help = super::cli_command().render_help().to_string();
+        let heading = |h: &str| help.lines().position(|l| l.starts_with(h)).unwrap_or_else(|| panic!("{h}: {help}"));
+        let (cmds, maint, opts, examples) =
+            (heading("Commands:"), heading("Maintainer commands"), heading("Options:"), heading("Examples:"));
+        assert!(cmds < maint && maint < opts && opts < examples, "{help}");
+        let lines_of = |n: &str| -> Vec<usize> {
+            let p = format!("  {n} ");
+            help.lines().enumerate().filter(|(_, l)| l.starts_with(&p)).map(|(i, _)| i).collect()
+        };
+        let line = |n: &str| match lines_of(n).as_slice() {
+            [i] => *i,
+            other => panic!("`{n}` is listed {} times: {help}", other.len()),
+        };
+        assert!(cmds < line("audit") && line("audit") < line("measure") && line("measure") < line("dev"), "{help}");
+        for n in super::Cli::command().get_subcommands().filter(|s| !s.is_hide_set()).map(|s| s.get_name()) {
+            let i = line(n);
+            if super::MAINTAINER.contains(&n) {
+                assert!(maint < i && i < opts, "`{n}` is not under the maintainers' heading: {help}");
+            } else {
+                assert!(cmds < i && i < maint, "`{n}` is not under Commands: {help}");
+                assert!(super::MAIN_FIRST.contains(&n) || line("dev") < i, "`{n}` comes before dev: {help}");
+            }
+        }
+        assert!(lines_of("reproduce").is_empty() && lines_of("_supervise").is_empty(), "{help}");
+        for ex in ["synaptext audit --example honest", "synaptext measure E1.1", "--from linear_eeg_example"] {
+            assert!(help[help.find("Examples:").unwrap()..].contains(ex), "{ex}: {help}");
+        }
+        assert!(help.contains("--json") && help.contains("--repo") && !help.contains('{'), "{help}");
     }
 
     /// `reproduce` takes measure's arguments and becomes `measure` (the note on stderr and the exit code are

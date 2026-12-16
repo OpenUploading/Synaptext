@@ -47,6 +47,7 @@ pub enum DevCmd {
     /// Check a config against its card and protocol (knobs, protected keys, replaced symbols, the fork's tree and
     /// protected paths) and show what `synaptext train` would run. Starts nothing.
     Check {
+        /// The dev config (configs/<name>.toml in a project).
         config: PathBuf,
         /// Without a workspace: skip the checks of the pinned clone.
         #[arg(long = "static")]
@@ -59,11 +60,15 @@ pub enum DevCmd {
     /// the card's view builder and manifest builder in its env, as the driver's `setup` stage: a CPU job that builds
     /// files and fits no model. Once per method, protocol and builder version; train, test and compare then run on it
     /// as on the bench's protocols.
-    Setup { config: PathBuf },
+    Setup {
+        /// The dev config (configs/<name>.toml in a project) whose local protocol to build the view of.
+        config: PathBuf,
+    },
     /// Preregister a config's test comparison before its first test use: the hypothesis, the expected direction, the
     /// headline metric, the protocol and the [compare] block, in .bench/prereg/<config>.json. Written once; `synaptext
     /// test` and the ledger check it, and `synaptext compare` reports it.
     Prereg {
+        /// The dev config (configs/<name>.toml in a project) to preregister.
         config: PathBuf,
         /// What the change should do, in a sentence.
         #[arg(long)]
@@ -88,7 +93,7 @@ pub struct TrainArgs {
     /// Run the config's anchor: the card's measurement recipe on the pinned tree, same protocol and seeds.
     #[arg(long)]
     pub anchor: bool,
-    /// GPU to use (repeat; one seed per card at a time).
+    /// GPU index to use (repeat for more; one seed per GPU at a time). An example card that fits on CPU takes none.
     #[arg(long = "gpu")]
     pub gpus: Vec<u32>,
     /// Continue the run with this id (stages already done are skipped by the driver).
@@ -105,6 +110,7 @@ pub struct TrainArgs {
 
 #[derive(clap::Args)]
 pub struct TestArgs {
+    /// The dev config (configs/<name>.toml in a project) whose run to evaluate.
     pub config: PathBuf,
     /// The run whose checkpoints to evaluate (its id from `synaptext train`).
     #[arg(long)]
@@ -115,6 +121,7 @@ pub struct TestArgs {
     /// The split to evaluate: test (val is evaluated by `synaptext train`).
     #[arg(long, default_value = "test")]
     pub split: String,
+    /// GPU index to use (repeat for more; one seed per GPU at a time). An example card that fits on CPU takes none.
     #[arg(long = "gpu")]
     pub gpus: Vec<u32>,
 }
@@ -131,13 +138,13 @@ pub enum TuneCmd {
         #[arg(long)]
         name: String,
     },
-    /// Check the space, lock it at the first trial, train each trial on val (`synaptext train`, one trial per card at
+    /// Check the space, lock it at the first trial, train each trial on val (`synaptext train`, one trial per GPU at
     /// a time, every trial counted in the ledger as it starts), then choose on val and write the chosen config, to be
     /// trained again at the card's seeds, preregistered and tested. Resumes a tune that stopped. Never touches test.
     Run {
         /// The space file (tunes/<name>.toml).
         space: PathBuf,
-        /// GPU to use (repeat; one trial per card at a time).
+        /// GPU index to use (repeat for more; one trial per GPU at a time).
         #[arg(long = "gpu")]
         gpus: Vec<u32>,
         /// Show the trials and what would run; start nothing, write nothing.
@@ -158,6 +165,7 @@ pub enum TuneCmd {
 pub struct CompareArgs {
     /// A run's records dir (`records/<config>/<run_id>`), or one of its evaluation dirs.
     pub run: PathBuf,
+    /// The split whose evaluations to compare: val (always exploratory) or test (after `synaptext test` of both runs).
     #[arg(long, default_value = "val")]
     pub split: String,
     /// Compare against this run dir instead of the anchor.
@@ -692,7 +700,7 @@ fn need_gpus(gpus: &[u32], what: &str) -> Result<()> {
     g.sort_unstable();
     g.dedup();
     if g.len() != gpus.len() {
-        bail!("--gpu names a card twice");
+        bail!("--gpu names a GPU twice");
     }
     Ok(())
 }

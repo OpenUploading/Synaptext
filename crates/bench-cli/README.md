@@ -280,7 +280,7 @@ The documents, field by field (values in angle brackets are placeholders):
   the run step takes, from the committed records of the experiment (src/measure/estimate.rs): the median of their
   run times (each record's `invocations[].wall_secs` summed, else its `wall_secs`: steps in sequence), with the
   count. Where records name their card model, only those of the first `--gpu` card's model count; where none does,
-  every record counts and the line says "on cards not recorded" (`cards_recorded` false; no model is guessed).
+  every record counts and the line says "on GPUs not recorded" (`cards_recorded` false; no model is guessed).
   Null when no record states a run time. `measure`
   prints its `text` on stderr before the first step, and at exit 4 `error` ends with it.
 
@@ -397,9 +397,9 @@ check but cannot block a run.
 ```text
 $ synaptext list
 Experiments
-ID    STATUS   FAMILY            CORES      GPUS  DATASETS
-E1.1  done     inner_speech_eeg  30 (10x3)  0     ds003626 [complete]
-E1.2  done     inner_speech_eeg  12 (4x3)   0     ds003626 [complete]
+ID    TITLE                                     STATUS   FAMILY            CORES      GPUS  DATASETS
+E1.1  Held-out unit: trial vs session vs part…  done     inner_speech_eeg  30 (10x3)  0     ds003626 [complete]
+E1.2  Below-chance trial-CV null                done     inner_speech_eeg  12 (4x3)   0     ds003626 [complete]
 ...
 bench cores in use: 30 of 32 (live bench jobs)
 
@@ -408,6 +408,8 @@ NAME      SOURCES  DEST      MANIFEST OK/TOTAL  LICENSE
 ds003626  s3       ds003626  150/150            CC0
 ```
 
+- **`TITLE`** is the experiment's display name (`name` in `pipeline/experiments.toml`), cut to 40 characters with
+  "…"; `--json` gives `name` and the full `title`.
 - **`CORES`** is `procs × cores_per_proc` (shown as `cores (procs x cores_per_proc)`).
 - **Dataset state** comes from the manifest:
   - `complete` when every file is `ok`;

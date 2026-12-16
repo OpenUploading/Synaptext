@@ -15,6 +15,12 @@ stable surface adds its line under "Unreleased".
   and `synaptext-x86_64-apple-darwin.tar.gz`, each checked on a clean macOS runner before the release is made;
   `scripts/install.sh` installs them on macOS (docs/releasing.md).
 
+### Changed
+
+- `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
+  top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
+  examples; every argument has a description.
+
 ## [0.1.0] - 2026-12-15
 
 The first public release.
