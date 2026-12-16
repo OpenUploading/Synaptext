@@ -27,13 +27,16 @@ The command.
 """
 WHEEL = "Wheel-Version: 1.0\nGenerator: maturin\nRoot-Is-Purelib: false\nTag: py3-none-manylinux_2_17_x86_64\n"
 SNAP = "synaptext-0.1.0.data/data/share/synaptext/snapshot/"
+PKG = "synaptext-0.1.0.data/purelib/synaptext/"
+VERSION_PY = '"""Written by scripts/wheel/build.sh."""\n__version__ = "0.1.0"\n'
 
 
 def make(tmp_path, name="synaptext-0.1.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", meta=META,
          extra=(), drop=()):
     files = {"synaptext-0.1.0.dist-info/METADATA": meta, "synaptext-0.1.0.dist-info/WHEEL": WHEEL,
              "synaptext-0.1.0.data/scripts/synaptext": "ELF", SNAP + "COMMIT": "abc1234\n",
-             SNAP + "pipeline/experiments.toml": "", SNAP + "pyproject.toml": "", **dict(extra)}
+             SNAP + "pipeline/experiments.toml": "", SNAP + "pyproject.toml": "",
+             PKG + "__init__.py": "", PKG + "_version.py": VERSION_PY, **dict(extra)}
     path = tmp_path / name
     with zipfile.ZipFile(path, "w") as z:
         for n, body in files.items():
@@ -78,6 +81,10 @@ def test_the_version_is_read_from_cargo_toml_package_section(tmp_path):
     (dict(meta=META.split("\n\n")[0] + "\n\n"), "long description, 0 characters"),
     (dict(drop={"synaptext-0.1.0.data/scripts/synaptext"}), "entry point: the synaptext binary"),
     (dict(drop={SNAP + "COMMIT"}), "snapshot has COMMIT"),
+    (dict(drop={PKG + "__init__.py"}), "python package: synaptext-0.1.0.data/purelib/synaptext/__init__.py"),
+    (dict(drop={PKG + "_version.py"}), "python package: _version.py gives no __version__"),
+    (dict(extra={PKG + "_version.py": VERSION_PY.replace("0.1.0", "0.0.9")}),
+     "python package: _version.py gives 0.0.9, the wheel's 0.1.0"),
     (dict(extra={SNAP + "synaptext/__pycache__/x.cpython-310.pyc": ""}), "no build stage, git, cache or env file"),
     (dict(extra={SNAP + ".env": "TOKEN=x"}), "no build stage, git, cache or env file"),
 ])
@@ -85,6 +92,12 @@ def test_each_check_fails_on_the_wheel_that_breaks_it(tmp_path, change, expect):
     platform = "manylinux_2_17_x86_64" if "includes" in expect else None
     msgs = failed(wm.check(make(tmp_path, **change), "0.1.0", platform))
     assert len(msgs) == 1 and expect in msgs[0], msgs
+
+
+def test_a_clone_takes_the_package_version_from_cargo_toml():
+    import synaptext
+    assert not (REPO / "synaptext" / "_version.py").exists()  # only the wheel's copies have one (scripts/wheel/build.sh)
+    assert synaptext.__version__ == wm.cargo_version(REPO / "crates" / "bench-cli" / "Cargo.toml")
 
 
 def test_the_older_license_field_counts_when_there_is_no_expression(tmp_path):

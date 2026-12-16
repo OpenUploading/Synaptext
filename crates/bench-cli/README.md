@@ -94,8 +94,11 @@ It builds with `--locked` and `-j 2` at `nice -n 19`, so parallel builds and run
 `bench`, its older name, until it is removed) and, as data, a snapshot of the files `synaptext` reads at the build commit:
 `pipeline/` (with its `protocols/`, `zoo/` and `published/`), `families/`, `synaptext/`, `packaging/sdk/`,
 `examples/audit/`, `examples/datacard/`, `examples/plugin/` and `pyproject.toml`, with a
-`COMMIT` file. It has no Python dependencies. The core env is still built by `synaptext setup core` in the workspace,
-never in the env the wheel is installed in.
+`COMMIT` file. It also installs the `synaptext` Python package (the wheel's `.data/purelib/synaptext/`, a copy of the
+snapshot's) into the env's site-packages, so `import synaptext` works in the env the wheel is installed in;
+`scripts/wheel/build.sh` writes `synaptext/_version.py` into both copies, with the wheel's version as
+`synaptext.__version__`. It has no Python dependencies. The core env is still built by `synaptext setup core` in the
+workspace, never in the env the wheel is installed in.
 
 ```bash
 scripts/wheel/build.sh [OUT_DIR] [maturin args]   # needs cargo and maturin; the tree must be clean

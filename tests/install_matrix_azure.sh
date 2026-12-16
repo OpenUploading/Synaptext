@@ -29,7 +29,8 @@
 #        sdist/pip   the distro's python3: `pip install` the sdist, built by pip with maturin and Rust.
 #        sdist/uv    3.8 to 3.14: `uv pip install` the sdist into a `python -m venv` venv. uv builds it once and reuses
 #                    the built wheel, which is the same py3-none wheel for every Python.
-#      In each cell: `synaptext --version` (Cargo.toml's version), `synaptext doctor --json` (the home is the packaged
+#      In each cell: `synaptext --version` (Cargo.toml's version), `import synaptext` with the venv's Python (that
+#      version as `synaptext.__version__`, from the venv's site-packages), `synaptext doctor --json` (the home is the packaged
 #      snapshot), `synaptext setup core --json` (ok) and `synaptext audit --example honest --json` (its known result,
 #      exit 0). The cells of one root filesystem share the uv cache and the managed Pythons, which only saves downloads.
 #   6. The README quick start, as tests/quick_start.sh runs it, on a git checkout of the exported tree.
@@ -89,6 +90,9 @@ if [[ ${1:-} == --in-container ]]; then
     step install "$install" || return 0
     step version "[ \"\$(command -v synaptext)\" = \"\$HOME/venv/bin/synaptext\" ] && synaptext --version" || return 0
     grep -qF "$version" "$h/version.out" || { say "  version: $(cat "$h/version.out")"; row "$label" "$kind" fail:version "$pyv"; return 0; }
+    step import "python -c 'import synaptext; print(synaptext.__version__); print(synaptext.__file__)'" || return 0
+    [[ $(sed -n 1p "$h/import.out") == "$version" && $(sed -n 2p "$h/import.out") == "$h/venv/lib/"*"/site-packages/synaptext/__init__.py" ]] ||
+      { say "  import: $(tr '\n' ' ' < "$h/import.out")"; row "$label" "$kind" fail:import "$pyv"; return 0; }
     # doctor's exit status reports what the machine lacks (no GPU here); the check is where the home is.
     step doctor "synaptext doctor --json > doctor.json || true" || return 0
     [[ $(js "$h/doctor.json" 'd["machine"]["workspace"]["repo_origin"]') == snapshot ]] ||

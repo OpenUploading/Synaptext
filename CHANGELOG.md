@@ -17,6 +17,8 @@ stable surface adds its line under "Unreleased".
 - A `dryad` source of a dataset file may name `client_id_env` and `client_secret_env`: `synaptext fetch` then mints a
   fresh Dryad token from an API application's id and secret for every request, so a download that outlasts one token
   (the B2T'24 language models) completes (crates/bench-cli/README.md).
+- The wheel installs the `synaptext` Python package into site-packages, so `import synaptext` works in the environment
+  it is installed in, and `synaptext.__version__` is the wheel's version (docs/audit-python.md).
 
 ### Changed
 
