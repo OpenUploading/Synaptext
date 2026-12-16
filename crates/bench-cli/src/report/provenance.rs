@@ -19,6 +19,11 @@
 //! public repository is a one-commit snapshot of the development repository, whose results/index.json names the
 //! development commits. So when the walk ends at a root commit and HEAD's results/index.json dates that setting (same
 //! file, a commit named), that source is kept. A setting changed in a later commit ends its walk there, as before.
+//!
+//! The same holds for a mirrored commit: the two repositories are kept in step, so a change made in one is
+//! committed again in the other, with a `Mirrored-from: <commit>` trailer naming the original. The commit that set
+//! a setting is the original, whose date is the one that counts (a tolerance set before a run stays dated before
+//! it), so a walk that ends at a mirrored commit keeps the source HEAD's results/index.json gives, like a root.
 
 use super::verdict::{Report, Setting, Unit};
 use serde_json::Value;
@@ -256,12 +261,14 @@ pub fn sources(repo: &Path, rep: &Report) -> (BTreeMap<String, Source>, Option<S
     for (file, keys) in by_file {
         found.extend(walk(repo, file, &keys));
     }
-    // A walk that ends at a root commit keeps the source HEAD's results/index.json gives that setting, if any.
-    let roots = root_commits(repo);
+    // A walk that ends at a root commit, or at a mirrored one, keeps the source HEAD's results/index.json gives that
+    // setting, if any.
+    let mut kept = root_commits(repo);
+    kept.extend(mirrored_commits(repo));
     let mut at_head: Option<BTreeMap<String, Source>> = None;
     for (id, k) in keyed {
         let mut src = found.get(&k).cloned().unwrap_or(Source { file: k.file(), commit: None, date: None });
-        if src.commit.as_ref().is_some_and(|c| roots.contains(c)) {
+        if src.commit.as_ref().is_some_and(|c| kept.contains(c)) {
             let committed = at_head.get_or_insert_with(|| {
                 git(repo, &["show", &format!("HEAD:{INDEX_FILE}")]).map(|t| parse_sources(&t)).unwrap_or_default()
             });
@@ -280,6 +287,14 @@ const INDEX_FILE: &str = "results/index.json";
 /// The commits with no parents that HEAD descends from.
 fn root_commits(repo: &Path) -> BTreeSet<String> {
     git(repo, &["rev-list", "--max-parents=0", "HEAD"])
+        .map(|s| s.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect())
+        .unwrap_or_default()
+}
+
+/// The commits HEAD descends from whose message has a `Mirrored-from: <commit>` line: changes committed again from
+/// the other repository of the pair (see the module comment).
+fn mirrored_commits(repo: &Path) -> BTreeSet<String> {
+    git(repo, &["rev-list", "-E", "--grep=^Mirrored-from: [0-9a-f]{7,40}$", "HEAD"])
         .map(|s| s.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect())
         .unwrap_or_default()
 }
@@ -545,6 +560,63 @@ mod tests {
         assert_eq!(now["a"].commit.as_deref(), Some(set.as_str()), "the change is found");
         assert_eq!(now["a"].date.as_deref(), Some("1970-01-31T00:00:00Z"));
         assert_eq!(now["b"], def, "the target's tolerance did not change");
+    }
+
+    #[test]
+    fn a_mirrored_commit_keeps_the_source_the_committed_index_gives() {
+        use super::super::verdict::{self, tests::exp, tests::target};
+        if !have_git() {
+            eprintln!("skipped: no git");
+            return;
+        }
+        let (_t, repo) = repo();
+        let day = 86_400;
+        let targets = [target("a", "fam", "m1", 0.3), target("c", "fam", "m1", 0.5)];
+        let rep = verdict::build(&repo, &[exp("E1", "fam", &["m1"], Some(0.5))], &targets).unwrap();
+        // The history starts without the experiment's tolerance.
+        commit(&repo, "", "", 10 * day);
+        // A change brought over from the other repository sets it; the index it brings dates it there.
+        let index = |commit: &str| {
+            format!(
+                r#"{{"rows":[{{"target_id":"a","tolerance_source":{{"file":"pipeline/experiments.toml","commit":"{commit}","date":"2026-12-04T00:00:00Z"}}}}]}}"#
+            )
+        };
+        // Each mirror brings the index with it (the reset below takes results/ away again).
+        let mirror = |msg: &str, when: i64| {
+            std::fs::create_dir_all(repo.join("results")).unwrap();
+            std::fs::write(super::super::index::json_path(&repo), index("abc1234")).unwrap();
+            std::fs::write(repo.join(EXPERIMENTS_FILE), format!("{EXP}tolerance_points = 0.5\nstatus = \"done\"\n"))
+                .unwrap();
+            run(&repo, &["add", "-A"], when);
+            run(&repo, &["commit", "-q", "--allow-empty", "-m", msg], when);
+            git(&repo, &["rev-parse", "HEAD"]).unwrap().trim().to_string()
+        };
+        mirror("set E1's tolerance\n\nMirrored-from: abc1234def5678", 20 * day);
+        let (src, warning) = sources(&repo, &rep);
+        assert!(warning.is_none());
+        let abc = Source {
+            file: EXPERIMENTS_FILE,
+            commit: Some("abc1234".into()),
+            date: Some("2026-12-04T00:00:00Z".into()),
+        };
+        assert_eq!(src["a"], abc, "the original commit and its date, not the mirror's");
+
+        // The same change without the trailer is its own source.
+        run(&repo, &["reset", "-q", "--hard", "HEAD~1"], 30 * day);
+        let plain = mirror("set E1's tolerance", 30 * day);
+        assert_eq!(sources(&repo, &rep).0["a"].commit.as_deref(), Some(plain.as_str()));
+        // Nor does a trailer that is not on a line of its own count.
+        run(&repo, &["reset", "-q", "--hard", "HEAD~1"], 40 * day);
+        let inline = mirror("set E1's tolerance (see Mirrored-from: abc1234def5678)", 40 * day);
+        assert_eq!(sources(&repo, &rep).0["a"].commit.as_deref(), Some(inline.as_str()));
+
+        // After a mirrored commit, a later change of the tolerance in this repository is its own source.
+        run(&repo, &["reset", "-q", "--hard", "HEAD~1"], 50 * day);
+        mirror("set E1's tolerance\n\nMirrored-from: abc1234def5678", 50 * day);
+        let set = commit(&repo, "tolerance_points = 0.75\n", "", 60 * day);
+        let now = sources(&repo, &rep).0;
+        assert_eq!(now["a"].commit.as_deref(), Some(set.as_str()));
+        assert_eq!(now["a"].date.as_deref(), Some("1970-03-02T00:00:00Z"));
     }
 
     #[test]

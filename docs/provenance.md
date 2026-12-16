@@ -15,3 +15,9 @@ wrote. A submission bundle lists each of its files with its sha256 in `SHA256SUM
 Any experiment can be run again from this repository with `synaptext measure`, and the new record names a commit of
 this repository. The fields of a record are in [results-schema.md](results-schema.md), and the rules every record
 follows in [protocol.md](protocol.md) §4.
+
+The same goes for when a comparison's criterion was set. `results/index.json` gives each one's `tolerance_source`:
+the commit that set its tolerance, and that commit's date, so a reader can check that it was set before the run. A
+change brought from one repository to the other is committed with a `Mirrored-from: <commit>` line that names the
+original. When the commit that set a tolerance is such a copy (or this repository's first commit, the snapshot),
+`synaptext dashboard` keeps the original commit and date that the committed index gives, not the copy's.
