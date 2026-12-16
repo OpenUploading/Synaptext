@@ -6,7 +6,7 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 14 experiments, 88 quantities: 87 measured, 1 not yet run; 16 runs.
+- **Measured:** 14 experiments, 88 quantities: 87 measured, 1 not yet run; 17 runs.
 - **Measured, no published value:** 2 experiments, 6 quantities; 2 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
@@ -349,20 +349,20 @@ Setup:
 
 ### brainmagick · Brennan EEG segment retrieval <sub>E4.6</sub>
 
-Method: brainmagick segment retrieval, EEG (Défossez et al. 2023) · Data: Brennan & Hale 2019 EEG · held-out unit: segment · 2 measured · run: [20261210T230736Z-all](listening_meg/brainmagick_brennan/20261210T230736Z-all.json) · 3 seeds.
+Method: brainmagick segment retrieval, EEG (Défossez et al. 2023) · Data: Brennan & Hale 2019 EEG · held-out unit: segment · 2 measured · runs: [20261210T230736Z-all](listening_meg/brainmagick_brennan/20261210T230736Z-all.json), [20261214T054254Z-all](listening_meg/brainmagick_brennan/20261214T054254Z-all.json) · 3 seeds.
 
 How the null is built: the true segment labels permuted across test samples, the saved probabilities fixed, 1,000 times per seed.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| all | top1 | segment | 31 of 33 participants | 0.0481 | 0.0080 | 1 | 20261210T230736Z-all |
-| all | top10 | segment | 31 of 33 participants | 0.2447 | 0.0256 | 1 | 20261210T230736Z-all |
+| all | top1 | segment | 31 of 33 participants | 0.0492 | 0.0201 | 2 | 20261214T054254Z-all |
+| all | top10 | segment | 31 of 33 participants | 0.2442 | 0.0591 | 2 | 20261214T054254Z-all |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
 | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---:|---:|---|---:|
-| segment retrieval · top-10 | top10 | segment | 0.2447 | 0.0256 | chance 0.053 · null 0.053 | 1 |
+| segment retrieval · top-10 | top10 | segment | 0.2442 | 0.0591 | chance 0.053 · null 0.053 · noise 0.055 · zero 0.053 · shuffled 0.055 | 2 |
 
 Setup:
 

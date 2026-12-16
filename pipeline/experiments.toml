@@ -400,7 +400,7 @@ cores_per_proc = 6
 gpus = 1
 gpu_mem_mib = 16384
 datasets = ["brennan2019"]
-methods = ["brainmagick_brennan"]
+methods = ["brainmagick_brennan", "brainmagick_brennan_input_controls"]
 setup_differences = [
     "data from NEMAR nm000180 @ e37db55, not Deep Blue: the EEG is NEMAR's BrainVision conversion of Deep Blue v1's FieldTrip `.mat`, read through patch `brainmagick_02_brennan_nemar.diff`",
     "at most 31 of brainmagick's 33 recordings (NEMAR has no S04 or S16; S05 and S38 kept only if `check_brennan.py` passes them)",
@@ -410,7 +410,7 @@ setup_differences = [
 ]
 tolerance_points = 3.0
 status = "done"
-finding = "Segment top-1 4.81% (seeds 5.73 / 4.25 / 4.45, SD 0.80 points); top-10 24.47% (SD 2.56 points). 190 unique test segments, as in the paper, chance 0.53% / 5.26%; every seed beats its 1,000-permutation null (p = 0.001). Stated deviations: EEG from NEMAR nm000180, 31 of the paper's 33 recordings (no S04 or S16), and two GPUs emulated on one card."
+finding = "Segment top-1 4.81% (seeds 5.73 / 4.25 / 4.45, SD 0.80 points); top-10 24.47% (SD 2.56 points). 190 unique test segments, as in the paper, chance 0.53% / 5.26%; every seed beats its 1,000-permutation null (p = 0.001). Stated deviations: EEG from NEMAR nm000180, 31 of the paper's 33 recordings (no S04 or S16), and two GPUs emulated on one card. Trained again on an Azure node with the same data, split and seeds: top-1 4.92% (seeds 5.54 / 6.54 / 2.67, SD 2.01 points), top-10 24.42% (seeds 26.12 / 29.29 / 17.84, SD 5.91 points), every seed p = 0.001 against its null. The same recipe on another host gave a different seed spread: top-10 SD 5.91 points against 2.56, with seed 2038 at 17.84%; no cause is claimed. That run's saved models given noise, zero or time-shuffled input at test time on the same host: top-1 0.52% / 0.53% / 0.53%, top-10 5.50% / 5.27% / 5.53%."
 
 # Phase 5: semantic fMRI decoding (Tang et al. 2023). Every stage that fits, decodes or evaluates runs on one shared
 # GPU: run_tang2023.py -> run_models.sh / run_decode.sh -> run_gpu.sh. Patch 0006 fits the ridge models in float64

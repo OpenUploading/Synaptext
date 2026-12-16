@@ -1136,6 +1136,8 @@ def test_azure_brennan_orchestrates_nothing_itself():
     assert "az_stage" not in code and not re.search(r"&\s*$", code, re.M) and "wait" not in code.split()
     assert sum("pipeline run" in x for x in lines) == 1
     assert lines[-1] == '"$BENCH" pipeline run "pipeline/pipelines/$PIPELINE.toml"'
-    assert lines[-2] == 'PIPELINE=brennan; [[ "${BRENNAN_SMOKE:-}" == 1 ]] && PIPELINE=brennan_smoke'
+    assert 'PIPELINE=brennan; [[ "${BRENNAN_SMOKE:-}" == 1 ]] && PIPELINE=brennan_smoke' in lines
+    # The argument `controls` picks E4.6 trained again with its input controls; nothing else picks a pipeline.
+    assert set(re.findall(r"\bPIPELINE=(\w+)", code)) == {"brennan", "brennan_smoke", "input_controls_e46_retrain"}
     assert 'bash "$HERE/setup.sh" prepare E4.6\n' in code + "\n" and 'setup.sh" prepare E4.6 --check' in code
     assert 'bash "$HERE/setup.sh" env E4.6\n' in code   # setup.sh only
