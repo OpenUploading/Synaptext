@@ -9215,7 +9215,7 @@
       }
     },
     {
-      "commit": "bd5ec30",
+      "commit": "2bde8f8d",
       "computed_from": null,
       "condition": "all",
       "criterion": {
@@ -9243,18 +9243,25 @@
       "experiment": "E4.6",
       "experiment_name": "brainmagick · Brennan EEG segment retrieval",
       "family": "listening_meg",
-      "gap": -0.39,
+      "gap": -0.28,
       "gap_unit": "points",
       "held_out_unit": "segment",
       "kind": "published",
-      "measured": 0.0481,
+      "measured": 0.0492,
       "method": "brainmagick_brennan",
       "metric": "top1",
       "n": "31 of 33 participants",
-      "n_runs": 1,
+      "n_runs": 2,
       "published": 0.052,
-      "run_id": "20261210T230736Z-all",
+      "run_id": "20261214T054254Z-all",
       "runs": [
+        {
+          "commit": "2bde8f8d",
+          "date": "2026-12-14T05:42:54Z",
+          "gap": -0.28,
+          "measured": 0.0492,
+          "run_id": "20261214T054254Z-all"
+        },
         {
           "commit": "bd5ec30",
           "date": "2026-12-10T23:07:36Z",
@@ -9263,7 +9270,7 @@
           "run_id": "20261210T230736Z-all"
         }
       ],
-      "seed_sd_points": 0.8,
+      "seed_sd_points": 2.01,
       "setup_differences": [
         "data from NEMAR nm000180 @ e37db55, not Deep Blue: the EEG is NEMAR's BrainVision conversion of Deep Blue v1's FieldTrip `.mat`, read through patch `brainmagick_02_brennan_nemar.diff`",
         "at most 31 of brainmagick's 33 recordings (NEMAR has no S04 or S16; S05 and S38 kept only if `check_brennan.py` passes them)",
@@ -9282,7 +9289,7 @@
       }
     },
     {
-      "commit": "bd5ec30",
+      "commit": "2bde8f8d",
       "computed_from": null,
       "condition": "all",
       "criterion": {
@@ -9310,18 +9317,25 @@
       "experiment": "E4.6",
       "experiment_name": "brainmagick · Brennan EEG segment retrieval",
       "family": "listening_meg",
-      "gap": -1.23,
+      "gap": -1.28,
       "gap_unit": "points",
       "held_out_unit": "segment",
       "kind": "published",
-      "measured": 0.2447,
+      "measured": 0.2442,
       "method": "brainmagick_brennan",
       "metric": "top10",
       "n": "31 of 33 participants",
-      "n_runs": 1,
+      "n_runs": 2,
       "published": 0.257,
-      "run_id": "20261210T230736Z-all",
+      "run_id": "20261214T054254Z-all",
       "runs": [
+        {
+          "commit": "2bde8f8d",
+          "date": "2026-12-14T05:42:54Z",
+          "gap": -1.28,
+          "measured": 0.2442,
+          "run_id": "20261214T054254Z-all"
+        },
         {
           "commit": "bd5ec30",
           "date": "2026-12-10T23:07:36Z",
@@ -9330,7 +9344,7 @@
           "run_id": "20261210T230736Z-all"
         }
       ],
-      "seed_sd_points": 2.56,
+      "seed_sd_points": 5.91,
       "setup_differences": [
         "data from NEMAR nm000180 @ e37db55, not Deep Blue: the EEG is NEMAR's BrainVision conversion of Deep Blue v1's FieldTrip `.mat`, read through patch `brainmagick_02_brennan_nemar.diff`",
         "at most 31 of brainmagick's 33 recordings (NEMAR has no S04 or S16; S05 and S38 kept only if `check_brennan.py` passes them)",

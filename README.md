@@ -55,7 +55,7 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 | [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | chance 0.200 · null 0.200 · noise 0.200 | segment | 1 |
 | [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | chance 0.200 · null 0.200 · noise 0.199 | segment | 1 |
 | [brainmagick · MEG-MASC segment retrieval](results/README.md#E4.4) | segment retrieval · top-10 | top10 (higher is better) | 0.696 ± 0.0031 | chance 0.0070 · null 0.0070 · noise 0.0074 · zero 0.0070 · shuffled 0.0074 | segment | 1 |
-| [brainmagick · Brennan EEG segment retrieval](results/README.md#E4.6) | segment retrieval · top-10 | top10 (higher is better) | 0.245 ± 0.026 | chance 0.053 · null 0.053 | segment | 1 |
+| [brainmagick · Brennan EEG segment retrieval](results/README.md#E4.6) | segment retrieval · top-10 | top10 (higher is better) | 0.244 ± 0.059 | chance 0.053 · null 0.053 · noise 0.055 · zero 0.053 · shuffled 0.055 | segment | 2 |
 | [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore | bertscore (higher is better) | 0.807 | null 0.790 | story | 1 |
 | [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · WER | wer (lower is better) | 0.934 | null 0.966 | story | 1 |
 | [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore · models refit on the GPU | bertscore (higher is better) | 0.805 | shuffled 0.791 · substitute 0.790 | story | 1 |

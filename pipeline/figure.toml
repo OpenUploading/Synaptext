@@ -378,6 +378,8 @@ experiment = "E4.6"
 record = "listening_meg/brainmagick_brennan"
 held_out = "segment"
 
+# Noise, zero and time-shuffled input: the saved models of the run trained again with its controls, on the
+# same host, after the real input re-evaluated gave back that run's record on every seed.
 [[panel.row]]
 label = "segment retrieval · top-10"
 metric = "top10"
@@ -391,6 +393,9 @@ controls = [
     "/summary/per_seed/2037/null/top10/null_mean",
     "/summary/per_seed/2038/null/top10/null_mean",
   ] },
+  { kind = "noise", record = "listening_meg/brainmagick_brennan_input_controls", at = "/summary/noise/top10" },
+  { kind = "zero", record = "listening_meg/brainmagick_brennan_input_controls", at = "/summary/zero/top10" },
+  { kind = "shuffled", record = "listening_meg/brainmagick_brennan_input_controls", at = "/summary/time_shuffle/top10", note = "each channel's samples permuted in time within its window" },
 ]
 
 # --- fMRI semantic decoding ---------------------------------------------------------------------------------------

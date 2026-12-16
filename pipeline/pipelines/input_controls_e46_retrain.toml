@@ -1,0 +1,94 @@
+# E4.6 trained again, and its input controls on the models of this job: run by families/listening_meg/azure_brennan.sh
+# with the argument `controls`, as `synaptext pipeline run pipeline/pipelines/input_controls_e46_retrain.toml`, after
+# node setup, the Brennan 2019 download and `setup.sh prepare E4.6`. The path E4.1 took in
+# input_controls_libribrain.toml: the measured run's saved models evaluated on another host missed the real-input
+# gate by up to 15 of 5,885 samples on seed 2038's top-10 (jobs loving_ocean_7r4r7qj3c8 and
+# polite_feather_f0ypv90k6l), so E4.6 is trained again here exactly as brennan.toml trains it (one seed per card under
+# one run id, then the CPU aggregate that writes its record), and its controls run on those models on the same host.
+# For each seed, on one card: the recording order is recovered from the checkpoint as before (bm_launch.py
+# recording-order; here it is the order of this node), the real input must give back this job's record
+# (families/listening_meg/run_input_controls.py, GATE, unchanged), then noise, zero and time_shuffle
+# (families/listening_meg/input_controls.py). Format: crates/bench-cli/README.md, `synaptext pipeline`.
+description = "E4.6 trained again; its input controls on the same host, one seed per card, CPU records"
+
+[[run_id]]
+name = "R46"              # $SYNAPTEXT_RUNS/_azure/e46_run_id: R46=<UTC stamp>-all
+file = "e46_run_id"
+tag = "all"
+
+[[run_id]]
+name = "RC46"             # $SYNAPTEXT_RUNS/_azure/ic46_run_id: RC46=<UTC stamp>-input-controls
+file = "ic46_run_id"
+tag = "input-controls"
+
+# The four transforms' properties, in brainmagick's env (torch), before anything is evaluated.
+[[stage]]
+name = "ic-check-bm"
+command = ["{python:listening_meg_bm}", "{repo}/families/listening_meg/input_controls.py", "--check"]
+
+# The unit tests that need this node: bm_launch.py's wiring, the order match, and the module's pure parts.
+[[stage]]
+name = "ic-tests-bm"
+command = ["{core_python}", "-m", "pytest", "-q", "-rs", "-p", "no:cacheprovider",
+           "{repo}/tests/test_listening_meg_input_controls.py"]
+
+# As brennan.toml: preprocessing and wav2vec features into $SYNAPTEXT_RUNS/listening_meg/bm_cache_brennan; trains
+# nothing.
+[[stage]]
+name = "e46-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--study", "brennan2019",
+           "--stage", "prepare", "--device", "cpu"]
+
+# The three seeds of the paper grid, one card each: train, run_eval_probs and the permutation null of that seed.
+[[stage]]
+name = "e46-seed2036"
+needs = ["e46-prepare"]
+experiment = "E4.6"
+args = ["--device", "cuda", "--resume", "{run_id:R46}", "--seeds", "2036", "--no-record"]
+
+[[stage]]
+name = "e46-seed2037"
+needs = ["e46-prepare"]
+experiment = "E4.6"
+args = ["--device", "cuda", "--resume", "{run_id:R46}", "--seeds", "2037", "--no-record"]
+
+[[stage]]
+name = "e46-seed2038"
+needs = ["e46-prepare"]
+experiment = "E4.6"
+args = ["--device", "cuda", "--resume", "{run_id:R46}", "--seeds", "2038", "--no-record"]
+
+# The aggregate pass: CPU, writes E4.6's record results/listening_meg/brainmagick_brennan/<R46>.json, which the
+# controls below take as their reference.
+[[stage]]
+name = "e46"
+needs = ["e46-seed2036", "e46-seed2037", "e46-seed2038"]
+command = ["{core_python}", "-m", "families.listening_meg.run_brainmagick", "--study", "brennan2019",
+           "--stage", "aggregate", "--device", "cpu", "--resume", "{run_id:R46}", "--seeds", "2036,2037,2038"]
+
+[[stage]]
+name = "ic46-seed2036"
+needs = ["ic-check-bm", "ic-tests-bm", "e46"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.6",
+           "--ref", "{run_id:R46}", "--run", "{run_id:RC46}", "--seed", "2036", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic46-seed2037"
+needs = ["ic-check-bm", "ic-tests-bm", "e46"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.6",
+           "--ref", "{run_id:R46}", "--run", "{run_id:RC46}", "--seed", "2037", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic46-seed2038"
+needs = ["ic-check-bm", "ic-tests-bm", "e46"]
+gpu = true
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "eval", "--experiment", "E4.6",
+           "--ref", "{run_id:R46}", "--run", "{run_id:RC46}", "--seed", "2038", "--gpu", "{gpu}"]
+
+[[stage]]
+name = "ic46"
+needs = ["ic46-seed2036", "ic46-seed2037", "ic46-seed2038"]
+command = ["{core_python}", "-m", "families.listening_meg.run_input_controls", "aggregate", "--experiment", "E4.6",
+           "--ref", "{run_id:R46}", "--run", "{run_id:RC46}"]
