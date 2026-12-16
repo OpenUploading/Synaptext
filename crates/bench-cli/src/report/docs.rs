@@ -395,7 +395,20 @@ fn published_hits(src: &str, text: &str, published: &BTreeMap<String, Vec<String
     // the context word of each column of the table the current line is in, if any
     let mut columns: Option<Vec<Option<String>>> = None;
     let mut hits = Vec::new();
+    // README.md's block of issue OpenUploading/Synaptext#27's published comparisons, between its markers: the one
+    // exception to the measured-only rule (docs/protocol.md section 1), every row labelled published with its source
+    // (report/published.rs). Only README.md has it, and only its lines between the two markers are passed over; a
+    // start marker with no end marker after it exempts nothing.
+    let marker = |m: &str| lines.iter().position(|l| l.trim() == m);
+    let exempt = match (marker(super::published::START), marker(super::published::END)) {
+        (Some(a), Some(b)) if src == "README.md" && a < b => Some(a..=b),
+        _ => None,
+    };
     for (i, line) in lines.iter().copied().enumerate() {
+        if exempt.as_ref().is_some_and(|r| r.contains(&i)) {
+            columns = None;
+            continue;
+        }
         if !line.contains('|') {
             columns = None;
         } else if lines.get(i + 1).is_some_and(|next| separator.is_match(next) && next.contains('-')) {
@@ -1411,6 +1424,16 @@ mod tests {
         let zuco = BTreeMap::from([("1.0".to_string(), vec!["z".to_string()])]);
         assert!(published_hits("docs/extending.md", "The paper used ZuCo 1.0.", &zuco).is_empty(), "allowed");
         assert_eq!(published_hits("docs/other.md", "The paper used ZuCo 1.0.", &zuco).len(), 1, "only on its page");
+        // Issue #27's labelled block in README.md: passed over between its markers, and only there and only in README.md
+        let block = format!(
+            "{}\n| Method | Published score |\n|---|---:|\n| A | 39.31 |\n{}\nThe paper reports 39.31.",
+            super::super::published::START,
+            super::super::published::END
+        );
+        assert_eq!(hits("README.md", &block), ["line 6: 39.31 (a) near 'paper'"], "after the block, checked");
+        assert_eq!(hits("docs/a.md", &block).len(), 2, "another page has no exception");
+        let unclosed = format!("{}\nThe published 39.31.", super::super::published::START);
+        assert_eq!(hits("README.md", &unclosed).len(), 1, "a start marker alone exempts nothing");
     }
 
     #[test]
