@@ -123,6 +123,13 @@ impl AttemptErr {
     }
 }
 
+/// The download credentials of one file: a bearer token as given, or an API application's client id and secret
+/// to mint one from for each request.
+enum Cred {
+    Token(String),
+    Client { id: String, secret: String },
+}
+
 struct State<'a> {
     file: &'a RemoteFile,
     part: PathBuf,
@@ -171,14 +178,19 @@ pub fn download(net: &Net, file: &RemoteFile, dest: &Path, disk: &DiskFloor, log
             notes,
         }
     };
-    let token = match &file.token_env {
-        Some(var) => match std::env::var(var) {
-            Ok(t) if !t.trim().is_empty() => Some(t.trim().to_string()),
-            _ => return fail(st, format!("{var} is not set; this source needs a bearer token for downloads")),
-        },
+    let set = |v: &str| std::env::var(v).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+    let cred = match &file.token_env {
         None => None,
+        Some(var) => match (set(var), file.client_env.as_ref().map(|(i, s)| (set(i), set(s)))) {
+            (Some(t), _) => Some(Cred::Token(t)),
+            (None, Some((Some(id), Some(secret)))) => Some(Cred::Client { id, secret }),
+            _ => {
+                let want = file.credentials_wanted();
+                return fail(st, format!("{want} is not set; this source needs a bearer token for downloads"));
+            }
+        },
     };
-    if token.is_some() && !token_allowed(&file.url) {
+    if cred.is_some() && !token_allowed(&file.url) {
         let msg = format!(
             "refusing to send the bearer token to {} (only https://{} gets it); the listing gave this download link",
             redact(&file.url),
@@ -225,6 +237,24 @@ pub fn download(net: &Net, file: &RemoteFile, dest: &Path, disk: &DiskFloor, log
         if let Err(e) = disk.check() {
             return fail(st, e);
         }
+        // A minted token is short-lived, so every request gets a fresh one: a 14 GB file outlasts it.
+        let token = match &cred {
+            None => None,
+            Some(Cred::Token(t)) => Some(t.clone()),
+            Some(Cred::Client { id, secret }) => match net.mint_dryad_token(id, secret) {
+                Ok(t) => Some(t),
+                Err((false, msg)) => return fail(st, msg),
+                Err((true, msg)) => {
+                    failures += 1;
+                    if failures > net.retries {
+                        return fail(st, format!("{msg} (gave up after {} retries)", net.retries));
+                    }
+                    log(format!("  retry {failures}/{} {}: {msg}", net.retries, file.path));
+                    std::thread::sleep(backoff(failures));
+                    continue;
+                }
+            },
+        };
         match attempt(net, &mut st, token.as_deref(), have, (disk, &mut resv), log) {
             Ok(End::AlreadyComplete) => break,
             Ok(End::Eof) => {
@@ -573,7 +603,93 @@ pub mod tests {
             md5: if md5 { d } else { None },
             url: url.into(),
             token_env: None,
+            client_env: None,
         }
+    }
+
+    /// A token endpoint that answers every request with `status` and `body`, and records each request's body.
+    fn token_server(status: &'static str, body: &'static str) -> Server {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/oauth/token", l.local_addr().unwrap());
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let reqs = requests.clone();
+        std::thread::spawn(move || {
+            for conn in l.incoming() {
+                let Ok(mut s) = conn else { continue };
+                let mut r = BufReader::new(s.try_clone().unwrap());
+                let mut len = 0usize;
+                loop {
+                    let mut line = String::new();
+                    if r.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                        break;
+                    }
+                    if let Some(v) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                        len = v.trim().parse().unwrap_or(0);
+                    }
+                }
+                let mut b = vec![0u8; len];
+                let _ = r.read_exact(&mut b);
+                reqs.lock().unwrap().push(String::from_utf8_lossy(&b).into_owned());
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                let _ = s.write_all(format!("{head}{body}").as_bytes());
+                let _ = s.flush();
+            }
+        });
+        Server { url, requests }
+    }
+
+    #[test]
+    fn mints_a_token_from_the_client_credentials() {
+        let srv = token_server("200 OK", r#"{"access_token":"tok-123","token_type":"Bearer","expires_in":36000}"#);
+        let n = net().with_token_url(&srv.url);
+        assert_eq!(n.mint_dryad_token("the-id", "the-secret").unwrap(), "tok-123");
+        let sent = srv.requests.lock().unwrap().clone();
+        assert_eq!(sent.len(), 1);
+        for part in ["grant_type=client_credentials", "client_id=the-id", "client_secret=the-secret"] {
+            assert!(sent[0].split('&').any(|p| p == part), "{part} not in the form body");
+        }
+    }
+
+    #[test]
+    fn a_refused_mint_names_the_error_code_and_never_the_secret() {
+        let srv = token_server("401 Unauthorized", r#"{"error":"invalid_client","error_description":"the-secret?"}"#);
+        let (retry, msg) = net().with_token_url(&srv.url).mint_dryad_token("the-id", "the-secret").unwrap_err();
+        assert!(!retry);
+        assert!(msg.contains("HTTP 401 (invalid_client)"), "{msg}");
+        assert!(!msg.contains("the-secret") && !msg.contains("the-id"), "{msg}");
+        let srv = token_server("200 OK", "not json, maybe a token");
+        let (retry, msg) = net().with_token_url(&srv.url).mint_dryad_token("the-id", "the-secret").unwrap_err();
+        assert!(!retry);
+        assert!(msg.contains("not JSON") && !msg.contains("maybe a token"), "{msg}");
+    }
+
+    #[test]
+    fn client_credentials_are_named_when_unset_and_never_minted_for_another_host() {
+        let data = body();
+        let t = tempfile::tempdir().unwrap();
+        let dest = t.path().join("f.bin");
+        let mut f = file("https://datadryad.org/api/v2/files/1/download", &data, false);
+        let unset = "BENCH_TEST_VARIABLE_THAT_IS_NOT_SET";
+        f.token_env = Some(unset.into());
+        f.client_env = Some(("BENCH_TEST_ID_THAT_IS_NOT_SET".into(), "PATH".into()));
+        let out = run(&f, &dest);
+        assert_eq!(out.row.status, Status::Error);
+        let note = out.notes.last().unwrap();
+        assert!(note.contains("BENCH_TEST_ID_THAT_IS_NOT_SET") && note.contains(unset), "{note}");
+        // Both client variables set (PATH is set everywhere), but the listing points elsewhere: nothing is sent,
+        // neither to the file's host nor to the token endpoint.
+        let tokens = token_server("200 OK", r#"{"access_token":"tok"}"#);
+        let srv = serve(data.clone(), vec![Mode::Ranges]);
+        f.url = srv.url.clone();
+        f.client_env = Some(("PATH".into(), "PATH".into()));
+        let disk = DiskFloor::new(&dest, 0, &plenty);
+        let out = download(&net().with_token_url(&tokens.url), &f, &dest, &disk, &|_| {});
+        assert_eq!(out.row.status, Status::Error);
+        assert!(out.notes.last().unwrap().contains("bearer token"), "{:?}", out.notes);
+        assert!(srv.requests.lock().unwrap().is_empty() && tokens.requests.lock().unwrap().is_empty());
     }
 
     pub fn plenty(_: &Path) -> anyhow::Result<u64> {

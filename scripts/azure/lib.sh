@@ -79,6 +79,17 @@ az_rust_toolchain() {
     bash "$SYNAPTEXT_ROOT/repo/scripts/build_bench.sh" $only
 }
 
+# az_identity_python: the interpreter of a small env ($SYNAPTEXT_ROOT/envs/azure_identity) with the Azure SDK parts
+# scripts/azure/job_identity.py needs, built once. Prints its path.
+az_identity_python() {
+  local py="$SYNAPTEXT_ROOT/envs/azure_identity/bin/python"
+  if [[ ! -x "$py" ]]; then
+    uv venv -q --python 3.10 "$SYNAPTEXT_ROOT/envs/azure_identity" >&2
+    uv pip install -q --python "$py" "azure-ai-ml>=1.12,<2" "azure-identity>=1.15,<2" "azure-keyvault-secrets>=4.7,<5" >&2
+  fi
+  echo "$py"
+}
+
 # ---- Submitting a job: on the submitting machine, from the repository root (submit.sh, submit_batch.sh) ----
 
 AZ_ENVIRONMENT="azureml://registries/azureml/environments/acpt-pytorch-2.8-cuda12.6/labels/latest"
@@ -110,15 +121,36 @@ az_records_path() { printf '%s/records/%s' "${SYNAPTEXT_STATE_PREFIX%/state}" "$
 # az_job_yaml <stage> <name> <commit> <description> <step and args> [inputs] [extra outputs] [command variables]:
 # write <stage>/job.yml, a command job that runs `entry.sh <state mount> <step and args>` on the code in <stage>/code,
 # with the state and records outputs of <name>, on $AZ_CLUSTER. The variables that AZ_PASS names (default
-# AZ_PASS_DEFAULT) and that are set here are handed to the job.
+# AZ_PASS_DEFAULT) and that are set here are handed to the job, in clear text in the job file, which anyone who may
+# read the workspace's jobs can see: a name that looks like a credential (a token, secret, password, key, or the
+# Dryad client id) is refused, and nothing is written.
 az_job_yaml() {
   local stage="$1" name="$2" commit="$3" desc="$4" step="$5" xins="${6:-}" xouts="${7:-}" pre="${8:-}" q="'" v envs=""
   # The description is a single-quoted YAML scalar: printf %q writes backslashes (`a\|b`), which a double-quoted one
   # would read as escapes and refuse. Inside single quotes only a quote needs doubling.
   desc="${desc//$q/$q$q}"
   for v in ${AZ_PASS:-$AZ_PASS_DEFAULT}; do
+    case "$(printf '%s' "$v" | tr '[:lower:]' '[:upper:]')" in   # no ${v^^}: the Mac's bash is 3.2
+      *TOKEN*|*SECRET*|*PASSWORD*|*PASSWD*|*_KEY|*APIKEY*|*CREDENTIAL*|DRYAD_ID)
+        echo "AZ_PASS: $v looks like a credential; the job file would carry it in clear text. Not submitted" >&2
+        return 2 ;;
+    esac
+  done
+  for v in ${AZ_PASS:-$AZ_PASS_DEFAULT}; do
     [[ -n "${!v:-}" ]] && envs+="  $v: \"${!v}\""$'\n'
   done
+  # AZ_IDENTITY=user: the job runs as the account that submits it (user_identity), so code in it can ask Azure for
+  # that account's tokens (scripts/azure/job_identity.py) and read what the account may read, such as a Key Vault
+  # secret, at run time: nothing secret is in the job file. The vault's name (AZ_KEYVAULT, from the site file) goes
+  # with it; it is not a secret. Unset (the default): no identity block, as before.
+  local ident=""
+  case "${AZ_IDENTITY:-}" in
+    "") ;;
+    user)
+      ident="identity:"$'\n'"  type: user_identity"$'\n'
+      [[ -n "${AZ_KEYVAULT:-}" && "$envs" != *"  AZ_KEYVAULT: "* ]] && envs+="  AZ_KEYVAULT: \"$AZ_KEYVAULT\""$'\n' ;;
+    *) echo "AZ_IDENTITY: 'user' or unset, not '$AZ_IDENTITY'" >&2; return 2 ;;
+  esac
   [[ -z "$envs" ]] || envs="environment_variables:"$'\n'"$envs"
   cat > "$stage/job.yml" <<YAML
 \$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
@@ -139,7 +171,7 @@ $xins}outputs:
     mode: rw_mount
     path: $(az_blob "$(az_records_path "$name")")
 ${xouts}command: AZ_RECORDS=\${{outputs.records}}$pre bash scripts/azure/entry.sh \${{outputs.state}} $step
-${envs}resources:
+${envs}${ident}resources:
   shm_size: ${AZ_SHM:-64g}
 limits:
   timeout: ${AZ_TIMEOUT:-172800}

@@ -14,6 +14,9 @@ stable surface adds its line under "Unreleased".
 - macOS binaries of `synaptext` for Apple silicon and Intel (macOS 11 or newer), `synaptext-aarch64-apple-darwin.tar.gz`
   and `synaptext-x86_64-apple-darwin.tar.gz`, each checked on a clean macOS runner before the release is made;
   `scripts/install.sh` installs them on macOS (docs/releasing.md).
+- A `dryad` source of a dataset file may name `client_id_env` and `client_secret_env`: `synaptext fetch` then mints a
+  fresh Dryad token from an API application's id and secret for every request, so a download that outlasts one token
+  (the B2T'24 language models) completes (crates/bench-cli/README.md).
 
 ## [0.1.0] - 2026-12-15
 

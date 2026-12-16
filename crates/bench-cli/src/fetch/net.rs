@@ -22,6 +22,8 @@ pub struct Net {
     /// Follows no redirects: used for the authenticated first hop so credentials never leave that host.
     noredir: ureq::Agent,
     pub retries: u32,
+    /// Where client credentials are sent: always `DRYAD_TOKEN_URL`, except in tests (`with_token_url`).
+    token_url: String,
 }
 
 const USER_AGENT: &str = concat!("bench-fetch/", env!("CARGO_PKG_VERSION"));
@@ -36,7 +38,14 @@ impl Net {
                 .user_agent(USER_AGENT)
                 .build()
         };
-        Self { agent: build(8), noredir: build(0), retries: f.retries }
+        Self { agent: build(8), noredir: build(0), retries: f.retries, token_url: DRYAD_TOKEN_URL.into() }
+    }
+
+    /// A local token endpoint for the tests.
+    #[cfg(test)]
+    pub fn with_token_url(mut self, url: &str) -> Self {
+        self.token_url = url.into();
+        self
     }
 
     /// GET `url` asking for bytes from `from` on (no Range header when `from` is 0).
@@ -56,6 +65,56 @@ impl Net {
             return ranged(self.agent.get(&resolve_location(url, &loc))).call();
         }
         Ok(first)
+    }
+
+    /// A bearer token for Dryad's API, minted from an API application's client id and secret (OAuth client
+    /// credentials). They go only to `DRYAD_TOKEN_URL`, in the request body, with no redirect followed; neither they
+    /// nor the token ever appear in an error. Err carries whether a retry could help, and the message.
+    pub fn mint_dryad_token(&self, id: &str, secret: &str) -> Result<String, (bool, String)> {
+        let what = "minting a Dryad token";
+        let url = self.token_url.as_str();
+        let resp = self.noredir.post(url).set("Accept", "application/json").send_form(&[
+            ("grant_type", "client_credentials"),
+            ("client_id", id),
+            ("client_secret", secret),
+        ]);
+        match resp {
+            Ok(r) if r.status() == 200 => {
+                let body = r.into_string().map_err(|e| (true, format!("{what}: reading the response: {e}")))?;
+                parse_token_response(&body).map_err(|e| (false, format!("{what}: {e}")))
+            }
+            Ok(r) => Err((false, format!("{what}: HTTP {} from {url}, not 200", r.status()))),
+            Err(ureq::Error::Status(code, r)) => {
+                let kind = oauth_error(&r.into_string().unwrap_or_default());
+                Err((retryable_status(code), format!("{what}: HTTP {code}{kind} from {url}")))
+            }
+            Err(e) => Err((true, format!("{what}: {}", redact(&e.to_string())))),
+        }
+    }
+}
+
+/// Dryad's OAuth token endpoint, the one place a client id and secret are sent.
+pub const DRYAD_TOKEN_URL: &str = "https://datadryad.org/oauth/token";
+
+/// The `access_token` of an OAuth token response. The message never quotes the body, which may hold a token.
+pub fn parse_token_response(body: &str) -> Result<String, String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "the response is not JSON".to_string())?;
+    match v.get("access_token").and_then(|t| t.as_str()).map(str::trim) {
+        Some(t) if !t.is_empty() && !t.chars().any(char::is_whitespace) => Ok(t.to_string()),
+        _ => Err("the response holds no access_token".into()),
+    }
+}
+
+/// ` (invalid_client)` for an OAuth error body whose `error` is a plain code, else nothing: the body is not quoted.
+pub fn oauth_error(body: &str) -> String {
+    let code = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v.get("error").and_then(|e| e.as_str()).map(str::to_string));
+    match code {
+        Some(c) if !c.is_empty() && c.len() <= 40 && c.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_') => {
+            format!(" ({c})")
+        }
+        _ => String::new(),
     }
 }
 

@@ -1,0 +1,93 @@
+# E3.0, the attempted-speech data from Dryad, on one node: the stages after node setup, run by
+# families/attempted_speech/azure_dryad.sh as `synaptext pipeline run pipeline/pipelines/dryad_b2t.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+#
+# Four parts, downloaded one after another in the order the runs need them (families/attempted_speech/SPEC.md): B2T'25
+# (11.6 GB), then B2T'24's competitionData with the READMEs (3.7 GB), its 3-gram LM (14.1 GB) and its 5-gram LM
+# (38.2 GB). Each part is
+#   fetch   `synaptext fetch` on the local disk: a fresh token per request (pipeline/datasets/b2t2*.toml), Range
+#           resume, and every file checked against the size and sha256 that Dryad's API lists;
+#   keep    copied to the job's state on the workspace blob store ($AZ_STATE/datasets/<dataset>/), where later jobs
+#           read it (`# az-input <this job's name>`). By size: a file is renamed into place only once it is complete;
+#   verify  `synaptext fetch --verify-only` on that copy: every kept file hashed again and checked against the
+#           listing; the manifest goes to $AZ_STATE/datasets/_manifests/.
+# A part's keep waits for the previous part's keep, and its verify for the previous verify, so the copies to the
+# blob store never overlap; the next fetch starts as soon as the previous one ends. After a preemption, a marked
+# stage is skipped, and so is every stage whose dependents are all marked: a part verified on the state is never
+# downloaded again, while a part cut off mid-download starts again from 0 (a new node's local disk is empty). The
+# last verify runs without --include, so the job ends only when every listed B2T'24 file is on the state and checked.
+description = "E3.0 attempted-speech data: B2T'25, then B2T'24 competitionData, 3-gram and 5-gram LMs; each fetched with sha256 checks, kept on the job's state and verified there"
+
+# --- B2T'25 (Card 2024, T15) -----------------------------------------------------------------------------------------
+[[stage]]
+name = "b2t25-fetch"
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t25"]
+
+[[stage]]
+name = "b2t25-keep"
+needs = ["b2t25-fetch"]
+command = ["rsync", "-r", "--size-only", "--exclude=*.part", "--exclude=*.bad",
+  "{env:SYNAPTEXT_DATA}/b2t25/", "{env:AZ_STATE}/datasets/b2t25/"]
+
+[[stage]]
+name = "b2t25-verify"
+needs = ["b2t25-keep"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t25", "--verify-only"]
+env = { SYNAPTEXT_DATA = "{env:AZ_STATE}/datasets" }
+
+# --- B2T'24 (Willett 2023, T12): competitionData and the READMEs -----------------------------------------------------
+[[stage]]
+name = "b2t24-data-fetch"
+needs = ["b2t25-fetch"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t24",
+  "--include", '^(competitionData\.tar\.gz|README\.md|[A-Za-z0-9]+_readme\.txt)$']
+
+[[stage]]
+name = "b2t24-data-keep"
+needs = ["b2t24-data-fetch", "b2t25-keep"]
+command = ["rsync", "-r", "--size-only", "--exclude=*.part", "--exclude=*.bad",
+  "{env:SYNAPTEXT_DATA}/b2t24/", "{env:AZ_STATE}/datasets/b2t24/"]
+
+[[stage]]
+name = "b2t24-data-verify"
+needs = ["b2t24-data-keep", "b2t25-verify"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t24", "--verify-only",
+  "--include", '^(competitionData\.tar\.gz|README\.md|[A-Za-z0-9]+_readme\.txt)$']
+env = { SYNAPTEXT_DATA = "{env:AZ_STATE}/datasets" }
+
+# --- B2T'24: the 3-gram language model ---------------------------------------------------------------------------------
+[[stage]]
+name = "b2t24-lm3-fetch"
+needs = ["b2t24-data-fetch"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t24", "--include", '^languageModel\.tar\.gz$']
+
+[[stage]]
+name = "b2t24-lm3-keep"
+needs = ["b2t24-lm3-fetch", "b2t24-data-keep"]
+command = ["rsync", "-r", "--size-only", "--exclude=*.part", "--exclude=*.bad",
+  "{env:SYNAPTEXT_DATA}/b2t24/", "{env:AZ_STATE}/datasets/b2t24/"]
+
+[[stage]]
+name = "b2t24-lm3-verify"
+needs = ["b2t24-lm3-keep", "b2t24-data-verify"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t24", "--verify-only",
+  "--include", '^languageModel\.tar\.gz$']
+env = { SYNAPTEXT_DATA = "{env:AZ_STATE}/datasets" }
+
+# --- B2T'24: the 5-gram language model (the one the full decoder needs about 300 GB of RAM for) -------------------------
+[[stage]]
+name = "b2t24-lm5-fetch"
+needs = ["b2t24-lm3-fetch"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t24", "--include", '^languageModel_5gram\.tar\.gz$']
+
+[[stage]]
+name = "b2t24-lm5-keep"
+needs = ["b2t24-lm5-fetch", "b2t24-lm3-keep"]
+command = ["rsync", "-r", "--size-only", "--exclude=*.part", "--exclude=*.bad",
+  "{env:SYNAPTEXT_DATA}/b2t24/", "{env:AZ_STATE}/datasets/b2t24/"]
+
+[[stage]]
+name = "b2t24-lm5-verify"
+needs = ["b2t24-lm5-keep", "b2t24-lm3-verify"]
+command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "fetch", "b2t24", "--verify-only"]
+env = { SYNAPTEXT_DATA = "{env:AZ_STATE}/datasets" }

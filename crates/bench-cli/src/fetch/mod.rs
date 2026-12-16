@@ -394,18 +394,14 @@ pub fn cmd(paths: &Paths, cfg: &Config, args: &FetchArgs) -> Result<()> {
 
 /// Token and disk gates, before any byte is downloaded.
 fn gates(tgt: &Target, files: &[RemoteFile], todo: &[usize], needed: u64, floor: u64) -> Result<()> {
-    let mut missing_tokens: Vec<&str> = todo
-        .iter()
-        .filter_map(|&i| files[i].token_env.as_deref())
-        .filter(|v| std::env::var(v).map_or(true, |t| t.trim().is_empty()))
-        .collect();
-    missing_tokens.dedup();
-    if let Some(var) = missing_tokens.first() {
+    let missing: Vec<&RemoteFile> = todo.iter().map(|&i| &files[i]).filter(|f| !f.credentials_set()).collect();
+    if let Some(first) = missing.first() {
+        let want = first.credentials_wanted();
         bail!(
-            "{var} is not set, and {} of the files to download need it as a bearer token (Dryad: create an API \
-             application on your account page, mint a token with its client id and secret, then export {var}=...). \
+            "{want} is not set, and {} of the files to download need it as a bearer token (Dryad: create an API \
+             application on your account page and export its client id and secret, or a token minted with them). \
              Listing, --dry-run and --verify-only work without it",
-            todo.iter().filter(|&&i| files[i].token_env.as_deref() == Some(var)).count()
+            missing.iter().filter(|f| f.credentials_wanted() == want).count()
         );
     }
     let free = sys::free_bytes(&tgt.dir)?;
@@ -685,6 +681,7 @@ mod tests {
             md5: None,
             url: format!("https://x.example/{path}"),
             token_env: None,
+            client_env: None,
         }
     }
 

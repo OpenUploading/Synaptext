@@ -393,10 +393,16 @@ pub enum Source {
         #[serde(default)]
         exclude: Vec<String>,
     },
-    /// Dryad dataset by DOI: listing is anonymous, downloads need a bearer token from `token_env`.
+    /// Dryad dataset by DOI: listing is anonymous, downloads need a bearer token from `token_env`, or, when that is
+    /// unset, one minted for each download request from the API application's client id and secret in
+    /// `client_id_env` and `client_secret_env` (both or neither).
     Dryad {
         doi: String,
         token_env: String,
+        #[serde(default)]
+        client_id_env: Option<String>,
+        #[serde(default)]
+        client_secret_env: Option<String>,
         #[serde(default)]
         dest_subdir: String,
         #[serde(default)]

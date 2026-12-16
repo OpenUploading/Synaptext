@@ -3,12 +3,16 @@ description = "Willett et al. 2023 (participant T12, B2T'24), Dryad doi:10.5061/
 license = "CC0"
 dest = "b2t24"
 
-# Listing is anonymous; downloads need a Dryad API bearer token in $DRYAD_TOKEN.
+# Listing is anonymous; downloads need a Dryad API bearer token in $DRYAD_TOKEN or, when that is unset, the client
+# id and secret of a Dryad API application in $DRYAD_ID and $DRYAD_SECRET, from which a fresh token is minted for
+# each download request (a token expires before the language models finish).
 # Not fetched: derived, sentences, tuningTasks, diagnosticBlocks (optional or unused by our runs).
 [[source]]
 kind = "dryad"
 doi = "doi:10.5061/dryad.x69p8czpq"
 token_env = "DRYAD_TOKEN"
+client_id_env = "DRYAD_ID"
+client_secret_env = "DRYAD_SECRET"
 include = [
   '^(competitionData|languageModel|languageModel_5gram)\.tar\.gz$',
   '^README\.md$',
