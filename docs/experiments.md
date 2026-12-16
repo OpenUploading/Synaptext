@@ -129,7 +129,11 @@ The audit's H4 `analysis.md` computes the inner session difference from a sessio
 
 ## Phase 3: Attempted speech → text (intracortical, Willett 2023 / Card 2024)
 
-**Data**: Dryad, CC0. B2T'25 is 11.6 GB; the B2T'24 core files are about 56 GB (compressed). **Downloading needs a Dryad API token**: a maintainer registers a Dryad account and creates an API application; the token stays out of git.
+**Paradigm**: attempted speech, participants T12 (Willett 2023) and T15 (Card 2024) with Utah arrays in speech motor cortex. Inner speech from the same arrays (Kunz 2025) and the other invasive entries are listed, with their data and code access, in [docs/COVERAGE.md](COVERAGE.md#invasive-recordings-access-code-and-prerequisites).
+
+**Data**: Dryad, CC0 (doi:10.5061/dryad.x69p8czpq and doi:10.5061/dryad.dncjsxm85, checked 2026-12-16). B2T'25 is 11.6 GB; the B2T'24 core files are about 56 GB (compressed). **Downloading needs a Dryad API application**: its client id and secret are created in a project Dryad account and kept in the workspace Key Vault, never in git; `synaptext fetch` mints a token per request (#568). The Phase 3 data hold was lifted on 2026-12-14 (#4).
+
+**Code licences**: fwillett/speechBCI, cffan/neural_seq_decoder and Neuroprosthetics-Lab/nejm-brain-to-text have no licence file. They are fetched at run time, and our patches to them stay out of the public release ([docs/third-party.md](third-party.md)).
 
 **Online numbers are quoted only**: Willett's WER and Card's accuracy are both online closed-loop results and cannot be recomputed offline from public data. There are two anchors that can be recomputed offline (values in families/attempted_speech/SPEC.md):
 - the test-partition WERs in the speechBCI README;
@@ -137,13 +141,13 @@ The audit's H4 `analysis.md` computes the inner session difference from a sessio
 
 | ID | Experiment | Split | Source | Compute | Prerequisites / blockers | Status |
 |---|---|---|---|---|---|---|
-| E3.0 | Download: all of B2T'25; the B2T'24 competitionData and the 3-gram and 5-gram LMs. Verify sha256 | — | — | About 70 GB (compressed) | A Dryad token, once the hold is lifted | ⛔ On hold (decided 2026-12-04) |
+| E3.0 | Download: all of B2T'25; the B2T'24 competitionData and the 3-gram and 5-gram LMs. Verify sha256 | — | — | About 70 GB (compressed) | The Dryad API application's id and secret in the workspace Key Vault; the download step is merged (#568) | ⛔ Waits for the Dryad credentials; the hold of 2026-12-04 was lifted on 2026-12-14 (#4) |
 | E3.1 | Build two environments: `b2txt25` (training; torch via the Alibaba Cloud mirror) and `b2txt25_lm` (LM decoding; libtorch bypassing download.pytorch.org). Run end to end on val with a 1-gram LM + the official checkpoint | val | — | Small | E3.0 (val data) | 🟨 Envs and the LM decoder built, decoder smoke test passes; the end-to-end val run waits for E3.0 |
 | E3.2 | Train the B2T'25 baseline GRU from scratch; measure the val phoneme error rate (PER) | Several blocks held out per day (upstream split) | B2T'25 README, val PER (SPEC.md C3). Also measured: the official checkpoint re-evaluated, beside its own logged value | GPU 2–4 h per seed | E3.0 | ⬜ |
 | E3.3 | B2T'25 val WER: 3-gram, 5-gram + OPT-6.7b, once each with the official checkpoint and our own | Same as above | None: no val WER is published (the papers' WERs are all on the hidden test set); measured only, as part of the LM ladder | 5-gram needs about 300 GB RAM; one process at a time | E3.1 | ⬜ |
-| E3.4 | Willett data: train the cffan GRU; measure PER and WER on the test partition (3-gram, 5-gram + OPT). We write the evaluation code ourselves | test partition (last block of each day) | speechBCI README, "Results", 3-gram and 5-gram + OPT WER (SPEC.md W3) | GPU about 1 h per seed, plus several hours of LM decoding | E3.0; cffan has hard-coded paths, so its bundled evaluation script does not run | ⬜ |
-| E3.5 | Controls; see the note below the table | Same as above, plus held-out days | None: the bench's own controls; the bounds proposed before the run are in families/attempted_speech/SPEC.md | Inference only | E3.2, E3.4 | ⬜ |
-| E3.6 | Hidden-test-set submissions: B2T'24 (EvalAI), B2T'25 (Kaggle) | Hidden test set | B2T'24 and B2T'25 baselines (SPEC.md W4, C4); if nothing is submitted, "quoted only" | — | Needs a maintainer to submit with their own accounts | ⬜ |
+| E3.4 | Willett data: train the cffan GRU; measure PER and WER on the test partition (3-gram, 5-gram + OPT). We write the evaluation code ourselves | test partition (last block of each day) | speechBCI README, "Results", 3-gram and 5-gram + OPT WER (SPEC.md W3) | GPU about 1 h per seed, plus several hours of LM decoding | E3.0 (B2T'24 download); cffan has hard-coded paths, so its bundled evaluation script does not run and we write the evaluation wrapper | ⬜ |
+| E3.5 | Controls; see the note below the table | Same as above, plus held-out days | None: the bench's own controls; the bounds proposed before the run are in families/attempted_speech/SPEC.md | Inference and LM decoding, except the held-out-day control, which trains again on a custom split (3 seeds per dataset; estimate as E3.2 and E3.4) | E3.2, E3.4 | ⬜ |
+| E3.6 | Hidden-test-set submissions: B2T'24 (EvalAI), B2T'25 (Kaggle) | Hidden test set | B2T'24 and B2T'25 baselines (SPEC.md W4, C4); if nothing is submitted, "quoted only" | — | Project accounts: EvalAI (B2T'24, challenge 2099; its API lists the phase open until 2027-01-13) and Kaggle (B2T'25; whether it still accepts submissions is unverified) | ⬜ |
 | — | Willett 2023 WER; Card 2024 accuracy | Online closed loop | Quoted only | — | Cannot be recomputed offline | — |
 
 E3.5 controls:
