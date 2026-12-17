@@ -5,7 +5,8 @@
 # directory is that HOME, so no checkout is around and no SYNAPTEXT_* or BENCH_* variable, cache or workspace of this machine
 # reaches it. Taken from this machine: uv (the README's prerequisite for the core env), which also provides Python.
 #   1. `pip install WHEEL` into a new venv (uv venv --seed, so the venv has pip), and `uv tool install WHEEL`;
-#      `synaptext --help` shows its usage line.
+#      `synaptext --help` shows its usage line. The venv's Python imports the `synaptext` package from its own
+#      site-packages, with the wheel's version as `synaptext.__version__`.
 #   2. `synaptext doctor --json`: the home is the packaged snapshot, copied to ~/.synaptext/home/<version>-<commit>/.
 #   3. `synaptext setup core --json`: the core env in ~/.synaptext/envs/core; the venv's packages are unchanged.
 #   4. `synaptext audit --example honest` and `--example planted_leak` (--json): each gives its known result (exit 0).
@@ -43,6 +44,16 @@ run_clean "pip --version && command -v synaptext && synaptext --version"
 run_clean "synaptext --help" >"$work/help.txt" || fail "synaptext --help exit $?"
 grep -q "^Usage: synaptext \[OPTIONS\] <COMMAND>" "$work/help.txt" || fail "synaptext --help has no usage line: $(head -n 5 "$work/help.txt")"
 echo "help: $(grep -c '^  [a-z]' "$work/help.txt") commands listed"
+# The Python package, from the venv's site-packages (the current directory is HOME, with no checkout).
+run_clean "python -c 'import synaptext; print(synaptext.__version__); print(synaptext.__file__)'" >"$work/import.txt" ||
+  fail "import synaptext exit $?"
+pkg_version=$(sed -n 1p "$work/import.txt")
+pkg_file=$(sed -n 2p "$work/import.txt")
+wheel_version=$(basename "$wheel" | cut -d- -f2)
+echo "import synaptext: $pkg_version from $pkg_file"
+[[ "$pkg_version" == "$wheel_version" ]] || fail "synaptext.__version__ is $pkg_version, not the wheel's $wheel_version"
+[[ "$pkg_file" == "$home/venv/lib/"*"/site-packages/synaptext/__init__.py" ]] ||
+  fail "import synaptext did not come from the venv's site-packages: $pkg_file"
 before=$(run_clean "pip freeze --all")
 
 run_clean "synaptext doctor --json" >"$work/doctor.json" 2>"$work/doctor.stderr" || fail "synaptext doctor --json exit $?"

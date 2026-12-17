@@ -7312,7 +7312,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -1.11,
       "gap_unit": "points",
@@ -7384,7 +7384,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -1.43,
       "gap_unit": "points",
@@ -7456,7 +7456,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.51,
       "gap_unit": "points",
@@ -7528,7 +7528,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.8,
       "gap_unit": "points",
@@ -7600,7 +7600,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.46,
       "gap_unit": "points",
@@ -7672,7 +7672,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.48,
       "gap_unit": "points",
@@ -7744,7 +7744,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.26,
       "gap_unit": "points",
@@ -7816,7 +7816,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.28,
       "gap_unit": "points",
@@ -7888,7 +7888,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -1.02,
       "gap_unit": "points",
@@ -7960,7 +7960,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.18,
       "gap_unit": "points",
@@ -8032,7 +8032,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.91,
       "gap_unit": "points",
@@ -8104,7 +8104,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.37,
       "gap_unit": "points",
@@ -8176,7 +8176,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": 0.08,
       "gap_unit": "points",
@@ -8248,7 +8248,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.19,
       "gap_unit": "points",
@@ -8320,7 +8320,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.27,
       "gap_unit": "points",
@@ -8392,7 +8392,7 @@
         "torch": []
       },
       "experiment": "E2.4",
-      "experiment_name": "NeuSpeech · BART and T5",
+      "experiment_name": "Jo et al. · BART and T5 (ZuCo 1.0)",
       "family": "reading_eeg",
       "gap": -0.12,
       "gap_unit": "points",
@@ -8460,7 +8460,7 @@
         "torch": []
       },
       "experiment": "E2.2",
-      "experiment_name": "EEG-To-Text · ZuCo 1.0",
+      "experiment_name": "Wang & Ji EEG-To-Text · ZuCo 1.0",
       "family": "reading_eeg",
       "gap": -4.94,
       "gap_unit": "points",
@@ -8530,7 +8530,7 @@
         "torch": []
       },
       "experiment": "E2.2",
-      "experiment_name": "EEG-To-Text · ZuCo 1.0",
+      "experiment_name": "Wang & Ji EEG-To-Text · ZuCo 1.0",
       "family": "reading_eeg",
       "gap": -1.65,
       "gap_unit": "points",
@@ -8601,7 +8601,7 @@
         "torch": []
       },
       "experiment": "E2.3",
-      "experiment_name": "EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)",
+      "experiment_name": "Wang & Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)",
       "family": "reading_eeg",
       "gap": 0.29,
       "gap_unit": "points",
@@ -8669,7 +8669,7 @@
         "torch": []
       },
       "experiment": "E2.3",
-      "experiment_name": "EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)",
+      "experiment_name": "Wang & Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0)",
       "family": "reading_eeg",
       "gap": 0.04,
       "gap_unit": "points",
@@ -8739,7 +8739,7 @@
         "torch": []
       },
       "experiment": "E2.5",
-      "experiment_name": "Sentence-disjoint retrain",
+      "experiment_name": "Wang & Ji BART · revised ZuCo split",
       "family": "reading_eeg",
       "gap": -33.35,
       "gap_unit": "points",
@@ -8764,11 +8764,11 @@
       "seed_sd_points": null,
       "setup_differences": [
         "the published value is Yin et al. 2025, Table 3, split (a): 51.22 on the original test set and 17.41 on the additional test set, whose difference, 33.81, the bench computes",
-        "Yin et al. score one model on two test sets, E2.5 trains one model per split (the E2.2 split and our sentence-disjoint split, `make_disjoint_split.py`: 103 cross-task duplicate slots and 19 within-task repeats dropped from ZuCo 1.0 SR+NR+TSR, then upstream's 80/10/10 cut) and scores each on its own test set",
+        "Yin et al. score one model on two test sets, E2.5 trains one model per split (the E2.2 split and Synaptext's revised ZuCo split, `make_disjoint_split.py`: 103 cross-task duplicate slots and 19 within-task repeats dropped from ZuCo 1.0 SR+NR+TSR, then upstream's 80/10/10 cut) and scores each on its own test set",
         "Yin et al.'s split (a) holds out subjects, with a text-stimuli leakage ratio of 22.50%",
         "the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split",
         "on Yin et al.'s split (f), EEG2Text scores 24.49 on the original test set and 23.71 on the additional one",
-        "the models are Wang BART (E2.2 recipe) and NeuSpeech T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
+        "the models are Wang & Ji BART (E2.2 recipe) and Jo et al.'s T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
         "T5 with gradient checkpointing",
         "seeds, env and data as E2.2 and E2.4"
       ],
@@ -9215,7 +9215,7 @@
       }
     },
     {
-      "commit": "bd5ec30",
+      "commit": "2bde8f8d",
       "computed_from": null,
       "condition": "all",
       "criterion": {
@@ -9243,18 +9243,25 @@
       "experiment": "E4.6",
       "experiment_name": "brainmagick · Brennan EEG segment retrieval",
       "family": "listening_meg",
-      "gap": -0.39,
+      "gap": -0.28,
       "gap_unit": "points",
       "held_out_unit": "segment",
       "kind": "published",
-      "measured": 0.0481,
+      "measured": 0.0492,
       "method": "brainmagick_brennan",
       "metric": "top1",
       "n": "31 of 33 participants",
-      "n_runs": 1,
+      "n_runs": 2,
       "published": 0.052,
-      "run_id": "20261210T230736Z-all",
+      "run_id": "20261214T054254Z-all",
       "runs": [
+        {
+          "commit": "2bde8f8d",
+          "date": "2026-12-14T05:42:54Z",
+          "gap": -0.28,
+          "measured": 0.0492,
+          "run_id": "20261214T054254Z-all"
+        },
         {
           "commit": "bd5ec30",
           "date": "2026-12-10T23:07:36Z",
@@ -9263,7 +9270,7 @@
           "run_id": "20261210T230736Z-all"
         }
       ],
-      "seed_sd_points": 0.8,
+      "seed_sd_points": 2.01,
       "setup_differences": [
         "data from NEMAR nm000180 @ e37db55, not Deep Blue: the EEG is NEMAR's BrainVision conversion of Deep Blue v1's FieldTrip `.mat`, read through patch `brainmagick_02_brennan_nemar.diff`",
         "at most 31 of brainmagick's 33 recordings (NEMAR has no S04 or S16; S05 and S38 kept only if `check_brennan.py` passes them)",
@@ -9282,7 +9289,7 @@
       }
     },
     {
-      "commit": "bd5ec30",
+      "commit": "2bde8f8d",
       "computed_from": null,
       "condition": "all",
       "criterion": {
@@ -9310,18 +9317,25 @@
       "experiment": "E4.6",
       "experiment_name": "brainmagick · Brennan EEG segment retrieval",
       "family": "listening_meg",
-      "gap": -1.23,
+      "gap": -1.28,
       "gap_unit": "points",
       "held_out_unit": "segment",
       "kind": "published",
-      "measured": 0.2447,
+      "measured": 0.2442,
       "method": "brainmagick_brennan",
       "metric": "top10",
       "n": "31 of 33 participants",
-      "n_runs": 1,
+      "n_runs": 2,
       "published": 0.257,
-      "run_id": "20261210T230736Z-all",
+      "run_id": "20261214T054254Z-all",
       "runs": [
+        {
+          "commit": "2bde8f8d",
+          "date": "2026-12-14T05:42:54Z",
+          "gap": -1.28,
+          "measured": 0.2442,
+          "run_id": "20261214T054254Z-all"
+        },
         {
           "commit": "bd5ec30",
           "date": "2026-12-10T23:07:36Z",
@@ -9330,7 +9344,7 @@
           "run_id": "20261210T230736Z-all"
         }
       ],
-      "seed_sd_points": 2.56,
+      "seed_sd_points": 5.91,
       "setup_differences": [
         "data from NEMAR nm000180 @ e37db55, not Deep Blue: the EEG is NEMAR's BrainVision conversion of Deep Blue v1's FieldTrip `.mat`, read through patch `brainmagick_02_brennan_nemar.diff`",
         "at most 31 of brainmagick's 33 recordings (NEMAR has no S04 or S16; S05 and S38 kept only if `check_brennan.py` passes them)",
@@ -11709,6 +11723,75 @@
         "date": "2026-12-11T02:32:49Z",
         "file": "pipeline/experiments.toml"
       }
+    },
+    {
+      "commit": "aeaba0ba",
+      "computed_from": null,
+      "condition": "online",
+      "criterion": {
+        "kind": "abs_gap",
+        "text": "±5 pts",
+        "tolerance": 5.0
+      },
+      "dataset": "angrick2024",
+      "device": {
+        "card_indices": [],
+        "cards": [
+          "NVIDIA A100-SXM4-80GB"
+        ],
+        "cuda": [
+          "12.6"
+        ],
+        "driver": [],
+        "kinds": [],
+        "text": "CUDA; NVIDIA A100-SXM4-80GB; torch 2.7.1+cu126, CUDA 12.6",
+        "torch": [
+          "2.7.1+cu126"
+        ]
+      },
+      "experiment": "E10.2",
+      "experiment_name": "Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)",
+      "family": "intracranial",
+      "gap": -6.89,
+      "gap_unit": "points",
+      "held_out_unit": "day",
+      "kind": "published",
+      "measured": 0.6011,
+      "method": "angrick_delayed_synthesis",
+      "metric": "mel80_r",
+      "n": "1 participant, 3 closed-loop sessions",
+      "n_runs": 1,
+      "published": 0.67,
+      "run_id": "20261214T112304Z-e102",
+      "runs": [
+        {
+          "commit": "aeaba0ba",
+          "date": "2026-12-14T11:23:04Z",
+          "gap": -6.89,
+          "measured": 0.6011,
+          "run_id": "20261214T112304Z-e102"
+        }
+      ],
+      "seed_sd_points": 0.97,
+      "setup_differences": [
+        "the models are trained again, once per seed (0, 1, 2; upstream sets no seed); the participant heard the authors' own models in the closed-loop sessions",
+        "each closed-loop session is replayed offline from its recorded .mat through the authors' development_amplifier.py and decode_online.py, in real time on one node, not run live; the ZMQ port is set per replay (patches angrick-0001, angrick-0002)",
+        "the 80-band mel Pearson r per sample is the bench's implementation of the paper's Methods, since the scoring code is not public: the authors' spectrogram call (eval/figure_2ab.py) and MelFilterBank (local/common.py), the original sample cut from the session's microphone recording over the decoder's speech segment",
+        "ezmsg 3.1.0, the first public release, with the bench's ezmsg.eeg TimeSeriesMessage (angrick_ezmsg_eeg.py), not the authors' unreleased ezmsg 3.0.0 and its eeg extension",
+        "LPCNet built from xiph/LPCNet@2159b4f with its pretrained weights lpcnet_data-72061bc (sha256 pinned in setup.sh) by the authors' setup.py, with a no-op valgrind/memcheck.h (angrick_valgrind_memcheck.h) for the one codebook tool that includes it; the nodes have no valgrind headers",
+        "the contamination analysis (replicate.sh stage 1, MATLAB) is not run; the contaminated channels stored in the recordings are used as the authors' code reads them",
+        "the two OSF recordings of 2022-10-27 (one training run and its syllable-repetition recording) store `states` as a bare vector that the authors' code cannot index; it is read as StimulusCode in a converted copy, after a check that it is one (angrick_replay.py mirror); prepare_corpus.py sees the offline days' syllable-repetition recordings only",
+        "the OSF microphone recordings hold 4 bytes per sample, while the authors' LPC encoder takes 16-bit PCM only: the offline days' audio is converted to int16 by a standard conversion before prepare_corpus.py (angrick_replay.py mirror, one log line per file); the score is unaffected, since a log-mel Pearson r does not change with the waveform's scale"
+      ],
+      "source": "Angrick et al. 2024, Sci Rep 14:9617, Results, \"Synthesis performance\" (text; PMC11053081)",
+      "state": "outside_tolerance",
+      "target_id": "angrick-online-mel80-r",
+      "tolerance": 5.0,
+      "tolerance_source": {
+        "commit": "d737625549c0d4bb7452723b48f3b1505c03415f",
+        "date": "2026-12-14T09:05:47Z",
+        "file": "pipeline/experiments.toml"
+      }
     }
   ],
   "schema_version": 2,
@@ -11735,18 +11818,18 @@
         "no_comparison_row": 0,
         "no_tolerance": 0,
         "not_run": 1,
-        "outside_tolerance": 15,
+        "outside_tolerance": 16,
         "stale": 0,
-        "total": 88,
+        "total": 89,
         "within_tolerance": 72
       }
     },
     "no_comparison_row": 0,
     "no_tolerance": 0,
     "not_run": 1,
-    "outside_tolerance": 20,
+    "outside_tolerance": 21,
     "stale": 0,
-    "total": 186,
+    "total": 187,
     "within_tolerance": 165
   }
 }

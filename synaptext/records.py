@@ -110,10 +110,10 @@ def write_record(family: str, method: str, run_id: str, payload: dict, root: Pat
     return out
 
 
-# ----------------------------------------------------------------------------- dev records (docs/dev-layer.md 3.8, 3.11)
+# ----------------------------------------------------------------------------- dev records (docs/design/dev-layer.md 3.8, 3.11)
 DEV_RECORD = "record.json"
 DEV_UNITS = "units.jsonl.gz"
-MAX_DEPTH = 64  # the contract's nesting bound (docs/dev-layer.md 3.11, amendment 4 addendum)
+MAX_DEPTH = 64  # the contract's nesting bound (docs/design/dev-layer.md 3.11, amendment 4 addendum)
 
 
 class DevRecordError(ValueError):
@@ -209,7 +209,7 @@ def write_dev_record(eval_dir: Path, record: dict, rows: list[dict], decls: dict
                      index: Path | None = None, nulls: dict | None = None, plugins=None) -> Path:
     """Writes a dev evaluation dir: <eval_dir>/units.jsonl.gz (the sidecar) and <eval_dir>/record.json.
 
-    The writer's side of the comparison contract (docs/dev-layer.md 3.11):
+    The writer's side of the comparison contract (docs/design/dev-layer.md 3.11):
     - never under the checkout's results/ (a dev record is not a measurement record);
     - every sidecar row is an object with string id, participant and cell, an integer seed, and per declared metric
       statistics that pass unit_stats.check_unit (finite, at most 2^53, whole-number counts, m_k <= c_k <= hyp_len);
@@ -233,7 +233,7 @@ def write_dev_record(eval_dir: Path, record: dict, rows: list[dict], decls: dict
     from . import unit_stats as U
     eval_dir = Path(eval_dir)
     if _under_results(eval_dir):
-        raise DevRecordError(f"{eval_dir} is under results/: dev records never go there (docs/dev-layer.md section 4)")
+        raise DevRecordError(f"{eval_dir} is under results/: dev records never go there (docs/design/dev-layer.md section 4)")
     for name, decl in decls.items():
         try:
             U.stats_len(decl)

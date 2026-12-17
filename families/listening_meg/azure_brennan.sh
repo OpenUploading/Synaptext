@@ -29,6 +29,17 @@
 # it under its own name and state, with a 3 h limit:
 #   AZ_PASS="AZ_SYNC_S BRENNAN_SMOKE" BRENNAN_SMOKE=1 AZ_TIMEOUT=10800 AZ_CLUSTER=a100x8-lp \
 #     scripts/azure/submit.sh brennan-smoke-<n> families/listening_meg/azure_brennan.sh
+#
+# E4.6 trained again with its input controls (argument `controls`): the same envs, data and checks, then
+# `synaptext pipeline run pipeline/pipelines/input_controls_e46_retrain.toml`: the three seeds trained and E4.6's record
+# written as above, then on the same host each seed's recording order recovered, the real input re-evaluated against
+# that record (the gate of run_input_controls.py, unchanged) and noise, zero and time_shuffle evaluated; writes
+# results/listening_meg/brainmagick_brennan/ and brainmagick_brennan_input_controls/. Submit under a name of its own:
+#   AZ_SHM=128g AZ_SYNC_S=900 AZ_TIMEOUT=21600 AZ_CLUSTER=a100x8-lp \
+#     scripts/azure/submit.sh e46-retrain-controls families/listening_meg/azure_brennan.sh controls
+# Time (estimates, not measured): setup about 20 min; training about 45 min per seed, three at once (the record
+# 20261210T230736Z-all: wall_secs 2705); the order recovery about 20 min per seed and 4 evaluations of under 1 min:
+# about 2.5 h in all; AZ_TIMEOUT=21600 (6 h) leaves room for one preemption.
 set -euo pipefail
 source "$SYNAPTEXT_ROOT/env.sh"
 for _sx_v in ${!BENCH_@}; do _sx_n="SYNAPTEXT_${_sx_v#*_}"; [[ -n "${!_sx_n:-}" || -z "${!_sx_v}" ]] || export "$_sx_n=${!_sx_v}"; done; unset _sx_v _sx_n  # BENCH_* until a later release; synaptext-rename: keep
@@ -54,4 +65,13 @@ bash "$HERE/setup.sh" prepare E4.6 --check
 
 # --- prepare (CPU, once), one seed per card (2036, 2037, 2038 = bm/grids/nmi/main_table.py), aggregate; or the smoke --
 PIPELINE=brennan; [[ "${BRENNAN_SMOKE:-}" == 1 ]] && PIPELINE=brennan_smoke
+case "${1:-}" in
+  "") ;;
+  controls) [[ "${BRENNAN_SMOKE:-}" == 1 ]] && { az_log "controls and BRENNAN_SMOKE=1 do not go together"; exit 1; }
+            shm_gib="$(df -Pk /dev/shm | awk 'NR==2 {print int($2 / 1048576)}')"
+            az_log "/dev/shm: $shm_gib GiB (three seeds with their DataLoader workers: submit with AZ_SHM=128g)"
+            (( shm_gib >= 100 )) || { az_log "controls not started: /dev/shm is $shm_gib GiB"; exit 1; }
+            PIPELINE=input_controls_e46_retrain ;;
+  *) az_log "unknown argument ${1}: none, or controls"; exit 1 ;;
+esac
 "$BENCH" pipeline run "pipeline/pipelines/$PIPELINE.toml"

@@ -34,7 +34,7 @@ TEXTGRID_TIERS = ("word", "words")
 TEXTGRID_SKIP = ("", "sp", "sil", "sl")  # pauses, not words; so are {...} markers
 BIDS_SKIP_DIRS = ("derivatives", "sourcedata", "code")
 SSS_PROC = ("sss", "tsss")
-# The readers this version has, by layout and modality (docs/extensibility.md §6).
+# The readers this version has, by layout and modality (docs/design/extensibility.md §6).
 READERS = {("minimal", m): "minimal@1" for m in ("eeg", "meg", "ieeg", "ecog", "emg", "fmri")}
 READERS.update({("bids", m): f"bids-{m}@1" for m in ("eeg", "meg", "ieeg", "ecog", "fmri")})
 

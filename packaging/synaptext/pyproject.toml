@@ -1,4 +1,4 @@
-# The `synaptext` wheel (docs/dev-layer.md §6, "Packaging"): the Rust `synaptext` binary (maturin `bin`
+# The `synaptext` wheel (docs/design/dev-layer.md §6, "Packaging"): the Rust `synaptext` binary (maturin `bin`
 # bindings) plus, as data, a snapshot of the files `synaptext` reads (pipeline/ with its protocols/, zoo/ and published/,
 # families/, synaptext/, packaging/sdk/, examples/audit/, examples/datacard/, examples/plugin/, pyproject.toml) with the
 # build commit in a COMMIT file. Build it with
@@ -7,7 +7,10 @@
 # The binaries are `synaptext` and its older name `bench` (the same program, until a later release).
 # pip and uv install them into the env's bin/ and the snapshot into <env>/share/synaptext/snapshot/. `synaptext`
 # finds it there when there is no --repo, SYNAPTEXT_REPO or checkout around the current directory, and copies it once to
-# <workspace>/home/<version>-<commit>/ (crates/bench-cli/src/paths.rs). The core Python env is still built by
+# <workspace>/home/<version>-<commit>/ (crates/bench-cli/src/paths.rs). The Python package synaptext/ is staged a second
+# time under stage/purelib/, which pip and uv install into the env's site-packages, so `import synaptext` works in that
+# env (maturin documents no python-source for `bin` bindings; the wheel's .data/purelib is the standard route).
+# The core Python env is still built by
 # `synaptext setup core` into <workspace>/envs/core, never into the env the wheel is installed in: the wheel has no
 # Python dependencies.
 [build-system]

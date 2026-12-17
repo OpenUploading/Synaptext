@@ -12,6 +12,20 @@ stable surface adds its line under "Unreleased".
 ### Added
 
 - `synaptext stop <job> --json`: one document with the job, the signals sent and `ended_within_grace`.
+- macOS binaries of `synaptext` for Apple silicon and Intel (macOS 11 or newer), `synaptext-aarch64-apple-darwin.tar.gz`
+  and `synaptext-x86_64-apple-darwin.tar.gz`, each checked on a clean macOS runner before the release is made;
+  `scripts/install.sh` installs them on macOS (docs/releasing.md).
+- A `dryad` source of a dataset file may name `client_id_env` and `client_secret_env`: `synaptext fetch` then mints a
+  fresh Dryad token from an API application's id and secret for every request, so a download that outlasts one token
+  (the B2T'24 language models) completes (crates/bench-cli/README.md).
+- The wheel installs the `synaptext` Python package into site-packages, so `import synaptext` works in the environment
+  it is installed in, and `synaptext.__version__` is the wheel's version (docs/audit-python.md).
+
+### Changed
+
+- `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
+  top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
+  examples; every argument has a description.
 
 ## [0.1.0] - 2026-12-15
 
@@ -42,7 +56,7 @@ Upstream method code is fetched from its authors' repositories at the commits pi
   - `synaptext doctor`, `check`, `list`, `fetch`, `run`, `status` and `stop`, with resource gates on cores, memory, disk and GPUs.
   - `synaptext pipeline` for multi-stage runs.
 - **Auditing.** `synaptext audit` runs the leakage and shortcut controls on any decoder's saved predictions or on a dataset, with seven built-in examples (`--example`).
-- **Developing against measured baselines** (docs/dev-layer.md).
+- **Developing against measured baselines** (docs/design/dev-layer.md).
   - `synaptext zoo` and `protocol` browse the method cards and the locked protocols.
   - `synaptext dev new|check|setup|prereg|drift`, `train`, `test` and `compare`: a variant against its anchor under a locked comparison rule, with a test-use ledger and preregistration.
   - `synaptext tune` searches knobs on validation data only, and every trial is counted.

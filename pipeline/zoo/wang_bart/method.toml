@@ -1,5 +1,5 @@
 # Method card: Wang & Ji's EEG-To-Text, BrainTranslator on BART-large, as the bench ran and measured it
-# (docs/dev-layer.md 3.3). A dev run builds on this: the same pinned code, env, knobs and controls as our measured runs,
+# (docs/design/dev-layer.md 3.3). A dev run builds on this: the same pinned code, env, knobs and controls as our measured runs,
 # under a protocol the card allows. `synaptext check` validates the card against pipeline/experiments.toml,
 # families/reading_eeg/upstream.lock, the env lock and setup script, and the protocols it allows.
 #

@@ -6,7 +6,7 @@ CLONE is a checkout of the public snapshot, HOME a new home directory, and --pat
 commands may use (the installed `synaptext`, uv, git). tests/docs_commands_azure.sh makes all three on an Azure ML
 node, from the exported tree. Everything runs under `env -i` in HOME, from CLONE, as a newcomer would run it.
 
-The docs are README.md, AGENTS.md and docs/*.md. A command is a line of a fenced shell block (```bash, ```sh,
+The docs are README.md, AGENTS.md, docs/*.md and docs/design/*.md. A command is a line of a fenced shell block (```bash, ```sh,
 ```shell, ```console or a fence without a language; ```text and the other languages are not commands) whose first
 word is `synaptext`, `pip` or `uv`, after `$ ` prompts, comments and backslash continuations are taken off. In a block
 with `$ ` prompts only the prompted lines are commands; the rest is output. Two checks:
@@ -61,7 +61,7 @@ SKIP = [
     ("docs/extending.md", "synaptext method check my_decoder",
      "the reader's own method, which the scaffold above makes from the reader's values; it exits 1 until the method's "
      "code, data and env are there"),
-    ("docs/dev-layer.md", "synaptext zoo show wang_bart",
+    ("docs/design/dev-layer.md", "synaptext zoo show wang_bart",
      "the design's Wang BART walkthrough: a GitHub fork of the reader's, ZuCo data and the reading_eeg family env"),
 ]
 
@@ -228,6 +228,7 @@ def agents_table_commands(text):
 
 def doc_files(repo):
     docs = [repo / "README.md", repo / "AGENTS.md"] + sorted((repo / "docs").glob("*.md"))
+    docs += sorted((repo / "docs" / "design").glob("*.md"))  # the design records, moved out of docs/
     return [d for d in docs if d.is_file()]
 
 
@@ -244,7 +245,7 @@ def parse_help(text):
         if m:
             section = m.group(1)
             continue
-        if section == "Commands":
+        if section.lower().endswith("commands"):   # "Commands", and the top level's "Maintainer commands"
             m = re.match(r"^\s{2}([a-z][a-z0-9_-]*)\b", line)
             if m and m.group(1) != "help":
                 subs.add(m.group(1))

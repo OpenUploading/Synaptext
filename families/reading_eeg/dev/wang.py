@@ -1,5 +1,5 @@
 """The dev driver of `wang_bart` (pipeline/zoo/wang_bart/method.toml): Wang & Ji's BrainTranslator trained and evaluated by the
-dev layer under a protocol (docs/dev-layer.md 2.1 "What synaptext train runs", 3.1, 3.12). Dev layer M1a.
+dev layer under a protocol (docs/design/dev-layer.md 2.1 "What synaptext train runs", 3.1, 3.12). Dev layer M1a.
 
 `synaptext train` / `synaptext test` (crates/bench-cli, dev) start one stage per process from the core env:
 
@@ -14,7 +14,7 @@ dev layer under a protocol (docs/dev-layer.md 2.1 "What synaptext train runs", 3
       the evaluation dir DIR/<split>/{record.json, units.jsonl.gz} of all seeds (synaptext.records.write_dev_record),
       with the attestation and guard checks
 
-R is the resolved config (`resolved.json`, schema synaptext.dev_resolved/1, written by Rust; docs/dev-layer.md 3.12). The
+R is the resolved config (`resolved.json`, schema synaptext.dev_resolved/1, written by Rust; docs/design/dev-layer.md 3.12). The
 upstream calls are the measurement runners' own: eeg2text.train and eeg2text.evaluate_wang, the functions run_e22.py
 and run_e25.py call, with the source tree (`src=`: the researcher's fork, or the pinned clone for an anchor) and the
 shim's --dev-spec added. With an empty delta they are E2.5's Wang invocations apart from those two arguments
@@ -257,7 +257,7 @@ def manifest_roles(R):
 
 
 def checks(R, split, seeds, attests, rows):
-    """guards {ok, failed, checks} and the attestation block (docs/dev-layer.md 3.8, 3.11)."""
+    """guards {ok, failed, checks} and the attestation block (docs/design/dev-layer.md 3.8, 3.11)."""
     by_id, man = manifest_roles(R)
     failed, c = [], {}
 
@@ -381,7 +381,7 @@ def stage_record(R, raw, records, run_id, split):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="dev driver of wang_bart (docs/dev-layer.md 3.12)")
+    ap = argparse.ArgumentParser(description="dev driver of wang_bart (docs/design/dev-layer.md 3.12)")
     ap.add_argument("stage", choices=["prepare", "train", "test", "record"])
     ap.add_argument("--resolved", required=True)
     ap.add_argument("--raw", required=True)

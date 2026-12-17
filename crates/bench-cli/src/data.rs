@@ -1,4 +1,4 @@
-//! `synaptext data add|check|list|show` (docs/data.md; design docs/extensibility.md, X1): the data contract for
+//! `synaptext data add|check|list|show` (docs/data.md; design docs/design/extensibility.md, X1): the data contract for
 //! recordings of one's own. The work is `python -m synaptext.datacard` in the core env, as `synaptext audit`'s is; this
 //! module resolves the workspace and the interpreter, passes the arguments through, and prints the document
 //! (`--json`) or its lines. Exit codes are Python's: 0 ok (warnings allowed), 1 refused or an error, 3 a reader's
@@ -53,6 +53,7 @@ pub enum DataCmd {
     /// EEG in the minimal layout, 2 participants x 3 runs of 16 one-second items of two classes, the first class
     /// carrying a 10 Hz rhythm (the first dev run of docs/research.md).
     Example {
+        /// Which synthetic dataset to write.
         #[arg(value_parser = PossibleValuesParser::new(EXAMPLES))]
         example: String,
         /// The directory to write it into; it must be empty or absent.
@@ -67,6 +68,7 @@ pub const EXAMPLES: [&str; 1] = ["eeg-classes"];
 pub struct AddArgs {
     /// The directory: BIDS (dataset_description.json at the top) or the minimal layout (recordings.tsv at the top).
     pub dir: PathBuf,
+    /// The kind of recording: picks the reader and how channels and sampling rates are read (docs/data.md).
     #[arg(long, value_parser = PossibleValuesParser::new(MODALITIES))]
     pub modality: String,
     /// What an item's label is: a word, a sentence, a phoneme, speech or not, a class, a story.
@@ -75,6 +77,8 @@ pub struct AddArgs {
     /// The dataset's name (its id is local:<name>): 1-64 of a-z, 0-9, '_' or '-'.
     #[arg(long)]
     pub name: String,
+    /// How the directory is laid out; auto: BIDS when dataset_description.json is at the top, minimal when
+    /// recordings.tsv is.
     #[arg(long, default_value = "auto", value_parser = PossibleValuesParser::new(["auto", "bids", "minimal"]))]
     pub layout: String,
     /// Licence of the recordings ("none" keeps the dataset from ever being shared). Required.
@@ -86,10 +90,13 @@ pub struct AddArgs {
     /// What the participants' consent covers. Required unless --access public.
     #[arg(long)]
     pub consent_note: Option<String>,
+    /// A human-readable title for the card's [about] table (default: --name).
     #[arg(long)]
     pub title: Option<String>,
+    /// Where the recordings come from, e.g. a URL or a DOI, for the card's [about] table.
     #[arg(long)]
     pub source: Option<String>,
+    /// How to cite the recordings, for the card's [about] table.
     #[arg(long)]
     pub citation: Option<String>,
     /// The events column that holds the label (default: the first of label, word, sentence, text, value,
@@ -99,6 +106,7 @@ pub struct AddArgs {
     /// Keep only the event rows whose value in this column is one of --item-value.
     #[arg(long)]
     pub item_column: Option<String>,
+    /// A value of --item-column to keep (repeat for more); rows with any other value are left out.
     #[arg(long = "item-value")]
     pub item_values: Vec<String>,
     /// An events column to keep as a grouping column of the index (repeat; default: story, sentence, trial and
@@ -186,7 +194,7 @@ pub fn argv(cmd: &DataCmd, workspace: &Path, cwd: &Path) -> Vec<String> {
     v
 }
 
-/// `synaptext protocol new`: a local protocol from a dataset (docs/protocols-local.md; design docs/extensibility.md §3).
+/// `synaptext protocol new`: a local protocol from a dataset (docs/protocols-local.md; design docs/design/extensibility.md §3).
 #[derive(Args, Clone, Debug)]
 pub struct ProtocolNewArgs {
     /// The dataset, `local:<name>` or `<name>` (`synaptext data list`).
@@ -210,6 +218,7 @@ pub struct ProtocolNewArgs {
     /// seeded random order (e.g. 80,10,10).
     #[arg(long, conflicts_with_all = ["test", "val"])]
     pub fractions: Option<String>,
+    /// The seed of the random order --fractions uses; the same seed gives the same split.
     #[arg(long, default_value_t = 0)]
     pub seed: u64,
     /// The protocol template (pipeline/protocols/templates/, or a plugin's `<plugin>:<name>@<n>`); default: the one for the

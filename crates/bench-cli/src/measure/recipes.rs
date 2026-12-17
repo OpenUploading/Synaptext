@@ -55,9 +55,10 @@ pub fn run_end_to_end(id: &str) -> Option<(&'static str, &'static str)> {
     RUN_END_TO_END.iter().find(|(e, _, _)| *e == id).map(|(_, job, commit)| (*job, *commit))
 }
 
-/// Experiments a family script covers but that `synaptext measure` cannot finish yet, with the reason. Checked before
-/// the status, so an experiment here stays not wired when its status leaves `planned`.
-pub const NOT_FINISHABLE: [(&str, &str); 7] = [
+/// Experiments a family script covers but that `synaptext measure` cannot finish yet, or that have no measured value
+/// for it to finish with (E4.10), with the reason. Checked before the status, so an experiment here stays not wired
+/// when its status leaves `planned`.
+pub const NOT_FINISHABLE: [(&str, &str); 9] = [
     (
         "E4.4",
         "`synaptext run E4.4` runs `--stage all` (train, then eval), which needs the preprocessing and wav2vec feature \
@@ -65,11 +66,26 @@ pub const NOT_FINISHABLE: [(&str, &str); 7] = [
          completion files, so the run would stop on a missing cache. It is wired together with an end-to-end run",
     ),
     (
+        "E4.5",
+        "`setup.sh` sets up E4.5 (E4.4's env, data and prepare step), but `synaptext run E4.5` alone runs none of its \
+         controls: they are the stages of pipeline/pipelines/e45_brainmagick.toml (five brainmagick trainings with \
+         run_brainmagick.py --variant, then run_e45_brainmagick.py's re-scoring) and run_e45_megxl.py, which read \
+         E4.4's saved evaluations and preprocessing cache and E4.3's saved test predictions. E4.4 is not finishable \
+         yet, and `synaptext measure` has no step that runs an experiment's prerequisites first. It is wired \
+         together with E4.4's end-to-end run",
+    ),
+    (
         "E4.6",
         "`synaptext run E4.6` runs `--stage all` (train, then eval), which needs the preprocessing and wav2vec feature \
          cache of run_brainmagick.py's CPU-only `--stage prepare` (its PREPARED.json); `setup.sh prepare E4.6` runs \
          check_brennan.py and links the recordings only, so the run would stop on a missing cache. It is wired \
          together with an end-to-end run",
+    ),
+    (
+        "E4.10",
+        "E4.10 is a memory probe for E4.3 with no published value: its smoke run reports the training peak only, and \
+         `synaptext measure` ends in a measured value compared with a published one. `setup.sh prepare E4.10`, then \
+         `synaptext run E4.10`, runs the probe itself",
     ),
     (
         "E5.2",
@@ -398,7 +414,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = Config::load(&Paths::for_tests(repo, tmp.path().to_path_buf())).unwrap();
         let ids: Vec<&str> = NOT_FINISHABLE.iter().map(|(id, _)| *id).collect();
-        assert_eq!(ids, ["E4.4", "E4.6", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]);
+        assert_eq!(ids, ["E4.4", "E4.5", "E4.6", "E4.10", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]);
         for (id, why) in NOT_FINISHABLE {
             let mut e = cfg.experiment(id).unwrap().clone();
             e.status = "ready".into();
@@ -442,14 +458,20 @@ mod tests {
         let mut unknown = cfg.experiment("E2.2").unwrap().clone();
         unknown.id = "E2.99".into();
         cfg.experiments.push(unknown);
+        // A planned experiment in a family that has a script, so the case is there whatever experiments.toml plans.
+        let mut planned = cfg.experiment("E4.1").unwrap().clone();
+        planned.id = "E4.98".into();
+        planned.status = "planned".into();
+        cfg.experiments.push(planned);
         let got = probe_setup(&paths, &cfg);
         // families/listening_meg/setup.sh, header: "prepare ... E4.1, E4.2: nothing." Pinned both ways: if one of them
         // gains a prepare step, or another experiment's prepare says done in an empty workspace, this test fails.
         const NOTHING_TO_PREPARE: [&str; 2] = ["E4.1", "E4.2"];
-        for id in
-            ["E2.1", "E2.2", "E2.3", "E2.4", "E2.5", "E2.6", "E4.1", "E4.2", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]
-        {
-            // E5.2-E5.6: their script covers them, but `synaptext measure` cannot finish them yet (NOT_FINISHABLE)
+        for id in [
+            "E2.1", "E2.2", "E2.3", "E2.4", "E2.5", "E2.6", "E4.1", "E4.2", "E4.5", "E5.2", "E5.3", "E5.4", "E5.5",
+            "E5.6",
+        ] {
+            // E4.5, E5.2-E5.6: their script covers them, but `synaptext measure` cannot finish them yet (NOT_FINISHABLE)
             let wired = not_finishable(id).map_or(Support::Wired, |w| Support::NotWired(w.into()));
             let st = &got[id];
             assert!(matches!(&st.env, Check::NotDone | Check::Cannot(_)), "{id}: {st:?}");
@@ -463,7 +485,14 @@ mod tests {
         assert_eq!(got["E4.1"].script, "families/listening_meg/setup.sh");
         assert!(matches!(&got["E2.99"].env, Check::NotCovered(r) if r.contains("usage")), "{:?}", got["E2.99"]);
         assert_eq!(got["E2.99"].prepare, got["E2.99"].env, "prepare is not asked once env says not covered");
-        assert!(!got.contains_key("E4.10") && !got.contains_key("E9.2"), "planned experiments are not asked");
+        // Every experiment planned at test time (from experiments.toml, and E4.98 above), not a fixed id that a
+        // finished run would move out of `planned`.
+        let planned: Vec<&str> =
+            cfg.experiments.iter().filter(|e| e.status == "planned").map(|e| e.id.as_str()).collect();
+        assert!(planned.contains(&"E4.98"), "{planned:?}");
+        for id in &planned {
+            assert!(!got.contains_key(*id), "{id} is planned: planned experiments are not asked");
+        }
         assert_eq!(got["E1.1"].script, "families/inner_speech_eeg/setup.sh");
         for id in ["E1.1", "E1.2", "E1.3", "E1.4", "E1.5", "E1.7", "E1.8"] {
             assert_eq!(
@@ -484,8 +513,8 @@ mod tests {
         assert_eq!(
             wired,
             [
-                "E1.1", "E1.2", "E1.3", "E1.4", "E1.5", "E1.6", "E1.7", "E1.8", "E2.1", "E2.2", "E2.3", "E2.4", "E2.5",
-                "E2.6", "E4.1", "E4.2", "E4.3", "E9.1", "E9.3"
+                "E1.1", "E1.2", "E1.3", "E1.4", "E1.5", "E1.6", "E1.7", "E1.8", "E10.1", "E10.2", "E2.1", "E2.2",
+                "E2.3", "E2.4", "E2.5", "E2.6", "E4.1", "E4.2", "E4.3", "E9.1", "E9.3"
             ],
             "the supported list in crates/bench-cli/README.md"
         );

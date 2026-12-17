@@ -63,7 +63,8 @@ pub struct Facts {
     /// Python env name -> its interpreter exists in the workspace.
     pub envs: BTreeMap<String, bool>,
     pub data: BTreeMap<String, DataState>,
-    /// Environment variables that hold dataset download tokens and are set (by name).
+    /// Environment variables that hold dataset download tokens and are set (by name). A token variable counts as
+    /// set when the client id and secret its source mints tokens from are both set.
     pub tokens_set: Vec<String>,
     /// Experiment id -> what its family's `setup.sh` says (`env` and `prepare`, `--check`); only for families
     /// that have one.
@@ -168,9 +169,11 @@ impl Facts {
         }
         for d in cfg.datasets.values() {
             for s in &d.sources {
-                if let Source::Dryad { token_env, .. } = s {
-                    if std::env::var(token_env).is_ok_and(|v| !v.trim().is_empty()) && !f.tokens_set.contains(token_env)
-                    {
+                if let Source::Dryad { token_env, client_id_env, client_secret_env, .. } = s {
+                    let env_set = |v: &str| std::env::var(v).is_ok_and(|t| !t.trim().is_empty());
+                    let minted = client_id_env.as_deref().is_some_and(env_set)
+                        && client_secret_env.as_deref().is_some_and(env_set);
+                    if (env_set(token_env) || minted) && !f.tokens_set.contains(token_env) {
                         f.tokens_set.push(token_env.clone());
                     }
                 }
@@ -312,9 +315,15 @@ pub fn assess(cfg: &Config, module_present: bool, e: &Experiment, f: &Facts) -> 
                 setup.push(format!("fetch dataset {d} ({})", st.label()));
                 if let Some(ds) = cfg.datasets.get(d) {
                     for s in &ds.sources {
-                        if let Source::Dryad { token_env, .. } = s {
+                        if let Source::Dryad { token_env, client_id_env, client_secret_env, .. } = s {
                             if !f.tokens_set.contains(token_env) {
-                                blockers.push(format!("dataset {d} downloads need a Dryad token in ${token_env}"));
+                                let or = match (client_id_env, client_secret_env) {
+                                    (Some(id), Some(sec)) => {
+                                        format!(" (or its API client id and secret in ${id}, ${sec})")
+                                    }
+                                    _ => String::new(),
+                                };
+                                blockers.push(format!("dataset {d} downloads need a Dryad token in ${token_env}{or}"));
                             }
                         }
                     }

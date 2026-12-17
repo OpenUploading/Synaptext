@@ -23,7 +23,7 @@
 //! In the README figure each experiment has one row, its headline: the row marked `headline = true` in its panel, or
 //! the first. A headline row must be higher-is-better, so that one axis serves every row; `pipeline/figure.toml`
 //! is refused otherwise. The ring is the row's strongest control, the one with the highest value among all its
-//! controls, chance included; the filled dot is our measured value; the number at the right is measured minus that
+//! controls, chance included: the best score with the brain signal removed or scrambled. The filled dot is our measured value; the number at the right is measured minus that
 //! control.
 //!
 //! The SVG is text with no timestamp, so the same inputs give the same bytes and `synaptext dashboard --check` can tell
@@ -71,8 +71,28 @@ struct PanelSpec {
     record: String,
     tag: Option<String>,
     held_out: String,
+    /// The task every row of the panel decodes, unless a row names its own.
+    task: Option<Task>,
+    /// The recorded signal and the paradigm (a row may name its own paradigm): with the task, the table's group.
+    modality: Option<Modality>,
+    paradigm: Option<Paradigm>,
+    /// The control each row is compared with in the table, fixed for the group (a row may name its own).
+    primary: Option<PrimarySpec>,
+    /// The method's paper or protocol.
+    method_url: Option<String>,
+    /// What the model is given at test time besides the neural signal (candidates, a reference prefix, word count).
+    test_time: Option<String>,
     #[serde(default)]
     row: Vec<RowSpec>,
+}
+
+/// A row's primary control: its type, as the table names it, and the control kind of the row it reads.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PrimarySpec {
+    #[serde(rename = "type")]
+    ty: ControlType,
+    kind: Kind,
 }
 
 #[derive(Debug, Deserialize)]
@@ -84,8 +104,17 @@ struct RowSpec {
     measured: Pointer,
     spread: Option<Pointer>,
     held_out: Option<String>,
+    /// The task this row decodes (overrides the panel's).
+    task: Option<Task>,
+    /// The paradigm, primary control and test-time information of this row (each overrides the panel's).
+    paradigm: Option<Paradigm>,
+    primary: Option<PrimarySpec>,
+    test_time: Option<String>,
     record: Option<String>,
     tag: Option<String>,
+    /// The row's values come from a re-score of its record's saved outputs, committed under docs/audits/: `measured`,
+    /// `spread` and every control's `at` point into that file instead of the record.
+    rescore: Option<RescoreSpec>,
     /// The row reads the latest record whose `summary` has this key (a condition such as `train13`), so two rows of
     /// one directory can read the records of two runs: the rule `synaptext report` applies to a target's condition.
     condition: Option<String>,
@@ -117,6 +146,209 @@ struct ControlSpec {
     note: Option<String>,
     record: Option<String>,
     tag: Option<String>,
+    /// The sample count of each value `at` points to, one pointer for each, in the same order. A value that is null
+    /// where its count is 0 is a control that produced nothing to score: shown as "no output (0 samples)", never as a
+    /// value. Without `samples`, every value must be a number.
+    samples: Option<Pointer>,
+}
+
+/// A re-score of a run's saved outputs with no retraining (E2.5 on fewer test rows): `file` is a JSON file under
+/// docs/audits/, and `run` points to the run id it re-scored in that file, which must be the run the row reads.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RescoreSpec {
+    file: String,
+    run: String,
+}
+
+/// The directory a re-score file must be in.
+pub const AUDITS: &str = "docs/audits/";
+
+/// What a row decodes, so that a reader compares only rows of one task: word retrieval is not sentence decoding, and
+/// a teacher-forced sentence score is not an open-vocabulary one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Task {
+    /// A closed set of words, each trial one class (inner speech: four words).
+    WordClassification,
+    /// A closed set of keys, each keystroke one class (EEG typing).
+    KeystrokeClassification,
+    /// Speech against silence, window by window.
+    SpeechDetection,
+    /// A closed set of phonemes, window by window.
+    PhonemeClassification,
+    /// The heard word among a set of candidate words.
+    WordRetrieval,
+    /// The heard speech segment among a set of candidate audio segments.
+    AudioRetrieval,
+    /// The read sentence among a set of candidate sentences (GLIM: matched after text generation).
+    SentenceRetrieval,
+    /// Sentence text scored with the reference fed in as the decoder's prefix (teacher forcing).
+    ControlledSentenceDecoding,
+    /// Sentence text generated with no reference prefix and no fixed vocabulary.
+    OpenVocabularySentenceDecoding,
+    /// The meaning of continuous speech, decoded as text against the story (Tang et al.).
+    ContinuousSemanticDecoding,
+    /// The audio of speech, as a spectrogram or synthesized sound.
+    SpeechReconstruction,
+}
+
+impl Task {
+    /// The words the tables show.
+    pub fn text(self) -> &'static str {
+        match self {
+            Task::WordClassification => "word classification",
+            Task::KeystrokeClassification => "keystroke classification",
+            Task::SpeechDetection => "speech detection",
+            Task::PhonemeClassification => "phoneme classification",
+            Task::WordRetrieval => "word retrieval",
+            Task::AudioRetrieval => "audio retrieval",
+            Task::SentenceRetrieval => "sentence retrieval",
+            Task::ControlledSentenceDecoding => "controlled sentence decoding",
+            Task::OpenVocabularySentenceDecoding => "open-vocabulary sentence decoding",
+            Task::ContinuousSemanticDecoding => "continuous semantic decoding",
+            Task::SpeechReconstruction => "speech reconstruction",
+        }
+    }
+}
+
+/// The recorded signal, invasive first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Modality {
+    Intracortical,
+    Ecog,
+    Seeg,
+    Eeg,
+    Meg,
+    Fmri,
+}
+
+impl Modality {
+    pub fn text(self) -> &'static str {
+        match self {
+            Modality::Intracortical => "Intracortical",
+            Modality::Ecog => "ECoG",
+            Modality::Seeg => "sEEG",
+            Modality::Eeg => "EEG",
+            Modality::Meg => "MEG",
+            Modality::Fmri => "fMRI",
+        }
+    }
+}
+
+/// What the participant does: produced speech (attempted, overt, inner) before perception (reading, listening).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Paradigm {
+    AttemptedSpeech,
+    OvertSpeech,
+    InnerSpeech,
+    Typing,
+    Reading,
+    Listening,
+}
+
+impl Paradigm {
+    pub fn text(self) -> &'static str {
+        match self {
+            Paradigm::AttemptedSpeech => "attempted speech",
+            Paradigm::OvertSpeech => "overt speech",
+            Paradigm::InnerSpeech => "inner speech",
+            Paradigm::Typing => "typing",
+            Paradigm::Reading => "reading",
+            Paradigm::Listening => "listening",
+        }
+    }
+}
+
+/// The type of a primary control, as the tables name it. The types that read one of our controls name the control
+/// kinds they may read; the others are used only by published comparisons (pipeline/published/comparisons.toml).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ControlType {
+    LabelShuffle,
+    InputShuffle,
+    PairingShuffle,
+    NoiseInput,
+    TimeShift,
+    LmTiming,
+    SyntheticInput,
+    LmOnly,
+    RandomSentence,
+    RandomWords,
+}
+
+impl ControlType {
+    pub fn text(self) -> &'static str {
+        match self {
+            ControlType::LabelShuffle => "label shuffle",
+            ControlType::InputShuffle => "input shuffle",
+            ControlType::PairingShuffle => "pairing shuffle",
+            ControlType::NoiseInput => "noise input",
+            ControlType::TimeShift => "time shift",
+            ControlType::LmTiming => "LM + timing",
+            ControlType::SyntheticInput => "synthetic input",
+            ControlType::LmOnly => "LM only",
+            ControlType::RandomSentence => "random sentence",
+            ControlType::RandomWords => "random words",
+        }
+    }
+    /// How the control is made, and what the difference from it tests.
+    pub fn procedure(self) -> (&'static str, &'static str) {
+        match self {
+            ControlType::LabelShuffle => (
+                "the class labels permuted within each recording session, many times",
+                "performance beyond session-specific chance",
+            ),
+            ControlType::InputShuffle => (
+                "the trained model given the test neural input of another test example",
+                "dependence on the correctly paired neural input",
+            ),
+            ControlType::PairingShuffle => (
+                "the saved predictions kept, the true targets permuted among them (within participant or session)",
+                "whether the predictions identify the individual targets",
+            ),
+            ControlType::NoiseInput => (
+                "the trained model given Gaussian noise in place of the test input (the family's SPEC says how it is matched)",
+                "what remains once the recorded waveform is removed",
+            ),
+            ControlType::TimeShift => (
+                "the neural signal shifted in time against the target",
+                "dependence on the time-locked neural signal",
+            ),
+            ControlType::LmTiming => (
+                "the language model and the predicted word times kept, the brain likelihood randomized (200 null sequences)",
+                "content beyond the language prior and timing",
+            ),
+            ControlType::SyntheticInput => (
+                "training and testing on synthetic signals cut at the true word onsets, or generated window by window",
+                "how much shared timing survives without neural content",
+            ),
+            ControlType::LmOnly => (
+                "the same prompt, vocabulary and known word count as the decoder, with no brain input",
+                "the language prior under those constraints",
+            ),
+            ControlType::RandomSentence => ("a whole test sentence drawn at random", "text overlap of a random sentence"),
+            ControlType::RandomWords => (
+                "words drawn at random from the story's vocabulary (the paper's appendix says how)",
+                "text overlap of random words from the same vocabulary",
+            ),
+        }
+    }
+    /// The control kinds a row may read for this type; empty for the types of published comparisons only.
+    pub fn kinds(self) -> &'static [Kind] {
+        match self {
+            ControlType::LabelShuffle | ControlType::PairingShuffle | ControlType::LmTiming => &[Kind::Null],
+            ControlType::InputShuffle => &[Kind::Shuffled],
+            ControlType::NoiseInput => &[Kind::Noise],
+            ControlType::TimeShift => &[Kind::Null, Kind::TimeShifted],
+            ControlType::SyntheticInput
+            | ControlType::LmOnly
+            | ControlType::RandomSentence
+            | ControlType::RandomWords => &[],
+        }
+    }
 }
 
 /// One JSON pointer, or several whose mean is drawn.
@@ -155,6 +387,8 @@ pub enum Kind {
     Noise,
     Zero,
     Shuffled,
+    /// The same model given its input shifted in time against the target (E10.2: the neural signal against the audio).
+    TimeShifted,
     NoiseTrained,
     /// The same model trained on shuffled labels.
     ShuffledLabels,
@@ -168,10 +402,11 @@ impl Kind {
         match self {
             Kind::Chance => "chance",
             Kind::Null => "null",
-            Kind::NullSentence => "sentence null",
+            Kind::NullSentence => "within-sentence null",
             Kind::Noise => "noise",
             Kind::Zero => "zero",
             Kind::Shuffled => "shuffled",
+            Kind::TimeShifted => "time-shifted",
             Kind::NoiseTrained => "noise-trained",
             Kind::ShuffledLabels => "shuffled-label",
             Kind::Constant => "constant",
@@ -183,10 +418,11 @@ impl Kind {
         match self {
             Kind::Chance => "chance",
             Kind::Null => "permutation null mean",
-            Kind::NullSentence => "permutation null within sentence",
+            Kind::NullSentence => "permutation null, pairs shuffled only within a sentence",
             Kind::Noise => "noise input",
             Kind::Zero => "zero input",
             Kind::Shuffled => "shuffled input",
+            Kind::TimeShifted => "input shifted in time",
             Kind::NoiseTrained => "trained and tested on noise",
             Kind::ShuffledLabels => "trained on shuffled labels",
             Kind::Constant => "constant prediction",
@@ -230,6 +466,16 @@ pub struct Row {
     pub metric: String,
     pub direction: Direction,
     pub held_out: String,
+    /// What the row decodes.
+    pub task: Task,
+    /// The recorded signal and the paradigm; None only in a figure that does not give them.
+    pub modality: Option<Modality>,
+    pub paradigm: Option<Paradigm>,
+    /// The control the table compares the row with, and the kind it reads.
+    pub primary: Option<(ControlType, Kind)>,
+    /// The method's paper or protocol, and what the model is given at test time besides the neural signal.
+    pub method_url: Option<String>,
+    pub test_time: Option<String>,
     pub measured: f64,
     pub spread: Option<f64>,
     pub controls: Vec<(Kind, f64)>,
@@ -238,12 +484,57 @@ pub struct Row {
     /// The record the measured value comes from: its run id, and its directory under results/ (`<family>/<method>`).
     pub run_id: String,
     pub record: String,
+    /// The re-score file under docs/audits/ the values come from, when they are not the record's own.
+    pub source: Option<String>,
     /// Every non-smoke run record of that directory (and tag) that measured this quantity: the measured value's
     /// pointer resolves in it (and, with `condition`, its summary has that key). Oldest first; `run_id` is among them.
     /// The "Runs" of the README table and the "runs" of results/README.md count the same thing.
     pub runs: Vec<String>,
+    /// The controls that produced nothing to score in some or all of the values they average. One with no output at
+    /// all has no entry in `controls`; one with output in some has its mean over those there.
+    pub no_output: Vec<NoOutput>,
     /// Participants above their own permutation null (p < 0.05), of how many: `above_null` in pipeline/figure.toml.
     pub above_null: Option<(u64, u64)>,
+}
+
+/// A control that produced nothing to score (a null value where the sample count is 0) in `silent` of the `of`
+/// values it averages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoOutput {
+    pub kind: Kind,
+    pub silent: usize,
+    pub of: usize,
+}
+
+impl NoOutput {
+    /// No value at all: the control is a labelled mark, never a number.
+    pub fn is_total(&self) -> bool {
+        self.silent == self.of
+    }
+    /// "noise: no output (0 samples)".
+    pub fn text(&self) -> String {
+        format!("{}: no output (0 samples)", self.kind.word())
+    }
+}
+
+/// One control as text: "noise 0.0066", "noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples)", or for a
+/// control with no output at all, "noise: no output (0 samples)". Never a number where there was no output.
+fn control_entries(r: &Row, glue: &str) -> Vec<String> {
+    let mut out: Vec<String> = r
+        .controls
+        .iter()
+        .map(|(k, x)| {
+            let base = format!("{}{glue}{}", k.word(), value(*x));
+            match r.no_output.iter().find(|o| o.kind == *k && !o.is_total()) {
+                Some(o) => {
+                    format!("{base} (mean of {} of {}; {} gave no output, 0 samples)", o.of - o.silent, o.of, o.silent)
+                }
+                None => base,
+            }
+        })
+        .collect();
+    out.extend(r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text));
+    out
 }
 
 impl Row {
@@ -296,6 +587,28 @@ impl Panel {
         let mut seen = BTreeSet::new();
         let units: Vec<&str> = self.rows.iter().map(|r| r.held_out.as_str()).filter(|u| seen.insert(*u)).collect();
         units.join(", ")
+    }
+    /// The tasks of the panel's rows, in row order, each once.
+    pub fn tasks(&self) -> String {
+        let mut seen = BTreeSet::new();
+        let tasks: Vec<&str> = self.rows.iter().map(|r| r.task).filter(|t| seen.insert(*t)).map(Task::text).collect();
+        tasks.join(", ")
+    }
+}
+
+impl Row {
+    /// The row's task as table text.
+    pub fn task_text(&self) -> &'static str {
+        self.task.text()
+    }
+    /// The primary control's value, when the row has that control.
+    pub fn primary_value(&self) -> Option<f64> {
+        let (_, k) = self.primary?;
+        self.controls.iter().find(|(c, _)| *c == k).map(|(_, x)| *x)
+    }
+    /// "EEG · reading · controlled sentence decoding": the table's group.
+    pub fn group(&self) -> (Option<Modality>, Option<Paradigm>, Task) {
+        (self.modality, self.paradigm, self.task)
     }
 }
 
@@ -465,6 +778,18 @@ impl Records {
         }
         Ok(self.loaded[&key].clone())
     }
+
+    /// A re-score file, as its path and JSON: a `.json` file under docs/audits/.
+    fn rescore(&self, r: &RescoreSpec) -> Result<(String, serde_json::Value)> {
+        let f = r.file.trim();
+        if !f.starts_with(AUDITS) || !f.ends_with(".json") || f.contains("..") {
+            bail!("rescore file {f:?} must be a .json file under {AUDITS}");
+        }
+        let p = self.repo.join(f);
+        let text = std::fs::read_to_string(&p).with_context(|| format!("reading {f}"))?;
+        let v = records::parse_value(&text).with_context(|| format!("parsing {f}"))?;
+        Ok((f.to_string(), v))
+    }
 }
 
 /// The number at `p` in `v` (the mean of several).
@@ -483,6 +808,50 @@ fn resolve(v: &serde_json::Value, p: &Pointer, run: &str) -> Result<f64> {
             Ok(xs.iter().sum::<f64>() / xs.len() as f64)
         }
     }
+}
+
+/// The pointers of `p`, in order.
+fn pointers(p: &Pointer) -> Vec<&str> {
+    match p {
+        Pointer::One(ptr) => vec![ptr.as_str()],
+        Pointer::Mean(ptrs) => ptrs.iter().map(String::as_str).collect(),
+    }
+}
+
+/// A control's value at `at`, reading `samples` to tell a value with no output from a number: the mean over the
+/// values with output (None when none has any), with how many of how many had none. A value has no output only when
+/// it is null and its sample count is 0; a null with samples, a number with 0 samples, or a null without `samples`
+/// is an error, so a missing number is never read as no output, and no output never as a number.
+fn resolve_control(
+    v: &serde_json::Value,
+    at: &Pointer,
+    samples: Option<&Pointer>,
+    run: &str,
+) -> Result<(Option<f64>, usize, usize)> {
+    let Some(samples) = samples else {
+        let x = resolve(v, at, run)?;
+        return Ok((Some(x), 0, 1));
+    };
+    let (ats, counts) = (pointers(at), pointers(samples));
+    if ats.is_empty() || ats.len() != counts.len() {
+        bail!("`samples` needs one pointer for each value of `at`: {} for {}", counts.len(), ats.len());
+    }
+    let mut xs = Vec::new();
+    for (ptr, sp) in ats.iter().zip(&counts) {
+        let k = v
+            .pointer(sp)
+            .and_then(serde_json::Value::as_u64)
+            .with_context(|| format!("{sp} is not a whole number of samples in record {run}"))?;
+        match (v.pointer(ptr), k) {
+            (Some(serde_json::Value::Null), 0) => {}
+            (Some(serde_json::Value::Null), k) => bail!("{ptr} is null in record {run} although {sp} is {k}"),
+            (_, 0) => bail!("{sp} is 0 in record {run}, but {ptr} is not null"),
+            _ => xs.push(resolve(v, &Pointer::One((*ptr).to_string()), run)?),
+        }
+    }
+    let silent = ats.len() - xs.len();
+    let x = (!xs.is_empty()).then(|| xs.iter().sum::<f64>() / xs.len() as f64);
+    Ok((x, silent, ats.len()))
 }
 
 /// The index of the panel's headline row: the one marked `headline = true`, else the first. It must be
@@ -536,6 +905,20 @@ fn panel(
         .or_else(|| main.get("n_seeds").and_then(serde_json::Value::as_u64).map(|n| n as usize));
     for rs in &ps.row {
         let what = || format!("row {:?}", rs.label);
+        let primary = rs.primary.or(ps.primary);
+        if let Some(p) = primary {
+            if !p.ty.kinds().contains(&p.kind) {
+                let kinds: Vec<&str> = p.ty.kinds().iter().map(|k| k.word()).collect();
+                let can = if kinds.is_empty() { "no control of ours".to_string() } else { kinds.join(" or ") };
+                bail!("{}: primary control {:?} reads {can}, not {}", what(), p.ty.text(), p.kind.word());
+            }
+        }
+        let Some(task) = rs.task.or(ps.task) else {
+            bail!(
+                "{}: no `task`: give the panel or the row one, so that it is compared only with rows of its task",
+                what()
+            );
+        };
         let (dir, tag) = match &rs.record {
             Some(d) => (d.as_str(), rs.tag.as_deref()),
             None => (ps.record.as_str(), ps.tag.as_deref()),
@@ -547,40 +930,82 @@ fn panel(
                 None => bail!("{}: no record in results/{dir}", what()),
             }
         };
-        let measured = resolve(&v, &rs.measured, &run).with_context(what)?;
-        let runs = cache.measured_in(dir, tag, cond, &rs.measured)?;
+        // A re-scored row reads its values from the re-score file, which must name the run the row reads.
+        let (src, source) = match &rs.rescore {
+            Some(rsc) => {
+                let (file, sv) = cache.rescore(rsc).with_context(what)?;
+                let named = sv.pointer(&rsc.run).and_then(serde_json::Value::as_str);
+                if named != Some(run.as_str()) {
+                    bail!(
+                        "{}: {file} re-scored run {:?}, but the row reads run {run}",
+                        what(),
+                        named.unwrap_or("none")
+                    );
+                }
+                if rs.controls.iter().any(|c| c.record.is_some()) {
+                    bail!(
+                        "{}: a re-scored row's controls come from its re-score file, not from another record",
+                        what()
+                    );
+                }
+                (sv, Some(file))
+            }
+            None => (v.clone(), None),
+        };
+        let measured = resolve(&src, &rs.measured, &run).with_context(what)?;
+        let runs = match &source {
+            Some(_) => vec![run.clone()],
+            None => cache.measured_in(dir, tag, cond, &rs.measured)?,
+        };
         let spread = match &rs.spread {
-            Some(p) => Some(resolve(&v, p, &run).with_context(what)?),
+            Some(p) => Some(resolve(&src, p, &run).with_context(what)?),
             None => None,
         };
         let mut controls = Vec::new();
         let mut notes = Vec::new();
+        let mut no_output = Vec::new();
         for c in &rs.controls {
             if let Some(n) = c.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
                 notes.push((c.kind, n.to_string()));
             }
-            let x = match (&c.at, c.value) {
+            if c.samples.is_some() && rs.controls.iter().filter(|o| o.kind == c.kind).count() > 1 {
+                bail!("{}: a control with `samples` must be the row's only {} control", what(), c.kind.word());
+            }
+            let (x, silent, of) = match (&c.at, c.value) {
                 (Some(p), None) => {
                     let (cdir, ctag, ccond) = match &c.record {
                         Some(d) => (d.as_str(), c.tag.as_deref(), None),
                         None => (dir, tag, cond),
                     };
-                    let Some((crun, cv)) = cache.get(cdir, ctag, ccond)? else {
-                        bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word());
+                    let (crun, cv) = match &source {
+                        Some(_) => (run.clone(), src.clone()),
+                        None => match cache.get(cdir, ctag, ccond)? {
+                            Some(l) => l,
+                            None => bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word()),
+                        },
                     };
-                    resolve(&cv, p, &crun).with_context(what)?
+                    resolve_control(&cv, p, c.samples.as_ref(), &crun)
+                        .with_context(|| format!("{}: its {} control", what(), c.kind.word()))?
                 }
                 (None, Some(x))
                     if c.kind == Kind::Chance
+                        && c.samples.is_none()
                         && c.note.as_deref().is_some_and(|n| !n.trim().is_empty())
                         && x.is_finite() =>
                 {
-                    x
+                    (Some(x), 0, 1)
                 }
-                (None, Some(_)) => bail!("{}: only a chance control may give a `value`, with a `note`", what()),
+                (None, Some(_)) => {
+                    bail!("{}: only a chance control may give a `value`, with a `note` and without `samples`", what())
+                }
                 _ => bail!("{}: a control needs exactly one of `at` and `value`", what()),
             };
-            controls.push((c.kind, x));
+            if let Some(x) = x {
+                controls.push((c.kind, x));
+            }
+            if silent > 0 {
+                no_output.push(NoOutput { kind: c.kind, silent, of });
+            }
         }
         let above_null = match &rs.above_null {
             Some(a) => {
@@ -605,13 +1030,21 @@ fn panel(
             metric: rs.metric.clone(),
             direction: rs.direction,
             held_out: rs.held_out.clone().unwrap_or_else(|| ps.held_out.clone()),
+            task,
+            modality: ps.modality,
+            paradigm: rs.paradigm.or(ps.paradigm),
+            primary: primary.map(|p| (p.ty, p.kind)),
+            method_url: ps.method_url.clone(),
+            test_time: rs.test_time.clone().or_else(|| ps.test_time.clone()),
             measured,
             spread,
             controls,
             notes,
             run_id: run,
             record: dir.to_string(),
+            source,
             runs,
+            no_output,
             above_null,
         });
     }
@@ -767,8 +1200,18 @@ pub fn measured_text(r: &Row) -> String {
 }
 
 /// "chance 0.250 · null 0.250".
+/// "chance 0.250 · null 0.250", with each control that gave no output as "noise: no output (0 samples)".
 pub fn controls_text(r: &Row) -> String {
-    r.controls.iter().map(|(k, x)| format!("{} {}", k.word(), value(*x))).collect::<Vec<_>>().join(" · ")
+    control_entries(r, " ").join(" · ")
+}
+
+/// The same, without the controls of kind `except` (the row's primary control, which its table shows apart).
+pub fn controls_text_except(r: &Row, except: Option<Kind>) -> String {
+    let Some(k) = except else { return controls_text(r) };
+    let mut rest = r.clone();
+    rest.controls.retain(|(c, _)| *c != k);
+    rest.no_output.retain(|o| o.kind != k);
+    controls_text(&rest)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -777,26 +1220,64 @@ pub fn controls_text(r: &Row) -> String {
 /// The labels: the experiment's name, then its headline quantity in a smaller muted size.
 const C_LABEL_W: f64 = 410.0;
 const C_PLOT_X0: f64 = 440.0;
-const C_PLOT_W: f64 = 280.0;
-/// The difference ends here (right-aligned); the control's kind starts at C_KIND_X.
-const C_DIFF_X: f64 = 782.0;
-const C_KIND_X: f64 = 788.0;
+const C_PLOT_W: f64 = 240.0;
+/// The difference ends here (right-aligned); "vs" and the control's kind start at C_KIND_X, with room for the longest
+/// kind ("vs within-sentence null").
+const C_DIFF_X: f64 = 742.0;
+const C_KIND_X: f64 = 748.0;
 const C_ROW_H: f64 = 16.0;
 const C_FAMILY_H: f64 = 19.0;
 const C_DOT_R: f64 = 4.5;
+
+/// The lower end of an axis: 0, or below 0 when a value drawn on it is negative (a correlation can be), rounded down
+/// to a tenth, so no mark lands left of the axis.
+fn low_end(values: impl IntoIterator<Item = f64>) -> f64 {
+    let min = values.into_iter().fold(0.0_f64, f64::min);
+    if min >= 0.0 {
+        0.0
+    } else {
+        // The small nudge keeps an exact tenth (−0.3, stored as −0.30000000000000004 × 10) from dropping a tenth more.
+        ((min * 10.0) + 1e-9).floor() / 10.0
+    }
+}
+
+/// The README figure's shared axis: from 0 (or below, see [`low_end`]) to 1 (or the largest value drawn).
+pub fn headline_axis(fig: &Figure) -> (f64, f64) {
+    let values: Vec<f64> = fig
+        .families
+        .iter()
+        .flat_map(|f| &f.panels)
+        .filter_map(|p| p.headline_row())
+        .flat_map(|r| std::iter::once(r.measured).chain(r.controls.iter().map(|(_, x)| *x)))
+        .collect();
+    (low_end(values.iter().copied()), values.iter().copied().fold(1.0_f64, f64::max))
+}
+
+/// "0 to 1", or "−0.1 to 1" when the axis goes below 0.
+pub fn axis_words(lo: f64) -> String {
+    if lo < 0.0 {
+        format!("\u{2212}{:.1} to 1", -lo)
+    } else {
+        "0 to 1".to_string()
+    }
+}
 
 /// The README figure as SVG text.
 pub fn svg(fig: &Figure, theme: Theme) -> String {
     let pal = theme.palette();
     let title = "Our measured values against the strongest control we ran, one headline value per experiment";
-    let explain =
-        "Every row shares one axis, 0 to 1, with higher better. The ring is the strongest of the controls we \
-                   ran on the same split, chance included; the dot is our measured value; the number at the right is \
-                   the dot minus the ring, then the ring's kind.";
+    let explain = format!(
+        "Every row shares one axis, {}, with higher better. The dot is our measured value. The ring is the best \
+                   score we got with the brain signal removed or scrambled, the strongest of the controls we ran on the \
+                   same split (chance, a permutation null, or the model given noise, zero or shuffled input). \
+                   The number at the right is the dot minus the ring, and \"vs\" names that control: the further the \
+                   dot is to the right of the ring, the more the decoder draws on the brain signal.",
+        axis_words(headline_axis(fig).0)
+    );
     let mut head = String::new();
     let mut y = MARGIN + 15.0;
     let _ = writeln!(head, r#"<text class="t1" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(title));
-    for l in wrap(explain, 11.0, W - 2.0 * MARGIN) {
+    for l in wrap(&explain, 11.0, W - 2.0 * MARGIN) {
         y += LINE_H;
         let _ = writeln!(head, r#"<text class="t2" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(&l));
     }
@@ -806,8 +1287,8 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let mut x = MARGIN;
     let items: [(&str, &str); 3] = [
         ("dot", "our measured value"),
-        ("ring", "strongest control on the same split"),
-        ("line", "the difference between them, written at the right"),
+        ("ring", "best score with the brain signal removed or scrambled (strongest control)"),
+        ("line", "the difference"),
     ];
     for (what, text) in items {
         match what {
@@ -834,14 +1315,8 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     }
 
     // The rows, grouped by family; families with nothing measured are only in the "Not yet run" line.
-    let px = |v: f64, hi: f64| C_PLOT_X0 + C_PLOT_W * v / hi;
-    let hi = fig
-        .families
-        .iter()
-        .flat_map(|f| &f.panels)
-        .filter_map(|p| p.headline_row())
-        .flat_map(|r| std::iter::once(r.measured).chain(r.controls.iter().map(|(_, x)| *x)))
-        .fold(1.0_f64, f64::max);
+    let (lo, hi) = headline_axis(fig);
+    let px = |v: f64, hi: f64| C_PLOT_X0 + C_PLOT_W * (v - lo) / (hi - lo);
     y += 22.0;
     let axis_y = y;
     y += 6.0;
@@ -880,9 +1355,17 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     // The shared axis: labels at the top, recessive grid lines through every row.
     let mut axis = String::new();
     if drawn > 0 {
-        for q in [0.0, 0.25, 0.5, 0.75, 1.0] {
-            let x = px(q * hi, hi);
-            let label = if q == 0.0 || q == 1.0 { end_label(q * hi) } else { format!("{}", q * hi) };
+        // 0 and the quarters up to the top; below 0, the lower end too.
+        let ticks: Vec<(f64, String)> = (lo < 0.0)
+            .then(|| (lo, end_label(lo)))
+            .into_iter()
+            .chain(
+                [0.0, 0.25, 0.5, 0.75, 1.0]
+                    .map(|q| (q * hi, if q == 0.0 || q == 1.0 { end_label(q * hi) } else { format!("{}", q * hi) })),
+            )
+            .collect();
+        for (v, label) in ticks {
+            let x = px(v, hi);
             let _ = writeln!(
                 axis,
                 r#"<text class="ax" x="{}" y="{}" text-anchor="middle">{}</text>"#,
@@ -945,13 +1428,15 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let height = (fy + MARGIN).ceil();
 
     let desc = format!(
-        "{title}: {}, grouped by family, each on one shared axis from 0 to 1 where higher is better. For each, the \
-         filled dot is our measured value and the ring is the strongest of the controls we ran on the same split: the \
-         one with the highest value among them, chance included (chance, a permutation null, or the same model given \
+        "{title}: {}, grouped by family, each on one shared axis from {} where higher is better. For each, the \
+         filled dot is our measured value and the ring is the strongest of the controls we ran on the same split, the \
+         best score with the brain signal removed or scrambled: the one with the highest value among them, chance \
+         included (chance, a permutation null, or the same model given \
          noise, zero or shuffled input, as each experiment ran them). A line joins the two, and the number at the right \
          is the measured value minus that control, with the control's kind. Every measured quantity with all its \
          controls is in the detail figure, {DETAIL_LIGHT}.",
         plural(drawn, "experiment", "experiments"),
+        axis_words(lo),
     );
     let mut s = String::new();
     let _ = writeln!(
@@ -992,9 +1477,11 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
 fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> f64) {
     let cy = y + 8.0;
     let strong = strongest(r);
+    let silent: Vec<String> = r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text).collect();
     let tip = format!(
-        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        "{} · {} · {} · {} ({}) · held out: {} · measured {} · {}{}{} · record {}",
         p.name,
+        r.task_text(),
         r.label,
         r.metric,
         r.direction.text(),
@@ -1003,8 +1490,10 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
         match strong {
             Some((k, x)) =>
                 format!("strongest control: {} {} · difference {}", k.word(), value(x), signed(r.measured - x)),
+            None if !silent.is_empty() => "no control with a value".to_string(),
             None => "no control in the record".to_string(),
         },
+        silent.iter().map(|t| format!(" · {t}")).collect::<String>(),
         r.above_null_text().map(|t| format!(" · {t}")).unwrap_or_default(),
         r.run_id
     );
@@ -1045,7 +1534,9 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
                 n(cy + 3.5),
                 signed(r.measured - x)
             );
-            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">{}</text>"#, n(C_KIND_X), n(cy + 3.5), esc(k.word()));
+            // "vs" says what the number at its left is measured against.
+            let _ =
+                writeln!(s, r#"<text class="k" x="{}" y="{}">vs {}</text>"#, n(C_KIND_X), n(cy + 3.5), esc(k.word()));
         }
         None => {
             let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="{}"/>"#, n(xm), n(cy), n(C_DOT_R));
@@ -1056,7 +1547,9 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
                 n(cy + 3.5),
                 value(r.measured)
             );
-            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">no control</text>"#, n(C_KIND_X), n(cy + 3.5));
+            // A control that gave no output is named as such, not left as a row without controls.
+            let what = if silent.is_empty() { "no control" } else { "no output" };
+            let _ = writeln!(s, r#"<text class="k" x="{}" y="{}">{what}</text>"#, n(C_KIND_X), n(cy + 3.5));
         }
     }
     s.push_str("</g>\n");
@@ -1070,13 +1563,17 @@ pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
     let pal = theme.palette();
     let mut body = String::new();
     let title = "Every measured quantity, each against all the controls we ran on the same split";
-    let explain = "Each row is one measured quantity over its metric's whole scale, 0 to 1, with better always to the \
+    // A row with a negative value (a correlation can be) runs below 0; say so only when one does.
+    let below = if fig.rows().any(|(_, r)| range(r).0 < 0.0) { " (below 0 where a value is negative)" } else { "" };
+    let explain = format!(
+        "Each row is one measured quantity over its metric's whole scale, 0 to 1{below}, with better always to the \
                    right (the axes of lower-is-better metrics are turned around). The dot is our measured value, the \
                    bar ±1 SD over seeds where there are several; the other marks are our controls. The values are \
-                   written at the right.";
+                   written at the right."
+    );
     let mut y = MARGIN + 15.0;
     let _ = writeln!(body, r#"<text class="t1" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(title));
-    for l in wrap(explain, 11.0, W - 2.0 * MARGIN) {
+    for l in wrap(&explain, 11.0, W - 2.0 * MARGIN) {
         y += LINE_H;
         let _ = writeln!(body, r#"<text class="t2" x="{}" y="{}">{}</text>"#, n(MARGIN), n(y), esc(&l));
     }
@@ -1153,12 +1650,22 @@ pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
     s
 }
 
-/// The legend: the measured mark, then each control kind the figure uses, wrapping to more lines when needed.
-/// Returns the y below it.
+/// What a legend item shows.
+enum Item {
+    Measured,
+    Control(Kind),
+    NoOutput,
+}
+
+/// The legend: the measured mark, then each control kind the figure uses, then the no-output mark when a control
+/// gave none, wrapping to more lines when needed. Returns the y below it.
 fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
     let kinds: BTreeSet<Kind> = fig.rows().flat_map(|(_, r)| r.controls.iter().map(|(k, _)| *k)).collect();
-    let mut items: Vec<(Option<Kind>, &str)> = vec![(None, "our measured value (±1 seed SD)")];
-    items.extend(kinds.iter().map(|k| (Some(*k), k.legend())));
+    let mut items: Vec<(Item, &str)> = vec![(Item::Measured, "our measured value (±1 seed SD)")];
+    items.extend(kinds.iter().map(|k| (Item::Control(*k), k.legend())));
+    if fig.rows().any(|(_, r)| r.no_output.iter().any(NoOutput::is_total)) {
+        items.push((Item::NoOutput, "a control with no output to score, named at the right"));
+    }
     let mut x = x0;
     for (k, text) in items {
         let w = 16.0 + text_w(text, 11.0) * 0.86 + 18.0;
@@ -1168,7 +1675,7 @@ fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
         }
         let cy = y - 3.5;
         match k {
-            None => {
+            Item::Measured => {
                 let _ = writeln!(
                     s,
                     r#"<line class="sd" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
@@ -1179,12 +1686,31 @@ fn legend(s: &mut String, fig: &Figure, x0: f64, mut y: f64) -> f64 {
                 );
                 let _ = writeln!(s, r#"<circle class="m" cx="{}" cy="{}" r="4.2"/>"#, n(x + 6.0), n(cy));
             }
-            Some(k) => s.push_str(&mark(k, x + 6.0, cy)),
+            Item::Control(k) => s.push_str(&mark(k, x + 6.0, cy)),
+            Item::NoOutput => s.push_str(&no_output_mark(x + 6.0, cy)),
         }
         let _ = writeln!(s, r#"<text class="lg" x="{}" y="{}">{}</text>"#, n(x + 16.0), n(y), esc(text));
         x += w;
     }
     y + 8.0
+}
+
+/// The mark of a control that gave no output: an empty dashed circle struck through, drawn beside its label and never
+/// on an axis, where it would read as a value.
+fn no_output_mark(x: f64, cy: f64) -> String {
+    let r = 4.2;
+    let d = r * std::f64::consts::FRAC_1_SQRT_2;
+    format!(
+        "<g class=\"no-output\"><circle class=\"kd\" cx=\"{}\" cy=\"{}\" r=\"{}\"/><line class=\"k\" x1=\"{}\" y1=\"{}\" \
+         x2=\"{}\" y2=\"{}\"/></g>\n",
+        n(x),
+        n(cy),
+        n(r),
+        n(x - d),
+        n(cy + d),
+        n(x + d),
+        n(cy - d)
+    )
 }
 
 /// A control's mark at (x, cy).
@@ -1229,6 +1755,18 @@ fn mark(k: Kind, x: f64, cy: f64) -> String {
             n(cy + 3.5),
             n(x + 3.5),
             n(cy - 3.5)
+        ),
+        // The zero input's square, sheared sideways: the same input, moved in time.
+        Kind::TimeShifted => format!(
+            r#"<polygon class="k" points="{},{} {},{} {},{} {},{}"/>"#,
+            n(x - 1.6),
+            n(cy - 3.4),
+            n(x + 4.8),
+            n(cy - 3.4),
+            n(x + 1.6),
+            n(cy + 3.4),
+            n(x - 4.8),
+            n(cy + 3.4)
         ),
         Kind::NoiseTrained => format!(r#"<circle class="k" cx="{}" cy="{}" r="{}"/>"#, n(x), n(cy), n(r)),
         // The null's diamond with a bar across it.
@@ -1330,15 +1868,19 @@ fn panel_svg(s: &mut String, p: &Panel, mut y: f64) -> f64 {
 
 /// The row's axis: the metric's whole scale, from 0 to 1 (or to the largest value drawn, should one exceed 1).
 /// Every row uses the same scale, so a small difference looks small.
+/// It starts below 0 when a value drawn is negative (see [`low_end`]).
 fn range(r: &Row) -> (f64, f64) {
     let sd = r.spread.unwrap_or(0.0).abs();
     let hi = r.controls.iter().map(|(_, x)| *x).fold(r.measured + sd, f64::max);
-    (0.0, hi.max(1.0))
+    let lo = low_end(std::iter::once(r.measured - sd).chain(r.controls.iter().map(|(_, x)| *x)));
+    (lo, hi.max(1.0))
 }
 
-/// An axis end: "0", "1", or the largest value when it exceeds 1.
+/// An axis end: "0", "1", the largest value when it exceeds 1, or a lower end below 0 ("−0.1", a minus sign).
 fn end_label(x: f64) -> String {
-    if x == x.round() {
+    if x < 0.0 {
+        format!("\u{2212}{:.1}", -x)
+    } else if x == x.round() {
         format!("{x:.0}")
     } else {
         format!("{x:.2}")
@@ -1358,7 +1900,8 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let px = |v: f64| PLOT_X0 + PLOT_W * (v - left) / (right - left);
     let controls = controls_text(r);
     let tip = format!(
-        "{} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        r.task_text(),
         r.label,
         r.metric,
         r.direction.text(),
@@ -1387,8 +1930,10 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
         n(PLOT_X0 + PLOT_W),
         n(cy)
     );
-    for q in [0.25, 0.5, 0.75] {
-        let x = px(lo + q * (hi - lo));
+    // Ticks at the quarters of 0 to the top, and at 0 itself when the axis starts below it.
+    let zero = (lo < 0.0).then_some(0.0);
+    for v in zero.into_iter().chain([0.25, 0.5, 0.75].map(|q| q * hi)) {
+        let x = px(v);
         let _ = writeln!(
             s,
             r#"<line class="base" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
@@ -1422,11 +1967,19 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let _ = writeln!(s, r#"<circle class="m measured" cx="{}" cy="{}" r="4.2"/>"#, n(px(r.measured)), n(cy));
     let _ = writeln!(s, r#"<text class="v" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(cy + 3.5), esc(&measured_text(r)));
     // Lines break between controls, never inside one: each name and its value are joined by a no-break space.
-    let glued: Vec<String> = r.controls.iter().map(|(k, x)| format!("{}\u{a0}{}", k.word(), value(*x))).collect();
-    let lines = if glued.is_empty() { Vec::new() } else { wrap(&glued.join(" · "), 8.5, VALUES_W) };
+    let mut glued = control_entries(r, "\u{a0}");
+    glued.truncate(r.controls.len());
+    let mut lines = if glued.is_empty() { Vec::new() } else { wrap(&glued.join(" · "), 8.5, VALUES_W) };
     for (i, l) in lines.iter().enumerate() {
         let ly = cy + 3.5 + ROW_LINE * (i + 1) as f64;
         let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(ly), esc(l));
+    }
+    // A control with no output at all: its own line, the no-output mark and its label, and nothing on the axis.
+    for o in r.no_output.iter().filter(|o| o.is_total()) {
+        lines.push(o.text());
+        let ly = cy + 3.5 + ROW_LINE * lines.len() as f64;
+        s.push_str(&no_output_mark(VALUES_X + 4.2, ly - 3.0));
+        let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{}</text>"#, n(VALUES_X + 12.0), n(ly), esc(&o.text()));
     }
     s.push_str("</g>\n");
     y + 8.0 + ROW_LINE * (lines.len().max(1) as f64 + 1.0)
@@ -1492,13 +2045,21 @@ mod tests {
             metric: "acc".into(),
             direction,
             held_out: "session".into(),
+            task: Task::WordClassification,
+            modality: None,
+            paradigm: None,
+            primary: None,
+            method_url: None,
+            test_time: None,
             measured,
             spread,
             controls: controls.to_vec(),
             notes: vec![],
             run_id: "r1".into(),
             record: "fam/m".into(),
+            source: None,
             runs: vec!["r1".into()],
+            no_output: vec![],
             above_null: None,
         }
     }
@@ -1621,13 +2182,13 @@ mod tests {
         // Measured minus the strongest control, signed, with the control's kind.
         let row = |id: &str| group(&s, &format!(r#"<g class="row" data-experiment="{id}">"#)).to_string();
         let meg = row("E4.4");
-        assert!(meg.contains(">+0.689</text>") && meg.contains(r#"<text class="k" x="788" y="#), "{meg}");
-        assert!(meg.contains(">chance</text>"), "{meg}");
+        assert!(meg.contains(">+0.689</text>") && meg.contains(r#"<text class="k" x="748" y="#), "{meg}");
+        assert!(meg.contains(">vs chance</text>"), "{meg}");
         let tang = row("E5.2");
-        assert!(tang.contains(">+0.017</text>") && tang.contains(">null</text>"), "{tang}");
+        assert!(tang.contains(">+0.017</text>") && tang.contains(">vs null</text>"), "{tang}");
         assert!(tang.contains("S1 · BERTScore") && !tang.contains("WER"), "the marked headline: {tang}");
         let disjoint = row("E2.5");
-        assert!(disjoint.contains(">\u{2212}0.004</text>") && disjoint.contains(">zero</text>"), "{disjoint}");
+        assert!(disjoint.contains(">\u{2212}0.004</text>") && disjoint.contains(">vs zero</text>"), "{disjoint}");
         // Grouped by family; a family with nothing measured has no heading, only its count in the footer.
         let text = visible(&s);
         assert!(text.find("Reading · EEG → text").unwrap() < text.find("Listening · MEG / EEG").unwrap());
@@ -1654,6 +2215,7 @@ mod tests {
         // The title and description say what the ring is: the strongest control, not every control.
         assert!(s.contains("<title id=\"title\">Our measured values against the strongest control we ran"), "{s}");
         assert!(s.contains("the ring is the strongest of the controls we ran on the same split"), "{s}");
+        assert!(s.contains("best score with the brain signal removed or scrambled (strongest control)"), "{s}");
     }
 
     #[test]
@@ -1806,6 +2368,7 @@ mod tests {
     const SPEC_OK: &str = r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "fam/m"
 held_out = "session"
 [[panel.row]]
@@ -1821,6 +2384,7 @@ controls = [
 ]
 [[panel]]
 experiment = "E1.2"
+task = "word_classification"
 record = "fam/none"
 held_out = "trial"
 "#;
@@ -1881,6 +2445,199 @@ held_out = "trial"
         assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).unwrap().is_none());
     }
 
+    /// E10.2's shape: three seeds, a time-shifted input with output in each, and a noise input that gave none (null
+    /// value, 0 samples) in two seeds or in all three.
+    const NO_OUTPUT_RECORD: &str = r#"{"seeds": [0, 1, 2], "summary": {"r": 0.6, "sd": 0.01, "by_seed": {
+        "0": {"noise": {"samples": 94, "r": 0.0066}, "none": {"samples": 0, "r": null}, "shifted": {"samples": 190, "r": -0.04}},
+        "1": {"noise": {"samples": 0, "r": null}, "none": {"samples": 0, "r": null}, "shifted": {"samples": 190, "r": -0.05}},
+        "2": {"noise": {"samples": 0, "r": null}, "none": {"samples": 0, "r": null}, "shifted": {"samples": 196, "r": -0.03}}}}}"#;
+
+    fn no_output_spec(noise: &str) -> String {
+        format!(
+            r#"
+[[panel]]
+experiment = "E1.1"
+task = "word_classification"
+record = "fam/m"
+held_out = "word"
+[[panel.row]]
+label = "mel r"
+metric = "r"
+direction = "higher"
+measured = "/summary/r"
+spread = "/summary/sd"
+controls = [
+  {{ kind = "time_shifted", at = ["/summary/by_seed/0/shifted/r", "/summary/by_seed/1/shifted/r", "/summary/by_seed/2/shifted/r"] }},
+  {{ kind = "noise", at = ["/summary/by_seed/0/{noise}/r", "/summary/by_seed/1/{noise}/r", "/summary/by_seed/2/{noise}/r"], samples =["/summary/by_seed/0/{noise}/samples", "/summary/by_seed/1/{noise}/samples", "/summary/by_seed/2/{noise}/samples"] }},
+]
+"#
+        )
+    }
+
+    fn load_no_output(noise: &str) -> Result<Figure> {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        std::fs::write(repo.join(SPEC), no_output_spec(noise)).unwrap();
+        write(repo, "fam/m", "20261201T000000Z-a.json", NO_OUTPUT_RECORD);
+        Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).map(Option::unwrap)
+    }
+
+    /// The time-shifted input is a control kind of its own, with its own word, legend entry and mark.
+    #[test]
+    fn a_time_shifted_input_is_a_control_kind_of_its_own() {
+        let fig = load_no_output("noise").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(r.controls[0].0, Kind::TimeShifted);
+        assert!((r.controls[0].1 + 0.04).abs() < 1e-12, "{}", r.controls[0].1);
+        assert!(controls_text(r).starts_with("time-shifted -0.040 · "), "{}", controls_text(r));
+        let detail = detail_svg(&fig, Theme::Light);
+        assert!(detail.contains("input shifted in time"), "the legend names it");
+        let shape = mark(Kind::TimeShifted, 0.0, 0.0);
+        let others = [Kind::Noise, Kind::Zero, Kind::Shuffled, Kind::Null, Kind::NoiseTrained, Kind::ShuffledLabels];
+        assert!(others.iter().all(|k| mark(*k, 0.0, 0.0) != shape), "a mark of its own");
+        assert!(shape.contains(r#"class="k""#), "the controls' muted ink, like the others");
+    }
+
+    /// A negative value (a correlation can be one: E10.2's time-shifted input is about −0.04) moves the axis's lower
+    /// end below 0, to a tenth, in both figures and their words, so no mark lands left of the axis; with no negative
+    /// value the axis still starts at 0.
+    #[test]
+    fn a_negative_value_extends_the_axis_below_zero() {
+        assert_eq!(low_end([0.2, 0.0, 0.9]), 0.0);
+        assert_eq!(low_end([0.6, -0.0425]), -0.1);
+        assert_eq!(low_end([-0.3]), -0.3);
+        assert_eq!(low_end([-0.31]), -0.4);
+        assert_eq!(low_end([-1.0]), -1.0);
+        assert_eq!(end_label(-0.1), "\u{2212}0.1");
+        let fig = load_no_output("noise").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(range(r), (-0.1, 1.0));
+        assert_eq!(headline_axis(&fig), (-0.1, 1.0));
+        // The marks stay on the axis: the lowest value sits right of the axis start.
+        let x = PLOT_X0 + PLOT_W * (-0.04 - -0.1) / 1.1;
+        assert!(x > PLOT_X0, "{x}");
+        let detail = detail_svg(&fig, Theme::Light);
+        assert!(detail.contains(">\u{2212}0.1</text>"), "the lower end is labelled");
+        assert!(detail.contains("0 to 1 (below 0 where a value is negative)"));
+        let readme = svg(&fig, Theme::Light);
+        assert!(readme.contains("one axis, \u{2212}0.1 to 1,") && readme.contains("axis from \u{2212}0.1 to 1 where"));
+        assert!(readme.contains(">\u{2212}0.1</text>") && readme.contains(">0</text>"), "both the end and 0");
+        // Without a negative value nothing changes.
+        assert_eq!(range(&row("x", Direction::Higher, 0.5, Some(0.01), &[(Kind::Chance, 0.25)])), (0.0, 1.0));
+        assert!(!detail_svg(&figure(), Theme::Light).contains("below 0"));
+        assert!(svg(&figure(), Theme::Light).contains("one axis, 0 to 1,"));
+    }
+
+    /// A control with output in some seeds is the mean over those, and says how many gave none.
+    #[test]
+    fn a_control_with_output_in_some_seeds_is_their_mean_and_says_so() {
+        let fig = load_no_output("noise").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(r.controls.iter().map(|(k, _)| *k).collect::<Vec<_>>(), vec![Kind::TimeShifted, Kind::Noise]);
+        assert!((r.controls[1].1 - 0.0066).abs() < 1e-12);
+        assert_eq!(r.no_output, vec![NoOutput { kind: Kind::Noise, silent: 2, of: 3 }]);
+        assert!(
+            controls_text(r).ends_with("noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples)"),
+            "{}",
+            controls_text(r)
+        );
+    }
+
+    /// A control that gave no output in any seed has no value: it is never drawn on the axis, never written as 0,
+    /// and never left out as if it had not been run. Every page that lists controls says "no output (0 samples)".
+    #[test]
+    fn no_output_never_renders_as_zero() {
+        let fig = load_no_output("none").unwrap();
+        let r = &fig.families[0].panels[0].rows[0];
+        assert_eq!(r.controls.iter().map(|(k, _)| *k).collect::<Vec<_>>(), vec![Kind::TimeShifted]);
+        assert_eq!(r.no_output, vec![NoOutput { kind: Kind::Noise, silent: 3, of: 3 }]);
+        assert_eq!(strongest(r).map(|(k, _)| k), Some(Kind::TimeShifted), "never the strongest control");
+        let text = controls_text(r);
+        assert!(text.ends_with(" · noise: no output (0 samples)"), "{text}");
+        for zero in ["noise 0", "noise\u{a0}0", "noise −0", "noise: 0"] {
+            assert!(!text.contains(zero), "{text}");
+        }
+        // The detail figure: no noise mark on the axis, the no-output mark and its label at the right.
+        let detail = detail_svg(&fig, Theme::Light);
+        // Two polygons: the time-shifted mark in the legend and on the axis; no noise triangle in either.
+        assert_eq!(detail.matches("<polygon").count(), 2);
+        assert!(!detail.contains("noise input"), "the legend lists only kinds drawn with a value");
+        assert_eq!(detail.matches(r#"<g class="no-output">"#).count(), 2, "one in the legend, one in the row");
+        assert!(detail.contains(">noise: no output (0 samples)</text>"));
+        assert!(!detail.contains("noise\u{a0}0") && !detail.contains("noise 0"));
+        // The README figure: the strongest control with a value, and the no-output control in the row's tip.
+        let readme = svg(&fig, Theme::Light);
+        assert!(readme.contains("strongest control: time-shifted"));
+        assert!(readme.contains(" · noise: no output (0 samples) · record "));
+        // No control with a value at all: the README figure says "no output", not "no control".
+        let mut only = fig.clone();
+        only.families[0].panels[0].rows[0].controls.clear();
+        let readme = svg(&only, Theme::Light);
+        assert!(readme.contains(">no output</text>") && !readme.contains(">no control</text>"));
+        assert_eq!(controls_text(&only.families[0].panels[0].rows[0]), "noise: no output (0 samples)");
+    }
+
+    /// No output is read only from a null value whose sample count is 0; anything else is an error, so a missing
+    /// number is never shown as no output, and no output never as a number.
+    #[test]
+    fn no_output_needs_a_null_value_and_zero_samples() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-a.json", NO_OUTPUT_RECORD);
+        let load = |controls: &str| {
+            let spec = format!(
+                "[[panel]]\nexperiment = \"E1.1\"\ntask = \"word_classification\"\nrecord = \"fam/m\"\nheld_out = \"word\"\n[[panel.row]]\nlabel = \"r\"\n\
+                 metric = \"r\"\ndirection = \"higher\"\nmeasured = \"/summary/r\"\ncontrols = [{controls}]\n"
+            );
+            std::fs::write(repo.join(SPEC), spec).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+                .map(|_| ())
+                .map_err(|e| format!("{e:#}"))
+        };
+        // A null without `samples` is not a number.
+        let e = load(r#"{ kind = "noise", at = "/summary/by_seed/1/noise/r" }"#).unwrap_err();
+        assert!(e.contains("is not a number"), "{e}");
+        // A null whose count is not 0.
+        let e = load(
+            r#"{ kind = "noise", at = "/summary/by_seed/1/noise/r", samples = "/summary/by_seed/0/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("is null in record") && e.contains("is 94"), "{e}");
+        // A number whose count is 0.
+        let e = load(
+            r#"{ kind = "noise", at = "/summary/by_seed/0/noise/r", samples = "/summary/by_seed/1/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("is 0 in record") && e.contains("is not null"), "{e}");
+        // One count for each value.
+        let e = load(
+            r#"{ kind = "noise", at = ["/summary/by_seed/0/noise/r", "/summary/by_seed/1/noise/r"], samples = "/summary/by_seed/0/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("one pointer for each value"), "{e}");
+        // A count that is not a whole number.
+        let e =
+            load(r#"{ kind = "noise", at = "/summary/by_seed/1/noise/r", samples = "/summary/by_seed/0/noise/r" }"#)
+                .unwrap_err();
+        assert!(e.contains("is not a whole number of samples"), "{e}");
+        // Two controls of one kind, one with `samples`: which one a no-output note belongs to would be unclear.
+        let e = load(
+            r#"{ kind = "noise", at = "/summary/by_seed/0/noise/r", samples = "/summary/by_seed/0/noise/samples" },
+               { kind = "noise", at = "/summary/by_seed/0/shifted/r" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("the row's only noise control"), "{e}");
+        // A nominal chance value cannot take `samples`.
+        let e = load(
+            r#"{ kind = "chance", value = 0.5, note = "2 classes", samples = "/summary/by_seed/0/noise/samples" }"#,
+        )
+        .unwrap_err();
+        assert!(e.contains("without `samples`"), "{e}");
+        // With output in every value, `samples` changes nothing.
+        load(r#"{ kind = "noise", at = "/summary/by_seed/0/noise/r", samples = "/summary/by_seed/0/noise/samples" }"#)
+            .unwrap();
+    }
+
     /// The headline is the marked row, else the first; it must be higher-is-better, checked from the file alone (a
     /// panel not yet run too), and at most one row of a panel is marked.
     #[test]
@@ -1893,6 +2650,7 @@ held_out = "trial"
                 r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "{record}"
 held_out = "story"
 [[panel.row]]
@@ -1943,6 +2701,7 @@ measured = "/summary/bs"
                 r#"
 [[panel]]
 experiment = "E1.1"
+task = "word_classification"
 record = "fam/m"
 held_out = "segment"
 [[panel.row]]
@@ -2022,5 +2781,286 @@ measured = "/summary/train13/acc"
         }
         std::fs::write(repo.join(SPEC), &ok_null).unwrap();
         assert!(Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).is_ok());
+    }
+
+    /// Every row says what it decodes (issue Synaptext#27): a row with no task, on its own or from its panel, is an error.
+    #[test]
+    fn a_row_without_a_task_is_an_error_and_a_row_may_override_its_panels() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-m.json", r#"{"summary": {"tf": 0.24, "ar": 0.09}}"#);
+        let spec = |panel_task: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+{panel_task}
+record = "fam/m"
+held_out = "sentence"
+[[panel.row]]
+label = "teacher forcing"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/tf"
+[[panel.row]]
+label = "generation"
+task = "open_vocabulary_sentence_decoding"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/ar"
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let e = format!("{:#}", load(spec("")).map(|_| ()).unwrap_err());
+        assert!(e.contains(r#"row "teacher forcing": no `task`"#), "{e}");
+        let fig = load(spec(r#"task = "controlled_sentence_decoding""#)).unwrap().unwrap();
+        let p = &fig.families[0].panels[0];
+        let tasks: Vec<&str> = p.rows.iter().map(Row::task_text).collect();
+        assert_eq!(tasks, ["controlled sentence decoding", "open-vocabulary sentence decoding"]);
+        assert_eq!(p.tasks(), "controlled sentence decoding, open-vocabulary sentence decoding");
+        let e = format!("{:#}", load(spec(r#"task = "sentence decoding""#)).map(|_| ()).unwrap_err());
+        assert!(e.contains("unknown variant"), "{e}");
+    }
+
+    /// Issue Synaptext#27's grouping: a panel names its signal, paradigm and primary control, a row may override the paradigm
+    /// and the primary, the primary's value is the control of its kind (or none, shown as N/A), and a type read
+    /// from a kind it cannot be made from is an error.
+    #[test]
+    fn a_row_has_a_group_and_a_primary_control_of_a_kind_its_type_can_be_made_from() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-m.json", r#"{"summary": {"tf": 0.24, "ar": 0.09, "sh": 0.20}}"#);
+        let spec = |primary: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+task = "controlled_sentence_decoding"
+modality = "eeg"
+paradigm = "reading"
+primary = {primary}
+method_url = "https://arxiv.org/abs/2112.02690"
+test_time = "the reference prefix (teacher forcing)"
+record = "fam/m"
+held_out = "sentence"
+[[panel.row]]
+label = "teacher forcing"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/tf"
+controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
+[[panel.row]]
+label = "generation"
+task = "open_vocabulary_sentence_decoding"
+paradigm = "listening"
+primary = {{ type = "noise_input", kind = "noise" }}
+test_time = "none (no reference prefix)"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/ar"
+controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let fig = load(spec(r#"{ type = "input_shuffle", kind = "shuffled" }"#)).unwrap().unwrap();
+        let p = &fig.families[0].panels[0];
+        let (tf, ar) = (&p.rows[0], &p.rows[1]);
+        assert_eq!(tf.group(), (Some(Modality::Eeg), Some(Paradigm::Reading), Task::ControlledSentenceDecoding));
+        assert_eq!(ar.group(), (Some(Modality::Eeg), Some(Paradigm::Listening), Task::OpenVocabularySentenceDecoding));
+        assert_eq!(tf.primary, Some((ControlType::InputShuffle, Kind::Shuffled)));
+        assert_eq!(tf.primary_value(), Some(0.20));
+        assert_eq!(signed(tf.measured - 0.20), "+0.040");
+        assert_eq!(controls_text_except(tf, Some(Kind::Shuffled)), "");
+        assert_eq!(tf.method_url.as_deref(), Some("https://arxiv.org/abs/2112.02690"));
+        assert_eq!(tf.test_time.as_deref(), Some("the reference prefix (teacher forcing)"));
+        // The row's own primary: no noise run, so no value; its shuffled control stays among the others.
+        assert_eq!((ar.primary, ar.primary_value()), (Some((ControlType::NoiseInput, Kind::Noise)), None));
+        assert_eq!(controls_text_except(ar, Some(Kind::Noise)), controls_text(ar));
+        assert_eq!(ar.test_time.as_deref(), Some("none (no reference prefix)"));
+        // A lower-is-better difference keeps its sign: below the control is negative.
+        assert_eq!(signed(0.656 - 0.738), "\u{2212}0.082");
+        for (bad, why) in [
+            (
+                r#"{ type = "input_shuffle", kind = "null" }"#,
+                r#"primary control "input shuffle" reads shuffled, not null"#,
+            ),
+            (
+                r#"{ type = "label_shuffle", kind = "noise" }"#,
+                r#"primary control "label shuffle" reads null, not noise"#,
+            ),
+            (r#"{ type = "synthetic_input", kind = "null" }"#, "reads no control of ours, not null"),
+            (r#"{ type = "input_shuffle" }"#, "missing field `kind`"),
+        ] {
+            let e = format!("{:#}", load(spec(bad)).map(|_| ()).unwrap_err());
+            assert!(e.contains(why), "{why}: {e}");
+        }
+    }
+
+    /// E2.5's second denominator (issue Synaptext#27): a row may read a re-score of its record's saved outputs from a file
+    /// under docs/audits/, which must name the run the row reads; its controls come from the same file.
+    #[test]
+    fn a_rescored_row_reads_its_values_from_the_rescore_of_the_same_run() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(
+            repo,
+            "fam/m",
+            "20261201T000000Z-m.json",
+            r#"{"run_id": "20261201T000000Z-m", "summary": {"tf": 0.2424, "shuf": 0.2413}}"#,
+        );
+        write(repo, "fam/m", "20261202T000000Z-m-smoke.json", r#"{"summary": {"tf": 0.9}}"#);
+        let audits = repo.join("docs/audits/rs");
+        std::fs::create_dir_all(&audits).unwrap();
+        let rescore = |run: &str| {
+            std::fs::write(
+                audits.join("rs.json"),
+                format!(r#"{{"e25_run_id": "{run}", "cells": {{"eeg": {{"bleu1": {{"mean": 0.248, "seed_sd": 0.012}}}}, "shuf": {{"bleu1": {{"mean": 0.2466}}}}}}}}"#),
+            )
+            .unwrap();
+        };
+        let spec = |file: &str, control_record: &str| {
+            format!(
+                r#"
+[[panel]]
+experiment = "E1.1"
+task = "controlled_sentence_decoding"
+record = "fam/m"
+held_out = "sentence"
+[[panel.row]]
+label = "all rows"
+metric = "bleu1"
+direction = "higher"
+measured = "/summary/tf"
+controls = [{{ kind = "shuffled", at = "/summary/shuf" }}]
+[[panel.row]]
+label = "844 rows, re-scored"
+metric = "bleu1"
+direction = "higher"
+held_out = "sentence, 844 of 1,068 rows"
+rescore = {{ file = "{file}", run = "/e25_run_id" }}
+measured = "/cells/eeg/bleu1/mean"
+spread = "/cells/eeg/bleu1/seed_sd"
+controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} }}]
+"#
+            )
+        };
+        let load = |s: String| {
+            std::fs::write(repo.join(SPEC), s).unwrap();
+            Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
+        };
+        let ok = "docs/audits/rs/rs.json";
+        rescore("20261201T000000Z-m");
+        let fig = load(spec(ok, "")).unwrap().unwrap();
+        let rows = &fig.families[0].panels[0].rows;
+        assert_eq!((rows[0].measured, rows[0].source.as_deref()), (0.2424, None));
+        let r = &rows[1];
+        assert_eq!((r.measured, r.spread, r.controls.clone()), (0.248, Some(0.012), vec![(Kind::Shuffled, 0.2466)]));
+        assert_eq!((r.run_id.as_str(), r.source.as_deref()), ("20261201T000000Z-m", Some(ok)));
+        assert_eq!(r.runs, ["20261201T000000Z-m"]);
+        assert_eq!(r.held_out, "sentence, 844 of 1,068 rows");
+        // A re-score of another run is refused, and so are files outside docs/audits/ and controls from a record.
+        rescore("20261130T000000Z-old");
+        let e = format!("{:#}", load(spec(ok, "")).map(|_| ()).unwrap_err());
+        assert!(e.contains(r#"re-scored run "20261130T000000Z-old", but the row reads run 20261201T000000Z-m"#), "{e}");
+        rescore("20261201T000000Z-m");
+        for bad in ["results/fam/m/20261201T000000Z-m.json", "docs/audits/../../x.json", "docs/audits/rs/rs.md"] {
+            let e = format!("{:#}", load(spec(bad, "")).map(|_| ()).unwrap_err());
+            assert!(e.contains("must be a .json file under docs/audits/"), "{bad}: {e}");
+        }
+        let e = format!("{:#}", load(spec(ok, r#", record = "fam/m""#)).map(|_| ()).unwrap_err());
+        assert!(e.contains("a re-scored row's controls come from its re-score file"), "{e}");
+    }
+
+    /// The checkout's figure as issue Synaptext#27 asks: every row has a task, teacher-forced rows are controlled decoding and
+    /// generation rows open-vocabulary, GLIM's 24-way row is a sentence match after text generation, and E2.5 shows
+    /// both denominators under the revised split's name, never "disjoint across tasks".
+    #[test]
+    fn the_checkout_figure_names_each_rows_task_and_e25s_two_denominators() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join(SPEC)) else { return };
+        let spec: SpecFile = toml::from_str(&text).unwrap();
+        let task = |p: &PanelSpec, r: &RowSpec| r.task.or(p.task);
+        for p in &spec.panel {
+            for r in &p.row {
+                let t = task(p, r).unwrap_or_else(|| panic!("{} {:?} has no task", p.experiment, r.label));
+                let tf = r.label.contains("teacher forcing");
+                assert_eq!(tf, t == Task::ControlledSentenceDecoding, "{} {:?}: {t:?}", p.experiment, r.label);
+                if r.label.starts_with("generation") || r.label.starts_with("BLEU-1 (MTV)") {
+                    assert_eq!(t, Task::OpenVocabularySentenceDecoding, "{} {:?}", p.experiment, r.label);
+                }
+                if r.metric == "nway24" {
+                    assert_eq!(t, Task::SentenceRetrieval, "{}", p.experiment);
+                    assert_eq!(r.label, "24-way sentence match after text generation");
+                }
+            }
+        }
+        let e25 = spec.panel.iter().find(|p| p.experiment == "E2.5").unwrap();
+        assert!(!e25.held_out.contains("disjoint across tasks"), "{}", e25.held_out);
+        assert!(e25.held_out.contains("27 of the 1,068 test rows") && e25.held_out.contains("197"), "{}", e25.held_out);
+        let labels: Vec<&str> = e25.row.iter().map(|r| r.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "Wang & Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows",
+                "Wang & Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored"
+            ]
+        );
+        let rs = e25.row[1].rescore.as_ref().unwrap();
+        assert_eq!(rs.file, "docs/audits/e25-rescore/e25-rescore.json");
+        // E2.4's BLEU-1 is NLTK corpus BLEU on subwords, as E2.2's and E2.3's, and says so.
+        let e24 = spec.panel.iter().find(|p| p.experiment == "E2.4").unwrap();
+        assert!(e24.row.iter().all(|r| r.label.ends_with("BLEU-1, NLTK on subwords")));
+    }
+
+    /// Issue Synaptext#27's names: E2.2 and E2.3 run Wang & Ji's model, E2.4 Jo et al.'s BART and T5 (whose code repository is
+    /// called NeuSpeech, which is also the name of Yang et al.'s unrelated MEG decoder), E2.5 Wang & Ji's BART on
+    /// Synaptext's revised ZuCo split. The ids stay.
+    #[test]
+    fn the_checkout_names_the_reading_eeg_experiments_after_their_methods() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join("pipeline/experiments.toml")) else { return };
+        let doc: toml::Value = toml::from_str(&text).unwrap();
+        let name = |id: &str| -> String {
+            let exps = doc["experiment"].as_array().unwrap();
+            let e = exps.iter().find(|e| e["id"].as_str() == Some(id)).unwrap_or_else(|| panic!("{id}"));
+            e["name"].as_str().unwrap().to_string()
+        };
+        assert!(name("E2.2").starts_with("Wang & Ji EEG-To-Text"));
+        assert!(name("E2.3").starts_with("Wang & Ji EEG-To-Text"));
+        assert_eq!(name("E2.4"), "Jo et al. · BART and T5 (ZuCo 1.0)");
+        assert_eq!(name("E2.5"), "Wang & Ji BART · revised ZuCo split");
+        for id in ["E2.2", "E2.3", "E2.4", "E2.5"] {
+            let n = name(id);
+            assert!(!n.contains("NeuSpeech") && !n.to_lowercase().contains("unseen"), "{id}: {n}");
+        }
+    }
+
+    /// Issue Synaptext#27's columns: every row of the checkout's figure has a signal, a paradigm, a primary control and a
+    /// method link, and every row that gives its test-time information gives it in words.
+    #[test]
+    fn every_checkout_row_has_a_signal_paradigm_primary_control_and_method_link() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join(SPEC)) else { return };
+        let spec: SpecFile = toml::from_str(&text).unwrap();
+        for p in &spec.panel {
+            assert!(p.modality.is_some(), "{}: no modality", p.experiment);
+            let url = p.method_url.as_deref().unwrap_or_else(|| panic!("{}: no method_url", p.experiment));
+            assert!(url.starts_with("https://") || repo.join(url).exists(), "{}: {url}", p.experiment);
+            for r in &p.row {
+                let what = format!("{} {:?}", p.experiment, r.label);
+                assert!(r.paradigm.or(p.paradigm).is_some(), "{what}: no paradigm");
+                assert!(r.primary.as_ref().or(p.primary.as_ref()).is_some(), "{what}: no primary control");
+                let tt = r.test_time.as_deref().or(p.test_time.as_deref());
+                assert!(tt.is_some_and(|t| !t.trim().is_empty()), "{what}: no test-time information");
+            }
+        }
     }
 }

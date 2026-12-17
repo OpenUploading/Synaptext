@@ -24,6 +24,7 @@ MEG = REPO / "families" / "listening_meg" / "setup.sh"
 TANG = REPO / "families" / "semantic_fmri" / "setup.sh"
 INNER = REPO / "families" / "inner_speech_eeg" / "setup.sh"
 FOUNDATION = REPO / "families" / "foundation" / "setup.sh"
+INTRACRANIAL = REPO / "families" / "intracranial" / "setup.sh"
 
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash")
 
@@ -419,6 +420,49 @@ def test_reading_eeg_glim_experiments_need_the_glim_env_both_corpora_and_cuda_12
     assert (n["envs"], n["cuda_min"]) == (["reading_eeg_wang"], "11.1")
 
 
+@pytest.mark.parametrize("args", [[], ["env", "E10.3"], ["data", "E10.1"], ["data", "zuco1"], ["prepare", "verwoert2022"],
+                                  ["env", "E10.1", "--force"], ["lock", "E10.1", "--check"], ["need", "E10.1", "--check"]])
+def test_intracranial_usage_errors_exit_2(tmp_path, args):
+    reason = tmp_path / "reason"
+    r = bash(f'bash "{INTRACRANIAL}" ' + " ".join(args), tmp_path, SYNAPTEXT_REASON_FILE=str(reason))
+    assert r.returncode == 2, (r.returncode, r.stderr)
+    assert "usage" in r.stderr and reason.read_text().startswith("usage: ")
+
+
+@pytest.mark.parametrize("args", [["env", "E10.1"], ["prepare", "E10.1"], ["env", "E10.2"], ["prepare", "E10.2"],
+                                  ["data", "verwoert2022"],
+                                  ["data", "angrick2024"], ["data", "chen2024_hb02"], ["data", "braintreebank"]])
+def test_intracranial_check_on_an_empty_workspace_is_not_done(tmp_path, args):
+    r = bash(f'bash "{INTRACRANIAL}" ' + " ".join(args) + " --check", tmp_path)
+    assert r.returncode == 1, (r.returncode, r.stderr)
+    assert r.stdout == ""
+
+
+def test_intracranial_download_needs_consent(tmp_path):
+    reason = tmp_path / "reason"
+    for ds in ("verwoert2022", "angrick2024", "chen2024_hb02", "braintreebank"):
+        r = bash(f'bash "{INTRACRANIAL}" data {ds}', tmp_path, SYNAPTEXT_REASON_FILE=str(reason))
+        assert r.returncode == 4 and "SYNAPTEXT_YES=1" in r.stderr, r.stderr
+        assert reason.read_text().startswith(f"{ds} needs a download")
+
+
+def test_intracranial_prepare_says_which_step_comes_first(tmp_path):
+    for exp in ("E10.1", "E10.2"):
+        r = bash(f'bash "{INTRACRANIAL}" prepare {exp}', tmp_path)
+        assert r.returncode == 1 and f"run setup.sh env {exp} first" in r.stderr, r.stderr
+        assert r.stdout == ""
+
+
+def test_intracranial_patch_series_names_files_that_exist():
+    series = REPO / "families" / "intracranial" / "patches" / "series"
+    rows = [l.split() for l in series.read_text().splitlines() if l.strip() and not l.startswith("#")]
+    clones = {l.split()[1] for l in (REPO / "families" / "intracranial" / "upstream.lock").read_text().splitlines()
+              if l.strip() and not l.startswith("#")}
+    assert rows and all(len(r) >= 2 and r[0] in clones for r in rows), rows
+    names = [n + ".patch" for r in rows for n in r[1:]]
+    assert all((series.parent / n).is_file() for n in names), names
+
+
 def test_reading_eeg_glim_prepare_says_which_step_comes_first(tmp_path):
     r = bash(f'bash "{READING}" prepare E2.6', tmp_path)
     assert r.returncode == 1 and "run setup.sh env E2.6 first" in r.stderr, r.stderr
@@ -450,7 +494,12 @@ AZURE_SETUP = {"reading_eeg/azure_zuco.sh": ["env E2.3"], "reading_eeg/azure_gli
                "semantic_fmri/azure_e53.sh": ["env E5.3", "prepare E5.3"],
                "semantic_fmri/azure_e54_e55.sh": ["env E5.4", "prepare E5.4"],
                "semantic_fmri/azure_e56.sh": ["env E5.6", "prepare E5.6"],
-               "foundation/azure_ubm.sh": ['env "$EXP"', 'prepare "$EXP"']}
+               "foundation/azure_ubm.sh": ['env "$EXP"', 'prepare "$EXP"'],
+               "intracranial/azure_data.sh": ['data "$ds"'],
+               "intracranial/azure_e101_check.sh": ["data verwoert2022", "env E10.1", "prepare E10.1"],
+               "intracranial/azure_e101.sh": ["data verwoert2022", "env E10.1", "prepare E10.1"],
+               "intracranial/azure_e102_check.sh": ["data angrick2024", "env E10.2", "prepare E10.2"],
+               "intracranial/azure_e102.sh": ["data angrick2024", "env E10.2", "prepare E10.2"]}
 
 
 @pytest.mark.parametrize("script", sorted(AZURE_SETUP))

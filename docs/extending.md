@@ -3,6 +3,8 @@
 <!-- description: Add a method, dataset or family to the bench: scaffold with synaptext method new, register its published values, pin the authors' code, write the run module. -->
 <!-- nav: Add a method or dataset -->
 
+**Who this page is for:** developers who want to add a published method, a public dataset or a new family to the bench itself. To work with your own recordings without adding them to the bench, start with [bring-your-data.md](bring-your-data.md); the design behind that path is the design record [design/extensibility.md](design/extensibility.md).
+
 This page is for developers outside the project. It covers three tasks: auditing your own decoder, adding a method, and adding a new dataset or family. Two commands do most of the work of adding a method:
 
 ```bash
@@ -53,7 +55,7 @@ It asks nothing, overwrites nothing, takes `--dry-run` to show the files without
 
 Then run `synaptext dashboard`: the generated pages list the new experiment as not yet run.
 
-A planned card's gaps are warnings for `synaptext check`, not errors, and the dev layer ([dev-layer.md](dev-layer.md)) does not build on it. Once the method is measured, delete `status = "planned"` from the card.
+A planned card's gaps are warnings for `synaptext check`, not errors, and the dev layer ([design/dev-layer.md](design/dev-layer.md)) does not build on it. Once the method is measured, delete `status = "planned"` from the card.
 
 ### See what is missing
 
@@ -130,7 +132,7 @@ Each step below is a pull request, or a part of one.
 
 ## 3. Add a dataset or a family
 
-This section adds a public dataset to the bench. To train or evaluate a measured method on your own recordings, without adding them to the bench, see [`bring-your-data.md`](bring-your-data.md); the design is in [`extensibility.md`](extensibility.md).
+This section adds a public dataset to the bench. To train or evaluate a measured method on your own recordings, without adding them to the bench, see [`bring-your-data.md`](bring-your-data.md); the design is in [`design/extensibility.md`](design/extensibility.md).
 
 1. **The dataset:**
    - Add `pipeline/datasets/<name>.toml`, with `name` (equal to the file name), `description`, `license`, `dest` (a directory under `$SYNAPTEXT_DATA`) and one or more `[[source]]` tables.

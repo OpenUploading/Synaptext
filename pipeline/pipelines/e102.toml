@@ -1,0 +1,11 @@
+# E10.2 (Angrick et al. 2024, CortiCom: neural VAD and bidirectional LSTM to LPCNet): the stage after node setup, run by
+# families/intracranial/azure_e102.sh as `synaptext pipeline run pipeline/pipelines/e102.toml`.
+# Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
+description = "E10.2 the authors' models trained with 3 seeds, every closed-loop session replayed through their decoder with its controls"
+
+# synaptext run E10.2 on a card, with the experiment's own arguments (--seeds 0,1,2): the three seeds' training at once,
+# then 27 real-time replays (3 seeds x 3 sessions x recording, noise and time-shifted input), six at a time, all on
+# that card; writes the record.
+[[stage]]
+name = "e102"
+experiment = "E10.2"

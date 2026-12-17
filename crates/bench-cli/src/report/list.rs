@@ -76,6 +76,7 @@ fn render(paths: &Paths, cfg: &Config, running: Result<u32>) -> String {
             let data: Vec<String> = e.datasets.iter().map(|d| format!("{d} [{}]", state(d).short())).collect();
             vec![
                 e.id.clone(),
+                short_title(e.name.as_deref().unwrap_or(&e.title)),
                 e.status.clone(),
                 e.family.clone(),
                 format!(
@@ -89,7 +90,7 @@ fn render(paths: &Paths, cfg: &Config, running: Result<u32>) -> String {
             ]
         })
         .collect();
-    s.push_str(&table(&["ID", "STATUS", "FAMILY", "CORES", "GPUS", "DATASETS"], &rows));
+    s.push_str(&table(&["ID", "TITLE", "STATUS", "FAMILY", "CORES", "GPUS", "DATASETS"], &rows));
     s.push_str(&match running {
         Ok(n) => format!("bench cores in use: {n} of {} (live bench jobs)\n", cfg.bench.cpu.budget_cores),
         Err(e) => format!("bench cores in use: ? ({e:#})\n"),
@@ -197,6 +198,19 @@ fn json_value(paths: &Paths, cfg: &Config, running: Result<u32>) -> serde_json::
     })
 }
 
+/// The widest TITLE cell of the experiments table, in characters.
+const TITLE_MAX: usize = 40;
+
+/// An experiment's display name (`name` in pipeline/experiments.toml, the name the results pages use; its `title`
+/// when it has none), cut to [`TITLE_MAX`] characters with "…" when longer. `--json` gives both `name` and `title`.
+fn short_title(name: &str) -> String {
+    if name.chars().count() <= TITLE_MAX {
+        return name.to_string();
+    }
+    let cut: String = name.chars().take(TITLE_MAX - 1).collect();
+    format!("{}…", cut.trim_end())
+}
+
 /// Left-aligned columns separated by two spaces, without trailing whitespace.
 fn table(header: &[&str], rows: &[Vec<String>]) -> String {
     let mut w: Vec<usize> = header.iter().map(|h| h.chars().count()).collect();
@@ -282,9 +296,9 @@ status = "planned"
         let out = render(&f.paths, &f.cfg, Ok(6));
         let lines: Vec<&str> = out.lines().collect();
         assert_eq!(lines[0], "Experiments");
-        assert_eq!(lines[1], "ID  STATUS   FAMILY  CORES      GPUS  DATASETS");
-        assert_eq!(lines[2], "E1  done     fam     20 (10x2)  0     dsa [complete], dsb [2/3]");
-        assert_eq!(lines[3], "E2  planned  fam     8 (2x4)    1     -");
+        assert_eq!(lines[1], "ID  TITLE  STATUS   FAMILY  CORES      GPUS  DATASETS");
+        assert_eq!(lines[2], "E1  t      done     fam     20 (10x2)  0     dsa [complete], dsb [2/3]");
+        assert_eq!(lines[3], "E2  t      planned  fam     8 (2x4)    1     -");
         assert_eq!(lines[4], "bench cores in use: 6 of 32 (live bench jobs)");
         assert!(out.contains("NAME  SOURCES   DEST   MANIFEST OK/TOTAL  LICENSE\n"), "{out}");
         assert!(out.contains("dsa   s3        dsa    2/2                CC0\n"), "{out}");
@@ -321,6 +335,16 @@ status = "planned"
         assert_eq!(v["cpu"]["in_use"], 6);
         let v = json_value(&f.paths, &f.cfg, Err(anyhow::anyhow!("no registry")));
         assert!(v["cpu"]["in_use"].is_null() && v["cpu"]["in_use_error"] == "no registry");
+    }
+
+    #[test]
+    fn a_long_title_is_cut_to_the_column_width() {
+        assert_eq!(short_title("Held-out unit"), "Held-out unit");
+        let long = "Controls: shuffled pairing, held-out participants, set size";
+        let cut = short_title(long);
+        assert!(cut.chars().count() <= TITLE_MAX && cut.ends_with('…'), "{cut}");
+        assert!(long.starts_with(cut.trim_end_matches('…')), "{cut}");
+        assert_eq!(short_title(&"é".repeat(TITLE_MAX)), "é".repeat(TITLE_MAX), "counted in characters");
     }
 
     #[test]

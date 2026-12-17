@@ -1,4 +1,4 @@
-"""Local protocols (docs/protocols-local.md; design docs/extensibility.md §3, X2): a dataset's items split into
+"""Local protocols (docs/protocols-local.md; design docs/design/extensibility.md §3, X2): a dataset's items split into
 train, val and test by a held-out unit, kept apart on the template's key, checked for leaks by the audit's own
 split_leakage, and locked with the template's metrics, controls and comparison rule.
 

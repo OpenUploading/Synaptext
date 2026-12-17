@@ -1,4 +1,4 @@
-"""`hpo_launch.py --dev-spec`: what a dev training run attests (M4a; docs/dev-layer.md 3.12).
+"""`hpo_launch.py --dev-spec`: what a dev training run attests (M4a; docs/design/dev-layer.md 3.12).
 
 Only the dev driver passes `--dev-spec`; without it hpo_launch never imports this module, so E4.1's invocation is
 unchanged. With it, before hpo.py runs, `libribrain_experiments.utils.get_datasets_from_config` (which hpo.py imports

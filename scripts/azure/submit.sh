@@ -23,6 +23,9 @@
 #   AZ_ARCHIVE=1  also ship HEAD as HEAD.tar.gz (`git archive`) and its full id as HEAD.commit in the snapshot. The
 #               code upload keeps neither modes (every file arrives executable) nor every byte, so a step that needs
 #               the exact tree (scripts/azure/export_check.sh) unpacks this instead of reading its own code
+#   AZ_IDENTITY=user  run the job as the submitting account (identity: user_identity), so the step can read what that
+#               account may read, such as a Key Vault secret, at run time (scripts/azure/job_identity.py); the
+#               vault's name comes from AZ_KEYVAULT (environment or site file). Unset: no identity block
 #   AZ_DRY=1    write the job file and the snapshot, print their paths, submit nothing
 #   AZ_DRY_RUN=1  the same, but print the job file itself
 #

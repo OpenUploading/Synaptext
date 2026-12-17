@@ -1,4 +1,4 @@
-//! `synaptext tune`: a grid or random search over a card's knobs, scored on val only (docs/dev-layer.md 3.9).
+//! `synaptext tune`: a grid or random search over a card's knobs, scored on val only (docs/design/dev-layer.md 3.9).
 //!
 //! The search space is a file in the project, `tunes/<name>.toml`, declared before the first run:
 //! - its base config;
@@ -702,7 +702,7 @@ pub fn check_test(loaded: &Loaded, preregistered: bool) -> Result<()> {
 /// run.
 pub fn starter(base_rel: &str, card: &crate::zoo::Card, protocol_headline: &str) -> String {
     let mut s = format!(
-        "# A tune's search space (docs/dev-layer.md 3.9). Edit it before the first `synaptext tune run`: from the first\n\
+        "# A tune's search space (docs/design/dev-layer.md 3.9). Edit it before the first `synaptext tune run`: from the first\n\
          # trial on it is locked, and a changed space is a new tune (another file name), counted with this one.\n\
          base = \"{base_rel}\"\n\
          metric = \"{protocol_headline}\"   # one of the protocol's primary metrics, scored on val\n\

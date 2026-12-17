@@ -125,7 +125,7 @@ impl Estimate {
         s[(s.len() - 1) / 2]
     }
 
-    /// One line: "run step: about 4 h 25 min (estimate from 1 record on cards not recorded; one card, steps in
+    /// One line: "run step: about 4 h 25 min (estimate from 1 record on GPUs not recorded; one GPU, steps in
     /// sequence; downloads, envs and derived files not counted)".
     pub fn text(&self) -> String {
         let n = self.used.len();
@@ -137,13 +137,13 @@ impl Estimate {
         let on = match &self.basis {
             Basis::Cpu => String::new(),
             Basis::Matched(c) => format!(" on {c}, as here"),
-            Basis::NotRecorded => " on cards not recorded".to_string(),
-            Basis::NotMatched => " on card models other than this machine's, or not recorded".to_string(),
+            Basis::NotRecorded => " on GPUs not recorded".to_string(),
+            Basis::NotMatched => " on GPU models other than this machine's, or not recorded".to_string(),
         };
         let how = match self.cards {
             0 => String::new(),
-            1 => "; one card, steps in sequence".to_string(),
-            k => format!("; {k} cards, steps in sequence"),
+            1 => "; one GPU, steps in sequence".to_string(),
+            k => format!("; {k} GPUs, steps in sequence"),
         };
         format!(
             "run step: about {} (estimate from {n} record{}{on}{spread}{how}; downloads, envs and derived files not \
@@ -193,12 +193,12 @@ mod tests {
         let recs = vec![t("a", 1000, &[a100]), t("b", 3000, &[]), t("c", 2000, &["NVIDIA H100"])];
         let e = estimate(recs.clone(), 1, Some(a100)).unwrap();
         assert_eq!((e.used.len(), e.median_secs(), &e.basis), (1, 1000, &Basis::Matched(a100.into())));
-        assert!(e.text().contains("from 1 record on NVIDIA A100-SXM4-80GB, as here; one card"), "{}", e.text());
+        assert!(e.text().contains("from 1 record on NVIDIA A100-SXM4-80GB, as here; one GPU"), "{}", e.text());
         assert_eq!(e.json()["card_matched"], json!(true));
         // A model no record names: every record counts, and the line says so.
         let e = estimate(recs.clone(), 1, Some("NVIDIA L4")).unwrap();
         assert_eq!((e.used.len(), e.median_secs(), &e.basis), (3, 2000, &Basis::NotMatched));
-        assert!(e.text().contains("on card models other than this machine's, or not recorded"), "{}", e.text());
+        assert!(e.text().contains("on GPU models other than this machine's, or not recorded"), "{}", e.text());
         // No record names a card: every record counts, and the line says the cards were not recorded; no model is
         // guessed.
         let bare = vec![t("a", 1871, &[]), t("b", 1908, &[])];
@@ -207,15 +207,15 @@ mod tests {
             assert_eq!((e.used.len(), &e.basis), (2, &Basis::NotRecorded));
             assert_eq!(
                 e.text(),
-                "run step: about 31 min (estimate from 2 records on cards not recorded, 31 min to 32 min; one card, \
+                "run step: about 31 min (estimate from 2 records on GPUs not recorded, 31 min to 32 min; one GPU, \
                  steps in sequence; downloads, envs and derived files not counted)"
             );
             assert_eq!((e.json()["cards_recorded"].clone(), e.json()["card"].clone()), (json!(false), Value::Null));
         }
-        assert!(estimate(bare.clone(), 8, None).unwrap().text().contains("; 8 cards, steps in sequence;"));
-        // A CPU experiment: nothing said about cards.
+        assert!(estimate(bare.clone(), 8, None).unwrap().text().contains("; 8 GPUs, steps in sequence;"));
+        // A CPU experiment: nothing said about GPUs.
         let e = estimate(recs, 0, None).unwrap();
-        assert!(e.basis == Basis::Cpu && !e.text().contains("card"), "{}", e.text());
+        assert!(e.basis == Basis::Cpu && !e.text().contains("GPU"), "{}", e.text());
         assert_eq!(estimate(Vec::new(), 1, Some("x")), None);
     }
 
@@ -229,8 +229,7 @@ mod tests {
         );
         let one = estimate(vec![t("a", 15871, &[])], 1, None).unwrap();
         assert!(
-            one.text()
-                .starts_with("run step: about 4 h 25 min (estimate from 1 record on cards not recorded; one card"),
+            one.text().starts_with("run step: about 4 h 25 min (estimate from 1 record on GPUs not recorded; one GPU"),
             "{}",
             one.text()
         );

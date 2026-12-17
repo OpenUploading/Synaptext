@@ -16,6 +16,13 @@ def cer_unit(ref, hyp):
     return [edit_distance(list(hyp), list(ref)), len(ref)]
 
 
+def wer_unit(ref, hyp):
+    """Word error rate as a ratio: [word edit distance, reference words]. Its stats are sums over
+    units, as every unit_stats aggregate's are, so `synaptext compare` can pool and resample them."""
+    ref_words, hyp_words = ref.split(), hyp.split()
+    return [edit_distance(hyp_words, ref_words), len(ref_words)]
+
+
 def by_block(values, spec, seed):
     """Whole blocks, in a seeded order: the last ones to test and val by the given fractions (default 60,20,20), or
     the blocks named in spec["test"] and spec["val"]."""
@@ -31,9 +38,13 @@ def by_block(values, spec, seed):
 
 
 TEXT = [("the cat sat", "the bat sat"), ("hello", "hello"), ("abc", "xyz")]
+WORDS = [("the cat sat", "the bat sat"), ("hello world", "hello world"), ("one two three", "one three")]
 
 plugin = Plugin(
-    metrics={"cer.example@1": Metric({"agg": "ratio"}, cer_unit, False, TEXT, "character error rate")},
+    metrics={
+        "cer.example@1": Metric({"agg": "ratio"}, cer_unit, False, TEXT, "character error rate"),
+        "wer.example@1": Metric({"agg": "ratio"}, wer_unit, False, WORDS, "word error rate"),
+    },
     splitters={"block@1": Splitter("block", by_block, "whole blocks (the dataset's `block` column)")},
     controls={"flip_time@1": Control(flip_time, "the time axis reversed")},
     templates=[HERE / "templates" / "sentences-cer@1.toml"],

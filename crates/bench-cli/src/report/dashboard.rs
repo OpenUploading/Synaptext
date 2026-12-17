@@ -707,8 +707,8 @@ fn named_only_experiment(
 /// ran on the same split, with the number of run records that measured it.
 fn controls_table(s: &mut String, rows: &[figure::Row]) {
     s.push_str(
-        "| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |\n\
-         |---|---|---|---:|---:|---|---:|\n",
+        "| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |\n\
+         |---|---|---|---|---:|---:|---|---:|\n",
     );
     for r in rows {
         let mut controls = figure::controls_text(r);
@@ -717,6 +717,7 @@ fn controls_table(s: &mut String, rows: &[figure::Row]) {
         }
         s.push_str(&line(
             [
+                r.task_text().to_string(),
                 cell(&r.label),
                 cell(&r.metric),
                 cell(&r.held_out),
@@ -727,6 +728,13 @@ fn controls_table(s: &mut String, rows: &[figure::Row]) {
             ]
             .into_iter(),
         ));
+    }
+    // A re-scored row's values are not in its run record: say where they are.
+    let mut seen = std::collections::BTreeSet::new();
+    for r in rows {
+        if let Some(f) = r.source.as_deref().filter(|f| seen.insert(*f)) {
+            let _ = writeln!(s, "\nRe-scored from run {}'s saved outputs, with no retraining: [{f}]({f}).", r.run_id);
+        }
     }
 }
 
@@ -848,7 +856,41 @@ fn experiment(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
+    use super::figure::{Direction, Kind, NoOutput, Row};
+
+    /// A control that gave no output is a cell entry "no output (0 samples)", never a number.
+    #[test]
+    fn the_controls_table_says_no_output_for_a_control_without_one() {
+        let r = Row {
+            label: "mel r".into(),
+            metric: "r".into(),
+            direction: Direction::Higher,
+            held_out: "word".into(),
+            task: figure::Task::SpeechReconstruction,
+            modality: None,
+            paradigm: None,
+            primary: None,
+            method_url: None,
+            test_time: None,
+            measured: 0.6,
+            spread: Some(0.01),
+            controls: vec![(Kind::TimeShifted, -0.04)],
+            notes: vec![],
+            run_id: "r1".into(),
+            record: "fam/m".into(),
+            source: None,
+            runs: vec!["r1".into()],
+            no_output: vec![NoOutput { kind: Kind::Noise, silent: 3, of: 3 }],
+            above_null: None,
+        };
+        let mut s = String::new();
+        super::controls_table(&mut s, std::slice::from_ref(&r));
+        let line = s.lines().nth(2).unwrap();
+        assert!(line.contains("| time-shifted -0.040 · noise: no output (0 samples) |"), "{line}");
+        assert!(!line.contains("noise 0"), "{line}");
+    }
+
     #[test]
     fn the_page_links_from_the_results_folder() {
         let md = "[r](results/read/m/x.json) [p](docs/protocol.md) [s](#sources) [w](https://example.org/a) \

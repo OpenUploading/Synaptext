@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""The label store of a ZuCo protocol: each manifest unit's label text, keyed by unit id (docs/dev-layer.md 3.8
+"""The label store of a ZuCo protocol: each manifest unit's label text, keyed by unit id (docs/design/dev-layer.md 3.8
 "Labels"; pipeline/protocols/<protocol>.toml [labels]). Dev layer M1a.
 
 Scorers take targets only from this store, never from a run: a variant's code cannot change what it is scored

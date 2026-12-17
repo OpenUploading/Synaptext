@@ -3,7 +3,7 @@
 <!-- description: Package a tested change to a measured method, or an audit of your own decoder, as a pull request with synaptext submit, and what is checked. -->
 <!-- nav: Submit a result -->
 
-You changed a measured method with the development layer ([dev-layer.md](dev-layer.md)) and tested it, or you audited your own decoder with `synaptext audit`. This page explains how to bring the result to the bench as a pull request. The bench checks the files and shows the result in the **Community results** section of [results/README.md](../results/README.md) and of the results site. That section is separate from the bench's own measurements. Design and decisions: [dev-layer.md](dev-layer.md) section 5.
+You changed a measured method with the development layer ([design/dev-layer.md](design/dev-layer.md)) and tested it, or you audited your own decoder with `synaptext audit`. This page explains how to bring the result to the bench as a pull request. The bench checks the files and shows the result in the **Community results** section of [results/README.md](../results/README.md) and of the results site. That section is separate from the bench's own measurements. Design and decisions: [design/dev-layer.md](design/dev-layer.md) section 5.
 
 The whole path from your own recordings to an audit submission, on CPU, is one block in [bring-your-data.md](bring-your-data.md).
 
@@ -18,14 +18,14 @@ Nothing is uploaded, and no data is ever part of a submission: only records, per
 
 | Kind | From | What it shows |
 |---|---|---|
-| `dev` | A dev-layer variant after `synaptext test` ([dev-layer.md](dev-layer.md)) | The submitted run against its anchor on the same machine, under a shared protocol: the metrics with seed SD, the difference and its p, the control cells, the difference in differences per control, per-participant counts, the test-use counts and the preregistration |
+| `dev` | A dev-layer variant after `synaptext test` ([design/dev-layer.md](design/dev-layer.md)) | The submitted run against its anchor on the same machine, under a shared protocol: the metrics with seed SD, the difference and its p, the control cells, the difference in differences per control, per-participant counts, the test-use counts and the preregistration |
 | `audit` | A `synaptext audit` record of your own decoder ([audit.md](audit.md)) | The metric, the pairing null, each control with its swap-test p, and the split-leakage count |
 
 An audit is the lighter path: it needs no anchor, ledger or fork.
 
 ## A dev run
 
-Train and test the variant and its anchor as [dev-layer.md](dev-layer.md) describes. Preregister before the first test use if you want the page to say so (`synaptext dev prereg`). Then:
+Train and test the variant and its anchor as [design/dev-layer.md](design/dev-layer.md) describes. Preregister before the first test use if you want the page to say so (`synaptext dev prereg`). Then:
 
 ```bash
 synaptext submit ~/proj/records/<config>/<run_id> --licence CC-BY-4.0 \
@@ -92,7 +92,7 @@ maintainers' test batch also runs `synaptext recompute`, below under [Recompute]
 
 **Self-reported** (the page says so, and the checklist lists it for the reviewer):
 - that training and evaluation ran as the record says (code, environment, GPU);
-- that the ledger is complete: it is cooperative, as [dev-layer.md](dev-layer.md) 3.9 says;
+- that the ledger is complete: it is cooperative, as [design/dev-layer.md](design/dev-layer.md) 3.9 says;
 - the fork's change, unless `fork.patch` is included or the fork can be fetched;
 - for an audit, that the predictions, split and controls are the decoder's own, and that the record is the one `synaptext audit` wrote;
 - the submitter's identity and the right to share the files under the declared licence.

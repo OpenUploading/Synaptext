@@ -3,7 +3,7 @@
 <!-- description: How a view builder writes a method's own input files from your local dataset and protocol, so the authors' loader runs unchanged. -->
 <!-- nav: Views: a method on your data -->
 
-A method reads its data in its own format: the authors' loader is never changed. To run a method on a local dataset (`synaptext data add`, [data.md](data.md)) under a local protocol (`synaptext protocol new`, [protocols-local.md](protocols-local.md)), a **view builder** writes the files that loader already reads. There is one builder per method, not one per dataset. The design is in [extensibility.md](extensibility.md).
+A method reads its data in its own format: the authors' loader is never changed. To run a method on a local dataset (`synaptext data add`, [data.md](data.md)) under a local protocol (`synaptext protocol new`, [protocols-local.md](protocols-local.md)), a **view builder** writes the files that loader already reads. There is one builder per method, not one per dataset. The design is in [design/extensibility.md](design/extensibility.md).
 
 ```bash
 synaptext data add ~/lab/meg --modality meg --task speech --name labmeg ...

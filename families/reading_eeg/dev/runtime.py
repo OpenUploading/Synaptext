@@ -1,5 +1,5 @@
 """The dev-layer runtime inside the Wang env: what `upstream_shim.py --dev-spec FILE` installs before the authors' code
-runs (docs/dev-layer.md 2.1 "What synaptext train runs", 3.8). Dev layer M1a.
+runs (docs/design/dev-layer.md 2.1 "What synaptext train runs", 3.8). Dev layer M1a.
 
 The shim loads this file by path, and only when --dev-spec is given: a measurement run never imports it
 (tests/test_reading_eeg_dev_wang.py). Standard library only, Python 3.8 (the Wang env); torch and transformers are
@@ -264,7 +264,7 @@ class Runtime:
 
     @staticmethod
     def method_env():
-        """The interpreter that ran the stage: python, torch, its CUDA and the card's name (docs/dev-layer.md 3.7)."""
+        """The interpreter that ran the stage: python, torch, its CUDA and the card's name (docs/design/dev-layer.md 3.7)."""
         import platform
         env = {"python": platform.python_version()}
         try:

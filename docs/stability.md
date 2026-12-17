@@ -48,9 +48,9 @@ only a major release changes the stable surface.
 | Environment variables | The `SYNAPTEXT_*` variables of the table in the CLI's README (`SYNAPTEXT_ROOT`, `SYNAPTEXT_DATA`, `SYNAPTEXT_RUNS`, `SYNAPTEXT_REPO`, `SYNAPTEXT_PROFILE`, …) | [crates/bench-cli/README.md](../crates/bench-cli/README.md) |
 | Run records and `results/index.*` | Schema version 2 | [results-schema.md](results-schema.md) |
 | Submissions | The directory `synaptext submit` writes, schema `synaptext.submission/1` | [submit.md](submit.md) |
-| Protocols and split manifests | The TOML of `pipeline/protocols/<id>@<N>.toml` and its manifest | [dev-layer.md](dev-layer.md), [protocols-local.md](protocols-local.md) |
-| Method cards | `pipeline/zoo/<id>/method.toml`, `adapter_api = 1`, `version` | [dev-layer.md](dev-layer.md) |
-| Dataset cards | `dataset.toml` of `synaptext data add`, schema `synaptext.dataset/1` | [data.md](data.md), [extensibility.md](extensibility.md) |
+| Protocols and split manifests | The TOML of `pipeline/protocols/<id>@<N>.toml` and its manifest | [design/dev-layer.md](design/dev-layer.md), [protocols-local.md](protocols-local.md) |
+| Method cards | `pipeline/zoo/<id>/method.toml`, `adapter_api = 1`, `version` | [design/dev-layer.md](design/dev-layer.md) |
+| Dataset cards | `dataset.toml` of `synaptext data add`, schema `synaptext.dataset/1` | [data.md](data.md), [design/extensibility.md](design/extensibility.md) |
 | Plugins | The entry point group `synaptext.plugins`, the five kinds and their contract tests; the names a plugin imports from `synaptext.plugins` (`KINDS`, `Control`, `Metric`, `Plugin`, `Splitter`); the group `synaptext_sdk.plugins`, where a plugin registers its controls for method envs | [plugins.md](plugins.md) |
 | Audit records | The record `synaptext audit` writes, `audit_schema` 1; an audit submission holds one | [audit.md](audit.md) |
 | Metric, control and scorer ids | `<name>@<N>`: what an id computes never changes | [plugins.md](plugins.md) |
@@ -64,7 +64,7 @@ which is the same program and goes in a later release.
 **Formats that are not stable.** Experimental: the search space and result of `synaptext tune`
 (`synaptext.tune_space/1`, `synaptext.tune_result/1`), and the files between the toolkit and a card's driver or view
 builder (`synaptext.dev_resolved/1`, `synaptext.dev_spec/1`, `synaptext.dev_attest/1`, `synaptext.view_spec/1`,
-`synaptext.view/1`, `synaptext.view_setup/1`; [dev-layer.md](dev-layer.md), [views.md](views.md)). Internal: the
+`synaptext.view/1`, `synaptext.view_setup/1`; [design/dev-layer.md](design/dev-layer.md), [views.md](views.md)). Internal: the
 local label store of `synaptext data add` (`synaptext.label_store/1`, `synaptext.labels/1`), which only the toolkit
 reads. The files a dev submission holds (its records, comparison, ledger and preregistration, `synaptext.prereg/1`)
 are stable as part of `synaptext.submission/1`.
@@ -127,6 +127,17 @@ covers its subcommands.
 | `synaptext _span_edits apply` | internal | internal: `--to`, `--check` |
 | `synaptext _span_edits clean` | internal | internal: `--upstream` |
 | `synaptext _span_edits from-patch` | internal | internal: `--upstream`, `--add-dir`, `--before` |
+
+**Experimental flags the guides use.** Some experimental flags appear in the guides' commands: `synaptext submit`'s
+`--submitter`, `--title` and `--slug`, `synaptext audit`'s `--dry-run` and `--out`, and `synaptext run`'s
+`--foreground`. For these, as for every experimental flag, `[experimental]` means:
+
+- the flag works as its guide and `--help` describe in this release, and the tests run it;
+- a later release may rename it, change what it takes or remove it, with a CHANGELOG line;
+- nothing more is promised: unlike a stable flag, it gets no [deprecation](#deprecation) period first.
+
+A script that must keep working from one release to the next uses only stable flags, or checks the CHANGELOG when it
+upgrades.
 
 ## Versioned files never change
 

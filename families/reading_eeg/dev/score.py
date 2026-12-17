@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Score one seed of a dev run: per-unit sufficient statistics for every cell, against the label store (docs/dev-layer.md
+"""Score one seed of a dev run: per-unit sufficient statistics for every cell, against the label store (docs/design/dev-layer.md
 3.8 "Metrics", 3.11). Dev layer M1a.
 
 A separate process in the reading_eeg_wang env (torchmetrics 1.2.1 and the BART tokenizer are there). It reads the

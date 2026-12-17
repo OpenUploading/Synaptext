@@ -3,7 +3,10 @@
 #   scripts/wheel/build.sh [OUT_DIR] [maturin build args...]
 # Stages the snapshot the wheel carries as data under packaging/synaptext/stage/data/share/synaptext/snapshot/:
 # the paths below at HEAD (`git archive`, so only tracked files; the tree must be clean) or, in a tree without .git
-# such as an Azure ML node's code snapshot, a copy of them with that tree's COMMIT file. Then runs maturin
+# such as an Azure ML node's code snapshot, a copy of them with that tree's COMMIT file. Writes
+# synaptext/_version.py into the snapshot's package (`__version__`, crates/bench-cli/Cargo.toml's version, which is the
+# wheel's) and stages a copy of that package under stage/purelib/, which pip and uv install into the env's
+# site-packages, so `import synaptext` works in the env the wheel is installed in. Then runs maturin
 # ($MATURIN, default `maturin` on PATH) in packaging/synaptext/, which builds crates/bench-cli in release mode.
 # Needs cargo and maturin; nothing is installed. Exit status: maturin's, or 1 when staging failed.
 set -euo pipefail
@@ -12,7 +15,7 @@ out=${1:-$root/dist}
 [[ $# -eq 0 ]] || shift
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-# What `synaptext` reads from its home (docs/dev-layer.md §6, "Packaging"): pyproject.toml lists the core env.
+# What `synaptext` reads from its home (docs/design/dev-layer.md §6, "Packaging"): pyproject.toml lists the core env.
 # pipeline/ holds protocols/, zoo/ and published/.
 paths=(pipeline families synaptext packaging/sdk examples/audit examples/datacard examples/plugin pyproject.toml)
 stage="$root/packaging/synaptext/stage"
@@ -34,6 +37,15 @@ else
 fi
 find "$snap" \( -name __pycache__ -o -name '*.pyc' -o -name .DS_Store \) -prune -exec rm -rf {} +
 echo "snapshot at $(cat "$snap/COMMIT"): $(find "$snap" -type f | wc -l | tr -d ' ') files, $(du -sh "$snap" | cut -f1)"
+# The Python package: the wheel's .data/purelib/synaptext/, installed into site-packages. Its version is the wheel's:
+# maturin takes it from Cargo.toml's [package] section.
+version=$(awk -F'"' '/^\[/ { s = $0 } s == "[package]" && /^version *=/ { print $2; exit }' "$root/crates/bench-cli/Cargo.toml")
+[[ -n "$version" ]] || { echo "no [package] version in crates/bench-cli/Cargo.toml" >&2; exit 1; }
+printf '"""Written by scripts/wheel/build.sh: the version of the wheel this copy of the package came in."""\n__version__ = "%s"\n' \
+  "$version" >"$snap/synaptext/_version.py"
+mkdir -p "$stage/purelib"
+cp -a "$snap/synaptext" "$stage/purelib/synaptext"
+echo "python package: synaptext $version, $(find "$stage/purelib" -type f | wc -l | tr -d ' ') files"
 cd "$root/packaging/synaptext"
 "${MATURIN:-maturin}" build --release --out "$out" "$@"
 ls -l "$out"/synaptext-*.whl

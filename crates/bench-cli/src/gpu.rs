@@ -73,7 +73,11 @@ pub fn decide(
 ) -> Result<Grant, String> {
     let i = state.index;
     if !approved.contains(&i) {
-        let why = if reserved.contains(&i) { " (on the GUARD_RESERVED line)" } else { "" };
+        let why = if reserved.contains(&i) {
+            " (and the reservations file's GUARD_RESERVED line keeps it for other users)"
+        } else {
+            ""
+        };
         return Err(format!(
             "GPU {i} is not approved{why}: it is not in the profile's gpu.approved list (SYNAPTEXT_GPU_APPROVED replaces \
              that list); not starting"
@@ -131,10 +135,13 @@ pub fn parse_apps(csv: &str) -> Vec<String> {
 }
 
 fn smi(query: &str) -> Result<String> {
-    let out = Command::new("nvidia-smi")
-        .args([query, "--format=csv,noheader,nounits"])
-        .output()
-        .context("running nvidia-smi")?;
+    let out = match Command::new("nvidia-smi").args([query, "--format=csv,noheader,nounits"]).output() {
+        Ok(out) => out,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            bail!("nvidia-smi not found: GPU work needs an NVIDIA driver; see `synaptext doctor`")
+        }
+        Err(e) => return Err(e).context("running nvidia-smi"),
+    };
     if !out.status.success() {
         bail!("nvidia-smi {query} failed: {}", String::from_utf8_lossy(&out.stderr));
     }

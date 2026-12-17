@@ -61,6 +61,20 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2026 Dulhan Jayalath", "The Synaptext contributors"]
 SPDX-License-Identifier = "MIT"
 
+# neuralinterfacinglab/SingleWordProductionDutch: MIT.
+[[annotations]]
+path = "families/intracranial/patches/0*.patch"
+precedence = "override"
+SPDX-FileCopyrightText = ["2021 Neural Interfacing Lab", "The Synaptext contributors"]
+SPDX-License-Identifier = "MIT"
+
+# cronelab/delayed-speech-synthesis: MIT.
+[[annotations]]
+path = "families/intracranial/patches/angrick-*.patch"
+precedence = "override"
+SPDX-FileCopyrightText = ["2024 Cognitive Research, Online Neuroengineering, and Electrophysiology Lab", "The Synaptext contributors"]
+SPDX-License-Identifier = "MIT"
+
 # results/submissions/<family>/<slug>/: the files carry the licence their submitter declared in submission.toml
 # (docs/submit.md). The pull request that adds a submission adds an annotation for its directory below, with that
 # licence as its SPDX identifier; tests/test_licensing.py checks that each submission has one.

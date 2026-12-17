@@ -77,7 +77,7 @@ pub struct AuditArgs {
     /// <workspace>/envs/core/bin/python.
     #[arg(long)]
     pub python: Option<PathBuf>,
-    /// Model mode: a GPU for fit_predict, once per card the spec's `[model] gpus` asks for. Each passes the GPU
+    /// Model mode: a GPU for fit_predict, once per GPU the spec's `[model] gpus` asks for. Each passes the GPU
     /// gates of `synaptext run` (approved, not held by a bench job, idle or not full); without `[model] gpus`,
     /// fit_predict sees no GPU.
     #[arg(long = "gpu", value_name = "INDEX")]
@@ -233,8 +233,8 @@ pub fn check_gpu_flags(model_mode: bool, need: u32, gpus: &[u32]) -> Result<()> 
     }
     if gpus.len() != need as usize {
         bail!(
-            "the spec asks for {need} GPU(s) ([model] gpus); got {} --gpu flag(s): name approved cards that are idle \
-             or not full (`synaptext doctor` lists the cards)",
+            "the spec asks for {need} GPU(s) ([model] gpus); got {} --gpu flag(s): name approved GPUs that are idle \
+             or not full (`synaptext doctor` lists them)",
             gpus.len()
         );
     }

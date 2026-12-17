@@ -1,6 +1,6 @@
 """The dev driver of `libribrain_speech` (pipeline/zoo/libribrain_speech/method.toml): LibriBrain speech detection, upstream's
 libribrain-experiments on frozen-pnpl, trained and evaluated by the dev layer under a protocol (M4a;
-docs/dev-layer.md 3.12 for the stage contract, section 6 for M4a).
+docs/design/dev-layer.md 3.12 for the stage contract, section 6 for M4a).
 
 `synaptext train` / `synaptext test` start one stage per process from the core env:
 
@@ -389,7 +389,7 @@ def circular_nulls(R, raw, split, seeds):
 
 # ----------------------------------------------------------------------------- the record
 def checks(R, split, seeds, attests, rows, metas):
-    """guards {ok, failed, checks} and the attestation block (docs/dev-layer.md 3.8, 3.11)."""
+    """guards {ok, failed, checks} and the attestation block (docs/design/dev-layer.md 3.8, 3.11)."""
     man = json.loads(manifest_path(R).read_text())
     got = hashlib.sha256(manifest_path(R).read_bytes()).hexdigest()
     if got != R["protocol"]["manifest_sha256"]:
@@ -476,7 +476,7 @@ def stage_record(R, raw, records, run_id, split):
         "protocol": {"id": P["id"], "sha256": P["sha256"], "manifest_sha256": P["manifest_sha256"],
                      "labels_sha256": labels_sha, "held_out_unit": P.get("held_out_unit"), "scorers": SCORERS,
                      "controls": {k: M["controls"][k] for k in ("noise", "shuffled") if k in M["controls"]},
-                     # a local protocol (docs/extensibility.md §3.4) names its scope, dataset and view; a public
+                     # a local protocol (docs/design/extensibility.md §3.4) names its scope, dataset and view; a public
                      # protocol's record is as before
                      **({"protocol_scope": "local", "dataset_sha256": P.get("dataset_sha256"),
                          "view_map_sha256": P.get("view_map_sha256")} if P.get("scope") == "local" else {})},
@@ -494,7 +494,7 @@ def stage_record(R, raw, records, run_id, split):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=f"dev driver of {METHOD} (docs/dev-layer.md 3.12)")
+    ap = argparse.ArgumentParser(description=f"dev driver of {METHOD} (docs/design/dev-layer.md 3.12)")
     ap.add_argument("stage", choices=["prepare", "train", "test", "record", "setup"])
     ap.add_argument("--resolved", required=True)
     ap.add_argument("--raw", required=True)

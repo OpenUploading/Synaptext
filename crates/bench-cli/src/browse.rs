@@ -1,4 +1,4 @@
-//! Read-only views of the dev layer (docs/dev-layer.md 2.5 and 5): `synaptext zoo [list|show <method>]` and
+//! Read-only views of the dev layer (docs/design/dev-layer.md 2.5 and 5): `synaptext zoo [list|show <method>]` and
 //! `synaptext protocol [list|show <id>]`. They show a newcomer what the bench offers to build on:
 //! - the method cards under `pipeline/zoo/`, measured or planned;
 //! - the experiments and `results/` records behind each card;

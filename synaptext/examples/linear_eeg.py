@@ -2,7 +2,7 @@
 bench wrote to show the dev loop on a CPU, not a published method. Log band power (theta, alpha, beta; Welch) of each
 EEG channel over an item's samples, standardised on the training items, then a logistic regression (scikit-learn). It
 is a light linear fit, so it runs on CPU (the bench's rule for model fits allows light linear fits there); it never
-enters results/, and `synaptext measure` refuses it (docs/dev-layer.md, "Example cards").
+enters results/, and `synaptext measure` refuses it (docs/design/dev-layer.md, "Example cards").
 
 It runs on a local protocol of an EEG dataset whose task is `classes` (`synaptext data add --task classes`,
 `synaptext protocol new`, template classes@1), held out by run or coarser, so each recording is in one role.
@@ -464,7 +464,7 @@ def stage_record(R, raw, records, run_id, split):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=f"dev driver of the example card {METHOD} (docs/dev-layer.md)")
+    ap = argparse.ArgumentParser(description=f"dev driver of the example card {METHOD} (docs/design/dev-layer.md)")
     ap.add_argument("stage", choices=["prepare", "train", "test", "record", "setup"])
     ap.add_argument("--resolved", required=True)
     ap.add_argument("--raw", required=True)

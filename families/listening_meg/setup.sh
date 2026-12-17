@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Set up the listening MEG experiments on any Linux machine: the entry `synaptext measure` calls (families/SETUP.md).
 #
-#   bash families/listening_meg/setup.sh env     <experiment> [--check]   E4.1 E4.2 E4.3 E4.10 E4.4 E4.6
+#   bash families/listening_meg/setup.sh env     <experiment> [--check]   E4.1 E4.2 E4.3 E4.10 E4.4 E4.5 E4.6
 #   bash families/listening_meg/setup.sh data    <dataset>    [--check]   libribrain gwilliams2022 brennan2019
 #   bash families/listening_meg/setup.sh prepare <experiment> [--check]
 #   bash families/listening_meg/setup.sh need    <experiment>
@@ -12,9 +12,11 @@
 #            E4.3, E4.10: envs/listening_meg_xl (Python 3.12, torch +cu126), the MEG-XL clone with its patch series,
 #                        MEG-XL checkpoints and t5-large at pinned revisions (hf_fetch.py, hashes checked) in
 #                        $SYNAPTEXT_ROOT/cache/hf
-#            E4.4, E4.6: envs/listening_meg_bm (Python 3.8, torch +cu113), the brainmagick clone with its patch series,
-#                        wav2vec 2.0 (facebook/wav2vec2-large-xlsr-53 at a pinned revision, hf_fetch.py, hashes checked)
-#                        in $SYNAPTEXT_ROOT/cache/hf; one env, one marker
+#            E4.4, E4.5, E4.6: envs/listening_meg_bm (Python 3.8, torch +cu113), the brainmagick clone with its patch
+#                        series (patch 03 is E4.5's controls, off by default), wav2vec 2.0
+#                        (facebook/wav2vec2-large-xlsr-53 at a pinned revision, hf_fetch.py, hashes checked) in
+#                        $SYNAPTEXT_ROOT/cache/hf; one env, one marker. E4.5's MEG-XL side (run_e45_megxl.py) runs
+#                        in the core env and needs no env of its own
 #            Every env is synced exactly to lock/<env>.txt. Clones are pinned by upstream.lock and stay pristine. Each
 #            clone's patches (patches/series) are applied in order to a worktree under $SYNAPTEXT_ROOT/upstream/_patched/
 #            (patch_series.sh), and --check checks that worktree against the pinned commit plus the series in order.
@@ -23,8 +25,11 @@
 #            ranged streams and then `synaptext fetch --verify-only`; brennan2019 (2.89 GB) from NEMAR nm000180's S3 and
 #            Deep Blue's CSV from a GitHub copy, each file checked against its sha256. Needs SYNAPTEXT_YES=1.
 #   prepare  E4.3, E4.10: libribrain/serialized/SherlockN links and meg_sensors_information.json (make_sensor_info.py,
-#                        two FIF headers from HF); E4.4: the per-project completion files brainmagick's study
+#                        two FIF headers from HF); E4.4, E4.5: the per-project completion files brainmagick's study
 #                        loader checks under gwilliams2022/download/; E4.1, E4.2: nothing.
+#            E4.5 also reads what no step here makes: E4.4's saved evaluations and preprocessing cache, and E4.3's
+#                        saved test predictions (docs/experiments.md, "E4.5 controls"). `synaptext measure` cannot
+#                        finish it yet (crates/bench-cli/src/measure/recipes.rs, NOT_FINISHABLE).
 #            E4.6:       check_brennan.py (core env) writes brennan2019/check.json, with every recording left out and
 #                        its reason, and used.txt; then brainmagick's study layout under brennan2019/download/: proc/,
 #                        audio/ and Deep Blue's CSV as links, nm000180/sub-<nnn> links for exactly the used recordings
@@ -49,26 +54,20 @@ REPO="$(cd "$HERE/../.." && pwd)"
 source "$HERE/../lib/workspace.sh"
 
 usage() {
-  bench_die 2 "usage: setup.sh env|prepare <E4.1|E4.2|E4.3|E4.10|E4.4|E4.6> [--check] | setup.sh data <libribrain|gwilliams2022|brennan2019> [--check] | setup.sh need|lock <E4.1|E4.2|E4.3|E4.10|E4.4|E4.6>"
+  bench_die 2 "usage: setup.sh env|prepare <E4.1|E4.2|E4.3|E4.10|E4.4|E4.5|E4.6> [--check] | setup.sh data <libribrain|gwilliams2022|brennan2019> [--check] | setup.sh need|lock <E4.1|E4.2|E4.3|E4.10|E4.4|E4.5|E4.6>"
 }
 STEP="${1:-}"; TARGET="${2:-}"; CHECK="${3:-}"
 [[ -z "$CHECK" || ( "$CHECK" == --check && "$STEP" != need && "$STEP" != lock ) ]] || usage
 case "$STEP" in
-  env|prepare|need|lock) case "$TARGET" in
-      E4.1|E4.2|E4.3|E4.10|E4.4|E4.6) ;;
-      # E4.5 has no setup of its own: it re-scores E4.4's trained models and E4.3's saved predictions, so it runs
-      # after them (docs/experiments.md, "E4.5 controls"). Exit 2 with this reason: `synaptext measure` and
-      # `synaptext doctor` report it as not covered, with these words.
-      E4.5) bench_die 2 "E4.5 is not set up by this script: its controls re-score the trained models of E4.4 and the saved predictions of E4.3, which \`synaptext measure\` cannot finish yet (docs/experiments.md, E4.5 controls)" ;;
-      *) usage ;;
-    esac ;;
+  env|prepare|need|lock) case "$TARGET" in E4.1|E4.2|E4.3|E4.10|E4.4|E4.5|E4.6) ;; *) usage ;; esac ;;
   data) case "$TARGET" in libribrain|gwilliams2022|brennan2019) ;; *) usage ;; esac ;;
   *) usage ;;
 esac
 case "$TARGET" in
   E4.1|E4.2) ENV=pnpl ;;
   E4.3|E4.10) ENV=xl ;;
-  E4.4|E4.6) ENV=bm ;;   # E4.6 runs E4.4's brainmagick env on Brennan 2019
+  # E4.5's controls are E4.4's brainmagick runs with patch 03's switches; E4.6 runs E4.4's env on Brennan 2019
+  E4.4|E4.5|E4.6) ENV=bm ;;
 esac
 
 # What each step needs: the steps check these, and `need` reports them (prepare writes only links and small files).
@@ -76,7 +75,7 @@ ENV_TOOLS=(git curl uv sha256sum xargs)
 DATA_TOOLS=(curl)
 ENV_GIB=25   # an env is 6-10 GB, the MEG-XL checkpoints and T5 about 6 GB (all three envs measured 18 GiB, red_yam)
 data_gib() { case "$1" in libribrain) echo 56 ;; gwilliams2022) echo 100 ;; brennan2019) echo 3 ;; esac; }   # 59.7 GB; about 107 GB; 2.89 GB
-datasets_of() { case "$1" in E4.4) echo gwilliams2022 ;; E4.6) echo brennan2019 ;; *) echo libribrain ;; esac; }   # pipeline/experiments.toml
+datasets_of() { case "$1" in E4.4|E4.5) echo gwilliams2022 ;; E4.6) echo brennan2019 ;; *) echo libribrain ;; esac; }   # pipeline/experiments.toml
 cuda_min() { case "$1" in bm) echo 11.3 ;; *) echo 12.6 ;; esac; }   # torch +cu113 (bm: E4.4, E4.6), +cu126 (pnpl, xl)
 
 if [[ "$STEP" == need ]]; then

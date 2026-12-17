@@ -5,6 +5,9 @@
 #   docker run --rm --platform linux/arm64 -e GH_TOKEN -e TAG -e REPO -v "$PWD/out:/out" \
 #     -v "$PWD/scripts/release/fresh_machine.sh:/fresh_machine.sh:ro" ubuntu:24.04 sh /fresh_machine.sh
 #
+# On macOS (the workflow's fresh-machine-macos job) there is no container: the job runs this script with --as-user,
+# a new empty HOME and only the system's PATH, and the system's own curl and git.
+#
 # As root it installs only what a user is assumed to have (ca-certificates, curl, git) and creates a user. As that
 # user, with an empty home and no SYNAPTEXT_* or BENCH_* variables, it does what the README tells a person to
 # do: fetch scripts/install.sh at the tag and pipe it to sh, clone the repository at the tag, and run

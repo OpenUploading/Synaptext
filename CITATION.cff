@@ -13,6 +13,9 @@ authors:
   - family-names: "Zhou"
     given-names: "Xinliang"
 repository-code: "https://github.com/OpenUploading/Synaptext"
+# The concept DOI of the software's archive on Zenodo: it always resolves to the newest version. Each release also has
+# a version DOI of its own (v0.1.0: 10.5281/zenodo.25258292).
+doi: "10.5281/zenodo.25258291"
 abstract: >-
   A toolkit that runs published brain-to-text decoding methods with the authors' code on the public data their
   papers used, and reports each measured value with its controls: nominal chance or a permutation null, noise or

@@ -94,8 +94,11 @@ It builds with `--locked` and `-j 2` at `nice -n 19`, so parallel builds and run
 `bench`, its older name, until it is removed) and, as data, a snapshot of the files `synaptext` reads at the build commit:
 `pipeline/` (with its `protocols/`, `zoo/` and `published/`), `families/`, `synaptext/`, `packaging/sdk/`,
 `examples/audit/`, `examples/datacard/`, `examples/plugin/` and `pyproject.toml`, with a
-`COMMIT` file. It has no Python dependencies. The core env is still built by `synaptext setup core` in the workspace,
-never in the env the wheel is installed in.
+`COMMIT` file. It also installs the `synaptext` Python package (the wheel's `.data/purelib/synaptext/`, a copy of the
+snapshot's) into the env's site-packages, so `import synaptext` works in the env the wheel is installed in;
+`scripts/wheel/build.sh` writes `synaptext/_version.py` into both copies, with the wheel's version as
+`synaptext.__version__`. It has no Python dependencies. The core env is still built by `synaptext setup core` in the
+workspace, never in the env the wheel is installed in.
 
 ```bash
 scripts/wheel/build.sh [OUT_DIR] [maturin args]   # needs cargo and maturin; the tree must be clean
@@ -148,12 +151,12 @@ Commands that only read the repository (`check`, `list`, `report`) never create 
 | `synaptext dev new <dir> --from <method> [--fork]` | Make a dev-layer project: a starter config (the card's recipe, empty delta), `records/`, and with `--fork` a fork of the pinned upstream tree |
 | `synaptext dev check <config> [--anchor] [--static]` | Resolve a dev config against its card and protocol and list its problems; start nothing |
 | `synaptext dev setup <config>` | For a config on a local protocol (`local:<name>@<v>`): write the view spec (`python -m synaptext.datacard view-spec`), then run the driver's `setup` stage, a CPU job that builds files and fits no model, which runs the card's `[data]` view builder and manifest builder in the method env; `setup.json` under `<workspace>/views/<method>/<protocol>/v<n>/` names the view, its manifest and their sha256, and resolution checks it before every run (docs/views.md) |
-| `synaptext train <config> [--anchor] --gpu N ...` | Train a dev config (or its anchor) on the protocol's seeds, one card per seed, and evaluate val (an example card runs its seeds on CPU, with no `--gpu`; [docs/dev-layer.md](../../docs/dev-layer.md) §3.14); writes a dev record outside `results/` |
+| `synaptext train <config> [--anchor] --gpu N ...` | Train a dev config (or its anchor) on the protocol's seeds, one card per seed, and evaluate val (an example card runs its seeds on CPU, with no `--gpu`; [docs/design/dev-layer.md](../../docs/design/dev-layer.md) §3.14); writes a dev record outside `results/` |
 | `synaptext test <config> --run <id> [--anchor] --gpu N ...` | Evaluate a trained dev run on test, counted in the project's test-use ledger |
 | `synaptext recompute [DIR...] [--mark]` | Recompute each dev submission's comparison from its per-unit scores and check it against `compare.json`; `--mark` sets the tier of a matching one to `recomputed` ([docs/submit.md](../../docs/submit.md), "Recompute") |
 | `synaptext submit <run dir or audit record> [--licence CC-BY-4.0\|CC0-1.0] [--out DIR] [--include-diff]` | Package a tested dev run or a `synaptext audit` record as a community submission (`results/submissions/<family>/<slug>/`): records, per-unit scores, the comparison it runs itself, the ledger, the preregistration, `CHECKLIST.md` and `SHA256SUMS`. Refuses, writing nothing, when controls, the ledger, the anchor or the frozen block are missing, or the licence is not CC-BY-4.0 (the default) or CC0-1.0 ([docs/submit.md](../../docs/submit.md)) |
 | `synaptext compare <run> [--split val\|test] [--against DIR]` | Compare a dev run with its anchor under the protocol's locked rule. Shows the outcome, the controls' DiD, the per-participant table (BH), the preregistration and, for an anchor on test, the drift rows |
-| `synaptext tune new <config> --name N`, `synaptext tune run <space> --gpu N ... [--dry-run] [--allow-failed]`, `synaptext tune show <space>` | Experimental ([docs/stability.md](../../docs/stability.md)). A val-only search over a card's knobs ([docs/dev-layer.md](../../docs/dev-layer.md) §3.9, `src/dev/tune.rs`). The space (`tunes/<name>.toml`: base, knobs as a grid or random distributions, metric and goal, seeds, the `max_trials` budget) is locked at the first trial. Each trial is a generated config trained by `synaptext train` under a fixed run id, with a ledger line written before it starts. The best on val is written as `configs/<base>_tuned-<name>.toml` at the card's seeds. `synaptext test` refuses trials, and refuses the chosen config until it is preregistered |
+| `synaptext tune new <config> --name N`, `synaptext tune run <space> --gpu N ... [--dry-run] [--allow-failed]`, `synaptext tune show <space>` | Experimental ([docs/stability.md](../../docs/stability.md)). A val-only search over a card's knobs ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) §3.9, `src/dev/tune.rs`). The space (`tunes/<name>.toml`: base, knobs as a grid or random distributions, metric and goal, seeds, the `max_trials` budget) is locked at the first trial. Each trial is a generated config trained by `synaptext train` under a fixed run id, with a ledger line written before it starts. The best on val is written as `configs/<base>_tuned-<name>.toml` at the card's seeds. `synaptext test` refuses trials, and refuses the chosen config until it is preregistered |
 | `synaptext dev prereg <config> --hypothesis TEXT [--direction better\|worse\|different]` | Preregister a config's test comparison before its first test use: the hypothesis, the direction, the headline metric, the protocol and the `[compare]` block, in `.bench/prereg/<config>.json`. It is written once: the same statement again changes nothing, and a different one, or one after the first test use, exits 1 |
 | `synaptext dev drift <anchor run>` | An anchor's test cells against our measured record of the protocol's `[drift]` experiment, each within or outside its tolerance, or `unreferenced` when the protocol names no record for the method. Exit 1 when a cell is outside |
 | `synaptext data add <dir> --modality M --task T --name N --licence L --access A`, `synaptext data check <name> [--deep]`, `synaptext data list`, `synaptext data show <name>`, `synaptext data example eeg-classes <dir>` | Describe recordings of one's own (BIDS or the minimal layout) as a dataset under `<workspace>/datasets/local/<name>/`: card, files manifest, recordings table, item index, local label store; never copies the recordings. Runs `python -m synaptext.datacard` in the core env, as `audit` does; exit 0, 1 refused, 3 a reader's module is missing ([docs/data.md](../../docs/data.md)). `data example` writes a synthetic dataset (never real recordings) to try it on |
@@ -280,7 +283,7 @@ The documents, field by field (values in angle brackets are placeholders):
   the run step takes, from the committed records of the experiment (src/measure/estimate.rs): the median of their
   run times (each record's `invocations[].wall_secs` summed, else its `wall_secs`: steps in sequence), with the
   count. Where records name their card model, only those of the first `--gpu` card's model count; where none does,
-  every record counts and the line says "on cards not recorded" (`cards_recorded` false; no model is guessed).
+  every record counts and the line says "on GPUs not recorded" (`cards_recorded` false; no model is guessed).
   Null when no record states a run time. `measure`
   prints its `text` on stderr before the first step, and at exit 4 `error` ends with it.
 
@@ -328,7 +331,7 @@ What it checks:
   tolerance. A target that sets `tolerance_points` is an error when it is a count target, or when its
   experiment has no `tolerance_points` for it to replace (or no experiment lists its method).
 - **`results/`:** a `done` experiment without a non-smoke record in this checkout is a warning.
-- **Only upstream-run records in `results/`** ([docs/dev-layer.md](../../docs/dev-layer.md) section 4). Dev
+- **Only upstream-run records in `results/`** ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) section 4). Dev
   records stay in their project and in `$SYNAPTEXT_RUNS/_dev/`, so each of these is an error:
   - a record whose `kind` is `dev`, whose `lineage` is not `upstream`, that has a `comparison_dev`, or whose
     `raw_dir` lies under a `_dev` directory. A record without `kind` and `lineage` (every record written before
@@ -342,7 +345,7 @@ What it checks:
   - At the top of `results/`, only `index.json`, `index.csv`, family directories and, in the public repository,
     the `REDACTIONS.md` its export writes. Only OS clutter
     (`.DS_Store`) is skipped. JSON is read as `synaptext report` reads it, so Python's bare `NaN` is accepted.
-- **Method cards and protocols of the dev layer** ([docs/dev-layer.md](../../docs/dev-layer.md) sections 3.3
+- **Method cards and protocols of the dev layer** ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) sections 3.3
   and 3.4). Every `pipeline/zoo/<method>/method.toml` and `pipeline/protocols/<id>.toml` is read with unknown keys refused. Errors:
   - a card whose `id` is not its directory, whose `measured_in` or `control_runs` name no experiment of its family,
     whose `upstream.<name>.lock_key` is not pinned in `families/<family>/upstream.lock`, whose `upstream_tree` is not
@@ -397,9 +400,9 @@ check but cannot block a run.
 ```text
 $ synaptext list
 Experiments
-ID    STATUS   FAMILY            CORES      GPUS  DATASETS
-E1.1  done     inner_speech_eeg  30 (10x3)  0     ds003626 [complete]
-E1.2  done     inner_speech_eeg  12 (4x3)   0     ds003626 [complete]
+ID    TITLE                                     STATUS   FAMILY            CORES      GPUS  DATASETS
+E1.1  Held-out unit: trial vs session vs part…  done     inner_speech_eeg  30 (10x3)  0     ds003626 [complete]
+E1.2  Below-chance trial-CV null                done     inner_speech_eeg  12 (4x3)   0     ds003626 [complete]
 ...
 bench cores in use: 30 of 32 (live bench jobs)
 
@@ -408,6 +411,8 @@ NAME      SOURCES  DEST      MANIFEST OK/TOTAL  LICENSE
 ds003626  s3       ds003626  150/150            CC0
 ```
 
+- **`TITLE`** is the experiment's display name (`name` in `pipeline/experiments.toml`), cut to 40 characters with
+  "…"; `--json` gives `name` and the full `title`.
 - **`CORES`** is `procs × cores_per_proc` (shown as `cores (procs x cores_per_proc)`).
 - **Dataset state** comes from the manifest:
   - `complete` when every file is `ok`;
@@ -710,9 +715,13 @@ rewrites what lies between the markers. It shows only our own measured values. I
   pointer into the latest record of a `results/<family>/<method>/` directory (optionally filtered by a run-id tag), a
   list of pointers drawn as their mean. A detail row draws our measured value (a dot, with ±1 seed SD when the
   record has one) against the controls we ran on the same split: chance, permutation null mean, noise / zero /
-  shuffled input, a model trained and tested on noise, a constant prediction, another story's responses; each kind
-  has its own mark. Every detail row spans its metric's
-  whole scale, 0 to 1, with better to the right (a lower-is-better axis is turned around, and the row says so), and
+  shuffled input, input shifted in time against the target, a model trained and tested on noise, a constant
+  prediction, another story's responses; each kind has its own mark. A control that produced nothing to score (a null
+  value where its `samples` count is 0) is never drawn as a value: with output in none of its values it is a
+  labelled no-output mark beside the row ("noise: no output (0 samples)", in the README table, results/README.md and
+  docs/research.md too), and with output in some it is their mean and says how many gave none. Every detail row spans its metric's
+  whole scale, 0 to 1 (from below 0, rounded down to a tenth, when a value such as a correlation is negative; the
+  README figure's shared axis likewise), with better to the right (a lower-is-better axis is turned around, and the row says so), and
   the values are written at the right. Panels are grouped by family (the plan's phase, under the family's name in
   `pipeline/dashboard.toml`) in plan order; a panel whose record does not exist yet says "not yet run", and each
   family covered (`phases` in the file) lists, by display name, its plan experiments that have not started. A display
@@ -973,6 +982,12 @@ than the recorded run; each record lists the versions it ran with.
     time, never redistributed; env `foundation_ubm`. `prepare` runs on a card (the w2v-BERT extraction); `measure`
     runs the eight units one after another on one card (peak 12.7 GiB); the project's cluster job puts one unit on each of
     eight cards.
+  - E10.1 and E10.2, intracranial ECoG / sEEG, through `families/intracranial/setup.sh`. E10.1: Verwoert et al.
+    2022 sEEG from OSF nrgx6, one zip of 2.79 GB (CC BY 4.0); env `intracranial_verwoert` (torch 2.7.1+cu126), one
+    card (8 GiB). E10.2: Angrick et al. 2024 ECoG from OSF 49rt7, about 4.06 GB (CC BY 4.0); env
+    `intracranial_angrick` with the authors' LPCNet build (`need` lists the C compiler); one card and 48 cores, since
+    the run trains the three seeds at once and then replays the three closed-loop sessions in real time, six
+    replays at once (57 min in the project's cluster job on one A100 node).
 
 Supported means wired: the steps exist and the family script says it covers the experiment. Run end to end on a
 fresh machine so far: E1.1, E1.5 and E2.2, in one clean-machine job on 2026-12-11
@@ -994,13 +1009,14 @@ The others are not wired, and `measure` and `doctor` say why:
 |---|---|
 | E5.2–E5.6 | `families/semantic_fmri/setup.sh` covers them, but `synaptext run` runs the default stage `all`, which leaves out `models` (the subjects' word-rate and encoding models, a separate GPU fit; E5.6 also `models-imagined`), so decoding would stop on missing files; E5.4 recomputes from E5.2's and E5.3's saved scores. They are wired together with an end-to-end run (`recipes::NOT_FINISHABLE`, checked before the status, so they stay here now that they are done) |
 | E4.4, E4.6 | `families/listening_meg/setup.sh` covers them, but `synaptext run` runs `--stage all` (train, then eval), which needs the feature cache of run_brainmagick.py's CPU-only `--stage prepare`, a stage no step runs yet (`recipes::NOT_FINISHABLE`, checked before the status, so E4.6 stays here now that it is done) |
+| E4.5 | `families/listening_meg/setup.sh` sets it up as E4.4 (same env, data and prepare step), but `synaptext run E4.5` alone runs none of its controls: they are the stages of `pipeline/pipelines/e45_brainmagick.toml` and `run_e45_megxl.py`, which re-score E4.4's saved evaluations and E4.3's saved test predictions. E4.4 is not finishable yet, and `measure` has no step that runs an experiment's prerequisites first (`recipes::NOT_FINISHABLE`) |
 | other `planned` experiments (E4.10, E9.2, …) | their runs are not set up yet |
 | an experiment its family's `setup.sh` does not cover | the script's usage line (its `--check` exits 2) |
 | a family without `setup.sh` | `families/<family>/setup.sh` does not exist |
 
 ### The dev layer: `synaptext dev`, `synaptext train`, `synaptext test`, `synaptext compare`
 
-The development layer ([docs/dev-layer.md](../../docs/dev-layer.md)) runs a changed version of a
+The development layer ([docs/design/dev-layer.md](../../docs/design/dev-layer.md)) runs a changed version of a
 measured method (a *variant*: other knobs, a replaced class, commits on a fork of the upstream tree) against its
 *anchor* (the card's measurement recipe on the pinned tree), same protocol, same seeds, same machine. It never
 touches the measurement path: dev records go to the project's `records/` and to `$SYNAPTEXT_RUNS/_dev/`, never to
@@ -1024,7 +1040,7 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
   keys), the replaced symbols against the card's `hooks.replace`, the seeds and checkpoints, the fork (clean, its
   `synaptext/upstream` tree is the card's `upstream_tree`, edits to protected paths declared), or for the anchor the pinned
   clone (a card with no patch series) or the patched worktree `upstream/_patched/<dir>` (its staged tree must be the
-  card's `upstream_tree`). The resolved config (`synaptext.dev_resolved/1`, docs/dev-layer.md 3.12) names everything a run depends on; its
+  card's `upstream_tree`). The resolved config (`synaptext.dev_resolved/1`, docs/design/dev-layer.md 3.12) names everything a run depends on; its
   hash of the anchor's inputs is the anchor key, under which the anchor's runs are kept
   (`$SYNAPTEXT_RUNS/_dev/_anchors/<key>/<run_id>/`). A variant's raw outputs go to `$SYNAPTEXT_RUNS/_dev/<project>/<config>/<run_id>/`
   and its records to `<project>/records/<config>/<run_id>/<split>/` (`record.json`, `units.jsonl.gz`).
@@ -1245,13 +1261,19 @@ include = ['^data/']
 ```
 
 **`dryad`**: a Dryad dataset by DOI. Listing is anonymous. Downloads need a bearer token, read from the
-environment variable named by `token_env`.
+environment variable named by `token_env`. When that variable is unset and the source names `client_id_env` and
+`client_secret_env` (both or neither), the client id and secret of a Dryad API application are read from those
+instead, and a fresh token is minted from them (`POST https://datadryad.org/oauth/token`) for every download request:
+a token expires within hours, before a large file finishes. The id and secret go only to that endpoint, the token
+only to `https://datadryad.org`, and none of them is ever printed.
 
 ```toml
 [[source]]
 kind = "dryad"
 doi = "10.5061/dryad.xxxxxxxx"     # placeholder
 token_env = "DRYAD_TOKEN"          # the token itself never goes in the file
+client_id_env = "DRYAD_ID"         # optional, with client_secret_env
+client_secret_env = "DRYAD_SECRET"
 ```
 
 **`http`**: explicit URLs. Give at least a size or a checksum for each file, so it can be verified.

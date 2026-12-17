@@ -1,4 +1,4 @@
-"""An example plugin: one metric, one splitter, one control, one protocol template and one method card.
+"""An example plugin: two metrics, one splitter, one control, one protocol template and one method card.
 
 Its entry points (pyproject.toml) name it `example`, so its contributions are `example:cer.example@1` and so on:
 - `synaptext_example_plugin.plugin:plugin` for the core env (`synaptext plugins list`, protocols, compare, zoo);

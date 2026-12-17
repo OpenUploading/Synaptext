@@ -899,9 +899,10 @@ def _body(text, name):
 
 
 def test_e44_and_e46_build_and_check_one_env_the_same_way():
-    """E4.6 maps to E4.4's env (bm), and nothing that builds or checks an env depends on the experiment."""
+    """E4.6 maps to E4.4's env (bm), as E4.5 does, and nothing that builds or checks an env depends on the
+    experiment."""
     text = SETUP.read_text()
-    assert re.search(r"^\s*E4\.4\|E4\.6\) ENV=bm ;;", text, re.M)
+    assert re.search(r"^\s*E4\.4\|(E4\.5\|)?E4\.6\) ENV=bm ;;", text, re.M)
     for f in ("clones_of", "env_inputs", "env_done", "build_env", "step_env"):
         assert "TARGET" not in _body(text, f), f
     for f in ("prepare_done", "step_prepare"):           # E4.6 branches off before E4.4's own lines
@@ -1135,6 +1136,8 @@ def test_azure_brennan_orchestrates_nothing_itself():
     assert "az_stage" not in code and not re.search(r"&\s*$", code, re.M) and "wait" not in code.split()
     assert sum("pipeline run" in x for x in lines) == 1
     assert lines[-1] == '"$BENCH" pipeline run "pipeline/pipelines/$PIPELINE.toml"'
-    assert lines[-2] == 'PIPELINE=brennan; [[ "${BRENNAN_SMOKE:-}" == 1 ]] && PIPELINE=brennan_smoke'
+    assert 'PIPELINE=brennan; [[ "${BRENNAN_SMOKE:-}" == 1 ]] && PIPELINE=brennan_smoke' in lines
+    # The argument `controls` picks E4.6 trained again with its input controls; nothing else picks a pipeline.
+    assert set(re.findall(r"\bPIPELINE=(\w+)", code)) == {"brennan", "brennan_smoke", "input_controls_e46_retrain"}
     assert 'bash "$HERE/setup.sh" prepare E4.6\n' in code + "\n" and 'setup.sh" prepare E4.6 --check' in code
     assert 'bash "$HERE/setup.sh" env E4.6\n' in code   # setup.sh only

@@ -6,8 +6,8 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 14 experiments, 88 quantities: 87 measured, 1 not yet run; 16 runs.
-- **Measured, no published value:** 2 experiments, 6 quantities; 2 runs.
+- **Measured:** 15 experiments, 89 quantities: 88 measured, 1 not yet run; 18 runs.
+- **Measured, no published value:** 3 experiments, 8 quantities; 3 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
 ## Reading · EEG → text
@@ -45,10 +45,10 @@ How the null is built: the pairing of generated text and reference sentence dera
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| 24-way identification | nway24 | sentence | 0.1013 | — | chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 · shuffled 0.074 | 1 |
-| BLEU-1 (MTV) | bleu1_mtv | sentence | 0.2646 | — | noise 0.180 · zero 0.171 · shuffled 0.231 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| sentence retrieval | 24-way sentence match after text generation | nway24 | sentence | 0.1013 | — | chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 · shuffled 0.074 | 1 |
+| open-vocabulary sentence decoding | BLEU-1 (MTV) | bleu1_mtv | sentence | 0.2646 | — | noise 0.180 · zero 0.171 · shuffled 0.231 | 1 |
 
 Setup:
 
@@ -59,7 +59,7 @@ Setup:
 
 <a id="E2.2"></a>
 
-### EEG-To-Text · ZuCo 1.0 <sub>E2.2</sub>
+### Wang & Ji EEG-To-Text · ZuCo 1.0 <sub>E2.2</sub>
 
 Method: EEG-To-Text, trained on ZuCo 1.0 (Wang & Ji 2022) · Data: ZuCo 1.0 · held-out unit: sentence within task (partial overlap) · 2 measured · run: [20261204T131905Z-e22](reading_eeg/eeg_to_text_wang_e22/20261204T131905Z-e22.json) · 3 seeds.
 
@@ -70,10 +70,10 @@ Method: EEG-To-Text, trained on ZuCo 1.0 (Wang & Ji 2022) · Data: ZuCo 1.0 · h
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | 0.3766 | 0.0045 | noise 0.375 · zero 0.374 · shuffled 0.376 | 1 |
-| generation · BLEU-1, NLTK on subwords | bleu1_nltk_bpe | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | 0.0875 | 0.0107 | noise 0.106 · zero 0.080 · shuffled 0.088 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| controlled sentence decoding | teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | 0.3766 | 0.0045 | noise 0.375 · zero 0.374 · shuffled 0.376 | 1 |
+| open-vocabulary sentence decoding | generation · BLEU-1, NLTK on subwords | bleu1_nltk_bpe | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split) | 0.0875 | 0.0107 | noise 0.106 · zero 0.080 · shuffled 0.088 | 1 |
 
 Setup:
 
@@ -87,7 +87,7 @@ Setup:
 
 <a id="E2.3"></a>
 
-### EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0) <sub>E2.3</sub>
+### Wang & Ji EEG-To-Text · authors' recipe (ZuCo 1.0 + 2.0) <sub>E2.3</sub>
 
 Method: EEG-To-Text, the paper's recipe (Wang & Ji 2022) · Data: ZuCo 1.0 + ZuCo 2.0 · held-out unit: sentence within task (partial overlap) · 2 measured · run: [20261208T224706Z-e23](reading_eeg/eeg_to_text_wang_e23/20261208T224706Z-e23.json) · 3 seeds.
 
@@ -98,9 +98,9 @@ Method: EEG-To-Text, the paper's recipe (Wang & Ji 2022) · Data: ZuCo 1.0 + ZuC
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe | sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own) | 0.4039 | 0.0015 | noise 0.401 · zero 0.403 · shuffled 0.404 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| controlled sentence decoding | teacher forcing · BLEU-1, NLTK on subwords | bleu1_nltk_bpe | sentence within task (partial overlap: 4 of 106 test sentences in training, 3 of NR v2.0's 36 in its own) | 0.4039 | 0.0015 | noise 0.401 · zero 0.403 · shuffled 0.404 | 1 |
 
 Setup:
 
@@ -113,9 +113,9 @@ Setup:
 
 <a id="E2.4"></a>
 
-### NeuSpeech · BART and T5 <sub>E2.4</sub>
+### Jo et al. · BART and T5 (ZuCo 1.0) <sub>E2.4</sub>
 
-Method: NeuSpeech BART and T5 (Jo et al. 2026) · Data: ZuCo 1.0 · held-out unit: sentence within task (partial overlap) · 16 measured · run: [20261208T224706Z-e24](reading_eeg/neuspeech_e24/20261208T224706Z-e24.json) · 3 seeds.
+Method: BART and T5 (Jo et al. 2026; code: NeuSpeech/EEG-To-Text) · Data: ZuCo 1.0 · held-out unit: sentence within task (partial overlap) · 16 measured · run: [20261208T224706Z-e24](reading_eeg/neuspeech_e24/20261208T224706Z-e24.json) · 3 seeds.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
@@ -138,10 +138,10 @@ Method: NeuSpeech BART and T5 (Jo et al. 2026) · Data: ZuCo 1.0 · held-out uni
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| BART · teacher forcing · BLEU-1 | bleu1 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | 0.3885 | 0.0045 | noise 0.389 · zero 0.389 · shuffled 0.388 · noise-trained 0.394 | 1 |
-| T5 · teacher forcing · BLEU-1 | bleu1 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | 0.4358 | 0.0011 | noise 0.433 · zero 0.435 · shuffled 0.435 · noise-trained 0.435 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| controlled sentence decoding | BART · teacher forcing · BLEU-1, NLTK on subwords | bleu1 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | 0.3885 | 0.0045 | noise 0.389 · zero 0.389 · shuffled 0.388 · noise-trained 0.394 | 1 |
+| controlled sentence decoding | T5 · teacher forcing · BLEU-1, NLTK on subwords | bleu1 | sentence within task (partial overlap: 7 of 112 test sentences in another task's training split, same split as E2.2) | 0.4358 | 0.0011 | noise 0.433 · zero 0.435 · shuffled 0.435 · noise-trained 0.435 | 1 |
 
 Setup:
 
@@ -155,28 +155,31 @@ Setup:
 
 <a id="E2.5"></a>
 
-### Sentence-disjoint retrain <sub>E2.5</sub>
+### Wang & Ji BART · revised ZuCo split <sub>E2.5</sub>
 
-Method: Sentence-disjoint split (Yin et al. 2025) · Data: ZuCo 1.0 · held-out unit: sentence · 1 measured · run: [20261208T224706Z-e25](reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json) · 3 seeds.
+Method: Wang & Ji BART (Wang & Ji 2022) on the revised ZuCo split (Synaptext: families/reading_eeg/SPEC.md, C4 split); compared with Yin et al. 2025 · Data: ZuCo 1.0 · held-out unit: sentence · 1 measured · run: [20261208T224706Z-e25](reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json) · 3 seeds.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| Wang BART · teacher forcing · word BLEU-1: E2.2 split minus sentence-disjoint split (a difference) | bleu1 | sentence | 12 participants | 0.0046 | — | 1 | 20261208T224706Z-e25 |
+| Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split (a difference) | bleu1 | sentence | 12 participants | 0.0046 | — | 1 | 20261208T224706Z-e25 |
 
 Also in the run record:
 
 | quantity | measured | run |
 |---|---:|---|
-| Wang BART · teacher forcing · word BLEU-1: E2.2 split minus sentence-disjoint split | 0.46 points | 20261208T224706Z-e25 |
-| T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus sentence-disjoint split | 0.91 points | 20261208T224706Z-e25 |
-| Wang BART · generation · word BLEU-1: E2.2 split minus sentence-disjoint split | −0.97 points | 20261208T224706Z-e25 |
-| T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus sentence-disjoint split | 1.76 points | 20261208T224706Z-e25 |
+| Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split | 0.46 points | 20261208T224706Z-e25 |
+| T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split | 0.91 points | 20261208T224706Z-e25 |
+| Wang & Ji BART · generation · word BLEU-1: E2.2 split minus revised ZuCo split | −0.97 points | 20261208T224706Z-e25 |
+| T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split | 1.76 points | 20261208T224706Z-e25 |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| Wang BART · teacher forcing · word BLEU-1 | bleu1 | sentence (disjoint across tasks) | 0.2424 | 0.0036 | noise 0.246 · zero 0.240 · shuffled 0.241 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| controlled sentence decoding | Wang & Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows | bleu1 | sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label | 0.2424 | 0.0036 | noise 0.246 · zero 0.240 · shuffled 0.241 | 1 |
+| controlled sentence decoding | Wang & Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored | bleu1 | sentence, revised ZuCo split: the 844 of 1,068 test rows that share no training or validation label | 0.2480 | 0.0120 | noise 0.252 · zero 0.246 · shuffled 0.247 | 1 |
+
+Re-scored from run 20261208T224706Z-e25's saved outputs, with no retraining: [docs/audits/e25-rescore/e25-rescore.json](../docs/audits/e25-rescore/e25-rescore.json).
 
 Setup:
 
@@ -214,10 +217,10 @@ How the null is built: the pairing of generated text and reference sentence dera
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| 24-way identification | nway24 | sentence | 0.0999 | — | chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 · shuffled 0.070 | 1 |
-| BLEU-1 (MTV) | bleu1_mtv | sentence | 0.2054 | — | noise 0.136 · zero 0.123 · shuffled 0.180 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| sentence retrieval | 24-way sentence match after text generation | nway24 | sentence | 0.0999 | — | chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 · shuffled 0.070 | 1 |
+| open-vocabulary sentence decoding | BLEU-1 (MTV) | bleu1_mtv | sentence | 0.2054 | — | noise 0.136 · zero 0.123 · shuffled 0.180 | 1 |
 
 Setup:
 
@@ -244,9 +247,9 @@ How the null is built: the saved test predictions circularly shifted against the
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| speech vs silence · F1 | f1_speech | session | 0.9004 | 0.0009 | chance 0.774 · constant 0.869 · noise 0.879 · shuffled 0.878 | 2 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| speech detection | speech vs silence · F1 | f1_speech | session | 0.9004 | 0.0009 | chance 0.774 · constant 0.869 · noise 0.879 · shuffled 0.878 | 2 |
 
 Setup:
 
@@ -272,9 +275,9 @@ How the null is built: the saved test predictions circularly shifted against the
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| 39 phonemes · micro-F1 | f1_micro | session | 0.1189 | 0.0002 | chance 0.044 · constant 0.103 · noise 0.085 · zero 0.103 · shuffled 0.087 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| phoneme classification | 39 phonemes · micro-F1 | f1_micro | session | 0.1189 | 0.0002 | chance 0.044 · constant 0.103 · noise 0.085 · zero 0.103 · shuffled 0.087 | 1 |
 
 Setup:
 
@@ -299,10 +302,10 @@ How the null is built: the test words permuted across test samples, the predicti
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.6175 | 0.0022 | chance 0.200 · null 0.200 · noise 0.200 | 1 |
-| 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.5600 | 0.0126 | chance 0.200 · null 0.200 · noise 0.199 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| word retrieval | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.6175 | 0.0022 | chance 0.200 · null 0.200 · noise 0.200 | 1 |
+| word retrieval | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.5600 | 0.0126 | chance 0.200 · null 0.200 · noise 0.199 | 1 |
 
 Setup:
 
@@ -332,9 +335,9 @@ How the null is built: the true segment labels permuted across test samples, the
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| segment retrieval · top-10 | top10 | segment | 0.6961 | 0.0031 | chance 0.0070 · null 0.0070 · noise 0.0074 · zero 0.0070 · shuffled 0.0074 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| audio retrieval | segment retrieval · top-10 | top10 | segment | 0.6961 | 0.0031 | chance 0.0070 · null 0.0070 · noise 0.0074 · zero 0.0070 · shuffled 0.0074 | 1 |
 
 Setup:
 
@@ -349,20 +352,20 @@ Setup:
 
 ### brainmagick · Brennan EEG segment retrieval <sub>E4.6</sub>
 
-Method: brainmagick segment retrieval, EEG (Défossez et al. 2023) · Data: Brennan & Hale 2019 EEG · held-out unit: segment · 2 measured · run: [20261210T230736Z-all](listening_meg/brainmagick_brennan/20261210T230736Z-all.json) · 3 seeds.
+Method: brainmagick segment retrieval, EEG (Défossez et al. 2023) · Data: Brennan & Hale 2019 EEG · held-out unit: segment · 2 measured · runs: [20261210T230736Z-all](listening_meg/brainmagick_brennan/20261210T230736Z-all.json), [20261214T054254Z-all](listening_meg/brainmagick_brennan/20261214T054254Z-all.json) · 3 seeds.
 
 How the null is built: the true segment labels permuted across test samples, the saved probabilities fixed, 1,000 times per seed.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| all | top1 | segment | 31 of 33 participants | 0.0481 | 0.0080 | 1 | 20261210T230736Z-all |
-| all | top10 | segment | 31 of 33 participants | 0.2447 | 0.0256 | 1 | 20261210T230736Z-all |
+| all | top1 | segment | 31 of 33 participants | 0.0492 | 0.0201 | 2 | 20261214T054254Z-all |
+| all | top10 | segment | 31 of 33 participants | 0.2442 | 0.0591 | 2 | 20261214T054254Z-all |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| segment retrieval · top-10 | top10 | segment | 0.2447 | 0.0256 | chance 0.053 · null 0.053 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| audio retrieval | segment retrieval · top-10 | top10 | segment | 0.2442 | 0.0591 | chance 0.053 · null 0.053 · noise 0.055 · zero 0.053 · shuffled 0.055 | 2 |
 
 Setup:
 
@@ -397,11 +400,11 @@ How the null is built: 200 word sequences from the same language model at the pr
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| S1 · BERTScore | bertscore | story | 0.8068 | — | null 0.790 | 1 |
-| S1 · WER | wer | story | 0.9342 | — | null 0.966 | 1 |
-| S1 · BERTScore · models refit on the GPU | bertscore | story | 0.8048 | — | shuffled 0.791 · substitute 0.790 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| continuous semantic decoding | S1 · BERTScore | bertscore | story | 0.8068 | — | null 0.790 | 1 |
+| continuous semantic decoding | S1 · WER | wer | story | 0.9342 | — | null 0.966 | 1 |
+| continuous semantic decoding | S1 · BERTScore · models refit on the GPU | bertscore | story | 0.8048 | — | shuffled 0.791 · substitute 0.790 | 1 |
 
 Setup:
 
@@ -443,10 +446,10 @@ How the null is built: 200 word sequences from the same language model at the pr
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| S2 · BERTScore | bertscore | story | 0.8086 | — | null 0.790 · shuffled 0.793 · substitute 0.791 | 1 |
-| S3 · BERTScore | bertscore | story | 0.8109 | — | null 0.790 · shuffled 0.794 · substitute 0.791 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| continuous semantic decoding | S2 · BERTScore | bertscore | story | 0.8086 | — | null 0.790 · shuffled 0.793 · substitute 0.791 | 1 |
+| continuous semantic decoding | S3 · BERTScore | bertscore | story | 0.8109 | — | null 0.790 · shuffled 0.794 · substitute 0.791 | 1 |
 
 Setup:
 
@@ -503,6 +506,48 @@ How the null is built: 200 fresh word sequences from the same language model at 
 
 10 of 24 values with a preregistered bound are at or above it.
 
+## Intracranial · ECoG / sEEG
+
+Data: Verwoert et al. 2022.
+
+<a id="E10.1"></a>
+
+### Verwoert 2022 · sEEG → spectrogram (linear) <sub>E10.1</sub>
+
+Method: Verwoert et al. 2022 · Data: Verwoert et al. 2022 SingleWordProductionDutch-iBIDS · held-out unit: contiguous tenth of the recording · 2 measured, no published value · run: [20261214T095216Z-e101](intracranial/verwoert_linear/20261214T095216Z-e101.json) · 3 seeds.
+
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| speech reconstruction | 10 participants · 23-bin spectrogram | Pearson r | contiguous tenth of the recording | 0.6936 | — | null 0.291 · noise 0.0006 · shuffled -0.0007 | 1 |
+| speech reconstruction | 995 word segments · own word | Pearson r | contiguous tenth of the recording | 0.6766 | — | null 0.444 | 1 |
+
+<a id="E10.2"></a>
+
+### Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) <sub>E10.2</sub>
+
+Method: Angrick et al. 2024 · Data: Angrick et al. 2024 CortiCom ALS ECoG · held-out unit: day · 1 measured · run: [20261214T112304Z-e102](intracranial/angrick_delayed_synthesis/20261214T112304Z-e102.json) · 3 seeds.
+
+| condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
+|---|---|---|---|---:|---:|---:|---|
+| online | mel80_r | day | 1 participant, 3 closed-loop sessions | 0.6011 | 0.0097 | 1 | 20261214T112304Z-e102 |
+
+Our controls on the same split, as the README figure and the detail figure draw them:
+
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| speech reconstruction | 3 closed-loop sessions · every sample | mel80_r | closed-loop session | 0.6011 | 0.0097 | null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | 1 |
+
+Setup:
+
+- the models are trained again, once per seed (0, 1, 2; upstream sets no seed); the participant heard the authors' own models in the closed-loop sessions
+- each closed-loop session is replayed offline from its recorded .mat through the authors' development_amplifier.py and decode_online.py, in real time on one node, not run live; the ZMQ port is set per replay (patches angrick-0001, angrick-0002)
+- ezmsg 3.1.0, the first public release, with the bench's ezmsg.eeg TimeSeriesMessage (angrick_ezmsg_eeg.py), not the authors' unreleased ezmsg 3.0.0 and its eeg extension
+- LPCNet built from xiph/LPCNet@2159b4f with its pretrained weights lpcnet_data-72061bc (sha256 pinned in setup.sh) by the authors' setup.py, with a no-op valgrind/memcheck.h (angrick_valgrind_memcheck.h) for the one codebook tool that includes it; the nodes have no valgrind headers
+- the contamination analysis (replicate.sh stage 1, MATLAB) is not run; the contaminated channels stored in the recordings are used as the authors' code reads them
+- the two OSF recordings of 2022-10-27 (one training run and its syllable-repetition recording) store `states` as a bare vector that the authors' code cannot index; it is read as StimulusCode in a converted copy, after a check that it is one (angrick_replay.py mirror); prepare_corpus.py sees the offline days' syllable-repetition recordings only
+- the OSF microphone recordings hold 4 bytes per sample, while the authors' LPC encoder takes 16-bit PCM only: the offline days' audio is converted to int16 by a standard conversion before prepare_corpus.py (angrick_replay.py mirror, one log line per file); the score is unaffected, since a log-mel Pearson r does not change with the waveform's scale
+- 1 more note compares the setup with the paper's; it is in the run record.
+
 ## Foundation models
 
 Data: NeuralBench-EEG typing (DECOMEG).
@@ -515,11 +560,11 @@ Method: Universal Brain Model Base v0.1 on NeuralBench-EEG typing · Data: DECOM
 
 How the null is built: the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and typed sentence, and over all test windows.
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
-| linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
-| AP-FT · participant held out | balanced accuracy | participant | 0.0456 | — | chance 0.034 · null 0.037 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| keystroke classification | AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
+| keystroke classification | linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
+| keystroke classification | AP-FT · participant held out | balanced accuracy | participant | 0.0456 | — | chance 0.034 · null 0.037 | 1 |
 
 <a id="E9.2"></a>
 
@@ -543,11 +588,11 @@ Method: Universal Brain Model Base v0.1 on NeuralBench-EEG speech · Data: Brenn
 
 How the null is built: the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and sentence, and over all test windows.
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
-| linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
-| AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · sentence null 0.539 | 1 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| word retrieval | AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
+| word retrieval | linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
+| word retrieval | AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · within-sentence null 0.539 | 1 |
 
 ## Inner-speech leakage audit (ours)
 
@@ -573,14 +618,14 @@ How the null is built: the labels permuted within each session, 1,000 times per 
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
-| quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
-|---|---|---|---:|---:|---|---:|
-| inner · trial CV | balanced accuracy | trial | 0.2224 | — | chance 0.250 | 2 |
-| inner · session held out | balanced accuracy | session | 0.2633 | — | chance 0.250 · null 0.250; 1 of 10 participants above the permutation null (p < 0.05, each) | 2 |
-| inner · participant held out | balanced accuracy | participant | 0.2516 | — | chance 0.250 | 2 |
-| pronounced · trial CV | balanced accuracy | trial | 0.4122 | — | chance 0.250 | 2 |
-| pronounced · session held out | balanced accuracy | session | 0.3214 | — | chance 0.250 · null 0.250; 7 of 10 participants above the permutation null (p < 0.05, each) | 2 |
-| pronounced · participant held out | balanced accuracy | participant | 0.2547 | — | chance 0.250 | 2 |
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| word classification | inner · trial CV | balanced accuracy | trial | 0.2224 | — | chance 0.250 | 2 |
+| word classification | inner · session held out | balanced accuracy | session | 0.2633 | — | chance 0.250 · null 0.250; 1 of 10 participants above the permutation null (p < 0.05, each) | 2 |
+| word classification | inner · participant held out | balanced accuracy | participant | 0.2516 | — | chance 0.250 | 2 |
+| word classification | pronounced · trial CV | balanced accuracy | trial | 0.4122 | — | chance 0.250 | 2 |
+| word classification | pronounced · session held out | balanced accuracy | session | 0.3214 | — | chance 0.250 · null 0.250; 7 of 10 participants above the permutation null (p < 0.05, each) | 2 |
+| word classification | pronounced · participant held out | balanced accuracy | participant | 0.2547 | — | chance 0.250 | 2 |
 
 Setup:
 

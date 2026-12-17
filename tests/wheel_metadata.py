@@ -15,6 +15,8 @@ Standard library only, so it runs in any Python >= 3.8. One line per check, "ok"
 - Entry points: the binary `synaptext` under `<name>-<version>.data/scripts/`.
 - The snapshot: `share/synaptext/snapshot/` with COMMIT, pipeline/experiments.toml and pyproject.toml, and no file from a
   build stage, a git directory, a Python cache or an env file.
+- The Python package: `synaptext/` under `<name>-<version>.data/purelib/`, which installers put into site-packages, with
+  `__init__.py` and a `_version.py` that gives the wheel's version.
 - Size: under PyPI's default limit of 100 MiB.
 """
 import argparse
@@ -68,6 +70,8 @@ def check(wheel, version, platform=None):
         dist = f"{m['n']}-{m['v']}.dist-info"
         meta_raw = z.read(f"{dist}/METADATA").decode("utf-8") if f"{dist}/METADATA" in names else ""
         wheel_raw = z.read(f"{dist}/WHEEL").decode("utf-8") if f"{dist}/WHEEL" in names else ""
+        pkg = f"{m['n']}-{m['v']}.data/purelib/synaptext/"
+        version_raw = z.read(pkg + "_version.py").decode("utf-8") if pkg + "_version.py" in names else ""
         size = sum(i.file_size for i in z.infolist())
     add(meta_raw, f"{dist}/METADATA is present")
     add(wheel_raw, f"{dist}/WHEEL is present")
@@ -98,7 +102,11 @@ def check(wheel, version, platform=None):
     snap = f"{m['n']}-{m['v']}.data/data/share/synaptext/snapshot/"
     for rel in ("COMMIT", "pipeline/experiments.toml", "pyproject.toml"):
         add(snap + rel in names, f"snapshot has {rel}")
-    bad = [n for n in names if FORBIDDEN.search(n)]
+    add(pkg + "__init__.py" in names, f"python package: {pkg}__init__.py")
+    pv = re.search(r'^__version__ = "([^"]+)"$', version_raw, re.M)
+    add(pv and pv.group(1) == version,
+        f"python package: _version.py gives {pv.group(1) if pv else 'no __version__'}, the wheel's {version}")
+    bad =[n for n in names if FORBIDDEN.search(n)]
     add(not bad, f"no build stage, git, cache or env file in the wheel ({', '.join(bad[:5]) or 'none'})")
     add(size < PYPI_LIMIT, f"unpacked size {size / 2**20:.1f} MiB is under PyPI's 100 MiB default")
     return out

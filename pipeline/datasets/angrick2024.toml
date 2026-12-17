@@ -1,0 +1,11 @@
+name = "angrick2024"
+description = "Angrick et al. 2024 CortiCom ALS ECoG (one participant, two 8x8 grids) with 16 kHz speech audio: keyword reading train/validation/test days, online sessions and syllable repetition, OSF 49rt7 (132 files, about 4.06 GB), each checked against the OSF API's hashes (families/intracranial/SPEC.md)"
+license = "CC-BY-4.0"
+dest = "angrick2024"
+
+[[source]]
+kind = "osf"
+node = "49rt7"
+folder = ""
+recursive = true
+dest_subdir = "download"

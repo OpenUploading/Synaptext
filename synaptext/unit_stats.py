@@ -4,7 +4,7 @@ The scorer that writes a run's `units.jsonl.gz` and `synaptext compare` (synapte
 same way. This module is that one definition. It is stdlib only and Python 3.8 compatible, so a scorer running in a
 method env (the Wang env is Python 3.8) can import it as well as the core env.
 
-A metric key in a record's `units.metrics` declares its aggregation (docs/dev-layer.md, "Comparison sidecars"):
+A metric key in a record's `units.metrics` declares its aggregation (docs/design/dev-layer.md, "Comparison sidecars"):
 
   corpus_bleu, order N  stats [m_1..m_N, c_1..c_N, hyp_len, ref_len] per unit: clipped n-gram matches and candidate
                         n-gram counts for n = 1..N, hypothesis and reference length in tokens. Tokens are

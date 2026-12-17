@@ -38,6 +38,11 @@ name = "Inner speech · EEG"
 data = "Nieto et al. 2022"
 
 [[family]]
+id = "intracranial"
+name = "Intracranial · ECoG / sEEG"
+data = "Verwoert et al. 2022"
+
+[[family]]
 id = "foundation"
 name = "Foundation models"
 data = "NeuralBench-EEG typing (DECOMEG)"
@@ -67,28 +72,28 @@ method = "EEG-To-Text, trained on ZuCo 1.0 (Wang & Ji 2022)"
 [experiment."E2.3"]
 method = "EEG-To-Text, the paper's recipe (Wang & Ji 2022)"
 [experiment."E2.4"]
-method = "NeuSpeech BART and T5 (Jo et al. 2026)"
+method = "BART and T5 (Jo et al. 2026; code: NeuSpeech/EEG-To-Text)"
 [experiment."E2.5"]
-method = "Sentence-disjoint split (Yin et al. 2025)"
+method = "Wang & Ji BART (Wang & Ji 2022) on the revised ZuCo split (Synaptext: families/reading_eeg/SPEC.md, C4 split); compared with Yin et al. 2025"
 # The compared row is a difference, not a score: name it so in its condition cell.
-conditions = { wang_drop_tf = "Wang BART · teacher forcing · word BLEU-1: E2.2 split minus sentence-disjoint split (a difference)" }
+conditions = { wang_drop_tf = "Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split (a difference)" }
 # BLEU-1 (`bleu1`) of the model trained and tested on E2.2's split (E2.4's for T5) minus the same model trained and
-# tested on the sentence-disjoint split (run_e25.py `summary/<model>_drop_<mode>`). `bleu1` is torchmetrics BLEU on
-# words for Wang BART and NeuSpeech's NLTK corpus BLEU on subwords for T5 (families/reading_eeg/SPEC.md).
+# tested on the revised ZuCo split (run_e25.py `summary/<model>_drop_<mode>`). `bleu1` is torchmetrics BLEU on
+# words for Wang & Ji BART and NLTK corpus BLEU on subwords for Jo et al.'s T5 (families/reading_eeg/SPEC.md).
 [[experiment."E2.5".quantity]]
-label = "Wang BART · teacher forcing · word BLEU-1: E2.2 split minus sentence-disjoint split"
+label = "Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split"
 at = "/summary/wang_drop_tf/bleu1"
 scale = "points"
 [[experiment."E2.5".quantity]]
-label = "T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus sentence-disjoint split"
+label = "T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split"
 at = "/summary/t5_drop_tf/bleu1"
 scale = "points"
 [[experiment."E2.5".quantity]]
-label = "Wang BART · generation · word BLEU-1: E2.2 split minus sentence-disjoint split"
+label = "Wang & Ji BART · generation · word BLEU-1: E2.2 split minus revised ZuCo split"
 at = "/summary/wang_drop_ar/bleu1"
 scale = "points"
 [[experiment."E2.5".quantity]]
-label = "T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus sentence-disjoint split"
+label = "T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split"
 at = "/summary/t5_drop_ar/bleu1"
 scale = "points"
 [experiment."E2.6"]

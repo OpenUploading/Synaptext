@@ -1,4 +1,4 @@
-"""Golden snapshots of the reading-EEG Wang runners: E2.2, E2.3 and E2.5 (docs/dev-layer.md section 4, decision 2).
+"""Golden snapshots of the reading-EEG Wang runners: E2.2, E2.3 and E2.5 (docs/design/dev-layer.md section 4, decision 2).
 
 Each runner's main() runs here as `synaptext run <id> --gpu <card> -- <args>` would start it, with every `bash -c` it
 starts stubbed: no GPU, no data, no wang env. The stubs write the files the runner reads back (checkpoint and config
@@ -17,7 +17,7 @@ dev layer may change these runners only in the ways decision 2 permits (an expli
 sidecars, lineage), and each such change must leave these snapshots unchanged.
 
 The goldens were generated from main fcebe32's unchanged runner code. A PR that changes a golden shows the
-diff of the golden in its description and names which permitted change (docs/dev-layer.md section 4, decision 2)
+diff of the golden in its description and names which permitted change (docs/design/dev-layer.md section 4, decision 2)
 it is; a golden is never regenerated to make a failing test pass without that.
 
 Not covered here: the per-seed stages of pipeline/pipelines/zuco.toml (`--resume --seeds N [--methods wang]`) and

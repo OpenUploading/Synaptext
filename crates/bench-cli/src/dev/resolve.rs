@@ -1,4 +1,4 @@
-//! A dev config resolved against its card and protocol (docs/dev-layer.md 3.12): the checks of `synaptext dev check`, and
+//! A dev config resolved against its card and protocol (docs/design/dev-layer.md 3.12): the checks of `synaptext dev check`, and
 //! the `resolved.json` (schema `synaptext.dev_resolved/1`) the card's driver reads. Nothing here starts a process other
 //! than git.
 

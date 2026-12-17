@@ -1,0 +1,189 @@
+name = "braintreebank"
+description = "Brain Treebank (Wang et al. 2024): sEEG of 10 participants watching movies, 26 sessions (one zipped HDF5 each) and the side files (localization, timings, metadata, electrode labels, annotations, transcripts, parse trees, movie frames), braintreebank.dev direct HTTP, 145,092,010,697 bytes in all. The host lists no checksums: each file's size and sha256 are pinned from the first download, job funny_heart_2xr4ypd94s on 2026-12-14 (families/intracranial/SPEC.md)"
+license = "CC-BY-4.0"
+dest = "braintreebank"
+
+[[source]]
+kind = "http"
+dest_subdir = "download"
+
+[[source.file]]
+url = "https://braintreebank.dev/data/localization.zip"
+path = "localization.zip"
+size = 453364
+sha256 = "e376cc971f9489e568c84c17300f07c3a8c248c6c2436ac3b46d803651b88581"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_timings.zip"
+path = "subject_timings.zip"
+size = 36636034
+sha256 = "bbee469c94f8254592140caa5c7c3a6e857ce872e340a34b2f355c78526327a9"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_metadata.zip"
+path = "subject_metadata.zip"
+size = 7944
+sha256 = "8d1d48fcf30876601e41da88cea693608594bfb6ef5214437368954438c66b60"
+[[source.file]]
+url = "https://braintreebank.dev/data/electrode_labels.zip"
+path = "electrode_labels.zip"
+size = 7917
+sha256 = "68790f9359305be87e62b4b8f1f168ec4e5f8a5bf9f9470a4f2817db6ab19b4d"
+[[source.file]]
+url = "https://braintreebank.dev/data/speaker_annotations.zip"
+path = "speaker_annotations.zip"
+size = 839348
+sha256 = "206df25196c6346f77227bae5b58e7d4bb98695c952517db09418844b906cb77"
+[[source.file]]
+url = "https://braintreebank.dev/data/scene_annotations.zip"
+path = "scene_annotations.zip"
+size = 3864630
+sha256 = "358c4f907b56a15d7f23bfc2b8577c911b8151362502d571a63d3b0e58bba397"
+[[source.file]]
+url = "https://braintreebank.dev/data/transcripts.zip"
+path = "transcripts.zip"
+size = 480207996
+sha256 = "d9dfc526c6b8f337535b06f846e80c6e541b5b56848174a439de8749ffebe203"
+[[source.file]]
+url = "https://braintreebank.dev/data/trees.zip"
+path = "trees.zip"
+size = 3732468
+sha256 = "1b49e16a00b40e7e52c5b32049e46baee08760df8bcc9ddec041679bd401b940"
+[[source.file]]
+url = "https://braintreebank.dev/data/movie_frames.zip"
+path = "movie_frames.zip"
+size = 168251769
+sha256 = "715d6d82b59c1a5067d743498f3b0db7bc69207461755d943dc7c4046f154629"
+[[source.file]]
+url = "https://braintreebank.dev/data/corrupted_elec.json"
+path = "corrupted_elec.json"
+size = 1390
+sha256 = "86760a363037d57c578f20fd002ba0fe9fd1ce2f747ef12a2975e4a18b5b2c88"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_1/trial000/sub_1_trial000.h5.zip"
+path = "subject_data/sub_1/trial000/sub_1_trial000.h5.zip"
+size = 4710171255
+sha256 = "bd2e0369a6eb0d78309b94cd0b17fc0ea9764f03f6f4100bb40754080c7b0f86"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_1/trial001/sub_1_trial001.h5.zip"
+path = "subject_data/sub_1/trial001/sub_1_trial001.h5.zip"
+size = 6993438576
+sha256 = "b3d6969e597eedfb1da398d73b3386c19b4409c08ced375c73e97b7cf29b2b63"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_1/trial002/sub_1_trial002.h5.zip"
+path = "subject_data/sub_1/trial002/sub_1_trial002.h5.zip"
+size = 5045465387
+sha256 = "0afc980a3db4f94ad22a1cc6770b6b30d4e239669baaeef6035e515e7ae0e191"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial000/sub_2_trial000.h5.zip"
+path = "subject_data/sub_2/trial000/sub_2_trial000.h5.zip"
+size = 6809469330
+sha256 = "4af8aee461e68bbaf5e60b4f2d07b878c6415c87c0b5446ba683275b3ba478d1"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial001/sub_2_trial001.h5.zip"
+path = "subject_data/sub_2/trial001/sub_2_trial001.h5.zip"
+size = 6921702049
+sha256 = "f88d2ac8b32edf3c25a99b3bd95ea79256e71f0b4bfe6183cd77ba93f6489dea"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial002/sub_2_trial002.h5.zip"
+path = "subject_data/sub_2/trial002/sub_2_trial002.h5.zip"
+size = 7263570360
+sha256 = "fb6a71506f3b454015d27dd0dfb7c3aec0a09968900e62bf3770caded882187a"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial003/sub_2_trial003.h5.zip"
+path = "subject_data/sub_2/trial003/sub_2_trial003.h5.zip"
+size = 7666651365
+sha256 = "79464622f6f69f8e8679aebe1217b9df9b702db25ddd083af954e09a83e4697b"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial004/sub_2_trial004.h5.zip"
+path = "subject_data/sub_2/trial004/sub_2_trial004.h5.zip"
+size = 9134321958
+sha256 = "7aeabdd7afa377c3179c879b8e6702608ff48bbc8773fe4785f67d671ea8ef72"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial005/sub_2_trial005.h5.zip"
+path = "subject_data/sub_2/trial005/sub_2_trial005.h5.zip"
+size = 4703679582
+sha256 = "1af9b1f8eafc6809dc18f4257f632609f76b38f073a62ffb19b0f8c6422db7c7"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_2/trial006/sub_2_trial006.h5.zip"
+path = "subject_data/sub_2/trial006/sub_2_trial006.h5.zip"
+size = 8499786033
+sha256 = "02a285220087cbcfdc314584704d66a86bd8a650e3b3083814f5788e43cba571"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_3/trial000/sub_3_trial000.h5.zip"
+path = "subject_data/sub_3/trial000/sub_3_trial000.h5.zip"
+size = 3634231966
+sha256 = "9d36a34e2afa1dd825fc220a477dfb6ad192324375e428b14d0e38dc597a3f48"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_3/trial001/sub_3_trial001.h5.zip"
+path = "subject_data/sub_3/trial001/sub_3_trial001.h5.zip"
+size = 5744202504
+sha256 = "0a4fd19cd0cfde88f42179cb7777fd1cd0280f395dc4bdc3b616ac08777ec921"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_3/trial002/sub_3_trial002.h5.zip"
+path = "subject_data/sub_3/trial002/sub_3_trial002.h5.zip"
+size = 7625266734
+sha256 = "8e1a1ddfc71dade83f1de51e43054631d313c36830a82dbc83c5b448ea62ccc4"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_4/trial000/sub_4_trial000.h5.zip"
+path = "subject_data/sub_4/trial000/sub_4_trial000.h5.zip"
+size = 5617483250
+sha256 = "1619aab0abc55e9cff5486a10f4b55da31633b5d9be33860884dc740a248b6f0"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_4/trial001/sub_4_trial001.h5.zip"
+path = "subject_data/sub_4/trial001/sub_4_trial001.h5.zip"
+size = 5407543633
+sha256 = "830fcf21b4ad278f6fb0b1215399b0377981ff42687e1dd78cedef41448dc4a1"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_4/trial002/sub_4_trial002.h5.zip"
+path = "subject_data/sub_4/trial002/sub_4_trial002.h5.zip"
+size = 3953740025
+sha256 = "6c16c3e47079d0a6788e7064290114ddad4575df39170baeedf6ae66faef6ed5"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_5/trial000/sub_5_trial000.h5.zip"
+path = "subject_data/sub_5/trial000/sub_5_trial000.h5.zip"
+size = 4095144518
+sha256 = "6f32ceb92d4e6160c66845c7568d51b4f5b73ad2e59af47f082fd9359c91646f"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_6/trial000/sub_6_trial000.h5.zip"
+path = "subject_data/sub_6/trial000/sub_6_trial000.h5.zip"
+size = 2013845147
+sha256 = "a3409a2b628a5b606d468beff491a3f12800745e2f211d78e22c159993e4d330"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_6/trial001/sub_6_trial001.h5.zip"
+path = "subject_data/sub_6/trial001/sub_6_trial001.h5.zip"
+size = 3152618244
+sha256 = "b7030b78aed49e36aac09e45153e6286d00cf98a4b4c4955c23bd68e3b42d6cc"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_6/trial004/sub_6_trial004.h5.zip"
+path = "subject_data/sub_6/trial004/sub_6_trial004.h5.zip"
+size = 3784032905
+sha256 = "b8e6dda11126afdc10dfeef85e970d82e44b90b09efd12ca49bda8938255b03b"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_7/trial000/sub_7_trial000.h5.zip"
+path = "subject_data/sub_7/trial000/sub_7_trial000.h5.zip"
+size = 6399771772
+sha256 = "3268edcd9d6f0fc57d89a9682b882953671c6d7fb888cf4f73da838ed72edd32"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_7/trial001/sub_7_trial001.h5.zip"
+path = "subject_data/sub_7/trial001/sub_7_trial001.h5.zip"
+size = 6953050732
+sha256 = "1d0e05021f06a6ba8441fb9985d8a0a20f001218911b207f2abe9234365da733"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_8/trial000/sub_8_trial000.h5.zip"
+path = "subject_data/sub_8/trial000/sub_8_trial000.h5.zip"
+size = 3303360670
+sha256 = "0cb8349e1a0c9acba9f3c771db0774292eef4bf76d20f005e96fd19d3dbb0ed3"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_9/trial000/sub_9_trial000.h5.zip"
+path = "subject_data/sub_9/trial000/sub_9_trial000.h5.zip"
+size = 1701143476
+sha256 = "41cc4d99321642687f7b4eac881136f46dea8a6a75664c1c6093eec2745b0b5c"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_10/trial000/sub_10_trial000.h5.zip"
+path = "subject_data/sub_10/trial000/sub_10_trial000.h5.zip"
+size = 5271394298
+sha256 = "81e0490af5e4173e0db9ce26e6c73015914e44abdf1977e5b9ac742fdbada096"
+[[source.file]]
+url = "https://braintreebank.dev/data/subject_data/sub_10/trial001/sub_10_trial001.h5.zip"
+path = "subject_data/sub_10/trial001/sub_10_trial001.h5.zip"
+size = 7992762324
+sha256 = "62b3a653f2fd1a973adeae339a1dbec66044e64bbd5f69c48738cf172e1b2cf8"

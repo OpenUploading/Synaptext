@@ -35,6 +35,15 @@
 # E43_BACKUPS: a folder of verified backups of the seeds' resume files (megxl_backup.py, azure_megxl_backup.sh). Before
 # the plan, a seed whose restored checkpoint does not load, or is older than its newest verified backup, gets the
 # backup's files ("pct1_seed43: restored from backup <stamp> (epoch k of 50 done, ...)", also in its attempts.jsonl).
+#
+# E4.10, the memory probe (argument `probe`): the same node setup, then `synaptext pipeline run
+# pipeline/pipelines/megxl_probe.toml`: E4.3's prepare stage, then `synaptext run E4.10` on one card (the smoke run with
+# gradient checkpointing, the allocator capped at 25,600 MiB), which writes a smoke-tagged record with the training
+# peak. Submit under a name of its own:
+#   AZ_SYNC_S=900 AZ_TIMEOUT=21600 AZ_CLUSTER=a100x8-lp \
+#     scripts/azure/submit.sh e410-memory-probe families/listening_meg/azure_megxl.sh probe
+# Time: the probe about 30 min (an estimate, docs/experiments.md E4.10); the setup (LibriBrain's 59.7 GB, the prepare
+# stage) as in E4.3's jobs. AZ_TIMEOUT=21600 (6 h) is a ceiling, not an estimate.
 # az-progress listening_meg/megxl_word_retrieval/*/pct*_seed*
 set -euo pipefail
 source "$SYNAPTEXT_ROOT/env.sh"
@@ -53,8 +62,13 @@ command -v aria2c >/dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninter
 bash "$HERE/setup.sh" env E4.3
 bash "$HERE/setup.sh" prepare E4.3   # serialized/SherlockN links (the MEG-XL loader's spelling), make_sensor_info.py
 
-# shellcheck source=families/listening_meg/azure_megxl_resume.sh
-source "$HERE/azure_megxl_resume.sh"
-megxl_resume_check
-"$BENCH" pipeline run pipeline/pipelines/megxl.toml
+case "${1:-}" in
+  "") # shellcheck source=families/listening_meg/azure_megxl_resume.sh
+      source "$HERE/azure_megxl_resume.sh"
+      megxl_resume_check
+      "$BENCH" pipeline run pipeline/pipelines/megxl.toml ;;
+  probe) [[ -z "${E43_EXTRA:-}" ]] || { echo "probe: E43_EXTRA is for E4.3's seeds; unset it" >&2; exit 1; }
+         "$BENCH" pipeline run pipeline/pipelines/megxl_probe.toml ;;
+  *) echo "unknown argument ${1}: none, or probe" >&2; exit 1 ;;
+esac
 ls -la "$REPO/results/listening_meg/megxl_word_retrieval/"

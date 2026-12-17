@@ -442,7 +442,7 @@ fn card_text(
 ) -> Result<String> {
     let mut t = toml::Table::new();
     let s = |v: &str| toml::Value::String(v.to_string());
-    // The top-level fields in the order of docs/dev-layer.md 3.3; the tables follow (toml writes them sorted).
+    // The top-level fields in the order of docs/design/dev-layer.md 3.3; the tables follow (toml writes them sorted).
     let top = format!(
         "id = {}\nfamily = {}\ntitle = {}\npaper = {}\nadapter_api = 1\nversion = 1\nstatus = \"planned\"\nmeasured_in = {}\n\n",
         q(&a.id),
@@ -517,7 +517,7 @@ fn card_text(
         }
     }
     let head = format!(
-        "# Method card (docs/dev-layer.md 3.3), written by `synaptext method new`{}. status = \"planned\" until the bench has\n\
+        "# Method card (docs/design/dev-layer.md 3.3), written by `synaptext method new`{}. status = \"planned\" until the bench has\n\
          # run and measured the method: `synaptext check` reports the card's gaps as warnings, and `synaptext method check {}`\n\
          # lists what `synaptext measure` still needs. Fill in the empty fields:\n\
          #   paper                   an arXiv id or a DOI\n\
@@ -526,7 +526,7 @@ fn card_text(
          #                           applied; licence = the repository's licence, \"none\" when it states none\n\
          #   env                     the Python and torch versions of the env lock\n\
          #   controls                each control the run applies, as \"<definition>@<version>\" (SPEC.md, Controls)\n\
-         #   protocols, resources    for the dev layer once the method is measured (docs/dev-layer.md)\n\n",
+         #   protocols, resources    for the dev layer once the method is measured (docs/design/dev-layer.md)\n\n",
         a.from.as_deref().map(|m| format!(" from {m}'s card")).unwrap_or_default(),
         a.id,
         a.family

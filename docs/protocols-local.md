@@ -3,7 +3,7 @@
 <!-- description: Lock a train, val and test split of your own dataset into a leak-checked protocol with synaptext protocol new, and share it with protocol export. -->
 <!-- nav: Local protocols -->
 
-`synaptext protocol new` turns a dataset of [`synaptext data add`](data.md) into a locked protocol. A protocol is the split into train, val and test, plus the rules a run on that split is judged by. To train a method on one (`synaptext dev new --protocol local:…`), see [views.md](views.md); the design is in [`extensibility.md`](extensibility.md).
+`synaptext protocol new` turns a dataset of [`synaptext data add`](data.md) into a locked protocol. A protocol is the split into train, val and test, plus the rules a run on that split is judged by. To train a method on one (`synaptext dev new --protocol local:…`), see [views.md](views.md); the design is in [`design/extensibility.md`](design/extensibility.md).
 
 ## 1. Making one
 
