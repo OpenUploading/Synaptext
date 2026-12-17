@@ -134,7 +134,10 @@ if [[ -n "$NOSYNC" ]]; then
   log "az-no-sync: the step works on the state mount ($STATE) itself; nothing restored from it, nothing copied back"
 elif [[ -n "$(ls -A "$STATE/runs" 2>/dev/null)" ]]; then
   log "restoring runs from the state mount: $(du -sh "$STATE/runs" | cut -f1)"
-  cp -r "$STATE/runs/." "$SYNAPTEXT_RUNS/"
+  # --preserve=timestamps: a restored file keeps the mount's time, so the syncs below (rsync --update) skip what the
+  # mount already holds. A plain cp -r gave every restored file the restore time; each job's first sync then sent the
+  # whole state back (hours for E4.13's ~400,000 files, in path order, so later paths waited behind earlier ones).
+  cp -r --preserve=timestamps "$STATE/runs/." "$SYNAPTEXT_RUNS/"
   restore_git_modes "$SYNAPTEXT_RUNS"   # a dev fork's executable bits, which the mount does not keep (git_modes.sh)
   log "finished stages: $(find "$SYNAPTEXT_RUNS/_azure" -maxdepth 1 -type f -printf '%f ' 2>/dev/null)"
 fi
@@ -143,7 +146,7 @@ for i in "${!XNAMES[@]}"; do
   S="${XMOUNTS[$i]}/runs"; mkdir -p "$S"
   mapfile -t got < <(xmatch "$S" "${XPATHS[$i]}")
   log "state of ${XNAMES[$i]}: ${#got[@]} path(s) of [${XPATHS[$i]}]"
-  (( ${#got[@]} )) && ( cd "$S" && cp -r --parents "${got[@]}" "$SYNAPTEXT_RUNS/" )
+  (( ${#got[@]} )) && ( cd "$S" && cp -r --preserve=timestamps --parents "${got[@]}" "$SYNAPTEXT_RUNS/" )
   for p in "${got[@]}"; do
     log "  restored from ${XNAMES[$i]}: $p ($(du -sh "$SYNAPTEXT_RUNS/$p" | cut -f1), $(find "$SYNAPTEXT_RUNS/$p" -type f | wc -l) files)"
   done
