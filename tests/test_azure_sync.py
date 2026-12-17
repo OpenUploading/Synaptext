@@ -116,3 +116,21 @@ def test_no_sync_copies_nothing(node):
     out = run(node, 'sync_tick; rc=0; sync_at_exit 0 || rc=$?; echo "exit=$rc"', nosync="1")
     assert out.strip() == "exit=0" and not (node / "rsync.calls").exists()
     assert not any((node / "state" / "runs").iterdir())
+
+
+def test_a_restored_file_keeps_the_mounts_time_and_the_next_sync_leaves_it(node):
+    """entry.sh restores the state with cp -r --preserve=timestamps: a sync after the restore then rewrites nothing
+    the mount already holds. A plain cp -r stamped every restored file with the restore time, and each job's first
+    sync sent the whole state back (hours for E4.13: run_megmasc_openvocab's later paths waited behind earlier ones)."""
+    entry = (REPO / "scripts/azure/entry.sh").read_text()
+    assert 'cp -r --preserve=timestamps "$STATE/runs/." "$SYNAPTEXT_RUNS/"' in entry
+    assert "cp -r --preserve=timestamps --parents" in entry
+    old = node / "state/runs/_misc/restored.txt"
+    old.parent.mkdir(parents=True)
+    old.write_text("on the mount")
+    os.utime(old, (1_600_000_000, 1_600_000_000))
+    shutil.rmtree(node / "runs")
+    (node / "runs").mkdir()
+    subprocess.run(["cp", "-r", "--preserve=timestamps", f"{node}/state/runs/.", f"{node}/runs/"], check=True)
+    assert run(node, 'rc=0; sync_state || rc=$?; echo "rc=$rc"').strip() == "rc=0"
+    assert old.stat().st_mtime == 1_600_000_000 and old.read_text() == "on the mount"
