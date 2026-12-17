@@ -565,6 +565,7 @@ pub fn stop_json(paths: &Paths, cfg: &Config, job: &str, grace_s: u64) -> Result
 }
 
 /// What `stop_job` did: the job as it ended, the signals it sent, and whether no SIGKILL was needed.
+#[derive(Debug)]
 struct Stopped {
     job: Job,
     signals: Vec<&'static str>,
