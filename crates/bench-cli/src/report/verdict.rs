@@ -998,8 +998,9 @@ pub(crate) mod tests {
         assert_eq!(rep.rows[2].seed_sd, Some(0.5), "the comparison row's own SD comes first");
     }
 
-    /// E4.13's and E4.14's records keep each seed's value under `per_seed` and write no `seed_sd_points`: with
-    /// `seed_values`, the report takes the sample SD over the seeds, only when their mean is the row's measured value.
+    /// E4.13's record and E4.14's first (20261216T153156Z-mad) keep each seed's value under `per_seed` and write no
+    /// `seed_sd_points`: with `seed_values`, the report takes the sample SD over the seeds, only when their mean is the
+    /// row's measured value.
     #[test]
     fn the_seed_sd_falls_back_to_the_per_seed_values_the_experiment_points_to() {
         let t = tempfile::tempdir().unwrap();

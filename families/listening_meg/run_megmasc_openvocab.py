@@ -402,8 +402,8 @@ def checkpoint_choice(method: str, out: Path) -> dict:
     never have been saved. The choice: the complete checkpoint (checkpoint_dirs) whose own step has the lowest eval_loss
     in the log history of the newest complete checkpoint (ties: the earlier step). Whether the overall lowest step was
     saved is recorded, not refused. Refused: no complete checkpoint, two complete ones at one step, no eval_loss logged,
-    a non-finite one. NeuSpeech's README and MAD's exp_main.sh evaluate a checkpoint named by hand; E4.14's committed
-    run evaluated the newest full_model.pth, the save one evaluation after its lowest logged loss."""
+    a non-finite one. NeuSpeech's README and MAD's exp_main.sh evaluate a checkpoint named by hand; E4.14's first run
+    (20261216T153156Z-mad) evaluated the newest full_model.pth, the save one evaluation after its lowest logged loss."""
     complete, incomplete = checkpoint_dirs(method, out)
     if not complete:
         what = "trainer_state.json and full_model.pth" if method == "mad" else "trainer_state.json"

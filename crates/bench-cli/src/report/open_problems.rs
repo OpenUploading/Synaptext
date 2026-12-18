@@ -371,7 +371,8 @@ mod tests {
     /// reader could not tell which.
     #[test]
     fn the_open_cell_names_the_separated_controls_too() {
-        // 0.054 ± 0.0016 (margin 0.01): random words 0.011 is cleared; random sentence 0.066 and noise 0.053 are not.
+        // E4.14's first run, 0.054 ± 0.0016 (margin 0.01): random words 0.011 is cleared; random sentence 0.066 and
+        // noise 0.053 are not.
         let r = row(
             Direction::Higher,
             0.054,

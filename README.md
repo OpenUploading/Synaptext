@@ -139,7 +139,7 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
 |---|---|---|---:|---|---:|---|---|---|---|---:|
 | [NeuSpeech · MEG-MASC held-out story](results/README.md#E4.13) | corpus BLEU-1 (bench scorer) | bleu1_corpus (higher is better) | 0.074 ± 0.011 | 0.075 | −0.001 | random words 0.018 · noise 0.0097 | story | gold sequence boundaries; no reference prefix | [method](families/listening_meg/SPEC.md) · [20261217T084340Z-neuspeech](results/listening_meg/neuspeech_megmasc_story/20261217T084340Z-neuspeech.json) | 1 |
-| [MAD · MEG-MASC held-out story](results/README.md#E4.14) | corpus BLEU-1 (bench scorer) | bleu1_corpus (higher is better) | 0.054 ± 0.0016 | 0.066 | −0.012 | random words 0.011 · noise 0.053 | story | none (fixed windows, no word boundaries, no reference prefix) | [method](https://arxiv.org/abs/2406.01512v2) · [20261216T153156Z-mad](results/listening_meg/mad_megmasc_story/20261216T153156Z-mad.json) | 1 |
+| [MAD · MEG-MASC held-out story](results/README.md#E4.14) | corpus BLEU-1 (bench scorer) | bleu1_corpus (higher is better) | 0.053 ± 0.0023 | 0.066 | −0.013 | random words 0.011 · noise 0.052 | story | none (fixed windows, no word boundaries, no reference prefix) | [method](https://arxiv.org/abs/2406.01512v2) · [20261218T124207Z-mad](results/listening_meg/mad_megmasc_story/20261218T124207Z-mad.json) | 2 |
 
 **fMRI · listening · continuous semantic decoding** · primary control: LM + timing
 
