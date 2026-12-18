@@ -535,9 +535,9 @@
 </g>
 <g class="panel" data-experiment="E4.14">
 <text class="e" x="16" y="1652">MAD · MEG-MASC held-out story<tspan class="tg" dx="6">E4.14</tspan></text>
-<text class="d" x="16" y="1666">Gwilliams et al. MEG-MASC · held out: story · 1 run, 3 seeds</text>
+<text class="d" x="16" y="1666">Gwilliams et al. MEG-MASC · held out: story · 27 participants · 2 runs, 3 seeds</text>
 <g class="row">
-<title>open-vocabulary sentence decoding · corpus BLEU-1 (bench scorer) · bleu1_corpus (higher is better) · held out: story · measured 0.054 ± 0.0016 · random sentence 0.066 · random words 0.011 · noise 0.053 · record 20261216T153156Z-mad</title>
+<title>open-vocabulary sentence decoding · corpus BLEU-1 (bench scorer) · bleu1_corpus (higher is better) · held out: story · measured 0.053 ± 0.0023 · random sentence 0.066 · random words 0.011 · noise 0.052 · record 20261218T124207Z-mad</title>
 <text class="r" x="16" y="1682.5">corpus BLEU-1 (bench scorer)</text>
 <text class="ax" x="16" y="1693.5">bleu1_corpus · higher is better</text>
 <line class="base" x1="254" y1="1679" x2="524" y2="1679"/>
@@ -548,11 +548,11 @@
 <text class="ax" x="530" y="1682">1</text>
 <path class="k" d="M271.8 1672.5L271.8 1685.5M269 1672.5L274.6 1672.5M269 1685.5L274.6 1685.5"/>
 <path class="k" d="M254.8 1673.5L254.8 1684.5M259.2 1673.5L259.2 1684.5"/>
-<polygon class="k" points="268.3,1674.8 272.5,1682.4 264.1,1682.4"/>
-<line class="sd" x1="268.1" y1="1679" x2="269" y2="1679"/>
-<circle class="m measured" cx="268.5" cy="1679" r="4.2"/>
-<text class="v" x="550" y="1682.5">0.054 ± 0.0016</text>
-<text class="ax" x="550" y="1693.5">random sentence 0.066 · random words 0.011 · noise 0.053</text>
+<polygon class="k" points="267.9,1674.8 272.1,1682.4 263.7,1682.4"/>
+<line class="sd" x1="267.8" y1="1679" x2="269" y2="1679"/>
+<circle class="m measured" cx="268.4" cy="1679" r="4.2"/>
+<text class="v" x="550" y="1682.5">0.053 ± 0.0023</text>
+<text class="ax" x="550" y="1693.5">random sentence 0.066 · random words 0.011 · noise 0.052</text>
 </g>
 </g>
 <text class="nr" x="16" y="1720">Not yet run: brainmagick · Broderick EEG segment retrieval, brainmagick · MOUS MEG segment retrieval, d'Ascoli 2025 · word retrieval, Beam + fill</text>

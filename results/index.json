@@ -9277,7 +9277,7 @@
       }
     },
     {
-      "commit": "3aefcb40",
+      "commit": "31e724bf",
       "computed_from": null,
       "condition": "test_cable_spool_fort",
       "criterion": {
@@ -9287,29 +9287,49 @@
       },
       "dataset": "gwilliams2022",
       "device": {
-        "card_indices": [],
-        "cards": [],
-        "cuda": [],
+        "card_indices": [
+          0,
+          1,
+          2
+        ],
+        "cards": [
+          "NVIDIA A100-SXM4-80GB"
+        ],
+        "cuda": [
+          "12.1"
+        ],
         "driver": [],
-        "kinds": [],
-        "text": "device not recorded",
-        "torch": []
+        "kinds": [
+          "cpu",
+          "cuda"
+        ],
+        "text": "CUDA, some steps on CPU; NVIDIA A100-SXM4-80GB; 3 cards granted (indices 0, 1, 2); torch 2.3.0+cu121, CUDA 12.1",
+        "torch": [
+          "2.3.0+cu121"
+        ]
       },
       "experiment": "E4.14",
       "experiment_name": "MAD · MEG-MASC held-out story",
       "family": "listening_meg",
-      "gap": -2.8,
+      "gap": -2.78,
       "gap_unit": "points",
       "held_out_unit": "story",
       "kind": "published",
-      "measured": 0.0406,
+      "measured": 0.0408,
       "method": "mad_megmasc_story",
       "metric": "bleu1_upstream",
       "n": "27 participants",
-      "n_runs": 1,
+      "n_runs": 2,
       "published": 0.0686,
-      "run_id": "20261216T153156Z-mad",
+      "run_id": "20261218T124207Z-mad",
       "runs": [
+        {
+          "commit": "31e724bf",
+          "date": "2026-12-18T12:42:07Z",
+          "gap": -2.78,
+          "measured": 0.0408,
+          "run_id": "20261218T124207Z-mad"
+        },
         {
           "commit": "3aefcb40",
           "date": "2026-12-16T15:31:56Z",
@@ -9318,7 +9338,7 @@
           "run_id": "20261216T153156Z-mad"
         }
       ],
-      "seed_sd_points": 0.108757,
+      "seed_sd_points": 0.23,
       "setup_differences": [
         "the published code's preprocessing and command (process_dataset/gwilliams2023_process.py, commands/MAIN_exp/exp_main.sh), which differ from the paper: 3 s windows at 120 Hz and 1-58 Hz in the code, 4 s at 100 Hz and 1-40 Hz in the paper; losses mmd_bm 0.1 and mmd 0.1 in the script, the paper's CLIP and lambda_e = 0.01",
         "labels from upstream's whisperX large-v2 pipeline on the story audio, as the code does",
@@ -9328,7 +9348,8 @@
         "patch mad_02: finetune.py writes under each seed's own directory (MAD_OUTPUT_ROOT) instead of output_model/ in the repository, from whose root it runs as exp_main.sh runs it",
         "patch mad_03: the speech mels (hop_length 128 in the published preprocessing, 3750 frames) are cut to the 3000 frames Whisper's encoder takes where the MMD loss encodes them; the 3 s segments fill 375 frames and the losses read the first 400, so only padding is cut",
         "run 20261216T153156Z-mad evaluated each seed's newest full_model.pth (exp_main.sh names one by hand), which upstream's callback writes one evaluation after the lowest logged validation loss; later runs evaluate the saved checkpoint with the lowest validation loss",
-        "run 20261216T153156Z-mad was resumed after a preemption from checkpoint-4000, checkpoint-3000 and checkpoint-4000 of an earlier job (seeds 42, 43, 44); upstream's resume loads no model weights, so each seed went on from the model as initialised at the start of training (patch mad_04 loads them in later runs). Seed 42's evaluated checkpoint-8000 was trained after that resume; seeds 43 and 44 were evaluated at checkpoint-3000 and checkpoint-4000, which the earlier job wrote before the preemption"
+        "run 20261216T153156Z-mad was resumed after a preemption from checkpoint-4000, checkpoint-3000 and checkpoint-4000 of an earlier job (seeds 42, 43, 44); upstream's resume loads no model weights, so each seed went on from the model as initialised at the start of training (patch mad_04 loads them in later runs). Seed 42's evaluated checkpoint-8000 was trained after that resume; seeds 43 and 44 were evaluated at checkpoint-3000 and checkpoint-4000, which the earlier job wrote before the preemption",
+        "run 20261218T124207Z-mad evaluated, per seed, the saved checkpoint with the lowest validation loss: checkpoint-16000, checkpoint-4000 and checkpoint-12000 (seeds 42, 43, 44). In each seed the step with the lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream saves a checkpoint one evaluation after a new lowest; the record names both steps. No seed was preempted"
       ],
       "source": "Yang et al. (MAD), arXiv 2406.01512v2, Table 2 (p.3)",
       "state": "outside_tolerance",

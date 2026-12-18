@@ -6,7 +6,7 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 17 experiments, 91 quantities: 90 measured, 1 not yet run; 20 runs.
+- **Measured:** 17 experiments, 91 quantities: 90 measured, 1 not yet run; 21 runs.
 - **Measured, no published value:** 3 experiments, 8 quantities; 3 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
@@ -404,17 +404,17 @@ Setup:
 
 ### MAD · MEG-MASC held-out story <sub>E4.14</sub>
 
-Method: MAD open-vocabulary decoding on MEG-MASC · Data: Gwilliams et al. MEG-MASC · held-out unit: story · 1 measured · run: [20261216T153156Z-mad](listening_meg/mad_megmasc_story/20261216T153156Z-mad.json) · 3 seeds.
+Method: MAD open-vocabulary decoding on MEG-MASC · Data: Gwilliams et al. MEG-MASC · held-out unit: story · 1 measured · runs: [20261216T153156Z-mad](listening_meg/mad_megmasc_story/20261216T153156Z-mad.json), [20261218T124207Z-mad](listening_meg/mad_megmasc_story/20261218T124207Z-mad.json) · 3 seeds.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| test_cable_spool_fort | bleu1_upstream | story | 27 participants | 0.0406 | 0.0011 | 1 | 20261216T153156Z-mad |
+| test_cable_spool_fort | bleu1_upstream | story | 27 participants | 0.0408 | 0.0023 | 2 | 20261218T124207Z-mad |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
 | task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---|---:|---:|---|---:|
-| open-vocabulary sentence decoding | corpus BLEU-1 (bench scorer) | bleu1_corpus | story | 0.0538 | 0.0016 | random sentence 0.066 · random words 0.011 · noise 0.053 | 1 |
+| open-vocabulary sentence decoding | corpus BLEU-1 (bench scorer) | bleu1_corpus | story | 0.0533 | 0.0023 | random sentence 0.066 · random words 0.011 · noise 0.052 | 2 |
 
 Setup:
 
@@ -426,6 +426,7 @@ Setup:
 - patch mad_03: the speech mels (hop_length 128 in the published preprocessing, 3750 frames) are cut to the 3000 frames Whisper's encoder takes where the MMD loss encodes them; the 3 s segments fill 375 frames and the losses read the first 400, so only padding is cut
 - run 20261216T153156Z-mad evaluated each seed's newest full_model.pth (exp_main.sh names one by hand), which upstream's callback writes one evaluation after the lowest logged validation loss; later runs evaluate the saved checkpoint with the lowest validation loss
 - run 20261216T153156Z-mad was resumed after a preemption from checkpoint-4000, checkpoint-3000 and checkpoint-4000 of an earlier job (seeds 42, 43, 44); upstream's resume loads no model weights, so each seed went on from the model as initialised at the start of training (patch mad_04 loads them in later runs). Seed 42's evaluated checkpoint-8000 was trained after that resume; seeds 43 and 44 were evaluated at checkpoint-3000 and checkpoint-4000, which the earlier job wrote before the preemption
+- run 20261218T124207Z-mad evaluated, per seed, the saved checkpoint with the lowest validation loss: checkpoint-16000, checkpoint-4000 and checkpoint-12000 (seeds 42, 43, 44). In each seed the step with the lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream saves a checkpoint one evaluation after a new lowest; the record names both steps. No seed was preempted
 - 1 more note compares the setup with the paper's; it is in results/index.json.
 
 ## Listening · fMRI → meaning

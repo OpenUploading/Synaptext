@@ -745,15 +745,16 @@ committed records stay as they are (section 11):
    eval stage prints a line saying so, and the record's per-seed `checkpoint` names the path and step evaluated, the
    validation loss at that step, the step and value of the lowest validation loss logged up to the newest saved
    checkpoint, whether that step was saved, the saved steps and any incomplete directories. A new lowest at MAD's last
-   evaluation, after which nothing is saved (it trains a fixed number of epochs), is in no `trainer_state.json`. This replaces NeuSpeech's former choice, which passed over an unsaved
-   lowest step without saying so, and MAD's newest `full_model.pth`, the rule E4.14's committed run used. The MAD
-   aggregate stops unless it finds exactly one real and one noise result file per seed.
+   evaluation, after which nothing is saved (it trains a fixed number of epochs), is in no `trainer_state.json`. This
+   replaces NeuSpeech's former choice, which passed over an unsaved lowest step without saying so, and MAD's newest
+   `full_model.pth`, the rule E4.14's first run (`20261216T153156Z-mad`) used. The MAD aggregate stops unless it finds
+   exactly one real and one noise result file per seed.
 5d. Hugging Face offline, and the token. Every stage of every method runs with `HF_HUB_OFFLINE`,
    `TRANSFORMERS_OFFLINE`, `HF_DATASETS_OFFLINE` and `HF_EVALUATE_OFFLINE` set to 1 (`run_megmasc_openvocab.base_env`),
    so `from_pretrained` and faster-whisper load the revisions the setup pinned, through the cache's `refs/main`, and
    never the Hub's current one. Upstream's `--local_files_only=False` stays in the commands as upstream gives it;
-   `TRANSFORMERS_OFFLINE` overrides it. E4.13 and E4.14 ran without these flags, and their records hold no model
-   revision. Right after the whisper env's models are fetched, the setup loads, with Hugging Face offline, the
+   `TRANSFORMERS_OFFLINE` overrides it. E4.13 and E4.14's first run ran without these flags (E4.14's second run had
+   them); no record holds a model revision. Right after the whisper env's models are fetched, the setup loads, with Hugging Face offline, the
    whisper-base and whisper-base.en processors and models, roberta-large's tokenizer and config, and faster-whisper
    large-v2, which must resolve to the pinned snapshot. whisperX's alignment model is not a Hugging Face download and
    is still fetched at MAD's ASR stage (section 8). The step script reads the Hugging Face token from the Key Vault
@@ -771,7 +772,7 @@ committed records stay as they are (section 11):
    `--resume_from_checkpoint`, so a resumed run went on from the checkpoint's optimizer, scheduler and step with the
    model as initialised at the start of training (Whisper's pretrained weights and a newly initialised brain module).
    The patch loads the checkpoint's `full_model.pth` into the model (strict) before training resumes. E4.14's
-   committed run was resumed without it (section 11). Both patches come last in their clone's line of
+   first run was resumed without it (section 11). Both patches come last in their clone's line of
    `patches/series`, and later records name them.
 5f. MAD's whisperX labels. Upstream's `asr_pipeline.py` writes one `wav16/<stem>_16kHz.wav` and one
    `transcription/<stem>_16kHz.json` per input `.wav`, creates `transcription/` with its first file, writes each JSON
@@ -827,8 +828,19 @@ Open:
   runs patch `mad_04` loads the checkpoint's weights on a resume. Between the two commits MAD's code, patches and pins
   did not change (the setup step gained NeuSpeech's evaluation data). Training in the later job took 4 h 33 min to 4 h
   46 min per seed, the test passes about 1.5 h.
-- **Node-hours**: at most 32.7 of the approved 77 for both, failed setup attempts included (the sum of the jobs'
-  wall-clock times on `a100x8-lp`, queued time after preemptions included).
+- **E4.14 (MAD), second run (2026-12-18)**: run `20261218T124207Z-mad`, job `quirky_arm_sfcxn3jrvq` (bench commit
+  `31e724bf`), MAD only. It was run again because the first run's seeds went on without their model weights after the
+  resume (above). No seed was preempted: each trained once, in 5 h 37 min to 5 h 41 min, and its test passes took
+  1 h 16 min to 1 h 25 min. The eval stage took, per seed, the saved checkpoint with the lowest validation loss:
+  `checkpoint-16000`, `checkpoint-4000` and `checkpoint-12000` (seeds 42, 43, 44). In every seed the step with the
+  lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream
+  saves a checkpoint one evaluation after a new lowest (section 4, note); the record's per-seed `checkpoint` names both.
+  By that save rule no later evaluation before step 21000 was lower; the last evaluation, at step 21000, is in no saved
+  checkpoint (section 10, item 5c). The pages show this run; the first run's
+  record stays under `results/listening_meg/mad_megmasc_story/`.
+- **Node-hours**: at most 32.7 for the first runs of both, failed setup attempts included (the sum of the jobs'
+  wall-clock times on `a100x8-lp`, queued time after preemptions included), and 8.6 for E4.14's second run (its job's
+  wall-clock time on the node, 11:40Z to 20:15Z): at most 41.3 of the approved 77.
 - The values, with their controls and per-seed spread, are on [`results/README.md`](../../results/README.md); the
   records under `results/listening_meg/neuspeech_megmasc_story/` and `results/listening_meg/mad_megmasc_story/` hold
   every per-seed value.

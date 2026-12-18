@@ -140,11 +140,11 @@
 <text class="k" x="748" y="395.5">vs random sentence</text>
 </g>
 <g class="row" data-experiment="E4.14">
-<title>MAD · MEG-MASC held-out story · open-vocabulary sentence decoding · corpus BLEU-1 (bench scorer) · bleu1_corpus (higher is better) · held out: story · measured 0.054 ± 0.0016 · strongest control: random sentence 0.066 · difference −0.012 · record 20261216T153156Z-mad</title>
+<title>MAD · MEG-MASC held-out story · open-vocabulary sentence decoding · corpus BLEU-1 (bench scorer) · bleu1_corpus (higher is better) · held out: story · measured 0.053 ± 0.0023 · strongest control: random sentence 0.066 · difference −0.013 · record 20261218T124207Z-mad</title>
 <text class="r" x="16" y="411.5">MAD · MEG-MASC held-out story<tspan class="q" dx="7">corpus BLEU-1 (bench scorer)</tspan></text>
-<circle class="m measured" cx="473.6" cy="408" r="4.5"/>
+<circle class="m measured" cx="473.5" cy="408" r="4.5"/>
 <circle class="ring" cx="476.2" cy="408" r="4.5"/>
-<text class="v" x="742" y="411.5" text-anchor="end">−0.012</text>
+<text class="v" x="742" y="411.5" text-anchor="end">−0.013</text>
 <text class="k" x="748" y="411.5">vs random sentence</text>
 </g>
 <line class="rule" x1="16" y1="419" x2="864" y2="419"/>
