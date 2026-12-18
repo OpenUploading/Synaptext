@@ -922,7 +922,7 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
 
 /// The setup notes of a row (`setup_differences` of the index), as shown on a results page: each note that cites the
 /// paper, a table, a figure or a published value is left out, since such notes carry the paper's numbers (docs/protocol.md
-/// §1: results pages show measured values only); they stay in the index and the records.
+/// §1: results pages show measured values only); they stay in results/index.json.
 /// Returns the notes shown and how many were left out.
 pub(super) fn setup_notes(v: Option<&Value>) -> (Vec<String>, usize) {
     let cites = Regex::new(

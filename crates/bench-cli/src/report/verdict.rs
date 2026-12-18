@@ -392,6 +392,30 @@ fn summary_seed_sd(r: &Record, t: &Target, unit: Unit, measured: f64) -> Option<
     }
 }
 
+/// The spread across seeds of a comparison row from the record's per-seed values, for an experiment whose records
+/// predate `seed_sd_points` (`seed_values` in experiments.toml): the sample SD over every seed of
+/// `per_seed/<seed><pointer>`, in points (counts as they are). None unless every seed has a value, there are at least
+/// two, and their mean is the row's measured value, so the SD is of the same quantity.
+fn per_seed_sd(r: &Record, pointer: &str, unit: Unit, measured: f64) -> Option<f64> {
+    let vals: Vec<f64> = r
+        .per_seed
+        .as_ref()?
+        .as_object()?
+        .values()
+        .map(|s| s.pointer(pointer).and_then(serde_json::Value::as_f64).filter(|x| x.is_finite()))
+        .collect::<Option<_>>()?;
+    if vals.len() < 2 {
+        return None;
+    }
+    let n = vals.len() as f64;
+    let mean = vals.iter().sum::<f64>() / n;
+    let sd = (vals.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+    match unit {
+        Unit::Points => ((mean - measured).abs() <= 5e-4).then_some(sd * 100.0),
+        Unit::Count => ((mean - measured).abs() <= 0.5).then_some(sd),
+    }
+}
+
 fn run_of(t: &Target, unit: Unit, r: &Record, c: &ComparisonRow) -> Run {
     let run_id = r.run_id();
     Run {
@@ -537,7 +561,11 @@ pub fn build(repo: &Path, experiments: &[Experiment], targets: &[Target]) -> Res
             gap,
             seed_sd: row
                 .and_then(|r| r.seed_sd_points)
-                .or_else(|| chosen.and_then(|(r, c)| summary_seed_sd(r, t, unit, c.measured?))),
+                .or_else(|| chosen.and_then(|(r, c)| summary_seed_sd(r, t, unit, c.measured?)))
+                .or_else(|| {
+                    let ptr = exp.and_then(|e| e.seed_values.as_deref())?;
+                    chosen.and_then(|(r, c)| per_seed_sd(r, ptr, unit, c.measured?))
+                }),
             state,
         });
     }
@@ -581,6 +609,7 @@ pub(crate) mod tests {
             relative_fraction: None,
             ranges: BTreeMap::new(),
             setup_differences: vec![],
+            seed_values: None,
             status: "ready".into(),
             finding: None,
             gpu_mem_mib: None,
@@ -967,6 +996,39 @@ pub(crate) mod tests {
         assert!((rep.rows[0].seed_sd.unwrap() - 0.22).abs() < 1e-9, "{:?}", rep.rows[0].seed_sd);
         assert_eq!(rep.rows[1].seed_sd, None, "a summary on another scale is not read");
         assert_eq!(rep.rows[2].seed_sd, Some(0.5), "the comparison row's own SD comes first");
+    }
+
+    /// E4.13's and E4.14's records keep each seed's value under `per_seed` and write no `seed_sd_points`: with
+    /// `seed_values`, the report takes the sample SD over the seeds, only when their mean is the row's measured value.
+    #[test]
+    fn the_seed_sd_falls_back_to_the_per_seed_values_the_experiment_points_to() {
+        let t = tempfile::tempdir().unwrap();
+        let repo = t.path();
+        write(
+            repo,
+            "fam",
+            "m1",
+            "20261208T000000Z-x.json",
+            r#"{"run_id":"20261208T000000Z-x","n_participants":1,
+                "per_seed":{"42":{"real":{"m":0.07}},"43":{"real":{"m":0.068}},"44":{"real":{"m":0.072}}},
+                "comparison":[{"target_id":"a","published":0.06,"measured":0.07,"gap_points":1.0},
+                              {"target_id":"b","published":0.06,"measured":0.09,"gap_points":3.0}]}"#,
+        );
+        let mut e = exp("E1", "fam", &["m1"], Some(3.0));
+        let mut ts = Vec::new();
+        for id in ["a", "b"] {
+            let mut x = target(id, "fam", "m1", 0.06);
+            x.n = "1 participant".into();
+            ts.push(x);
+        }
+        let rep = build(repo, std::slice::from_ref(&e), &ts).unwrap();
+        assert_eq!(rep.rows[0].seed_sd, None, "without seed_values nothing is read");
+        e.seed_values = Some("/real/m".into());
+        let rep = build(repo, &[e.clone()], &ts).unwrap();
+        assert!((rep.rows[0].seed_sd.unwrap() - 0.2).abs() < 1e-9, "{:?}", rep.rows[0].seed_sd);
+        assert_eq!(rep.rows[1].seed_sd, None, "per-seed values whose mean is not the row's value are not read");
+        e.seed_values = Some("/real/missing".into());
+        assert_eq!(build(repo, &[e], &ts).unwrap().rows[0].seed_sd, None, "every seed needs a value");
     }
 
     #[test]

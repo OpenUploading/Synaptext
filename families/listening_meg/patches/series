@@ -7,8 +7,19 @@
 # at import (tests/test_listening_meg_brennan.py). brainmagick_03_e45_controls adds the two E4.5 controls, both off by
 # default (dset.shuffle_pairing_seed = -1, dset.test_subjects = []), so E4.4's and E4.6's runs are unchanged by it; it
 # changes bm/conf/config.yaml, bm/dataset.py, bm/norm.py (MEG scalers of held-out recordings) and bm/solver.py.
+# E4.13-E4.15 (setup_openvocab.sh): each open-vocabulary upstream has one patch: its hard-coded data paths from the
+# environment, a --seed (NeuSpeech, MAD; NeuSpeech also the paper's early stopping, off by default), and for
+# unlocking-b2t its dataset config path, imports without LLM API keys, and its test texts written to files; its
+# second patch pins the vocabulary to a training story's events file; NeuSpeech's second adds the two imports its
+# preprocessing script uses and lacks, and its third gives generate() the trained language and task; MAD's second puts finetune.py's outputs under MAD_OUTPUT_ROOT, so that it
+# runs from the repository root as upstream runs it (it reads files relative to that root) and still writes each
+# seed's own directory; its third cuts the 3750-frame speech mels (hop 128) to the 3000 frames Whisper's encoder
+# takes, in the one call that encodes them: padding only.
 # clone-dir                                     patches, in order
 neural-processing-lab__frozen-pnpl              frozen_pnpl_readonly_stats
 neural-processing-lab__libribrain-experiments   libribrain_experiments_validation
 facebookresearch__brainmagick                   brainmagick_emulate_gpus brainmagick_02_brennan_nemar brainmagick_03_e45_controls
 neural-processing-lab__MEG-XL                   megxl_resume_rope
+NeuSpeech__NeuSpeech1                           neuspeech1_01_paths_seed neuspeech1_02_missing_imports neuspeech1_03_eval_language
+NeuSpeech__MAD-MEG2text                         mad_01_paths_seed mad_02_output_root mad_03_encoder_mel_length
+neural-processing-lab__unlocking-b2t            unlocking_b2t_01_configs_outputs unlocking_b2t_02_pinned_vocabulary

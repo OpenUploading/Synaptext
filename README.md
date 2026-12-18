@@ -25,7 +25,7 @@ with the same controls, and lets you build on the baselines. It accompanies the 
   <img alt="One headline measured value per experiment, grouped by family, each against the strongest control we ran on the same split, with the difference; every control is in the detail figure and the table below." src="docs/figures/results.svg">
 </picture>
 
-Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of the ring, the more the decoder draws on the brain signal. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
+Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, a random test reference as the prediction, or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of the ring, the more the decoder draws on the brain signal. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
 
 Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
 
@@ -134,6 +134,13 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 |---|---|---|---:|---|---:|---|---|---|---|---:|
 | [brainmagick · MEG-MASC segment retrieval](results/README.md#E4.4) | segment retrieval · top-10 | top10 (higher is better) | 0.696 ± 0.0031 | 0.0074 | +0.689 | chance 0.0070 · null 0.0070 · zero 0.0070 · shuffled 0.0074 | segment | 1,428 candidate segments | [method](https://doi.org/10.1038/s42256-023-00714-5) · [20261209T045755Z-all](results/listening_meg/brainmagick_gwilliams/20261209T045755Z-all.json) | 1 |
 
+**MEG · listening · open-vocabulary sentence decoding** · primary control: random sentence
+
+| Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
+|---|---|---|---:|---|---:|---|---|---|---|---:|
+| [NeuSpeech · MEG-MASC held-out story](results/README.md#E4.13) | corpus BLEU-1 (bench scorer) | bleu1_corpus (higher is better) | 0.074 ± 0.011 | 0.075 | −0.001 | random words 0.018 · noise 0.0097 | story | gold sequence boundaries; no reference prefix | [method](families/listening_meg/SPEC.md) · [20261217T084340Z-neuspeech](results/listening_meg/neuspeech_megmasc_story/20261217T084340Z-neuspeech.json) | 1 |
+| [MAD · MEG-MASC held-out story](results/README.md#E4.14) | corpus BLEU-1 (bench scorer) | bleu1_corpus (higher is better) | 0.054 ± 0.0016 | 0.066 | −0.012 | random words 0.011 · noise 0.053 | story | none (fixed windows, no word boundaries, no reference prefix) | [method](https://arxiv.org/abs/2406.01512v2) · [20261216T153156Z-mad](results/listening_meg/mad_megmasc_story/20261216T153156Z-mad.json) | 1 |
+
 **fMRI · listening · continuous semantic decoding** · primary control: LM + timing
 
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
@@ -154,6 +161,7 @@ Primary controls: one per benchmark, split, input condition and scoring protocol
 | noise input | the trained model given Gaussian noise in place of the test input (the family's SPEC says how it is matched) | what remains once the recorded waveform is removed |
 | time shift | the neural signal shifted in time against the target | dependence on the time-locked neural signal |
 | LM + timing | the language model and the predicted word times kept, the brain likelihood randomized (200 null sequences) | content beyond the language prior and timing |
+| random sentence | a test reference (a sentence, or the text of a test window) drawn at random in place of each prediction | text overlap of a random reference |
 
 </details>
 
@@ -162,9 +170,9 @@ Every experiment run, with its runs and records: [results/README.md](results/REA
 <!-- published-exception:start -->
 
 <details>
-<summary>Published comparisons, not measured by Synaptext (7 values)</summary>
+<summary>Published comparisons, quoted from the papers (7 values)</summary>
 
-For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row. Synaptext has not run these methods, and the values are not compared with ours.
+For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row, and none is compared with ours. Synaptext has since run two of these methods itself, NeuSpeech and MAD on the same story split (E4.13, E4.14): their measured values, with Synaptext's own controls, are on results/README.md.
 
 **MEG · listening · word retrieval** (published)
 
@@ -192,8 +200,8 @@ For issue OpenUploading/Synaptext#27 only, the repository owner allowed these se
 |---|---|---|
 | synthetic input | training and testing on synthetic signals cut at the true word onsets, or generated window by window | how much shared timing survives without neural content |
 | LM only | the same prompt, vocabulary and known word count as the decoder, with no brain input | the language prior under those constraints |
-| random sentence | a whole test sentence drawn at random | text overlap of a random sentence |
-| random words | words drawn at random from the story's vocabulary (the paper's appendix says how) | text overlap of random words from the same vocabulary |
+| random sentence | a test reference (a sentence, or the text of a test window) drawn at random in place of each prediction | text overlap of a random reference |
+| random words | words drawn at random in place of each prediction (the paper's appendix, or the family's SPEC, says how) | text overlap of random words from the same vocabulary |
 
 </details>
 

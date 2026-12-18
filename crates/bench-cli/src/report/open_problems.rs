@@ -142,7 +142,8 @@ pub fn standing<'a>(rows: impl IntoIterator<Item = &'a Row>) -> Standing {
     }
 }
 
-/// A row's reference controls: its permutation null when it has one, else chance and a constant prediction.
+/// A row's reference controls: its permutation null when it has one, else chance and a constant prediction. Random
+/// text in place of the prediction (E4.13, E4.14) is not one: those rows' open cells name each control.
 fn reference(r: &Row) -> Vec<(Kind, f64)> {
     let pick = |ks: &[Kind]| r.controls.iter().copied().filter(|(k, _)| ks.contains(k)).collect::<Vec<_>>();
     let null = pick(&[Kind::Null]);

@@ -6,7 +6,7 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 15 experiments, 89 quantities: 88 measured, 1 not yet run; 18 runs.
+- **Measured:** 17 experiments, 91 quantities: 90 measured, 1 not yet run; 20 runs.
 - **Measured, no published value:** 3 experiments, 8 quantities; 3 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
@@ -83,7 +83,7 @@ Setup:
 - one env for both repos: Python 3.8.20, transformers 4.34.1 (upstream 4.6.1), torchmetrics 1.2.1 added
 - zero and shuffled input added through `upstream_shim.py`
 - Matlab files from the HF mirror where they equal OSF's
-- 3 more notes compare the setup with the paper's; they are in the run record.
+- 3 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E2.3"></a>
 
@@ -109,7 +109,7 @@ Setup:
 - env as E2.2
 - zero and shuffled input added
 - Matlab files from the HF mirror where they equal OSF's
-- 1 more note compares the setup with the paper's; it is in the run record.
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 <a id="E2.4"></a>
 
@@ -151,7 +151,7 @@ Setup:
 - one env shared with Wang's code: h5py 2.10.0 (NeuSpeech pins 3.4.0), transformers 4.34.1 (upstream 4.6.1)
 - zero and shuffled input added
 - Matlab files from the HF mirror where they equal OSF's
-- 1 more note compares the setup with the paper's; it is in the run record.
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 <a id="E2.5"></a>
 
@@ -186,7 +186,7 @@ Setup:
 - the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split
 - T5 with gradient checkpointing
 - seeds, env and data as E2.2 and E2.4
-- 5 more notes compare the setup with the paper's; they are in the run record.
+- 5 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E2.6"></a>
 
@@ -259,7 +259,7 @@ Setup:
 - 3 DataLoader workers (upstream 4)
 - pinned environment Python 3.10.22, torch 2.7.1+cu126 (upstream pins nothing)
 - H5 files read from an existing copy, sha256-equal to HF pnpl/LibriBrain@5a7c332
-- 3 more notes compare the setup with the paper's; they are in the run record.
+- 3 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E4.2"></a>
 
@@ -285,7 +285,7 @@ Setup:
 - W&B logging off
 - the three seeds trained side by side on one A100 80GB, each with a 2048 MiB allocator cap and 2 DataLoader workers (upstream 4)
 - pinned environment and training data as E4.1
-- 3 more notes compare the setup with the paper's; they are in the run record.
+- 3 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E4.3"></a>
 
@@ -318,7 +318,7 @@ Setup:
 - MNE filter and resample run serially (upstream `n_jobs=-1`)
 - `meg_sensors_information.json` built by `make_sensor_info.py` (neither repo ships it)
 - pinned environment Python 3.12.12, torch 2.7.1+cu126, transformers 5.x, `ovmi` not installed
-- 3 more notes compare the setup with the paper's; they are in the run record.
+- 3 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E4.4"></a>
 
@@ -346,7 +346,7 @@ Setup:
 - 5 DataLoader workers (upstream `num_workers` default 2)
 - pinned environment Python 3.8.20, torch 1.12.1+cu113, early-2023 releases (upstream gives lower bounds only)
 - `PYTHONHASHSEED=0`
-- 2 more notes compare the setup with the paper's; they are in the run record.
+- 2 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E4.6"></a>
 
@@ -374,6 +374,56 @@ Setup:
 - `proc/*.mat` and the wavs are NEMAR's re-hosts of Deep Blue v2's zips and each proc file is compared with Deep Blue v1's proc.zip: a recording whose proc file differs from v1's in what brainmagick reads is excluded
 - AliceChapterOne-EEG.csv is Deep Blue's own file, not NEMAR's
 - two GPUs emulated on one card and pinned environment as E4.4
+
+<a id="E4.13"></a>
+
+### NeuSpeech · MEG-MASC held-out story <sub>E4.13</sub>
+
+Method: NeuSpeech open-vocabulary decoding on MEG-MASC · Data: Gwilliams et al. MEG-MASC · held-out unit: story · 1 measured · run: [20261217T084340Z-neuspeech](listening_meg/neuspeech_megmasc_story/20261217T084340Z-neuspeech.json) · 3 seeds.
+
+| condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
+|---|---|---|---|---:|---:|---:|---|
+| test_cable_spool_fort | bleu1_upstream | story | 27 participants | 0.0647 | 0.0098 | 1 | 20261217T084340Z-neuspeech |
+
+Our controls on the same split, as the README figure and the detail figure draw them:
+
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| open-vocabulary sentence decoding | corpus BLEU-1 (bench scorer) | bleu1_corpus | story | 0.0742 | 0.0109 | random sentence 0.075 · random words 0.018 · noise 0.0097 | 1 |
+
+Setup:
+
+- 8 DataLoader workers per seed (upstream README: 16), sized so the nine seeds of E4.13-E4.15 fit one node's 96 cores
+- pinned environment: MAD's own requirements.txt freeze (Python 3.12, torch 2.3.0 +cu121); NeuSpeech gives no versions
+- patch neuspeech1_02: the preprocessing script imports random and torch, which its set_random_seed uses and the published file never imports
+- patch neuspeech1_03: evaluation.py gives generate() English and transcribe, the prefix the labels were trained with; given none, transformers 4.39.3 detects a language per sample and refuses a batch where they differ
+- 2 more notes compare the setup with the paper's; they are in results/index.json.
+
+<a id="E4.14"></a>
+
+### MAD · MEG-MASC held-out story <sub>E4.14</sub>
+
+Method: MAD open-vocabulary decoding on MEG-MASC · Data: Gwilliams et al. MEG-MASC · held-out unit: story · 1 measured · run: [20261216T153156Z-mad](listening_meg/mad_megmasc_story/20261216T153156Z-mad.json) · 3 seeds.
+
+| condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
+|---|---|---|---|---:|---:|---:|---|
+| test_cable_spool_fort | bleu1_upstream | story | 27 participants | 0.0406 | 0.0011 | 1 | 20261216T153156Z-mad |
+
+Our controls on the same split, as the README figure and the detail figure draw them:
+
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| open-vocabulary sentence decoding | corpus BLEU-1 (bench scorer) | bleu1_corpus | story | 0.0538 | 0.0016 | random sentence 0.066 · random words 0.011 · noise 0.053 | 1 |
+
+Setup:
+
+- labels from upstream's whisperX large-v2 pipeline on the story audio, as the code does
+- evaluation.py loads openai/whisper-base.en by default while training uses openai/whisper-base; run as exp_main.sh calls it
+- 8 DataLoader workers per seed (exp_main.sh: 16)
+- seeds 42, 43, 44 through a --seed argument (patch mad_01; the code uses the Trainer default 42)
+- patch mad_02: finetune.py writes under each seed's own directory (MAD_OUTPUT_ROOT) instead of output_model/ in the repository, from whose root it runs as exp_main.sh runs it
+- patch mad_03: the speech mels (hop_length 128 in the published preprocessing, 3750 frames) are cut to the 3000 frames Whisper's encoder takes where the MMD loss encodes them; the 3 s segments fill 375 frames and the losses read the first 400, so only padding is cut
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 ## Listening · fMRI → meaning
 
@@ -546,7 +596,7 @@ Setup:
 - the contamination analysis (replicate.sh stage 1, MATLAB) is not run; the contaminated channels stored in the recordings are used as the authors' code reads them
 - the two OSF recordings of 2022-10-27 (one training run and its syllable-repetition recording) store `states` as a bare vector that the authors' code cannot index; it is read as StimulusCode in a converted copy, after a check that it is one (angrick_replay.py mirror); prepare_corpus.py sees the offline days' syllable-repetition recordings only
 - the OSF microphone recordings hold 4 bytes per sample, while the authors' LPC encoder takes 16-bit PCM only: the offline days' audio is converted to int16 by a standard conversion before prepare_corpus.py (angrick_replay.py mirror, one log line per file); the score is unaffected, since a log-mel Pearson r does not change with the waveform's scale
-- 1 more note compares the setup with the paper's; it is in the run record.
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 ## Foundation models
 
@@ -578,7 +628,7 @@ Method: Universal Brain Model Large on NeuralBench-EEG typing · Data: DECOMEG �
 
 Setup:
 
-- 1 more note compares the setup with the paper's; it is in the run record.
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 <a id="E9.3"></a>
 
@@ -829,6 +879,7 @@ Setup:
 |---|---|---|
 | Controls: shuffled pairing, held-out participants, set size <sub>E4.5</sub> | Controls of E4.4 brainmagick and of E4.3 MEG-XL | run; its values are in its run records |
 | MEG-XL · memory probe <sub>E4.10</sub> | MEG-XL memory probe | not yet run |
+| Beam + fill · MEG-MASC held-out story <sub>E4.15</sub> | Beam + fill open-vocabulary decoding on MEG-MASC | not yet run |
 | Time-point significance <sub>E5.4</sub> | Tang 2023 time-point significance | run; its values are in its run records |
 | Imagined speech, movies, multiple speakers <sub>E5.6</sub> | Tang 2023 secondary experiments | run; its values are in its run records |
 | Universal Brain Model (Meta) · EEG typing, Large <sub>E9.2</sub> | Universal Brain Model Large on NeuralBench-EEG typing | not yet run |

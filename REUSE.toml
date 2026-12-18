@@ -61,6 +61,20 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2026 Dulhan Jayalath", "The Synaptext contributors"]
 SPDX-License-Identifier = "MIT"
 
+# NeuSpeech/NeuSpeech1 and NeuSpeech/MAD-MEG2text: Apache-2.0 (their LICENSE files name no copyright holder).
+[[annotations]]
+path = ["families/listening_meg/patches/neuspeech1_*.diff", "families/listening_meg/patches/mad_*.diff"]
+precedence = "override"
+SPDX-FileCopyrightText = ["The NeuSpeech authors", "The Synaptext contributors"]
+SPDX-License-Identifier = "Apache-2.0"
+
+# neural-processing-lab/unlocking-b2t: MIT.
+[[annotations]]
+path = "families/listening_meg/patches/unlocking_b2t_*.diff"
+precedence = "override"
+SPDX-FileCopyrightText = ["2025 Dulhan Jayalath", "The Synaptext contributors"]
+SPDX-License-Identifier = "MIT"
+
 # neuralinterfacinglab/SingleWordProductionDutch: MIT.
 [[annotations]]
 path = "families/intracranial/patches/0*.patch"

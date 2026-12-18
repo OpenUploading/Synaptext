@@ -329,9 +329,12 @@ impl ControlType {
                 "the same prompt, vocabulary and known word count as the decoder, with no brain input",
                 "the language prior under those constraints",
             ),
-            ControlType::RandomSentence => ("a whole test sentence drawn at random", "text overlap of a random sentence"),
+            ControlType::RandomSentence => (
+                "a test reference (a sentence, or the text of a test window) drawn at random in place of each prediction",
+                "text overlap of a random reference",
+            ),
             ControlType::RandomWords => (
-                "words drawn at random from the story's vocabulary (the paper's appendix says how)",
+                "words drawn at random in place of each prediction (the paper's appendix, or the family's SPEC, says how)",
                 "text overlap of random words from the same vocabulary",
             ),
         }
@@ -343,10 +346,9 @@ impl ControlType {
             ControlType::InputShuffle => &[Kind::Shuffled],
             ControlType::NoiseInput => &[Kind::Noise],
             ControlType::TimeShift => &[Kind::Null, Kind::TimeShifted],
-            ControlType::SyntheticInput
-            | ControlType::LmOnly
-            | ControlType::RandomSentence
-            | ControlType::RandomWords => &[],
+            ControlType::RandomSentence => &[Kind::RandomSentence],
+            ControlType::RandomWords => &[Kind::RandomWords],
+            ControlType::SyntheticInput | ControlType::LmOnly => &[],
         }
     }
 }
@@ -394,6 +396,11 @@ pub enum Kind {
     ShuffledLabels,
     Constant,
     Substitute,
+    /// A test reference (a sentence, or the text of a test window) drawn at random in place of each prediction (E4.13,
+    /// E4.14): the text prior, no model.
+    RandomSentence,
+    /// Words drawn at random in place of each prediction (E4.13, E4.14).
+    RandomWords,
 }
 
 impl Kind {
@@ -411,6 +418,8 @@ impl Kind {
             Kind::ShuffledLabels => "shuffled-label",
             Kind::Constant => "constant",
             Kind::Substitute => "substitute",
+            Kind::RandomSentence => "random sentence",
+            Kind::RandomWords => "random words",
         }
     }
     /// The legend's words.
@@ -427,6 +436,8 @@ impl Kind {
             Kind::ShuffledLabels => "trained on shuffled labels",
             Kind::Constant => "constant prediction",
             Kind::Substitute => "another story's responses",
+            Kind::RandomSentence => "a random test reference as the prediction",
+            Kind::RandomWords => "random words as the prediction",
         }
     }
 }
@@ -1269,7 +1280,8 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let explain = format!(
         "Every row shares one axis, {}, with higher better. The dot is our measured value. The ring is the best \
                    score we got with the brain signal removed or scrambled, the strongest of the controls we ran on the \
-                   same split (chance, a permutation null, or the model given noise, zero or shuffled input). \
+                   same split (chance, a permutation null, a random test reference as the prediction, or the model \
+                   given noise, zero or shuffled input). \
                    The number at the right is the dot minus the ring, and \"vs\" names that control: the further the \
                    dot is to the right of the ring, the more the decoder draws on the brain signal.",
         axis_words(headline_axis(fig).0)
@@ -1431,7 +1443,7 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
         "{title}: {}, grouped by family, each on one shared axis from {} where higher is better. For each, the \
          filled dot is our measured value and the ring is the strongest of the controls we ran on the same split, the \
          best score with the brain signal removed or scrambled: the one with the highest value among them, chance \
-         included (chance, a permutation null, or the same model given \
+         included (chance, a permutation null, a random test reference as the prediction, or the same model given \
          noise, zero or shuffled input, as each experiment ran them). A line joins the two, and the number at the right \
          is the measured value minus that control, with the control's kind. Every measured quantity with all its \
          controls is in the detail figure, {DETAIL_LIGHT}.",
@@ -1612,8 +1624,8 @@ pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
     let measured_panels = fig.families.iter().flat_map(|f| &f.panels).filter(|p| !p.rows.is_empty()).count();
     let desc = format!(
         "{title}: {} in {}, grouped by family. Each row gives the metric, which direction is better, the held-out \
-         unit, our measured value and our controls (chance, permutation null, noise, zero or shuffled input, as each \
-         experiment ran them). The same values are in a table under the figure.",
+         unit, our measured value and our controls (chance, permutation null, random text as the prediction, noise, zero \
+         or shuffled input, as each experiment ran them). The same values are in a table under the figure.",
         plural(fig.rows().count(), "measured quantity", "measured quantities"),
         plural(measured_panels, "experiment", "experiments"),
     );
@@ -1805,6 +1817,34 @@ fn mark(k: Kind, x: f64, cy: f64) -> String {
             n(cy - 4.5),
             n(x),
             n(cy + 4.5)
+        ),
+        // A text cursor (an I-beam) across the axis, so it shows beside the dot and the SD bar, which lie along it.
+        Kind::RandomSentence => format!(
+            r#"<path class="k" d="M{} {}L{} {}M{} {}L{} {}M{} {}L{} {}"/>"#,
+            n(x),
+            n(cy - 6.5),
+            n(x),
+            n(cy + 6.5),
+            n(x - 2.8),
+            n(cy - 6.5),
+            n(x + 2.8),
+            n(cy - 6.5),
+            n(x - 2.8),
+            n(cy + 6.5),
+            n(x + 2.8),
+            n(cy + 6.5)
+        ),
+        // Two bars across the axis: loose words.
+        Kind::RandomWords => format!(
+            r#"<path class="k" d="M{} {}L{} {}M{} {}L{} {}"/>"#,
+            n(x - 2.2),
+            n(cy - 5.5),
+            n(x - 2.2),
+            n(cy + 5.5),
+            n(x + 2.2),
+            n(cy - 5.5),
+            n(x + 2.2),
+            n(cy + 5.5)
         ),
     };
     s + "\n"

@@ -1,0 +1,15 @@
+diff --git a/evaluation.py b/evaluation.py
+index 941fdb3..6900f56 100644
+--- a/evaluation.py
++++ b/evaluation.py
+@@ -358,7 +358,9 @@ with open(output_file, "w") as f:
+                             decoder_input_ids = batch["labels"][:, :4].cuda()
+                             generation_kwargs={"decoder_input_ids":decoder_input_ids}
+                         else:
+-                            generation_kwargs={}
++                            # Synaptext patch neuspeech1_03: the language and task the labels were trained with. With none, transformers
++                            # 4.39 detects a language per sample and refuses a batch where they differ.
++                            generation_kwargs={"language": args.language.lower(), "task": args.task}
+                         if args.add_sequence_bias==True:
+                             sequence_bias=generation_helper.get_bias_for_my_sentences()
+                             sequence_bias_kwargs={"sequence_bias":sequence_bias}

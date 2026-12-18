@@ -1,0 +1,81 @@
+diff --git a/finetune.py b/finetune.py
+index 987f339..18ee1e5 100644
+--- a/finetune.py
++++ b/finetune.py
+@@ -42,6 +42,7 @@ add_arg("filter_dataset",      type=bool,  default=False, help="filter_dataset")
+ add_arg("timestamps",    type=bool,  default=True, help="timestamps")
+ add_arg("local_files_only", type=bool, default=True, help="local_files_only")
+ add_arg("num_train_epochs", type=int, default=30,      help="num_train_epochs")
++add_arg("seed", type=int, default=42,      help="training seed (Synaptext patch mad_01; 42 is the Trainer default)")
+ add_arg("language",      type=str, default="English", help="Set the language, which can be the full name or abbreviation. If it is None, the training is multi-language.")
+ add_arg("task",     type=str, default="transcribe", choices=['transcribe', 'translate'], help="Model tasks")
+ add_arg("augment_config_path",         type=str, default='configs/augmentation.json', help="Data augmentation configuration file path")
+@@ -212,6 +213,7 @@ training_args = \
+                              per_device_eval_batch_size=args.per_device_eval_batch_size,  # Evaluation batch size
+                              gradient_accumulation_steps=args.gradient_accumulation_steps,  # Cumulative number of training gradient steps
+                              learning_rate=args.learning_rate,  # learning rate
++                             seed=args.seed,  # Synaptext patch mad_01
+                              warmup_steps=args.warmup_steps,  # Number of warm-up steps
+                              num_train_epochs=args.num_train_epochs,  # Fine-tuning the number of training rounds
+                              save_strategy="steps",  # Specify the number of steps to save checkpoints
+diff --git a/process_dataset/gwilliams2023_process.py b/process_dataset/gwilliams2023_process.py
+index c28da2d..4a91d74 100644
+--- a/process_dataset/gwilliams2023_process.py
++++ b/process_dataset/gwilliams2023_process.py
+@@ -227,7 +227,9 @@ def makedirs(path):
+ def process_meg(tsv_path):
+     print(tsv_path,'begin')
+     sentences = get_sequences(tsv_path)
+-    save_sentences_path=tsv_path.replace('.tsv','save_sentences_info.jsonl')
++    # Synaptext patch mad_01: derived files go under the output root, never into the BIDS download.
++    save_sentences_path=tsv_path.replace(folder_path, out_root).replace('.tsv','save_sentences_info.jsonl')
++    makedirs(save_sentences_path)
+     assert save_sentences_path!=tsv_path,' these two have to be different'
+     write_jsonlines(save_sentences_path,sentences)
+     # print(tsv_path,len(sentences))
+@@ -268,7 +270,7 @@ def process_meg(tsv_path):
+         # standardization
+         seg_meg, cr = preprocess_eeg_data(seg_meg, threshold=threshold) # change threshold=20 for the same setting as meta
+         # Store the processed audio files, EEG files, and annotation files.
+-        seg_meg_path = tsv_path.replace('download', replace_folder).replace('events.tsv', f'senid_{i}_meg.npy')
++        seg_meg_path = tsv_path.replace(folder_path, out_root).replace('events.tsv', f'senid_{i}_meg.npy')  # Synaptext patch mad_01
+         seg_audio_path = seg_meg_path.replace('meg.npy', 'audio.wav')
+         seg_mel_path = seg_meg_path.replace('meg.npy', 'mel.npy')
+         makedirs(seg_meg_path)
+@@ -306,7 +308,7 @@ def process_meg(tsv_path):
+         }
+         lines.append(line)
+     if len(lines) != 0:
+-        seg_jsonl_path = tsv_path.replace('download', replace_folder).replace('events.tsv', 'info.jsonl')
++        seg_jsonl_path = tsv_path.replace(folder_path, out_root).replace('events.tsv', 'info.jsonl')  # Synaptext patch mad_01
+         write_jsonlines(seg_jsonl_path, lines)
+     print(tsv_path,'done')
+     return lines
+@@ -339,8 +341,10 @@ if __name__ == '__main__':
+     np.random.seed(0)
+     home_dir = os.path.expanduser("~")
+     replace_folder = 'preprocess8'
+-    folder_path = '/data/johj/MEG/gwilliams2023/'
+-    audio_folder_path = f'/data/johj/MEG/gwilliams2023/{replace_folder}/audio'
++    # Synaptext patch mad_01: the BIDS root, the output root and the ASR output from the environment.
++    folder_path = os.path.join(os.environ['MEGMASC_BIDS'], '')
++    out_root = os.path.join(os.environ['MAD_PREPROCESS_ROOT'], '')
++    audio_folder_path = os.environ.get('MAD_AUDIO_DIR', os.path.join(out_root, 'audio'))
+     base_model = 'openai/whisper-base'
+     language = 'en'
+     task = 'transcribe'
+@@ -354,7 +358,7 @@ if __name__ == '__main__':
+     slide_sec = 1
+     seg_sec = 3 # modify 05014
+     delay_sec = 0.5
+-    processes = 16
++    processes = int(os.environ.get('MAD_PREPROCESS_PROCESSES', '16'))
+     l_freq = 1
+     h_freq = 58
+     hop_length=128
+@@ -376,4 +380,4 @@ if __name__ == '__main__':
+     for lines in results:
+         all_lines.extend(lines)
+ 
+-    write_jsonlines(os.path.join(folder_path.replace('download', replace_folder), 'info.jsonl'), all_lines)
++    write_jsonlines(os.path.join(out_root, 'info.jsonl'), all_lines)  # Synaptext patch mad_01

@@ -25,7 +25,9 @@
 # sentence), noise / zero / shuffled (that input to the trained model at test time), time_shifted (the input shifted
 # in time against the target, E10.2: the neural signal against the audio), noise_trained (a model trained
 # and tested on noise), shuffled_labels (the same model trained on
-# shuffled labels), constant (always predicts the most frequent class), substitute (another story's responses).
+# shuffled labels), constant (always predicts the most frequent class), substitute (another story's responses),
+# random_sentence / random_words (a random test reference, or random words, in place of each prediction, no model:
+# E4.13, E4.14).
 # above_null = { share, of }: pointers to the fraction of participants above their own permutation null (p < 0.05)
 # and to the number of participants; the figures, the README and docs/research.md show "k of n participants above the
 # permutation null" beside the row. A control may read another record (`record`, `tag`). A `note` on a null names it in docs/research.md's open-problems
@@ -48,9 +50,10 @@
 # overt_speech, inner_speech, typing, reading, listening; a row may override it) with the task make the README table's
 # groups, invasive signals and produced speech first. primary = { type, kind }: the control the table compares each row
 # with, one per benchmark, split, input condition and scoring protocol, fixed here before a new run is scored; `type`
-# is how the table names it (label_shuffle, input_shuffle, pairing_shuffle, noise_input, time_shift, lm_timing) and
-# `kind` the control of the row it reads (label, pairing and LM + timing read `null`; input shuffle `shuffled`; noise
-# `noise`; time shift `null` or `time_shifted`). A row without that control shows N/A and names the missing run. A row
+# is how the table names it (label_shuffle, input_shuffle, pairing_shuffle, noise_input, time_shift, lm_timing,
+# random_sentence, random_words) and `kind` the control of the row it reads (label, pairing and LM + timing read
+# `null`; input shuffle `shuffled`; noise `noise`; time shift `null` or `time_shifted`; random sentence
+# `random_sentence`; random words `random_words`). A row without that control shows N/A and names the missing run. A row
 # may override it. method_url: the method's paper or protocol (an https:// address or a path in this repository).
 # test_time: what the model is given at test time besides the neural signal (candidates, a reference prefix).
 # rescore = { file, run } (row field): the row's values come from a re-score of its record's saved outputs with no
@@ -513,6 +516,58 @@ controls = [
   { kind = "noise", record = "listening_meg/brainmagick_brennan_input_controls", at = "/summary/noise/top10" },
   { kind = "zero", record = "listening_meg/brainmagick_brennan_input_controls", at = "/summary/zero/top10" },
   { kind = "shuffled", record = "listening_meg/brainmagick_brennan_input_controls", at = "/summary/time_shuffle/top10", note = "each channel's samples permuted in time within its window" },
+]
+
+# Open-vocabulary decoding on the MAD story split of MEG-MASC (families/listening_meg/SPEC.md, "Open-vocabulary
+# decoding on the MAD story split"). The bench scores each method's saved test texts with one tokenizer and corpus
+# BLEU-1, and runs three controls on the same references, all fixed before the run (SPEC section 6): a random test
+# reference (a sentence or a window's text) and random words in place of each prediction, 1,000 draws each, and the trained model given noise input.
+# The primary is the random test reference. These panels were added after both runs were scored, so it was chosen
+# then: it is the highest of the three controls in both runs, the one the difference is smallest against.
+[[panel]]
+experiment = "E4.13"
+task = "open_vocabulary_sentence_decoding"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "random_sentence", kind = "random_sentence" }
+method_url = "families/listening_meg/SPEC.md"
+test_time = "gold sequence boundaries; no reference prefix"
+record = "listening_meg/neuspeech_megmasc_story"
+held_out = "story"
+
+[[panel.row]]
+label = "corpus BLEU-1 (bench scorer)"
+metric = "bleu1_corpus"
+direction = "higher"
+measured = "/summary/bleu1_corpus/mean"
+spread = "/summary/bleu1_corpus/seed_sd"
+controls = [
+  { kind = "random_sentence", at = "/controls/random_sentence/bleu1_mean" },
+  { kind = "random_words", at = "/controls/random_words/bleu1_mean" },
+  { kind = "noise", at = "/summary/noise_input_bleu1_mean" },
+]
+
+[[panel]]
+experiment = "E4.14"
+task = "open_vocabulary_sentence_decoding"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "random_sentence", kind = "random_sentence" }
+method_url = "https://arxiv.org/abs/2406.01512v2"
+test_time = "none (fixed windows, no word boundaries, no reference prefix)"
+record = "listening_meg/mad_megmasc_story"
+held_out = "story"
+
+[[panel.row]]
+label = "corpus BLEU-1 (bench scorer)"
+metric = "bleu1_corpus"
+direction = "higher"
+measured = "/summary/bleu1_corpus/mean"
+spread = "/summary/bleu1_corpus/seed_sd"
+controls = [
+  { kind = "random_sentence", at = "/controls/random_sentence/bleu1_mean" },
+  { kind = "random_words", at = "/controls/random_words/bleu1_mean" },
+  { kind = "noise", at = "/summary/noise_input_bleu1_mean" },
 ]
 
 # --- fMRI semantic decoding ---------------------------------------------------------------------------------------

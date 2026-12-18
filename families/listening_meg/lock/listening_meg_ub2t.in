@@ -1,0 +1,42 @@
+# envs/listening_meg_ub2t: Beam + fill (E4.15), neural-processing-lab/unlocking-b2t@175d8a7 (committed 2025-05-21).
+# Upstream's requirements.txt names its packages without versions or a Python version. We take each package as released
+# by the upstream commit's date: an upper bound below the first release after 2025-05-21 where one is known to break an
+# import, else below the next major version, and freeze what resolves in lock/listening_meg_ub2t.txt
+# (setup_openvocab.sh lock E4.15, on a Linux node). torch 2.7.1 +cu126 is the build envs/listening_meg_xl runs on
+# (MEG-XL is the same lab's code). Added to upstream's list: g2p_en and rouge_score, which model/word_classifier.py imports
+# but requirements.txt omits. The LLM API clients (anthropic, google-genai, openai) are installed as upstream lists them;
+# the bench runs --no_llm_api and patch unlocking_b2t_01 lets the import pass without API keys.
+torch==2.7.1+cu126
+numpy>=1.26,<2.3
+h5py>=3.10,<4
+scikit-learn>=1.4,<1.7
+mne>=1.8,<1.10
+mne_bids>=0.15,<0.17
+pandas>=2.2,<2.3
+lightning>=2.4,<2.6
+wandb>=0.19,<0.20        # imported; runs set WANDB_MODE=offline
+x_transformers>=2.1,<2.4
+transformers>=4.45,<4.52 # Llama 3.2 needs >= 4.45; 4.52 is the first release after 2025-05-21
+sentencepiece
+accelerate>=1.3,<1.8
+nltk>=3.9,<3.10
+sentence_transformers>=3.4,<4.2
+datasets>=3.2,<3.7
+peft>=0.14,<0.16
+openai>=1.60,<2
+google-genai>=1.0,<1.17
+llm2vec>=0.2,<0.3
+timm>=1.0,<1.0.16
+textdistance>=4.6,<5
+torchmetrics>=1.6,<1.8
+jiwer>=3.1,<4
+bert_score>=0.3.13,<0.4
+kenlm                    # PyPI sdist, compiled on install (needs a C++ compiler and cmake)
+xgboost>=2.1,<3.1
+scipy>=1.14,<1.16
+einops>=0.8,<0.9
+anthropic>=0.45,<0.53
+tqdm>=4.66,<5
+g2p_en>=2.1,<2.2
+rouge_score==0.1.2
+PyYAML>=6,<7

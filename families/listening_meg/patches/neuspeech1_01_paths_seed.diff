@@ -1,0 +1,142 @@
+diff --git a/finetune.py b/finetune.py
+index 8bfa04b..a9c94e6 100644
+--- a/finetune.py
++++ b/finetune.py
+@@ -47,6 +47,9 @@ add_arg("filter_dataset",      type=bool,  default=False, help="是否过滤数
+ add_arg("timestamps",    type=bool,  default=True, help="训练时是否使用时间戳数据")
+ add_arg("local_files_only", type=bool, default=True, help="是否只在本地加载模型，不尝试下载")
+ add_arg("num_train_epochs", type=int, default=30,      help="训练的轮数")
++add_arg("seed", type=int, default=42,      help="training seed (Synaptext patch neuspeech1_01; 42 is the Trainer default)")
++add_arg("early_stopping_patience", type=int, default=0,      help="stop after this many evaluations without a lower eval loss; 0: off, the code as published (Synaptext patch neuspeech1_01)")
++add_arg("save_total_limit", type=int, default=5,      help="checkpoints kept (Synaptext patch neuspeech1_01; 5 as published)")
+ add_arg("language",      type=str, default="English", help="设置语言，可全称也可简写，如果为None则训练的是多语言")
+ add_arg("task",     type=str, default="transcribe", choices=['transcribe', 'translate'], help="模型的任务")
+ add_arg("augment_config_path",         type=str, default='configs/augmentation.json', help="数据增强配置文件路径")
+@@ -234,6 +237,7 @@ training_args = \
+                              per_device_eval_batch_size=args.per_device_eval_batch_size,  # 评估batch_size大小
+                              gradient_accumulation_steps=args.gradient_accumulation_steps,  # 训练梯度累计步数
+                              learning_rate=args.learning_rate,  # 学习率大小
++                             seed=args.seed,  # Synaptext patch neuspeech1_01
+                              warmup_steps=args.warmup_steps,  # 预热步数
+                              num_train_epochs=args.num_train_epochs,  # 微调训练轮数
+                              save_strategy="steps",  # 指定按照步数保存检查点
+@@ -243,7 +247,7 @@ training_args = \
+                              report_to=["tensorboard"],  # 指定使用tensorboard保存log
+                              save_steps=args.save_steps,  # 指定保存检查点的步数
+                              eval_steps=args.eval_steps,  # 指定评估模型的步数
+-                             save_total_limit=5,  # 只保存最新检查点的数量
++                             save_total_limit=args.save_total_limit,  # 只保存最新检查点的数量 (Synaptext patch neuspeech1_01)
+                              optim='adamw_torch',  # 指定优化方法
+                              ddp_find_unused_parameters=False if ddp else None,  # 分布式训练设置
+                              dataloader_num_workers=args.num_workers,  # 设置读取数据的线程数量
+@@ -265,6 +269,29 @@ print('=' * 90)
+ # if torch.__version__ >= "2" and platform.system().lower() != 'windows':
+ #     model = torch.compile(model)
+ 
++# Synaptext patch neuspeech1_01: the paper's early stopping (section 4, patience 5 on the evaluation loss), which the
++# published code does not have. Off unless --early_stopping_patience > 0; it only stops training, so the checkpoints
++# written are the same as without it up to the stop.
++from transformers import TrainerCallback
++
++
++class EvalLossEarlyStop(TrainerCallback):
++    def __init__(self, patience):
++        self.patience, self.best, self.bad = patience, None, 0
++
++    def on_evaluate(self, args_, state, control, metrics=None, **kwargs):
++        loss = (metrics or {}).get("eval_loss")
++        if loss is None:
++            return
++        if self.best is None or loss < self.best:
++            self.best, self.bad = loss, 0
++        else:
++            self.bad += 1
++            if self.bad >= self.patience:
++                print(f"early stop: no lower eval_loss in {self.bad} evaluations (best {self.best})")
++                control.should_training_stop = True
++
++
+ # 定义训练器
+ trainer = Seq2SeqTrainer(args=training_args,
+                          model=model,
+@@ -272,7 +299,7 @@ trainer = Seq2SeqTrainer(args=training_args,
+                          eval_dataset=test_dataset,
+                          data_collator=data_collator,
+                          tokenizer=processor.feature_extractor,
+-                         callbacks=[SavePeftModelCallback],
++                         callbacks=[SavePeftModelCallback] + ([EvalLossEarlyStop(args.early_stopping_patience)] if args.early_stopping_patience > 0 else []),
+                          # compute_metrics=compute_metrics
+                          )
+ model.config.use_cache = False
+diff --git a/process_dataset/gwilliams2023_process.py b/process_dataset/gwilliams2023_process.py
+index a3399fe..8ae4b27 100644
+--- a/process_dataset/gwilliams2023_process.py
++++ b/process_dataset/gwilliams2023_process.py
+@@ -168,7 +168,7 @@ def process_meg(tsv_path):
+         # 重采样
+         seg_audio = librosa.resample(seg_audio, orig_sr=speech_sr, target_sr=target_speech_sr)
+         # 将处理好的音频文件，脑电文件，标注文件都储存好。
+-        seg_meg_path = tsv_path.replace('download', replace_folder).replace('events.tsv', f'senid_{i}_meg.npy')
++        seg_meg_path = tsv_path.replace(folder_path, out_root).replace('events.tsv', f'senid_{i}_meg.npy')
+         seg_audio_path = seg_meg_path.replace('meg.npy', 'audio.wav')
+         if detect_outliers(seg_meg)!='正常':
+             break
+@@ -205,7 +205,7 @@ def process_meg(tsv_path):
+         # print(new_dict)
+         # display(Audio(line["speech"]["path"]))
+         lines.append(line)
+-    seg_jsonl_path = tsv_path.replace('download', replace_folder).replace('events.tsv', 'info.jsonl')
++    seg_jsonl_path = tsv_path.replace(folder_path, out_root).replace('events.tsv', 'info.jsonl')
+     write_jsonlines(seg_jsonl_path, lines)
+     # print(tsv_path,'done')
+     return lines
+@@ -233,11 +233,14 @@ def detect_outliers_json(json_dict):
+     return do
+ if __name__ == '__main__':
+     replace_folder = 'preprocess5'
+-    folder_path = '/hpc2hdd/home/yyang937/datasets/gwilliams2023/download/'
++    # Synaptext patch neuspeech1_01: the BIDS root and the output root from the environment; derived files go under
++    # the output root, never into the BIDS download.
++    folder_path = os.path.join(os.environ['MEGMASC_BIDS'], '')
++    out_root = os.path.join(os.environ['NEUSPEECH_PREPROCESS_ROOT'], '')
+     extension = 'events.tsv'
+     events_tsv_list = find_files_with_extension(folder_path, extension)
+     set_random_seed(seed=42)
+-    pool = Pool(processes=32)
++    pool = Pool(processes=int(os.environ.get('NEUSPEECH_PREPROCESS_PROCESSES', '32')))
+     results = pool.map(process_file, events_tsv_list)
+     pool.close()
+     pool.join()
+@@ -246,20 +249,20 @@ if __name__ == '__main__':
+     for lines in results:
+         all_lines.extend(lines)
+     print("检查异常值")
+-    pool = Pool(processes=32)
++    pool = Pool(processes=int(os.environ.get('NEUSPEECH_PREPROCESS_PROCESSES', '32')))
+     results = pool.map(detect_outliers_json, all_lines)
+     pool.close()
+     pool.join()
+     print(set(results))
+     print("检查完毕")
+-    write_jsonlines(os.path.join(folder_path.replace('download', replace_folder), 'info.jsonl'), all_lines)
++    write_jsonlines(os.path.join(out_root, 'info.jsonl'), all_lines)
+ 
+     # 将数据分为训练集，验证集和测试集。
+     # 第一种分法是将所有数据直接随机分为8:1:1
+     # 第二种分法是将session1的数据分为训练和验证9:1，测试集为整个session2的数据。
+     import random
+ 
+-    data = read_jsonlines(f'/hpc2hdd/home/yyang937/datasets/gwilliams2023/{replace_folder}/info.jsonl')  # 替换为你的数据列表
++    data = read_jsonlines(os.path.join(out_root, 'info.jsonl'))  # 替换为你的数据列表
+ 
+ 
+     random.shuffle(data)  # 随机打乱数据列表
+@@ -276,7 +279,7 @@ if __name__ == '__main__':
+     print("训练集大小:", len(train_data1))
+     print("验证集大小:", len(val_data1))
+     print("测试集大小:", len(test_data1))
+-    split1_path = os.path.join(folder_path.replace('download', replace_folder), 'split1')
++    split1_path = os.path.join(out_root, 'split1')
+     os.makedirs(split1_path, exist_ok=True)
+     write_jsonlines(os.path.join(split1_path, 'train.jsonl'), train_data1)
+     write_jsonlines(os.path.join(split1_path, 'val.jsonl'), val_data1)

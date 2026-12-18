@@ -1,0 +1,62 @@
+diff --git a/model/word_classifier.py b/model/word_classifier.py
+index 5f374a9..2c197d9 100644
+--- a/model/word_classifier.py
++++ b/model/word_classifier.py
+@@ -46,8 +46,13 @@ nltk.download('averaged_perceptron_tagger_eng') # For g2p_en
+ # from model.claude_infilling import infill_sentences
+ from model.infilling import infill_sentences, batch_in_context_beam_search, replace_unks_alt
+ # from model.deepseek_infilling import model_call
+-from model.gemini_infilling import model_call as gemini_model_call
+-from model.claude_infilling import model_call
++# Synaptext patch unlocking_b2t_01: both API clients are built at import and need an API key; runs with
++# --no_llm_api (the bench's) never call them, so a missing key no longer stops the import.
++try:
++    from model.gemini_infilling import model_call as gemini_model_call
++    from model.claude_infilling import model_call
++except Exception as _llm_api_import_error:
++    gemini_model_call = model_call = None
+ 
+ 
+ class WordClassifier(L.LightningModule):
+@@ -534,6 +539,19 @@ class WordClassifier(L.LightningModule):
+ 
+                 data.append([true_sent, random_sent, greedy_sent, greedy_random_filled, beam_sent, beam_sent_filled, beam_sent_random_filled, llm_sent, llm_filled_sent])
+ 
++            # Synaptext patch unlocking_b2t_01: every test sequence's texts and out-of-vocabulary positions, and the
++            # vocabulary, as files the bench scores (the W&B table above is the only other copy).
++            import json
++            with open("test_predictions.jsonl", "w") as f:
++                for row, result in zip(data, results):
++                    f.write(json.dumps({
++                        **dict(zip(["true", "random", "greedy", "greedy_random_filled", "beam", "beam_filled", "beam_random_filled", "llm_search_and_filled", "llm_filled"], row)),
++                        "oov_mask": result.get("oov_mask"),
++                        "random_noise_inputs": bool(self.random_noise_inputs),
++                    }) + "\n")
++            with open("vocabulary.json", "w") as f:
++                json.dump({"top_words": list(self.top_words_map.keys()), "other_words": sorted(self.other_words)}, f)
++
+             self.logger.log_text(
+                 key="predictions",
+                 columns=["true", "random", "greedy", "greedy_random_filled", "beam", "beam_filled", "beam_random_filled", "llm_search_and_filled", "llm_filled"],
+@@ -721,6 +739,7 @@ class WordClassifier(L.LightningModule):
+                 "greedy_sent": greedy_sent,
+                 "greedy_random_filled": greedy_random_filled,
+                 "random_sent": random_sent,
++                "oov_mask": [bool(x) for x in missing_mask],  # Synaptext patch unlocking_b2t_01
+                 "beam_masked": beam_masked,
+                 "prediction_info": prediction_info,
+                 "true_words": true_words,
+diff --git a/train.py b/train.py
+index 7cd3f0b..65e93e6 100644
+--- a/train.py
++++ b/train.py
+@@ -47,7 +47,8 @@ def cli_main():
+ 
+     L.seed_everything(args.seed)
+ 
+-    with open("./data/dataset_configs.yaml") as f:
++    # Synaptext patch unlocking_b2t_01: the dataset roots and caches come from a config file the bench writes.
++    with open(os.environ.get("UB2T_DATASET_CONFIGS", "./data/dataset_configs.yaml")) as f:
+         dataset_configs = yaml.safe_load(f)
+ 
+     datasets, dataset, channels, subjects, word_embeddings, top_words_map, other_words = construct_datasets(

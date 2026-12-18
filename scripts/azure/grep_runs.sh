@@ -16,9 +16,21 @@
 set -euo pipefail
 source "$SYNAPTEXT_ROOT/env.sh"
 for _sx_v in ${!BENCH_@}; do _sx_n="SYNAPTEXT_${_sx_v#*_}"; [[ -n "${!_sx_n:-}" || -z "${!_sx_v}" ]] || export "$_sx_n=${!_sx_v}"; done; unset _sx_v _sx_n  # BENCH_* until a later release; synaptext-rename: keep
+# With --files first, the regex is matched against the paths of every file under runs/, not against log lines: it
+# prints each matching file's size and path (up to 400) and their count, to check what a state holds
+# (scripts/azure/submit.sh grep-<name> scripts/azure/grep_runs.sh --files '/checkpoint-[0-9]+/trainer_state\.json$').
+FILES=""; [[ "${1:-}" != --files ]] || { FILES=1; shift; }
 PAT="${1:?extended regex, e.g. 'peak allocated'}"
 R="${AZ_IN_target:?no state to read: submit with scripts/azure/submit.sh}/runs"
 [[ -d "$R" ]] || { echo "grep_runs: no runs/ in the mounted state: submit with AZ_STATE_AS=target=<job name>" >&2; exit 1; }
+if [[ -n "$FILES" ]]; then
+  L="$(mktemp)"
+  echo "grep_runs --files: '$PAT' in the paths under $R (read-only mount)"
+  ( cd "$R" && find . -type f -printf '%P\n' 2>/dev/null ) | grep -E -- "$PAT" > "$L" || true   # the path alone: ^ and $ anchor it
+  head -n 400 "$L" | ( cd "$R" && xargs -r -d '\n' stat -c '%s %n' ) | cut -c1-600
+  echo "grep_runs --files: $(wc -l < "$L") matching file(s)"
+  exit 0
+fi
 echo "grep_runs: '$PAT' in the logs under $R ($(find "$R" -type f 2>/dev/null | wc -l) files, read-only mount)"
 find "$R" -type f \( -name log -o -name 'log.*' -o -name '*.log' \) -print0 2>/dev/null | sort -z |
   xargs -0 -r grep -H -n -E -- "$PAT" | sed "s|^$R/||" | cut -c1-600 || true

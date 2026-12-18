@@ -1,0 +1,224 @@
+# E4.13-E4.15 (open-vocabulary decoding on the MEG-MASC story split; families/listening_meg/SPEC.md "Open-vocabulary
+# decoding on the MAD story split"): the stages after node setup, run by families/listening_meg/azure_megmasc_openvocab.sh
+# as `synaptext pipeline run pipeline/pipelines/megmasc_openvocab.toml`. Format: crates/bench-cli/README.md.
+# Approved on 2026-12-16 for E4.13 and E4.14 in one job (OpenUploading/Synaptext#27, up to 77 node-hours); E4.15
+# (beamfill) is not selected by default: it needs a Hugging Face token for Llama-3.2-1B, which was deferred.
+#
+# Per method: CPU prepare (upstream's preprocessing and the story split of its samples), one training seed per card
+# (`synaptext run`, so the gates, the job registry and the memory caps apply), the seed's test passes on the same card,
+# then the CPU aggregate that scores every seed with one scorer and writes the record. MAD first labels the story audio
+# with whisperX on a card (upstream's asr_pipeline.py). OPENVOCAB_METHODS selects methods (default: neuspeech mad).
+description = "E4.13-E4.15 open-vocabulary MEG-MASC: per method CPU prepare, one seed per card, test passes, CPU aggregate"
+
+[select]
+env = "OPENVOCAB_METHODS"      # e.g. OPENVOCAB_METHODS="mad beamfill"
+default = ["neuspeech", "mad"]   # beamfill (E4.15) only when selected: it needs the hf-token secret
+
+# One file, one timestamp for the three methods' run ids.
+[[run_id]]
+name = "RNS"
+file = "openvocab_run_id"
+tag = "neuspeech"
+
+[[run_id]]
+name = "RMAD"
+file = "openvocab_run_id"
+tag = "mad"
+
+[[run_id]]
+name = "RBF"
+file = "openvocab_run_id"
+tag = "beamfill"
+
+# --- neuspeech (E4.13) ---
+# Upstream's gwilliams2023_process.py (sentence segments, 200 Hz), then the split of its info.jsonl by story.
+[[stage]]
+name = "ns-prepare"
+select = "neuspeech"
+command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab", "--method", "neuspeech", "--stage",
+           "prepare", "--device", "cpu"]
+
+[[stage]]
+name = "ns-seed42"
+select = "neuspeech"
+needs = ["ns-prepare"]
+experiment = "E4.13"
+args = ["--stage", "train", "--seeds", "42", "--resume", "{run_id:RNS}"]
+start_delay_s = 0
+
+[[stage]]
+name = "ns-seed42-eval"
+select = "neuspeech"
+needs = ["ns-seed42"]
+experiment = "E4.13"
+args = ["--stage", "eval", "--seeds", "42", "--resume", "{run_id:RNS}"]
+
+[[stage]]
+name = "ns-seed43"
+select = "neuspeech"
+needs = ["ns-prepare"]
+experiment = "E4.13"
+args = ["--stage", "train", "--seeds", "43", "--resume", "{run_id:RNS}"]
+start_delay_s = 60
+
+[[stage]]
+name = "ns-seed43-eval"
+select = "neuspeech"
+needs = ["ns-seed43"]
+experiment = "E4.13"
+args = ["--stage", "eval", "--seeds", "43", "--resume", "{run_id:RNS}"]
+
+[[stage]]
+name = "ns-seed44"
+select = "neuspeech"
+needs = ["ns-prepare"]
+experiment = "E4.13"
+args = ["--stage", "train", "--seeds", "44", "--resume", "{run_id:RNS}"]
+start_delay_s = 120
+
+[[stage]]
+name = "ns-seed44-eval"
+select = "neuspeech"
+needs = ["ns-seed44"]
+experiment = "E4.13"
+args = ["--stage", "eval", "--seeds", "44", "--resume", "{run_id:RNS}"]
+
+# The CPU aggregate: reads the three seeds' saved test texts and writes the one record. Once marked, nothing above
+# runs again for this method.
+[[stage]]
+name = "ns"
+select = "neuspeech"
+needs = ["ns-seed42-eval", "ns-seed43-eval", "ns-seed44-eval"]
+command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab", "--method", "neuspeech", "--stage",
+           "aggregate", "--device", "cpu", "--resume", "{run_id:RNS}"]
+
+# --- mad (E4.14) ---
+[[stage]]
+name = "mad-asr"
+select = "mad"
+experiment = "E4.14"
+args = ["--stage", "asr", "--resume", "{run_id:RMAD}"]
+
+# Upstream's gwilliams2023_process.py on the whisperX labels (3 s windows), then the split of its info.jsonl by story.
+[[stage]]
+name = "mad-prepare"
+select = "mad"
+needs = ["mad-asr"]
+command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab", "--method", "mad", "--stage",
+           "prepare", "--device", "cpu"]
+
+[[stage]]
+name = "mad-seed42"
+select = "mad"
+needs = ["mad-prepare"]
+experiment = "E4.14"
+args = ["--stage", "train", "--seeds", "42", "--resume", "{run_id:RMAD}"]
+start_delay_s = 0
+
+[[stage]]
+name = "mad-seed42-eval"
+select = "mad"
+needs = ["mad-seed42"]
+experiment = "E4.14"
+args = ["--stage", "eval", "--seeds", "42", "--resume", "{run_id:RMAD}"]
+
+[[stage]]
+name = "mad-seed43"
+select = "mad"
+needs = ["mad-prepare"]
+experiment = "E4.14"
+args = ["--stage", "train", "--seeds", "43", "--resume", "{run_id:RMAD}"]
+start_delay_s = 60
+
+[[stage]]
+name = "mad-seed43-eval"
+select = "mad"
+needs = ["mad-seed43"]
+experiment = "E4.14"
+args = ["--stage", "eval", "--seeds", "43", "--resume", "{run_id:RMAD}"]
+
+[[stage]]
+name = "mad-seed44"
+select = "mad"
+needs = ["mad-prepare"]
+experiment = "E4.14"
+args = ["--stage", "train", "--seeds", "44", "--resume", "{run_id:RMAD}"]
+start_delay_s = 120
+
+[[stage]]
+name = "mad-seed44-eval"
+select = "mad"
+needs = ["mad-seed44"]
+experiment = "E4.14"
+args = ["--stage", "eval", "--seeds", "44", "--resume", "{run_id:RMAD}"]
+
+# The CPU aggregate: reads the three seeds' saved test texts and writes the one record. Once marked, nothing above
+# runs again for this method.
+[[stage]]
+name = "mad"
+select = "mad"
+needs = ["mad-seed42-eval", "mad-seed43-eval", "mad-seed44-eval"]
+command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab", "--method", "mad", "--stage",
+           "aggregate", "--device", "cpu", "--resume", "{run_id:RMAD}"]
+
+# --- beamfill (E4.15) ---
+# Writes unlocking-b2t's dataset config (BIDS root, cache); upstream preprocesses on its first training call.
+[[stage]]
+name = "bf-prepare"
+select = "beamfill"
+command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab", "--method", "beamfill", "--stage",
+           "prepare", "--device", "cpu"]
+
+[[stage]]
+name = "bf-seed42"
+select = "beamfill"
+needs = ["bf-prepare"]
+experiment = "E4.15"
+args = ["--stage", "train", "--seeds", "42", "--resume", "{run_id:RBF}"]
+start_delay_s = 0
+
+[[stage]]
+name = "bf-seed42-eval"
+select = "beamfill"
+needs = ["bf-seed42"]
+experiment = "E4.15"
+args = ["--stage", "eval", "--seeds", "42", "--resume", "{run_id:RBF}"]
+
+[[stage]]
+name = "bf-seed43"
+select = "beamfill"
+needs = ["bf-prepare"]
+experiment = "E4.15"
+args = ["--stage", "train", "--seeds", "43", "--resume", "{run_id:RBF}"]
+start_delay_s = 60
+
+[[stage]]
+name = "bf-seed43-eval"
+select = "beamfill"
+needs = ["bf-seed43"]
+experiment = "E4.15"
+args = ["--stage", "eval", "--seeds", "43", "--resume", "{run_id:RBF}"]
+
+[[stage]]
+name = "bf-seed44"
+select = "beamfill"
+needs = ["bf-prepare"]
+experiment = "E4.15"
+args = ["--stage", "train", "--seeds", "44", "--resume", "{run_id:RBF}"]
+start_delay_s = 120
+
+[[stage]]
+name = "bf-seed44-eval"
+select = "beamfill"
+needs = ["bf-seed44"]
+experiment = "E4.15"
+args = ["--stage", "eval", "--seeds", "44", "--resume", "{run_id:RBF}"]
+
+# The CPU aggregate: reads the three seeds' saved test texts and writes the one record. Once marked, nothing above
+# runs again for this method.
+[[stage]]
+name = "bf"
+select = "beamfill"
+needs = ["bf-seed42-eval", "bf-seed43-eval", "bf-seed44-eval"]
+command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab", "--method", "beamfill", "--stage",
+           "aggregate", "--device", "cpu", "--resume", "{run_id:RBF}"]

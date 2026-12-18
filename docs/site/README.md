@@ -35,8 +35,8 @@ The build writes, next to `index.html`, `assets/`, `vendor/` and:
 
 - `data/site.json`: every row of `results/index.json` (its measured side), with its experiment's display name
   (`name`), its runs, newest first, and its setup notes (`setup_differences` of the index). A note that cites the paper, a table or figure, or a published value is
-  left out, since such notes carry the paper's numbers; the row says how many were left out, and they stay in the
-  index and the record. For each run
+  left out, since such notes carry the paper's numbers; the row says how many were left out, and they stay in
+  `results/index.json`. For each run
   record, the parts the drawer shows (code, patches, data, split, seeds, hardware, wall time) and the cells the
   charts draw that are not rows (BLEU-1 per input of E2.2 and E2.3, the shuffled-story z of E5.5);
 - `data/measured.csv`: one line per row, with the path of its run record in the repository.

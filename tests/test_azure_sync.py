@@ -118,6 +118,44 @@ def test_no_sync_copies_nothing(node):
     assert not any((node / "state" / "runs").iterdir())
 
 
+def test_a_hugging_face_checkpoint_directory_reaches_the_state_whole(node):
+    """NeuSpeech and MAD save Hugging Face Trainer checkpoints as directories (checkpoint-1000/trainer_state.json, the
+    weights, the optimizer). Their files are data, not checkpoint* files: a sync copies all of them, so a later job's
+    restore finds the newest one to resume from (run_megmasc_openvocab.latest_trainer_checkpoint)."""
+    ck = "listening_meg/megmasc_openvocab/neuspeech/R-neuspeech/seed42/output/whisper-base/checkpoint-1000"
+    files = {"trainer_state.json": '{"global_step": 1000}', "model.safetensors": "w", "optimizer.pt": "o"}
+    for f, text in files.items():
+        (node / "runs" / ck).mkdir(parents=True, exist_ok=True)
+        (node / "runs" / ck / f).write_text(text)
+    out = run(node, 'rc=0; sync_state || rc=$?; echo "rc=$rc"')
+    assert out.strip() == "rc=0"
+    got = node / "state" / "runs" / ck
+    assert sorted(p.name for p in got.iterdir()) == ["model.safetensors", "optimizer.pt", "trainer_state.json"]
+    assert (got / "trainer_state.json").read_text() == '{"global_step": 1000}'
+
+
+def test_grep_runs_files_lists_the_paths_a_state_holds(tmp_path):
+    """scripts/azure/grep_runs.sh --files: the regex is matched against paths under the mounted state's runs/, and
+    each match is printed with its size, then the count."""
+    root, st = tmp_path / "root", tmp_path / "mnt"
+    root.mkdir()
+    (root / "env.sh").write_text("")
+    for rel in ("m/seed42/output/whisper-base/checkpoint-1000/trainer_state.json",
+                "m/seed42/output/whisper-base/checkpoint-1000/model.safetensors", "m/logs/train.log"):
+        (st / "runs" / rel).parent.mkdir(parents=True, exist_ok=True)
+        (st / "runs" / rel).write_text("12345")
+    env = dict(os.environ, SYNAPTEXT_ROOT=str(root), AZ_IN_target=str(st))
+    pat = r"/checkpoint-[0-9]+/trainer_state\.json$"
+    p = subprocess.run(["bash", str(REPO / "scripts/azure/grep_runs.sh"), "--files", pat],
+                       capture_output=True, text=True, env=env, timeout=60)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "5 m/seed42/output/whisper-base/checkpoint-1000/trainer_state.json" in p.stdout
+    assert "model.safetensors" not in p.stdout and "train.log" not in p.stdout
+    assert p.stdout.strip().endswith("grep_runs --files: 1 matching file(s)")
+    # the regex sees the path alone, so ^ anchors it at runs/
+    p = subprocess.run(["bash", str(REPO / "scripts/azure/grep_runs.sh"), "--files", r"^m/logs/"],
+                       capture_output=True, text=True, env=env, timeout=60)
+    assert "5 m/logs/train.log" in p.stdout and p.stdout.strip().endswith("1 matching file(s)"), p.stdout + p.stderr
 def test_a_restored_file_keeps_the_mounts_time_and_the_next_sync_leaves_it(node):
     """entry.sh restores the state with cp -r --preserve=timestamps: a sync after the restore then rewrites nothing
     the mount already holds. A plain cp -r stamped every restored file with the restore time, and each job's first

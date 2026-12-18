@@ -1,0 +1,409 @@
+{
+ "family": "listening_meg",
+ "method": "mad_megmasc_story",
+ "run_id": "20261216T153156Z-mad",
+ "bench_commit": "3aefcb40",
+ "written_utc": "2026-12-17T18:59:35Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "experiment": "E4.14",
+ "upstream": "NeuSpeech/MAD-MEG2text@aec547d3eeb0994ac482061524ef448d64b2ace3",
+ "patches": [
+  "mad_01_paths_seed.diff",
+  "mad_02_output_root.diff",
+  "mad_03_encoder_mel_length.diff"
+ ],
+ "dataset": "MEG-MASC (Gwilliams et al. 2023), OSF ag3kj / h2tzn / u5327, $SYNAPTEXT_DATA/gwilliams2022",
+ "split": {
+  "test": [
+   "cable_spool_fort"
+  ],
+  "train": [
+   "easy_money",
+   "the_black_willow"
+  ],
+  "val": [
+   "lw1"
+  ],
+  "held_out_unit": "story (its text and all its recordings); the same participants in every partition",
+  "manifest_sha256": "ba3a1516737c6f70e1488df41308ceb4e1e4de4eeaf6d99bf57c8c4dde057645"
+ },
+ "split_units": {
+  "test": "a fixed window of MEG (upstream code: 3 s, stride 1 s +- 0.5 s; 120 Hz, 1-58 Hz), labelled with the words whisperX large-v2 places in the window's audio"
+ },
+ "test_time_information": [
+  "fixed windows only: no word boundaries, word count or out-of-vocabulary positions"
+ ],
+ "metric": "corpus BLEU-1 on the bench's tokenizer (openvocab_scores), no gold prefix (free decoding)",
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "n_seeds": 3,
+ "n_test_units": 31409,
+ "vocabulary": {
+  "rule": "unlocking-b2t's vocabulary rule (data/dataset.find_top_words, data/utils.get_all_gwilliams_words,",
+  "source_file": "sub-01_ses-0_task-2_events.tsv",
+  "n_top": 250,
+  "n_other": 568
+ },
+ "controls": {
+  "random_sentence": {
+   "kind": "random_sentence",
+   "n_draws": 1000,
+   "seed": 0,
+   "bleu1_mean": 0.06582291666589381,
+   "bleu1_sd": 0.0005420925962593155,
+   "bleu1_max": 0.06761181336029581,
+   "p": 1.0,
+   "secondary_mean_over_draws": {
+    "wer": 1.1343972110418783,
+    "bleu1_sentence": 0.053327129100782834
+   },
+   "secondary_draws": 20
+  },
+  "random_words": {
+   "kind": "random_words",
+   "n_draws": 1000,
+   "seed": 0,
+   "bleu1_mean": 0.01095340657574673,
+   "bleu1_sd": 0.00020389619175257198,
+   "bleu1_max": 0.011841019160390659,
+   "p": 0.000999000999000999,
+   "secondary_mean_over_draws": {
+    "wer": 0.9977998056933316,
+    "bleu1_sentence": 0.009794791609773453
+   },
+   "secondary_draws": 20
+  }
+ },
+ "summary": {
+  "bleu1_corpus": {
+   "seeds": {
+    "42": 0.055472586034617986,
+    "43": 0.052180382077809444,
+    "44": 0.053828685753506675
+   },
+   "mean": 0.05382721795531137,
+   "seed_sd": 0.0016461024692072219
+  },
+  "noise_input_bleu1_mean": 0.052824974923269596,
+  "separated_from": {
+   "random_sentence": {
+    "mean": 0.05382721795531137,
+    "seed_sd": 0.0016461024692072219,
+    "control": 0.06582291666589381,
+    "margin": 0.01,
+    "separated": false
+   },
+   "random_words": {
+    "mean": 0.05382721795531137,
+    "seed_sd": 0.0016461024692072219,
+    "control": 0.01095340657574673,
+    "margin": 0.01,
+    "separated": true
+   },
+   "noise_input": {
+    "mean": 0.05382721795531137,
+    "seed_sd": 0.0016461024692072219,
+    "control": 0.052824974923269596,
+    "margin": 0.01,
+    "separated": false
+   }
+  },
+  "reference_overlap_with_train": {
+   "test_units": 31409,
+   "test_units_identical_to_a_train_unit": 0,
+   "share": 0.0
+  }
+ },
+ "per_seed": {
+  "42": {
+   "files": {
+    "real": "/tmp/bench/runs/listening_meg/megmasc_openvocab/mad/20261216T153156Z-mad/seed42/output_model/seed42_1217_1238_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-8000/results/seed42_1217_1238_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing.jsonl",
+    "noise": "/tmp/bench/runs/listening_meg/megmasc_openvocab/mad/20261216T153156Z-mad/seed42/output_model/seed42_1217_1238_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-8000/results/noise/seed42_1217_1238_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing_noise.jsonl"
+   },
+   "real": {
+    "n_pairs": 31409,
+    "bleu1": 0.055472586034617986,
+    "bleu1_sentence": 0.04159068364933651,
+    "wer": 1.1890947208485212,
+    "rouge1_f": 0.049663795142866396,
+    "n_reference_words": 273794,
+    "n_prediction_words": 279219,
+    "n_empty_predictions": 4,
+    "upstream_own_metrics": {
+     "bleu-1": 0.0417313426733017,
+     "bleu-2": 0.0014055240899324417,
+     "bleu-3": 0.0,
+     "bleu-4": 0.0,
+     "nltkbleu_sentence-1": 0.10488689633236649,
+     "nltkbleu_sentence-2": 0.009326574945691524,
+     "nltkbleu_sentence-3": 2.2250738585072626e-308,
+     "nltkbleu_sentence-4": 2.2250738585072626e-308,
+     "rouge1_fmeasure": 4.997755527496338,
+     "rouge1_precision": 5.178152084350586,
+     "rouge1_recall": 5.35988712310791,
+     "rouge2_fmeasure": 0.10530905425548553,
+     "rouge2_precision": 0.10796040296554565,
+     "rouge2_recall": 0.11358404159545898,
+     "rougeL_fmeasure": 4.63607120513916,
+     "rougeL_precision": 4.823867321014404,
+     "rougeL_recall": 4.970722675323486,
+     "rougeLsum_fmeasure": 4.63607120513916,
+     "rougeLsum_precision": 4.823867321014404,
+     "rougeLsum_recall": 4.970722675323486,
+     "wip": 0.0006036664126440883,
+     "cer": 0.9230696558952332
+    }
+   },
+   "unit_stats": {
+    "n_units": 31409,
+    "n_unique_reference_texts": 3041,
+    "n_words": 273794,
+    "words_per_unit": {
+     "mean": 8.71705562100035,
+     "min": 2,
+     "max": 17
+    },
+    "oov_positions_vocab250": 137884,
+    "oov_share_vocab250": 0.5036049000343323,
+    "oov_positions_train_types": 86277,
+    "oov_share_train_types": 0.3151164744296807
+   },
+   "noise": {
+    "n_pairs": 31409,
+    "bleu1": 0.05269590066436508,
+    "bleu1_sentence": 0.03482148008608041,
+    "wer": 1.2645930882342198,
+    "rouge1_f": 0.0444697342904675,
+    "n_reference_words": 273794,
+    "n_prediction_words": 275752,
+    "n_empty_predictions": 4,
+    "upstream_own_metrics": {
+     "bleu-1": 0.03514760732650757,
+     "bleu-2": 0.0019061188213527203,
+     "bleu-3": 8.918162166082766e-06,
+     "bleu-4": 0.0,
+     "nltkbleu_sentence-1": 0.09268549708132472,
+     "nltkbleu_sentence-2": 0.012829198705695943,
+     "nltkbleu_sentence-3": 6.288399560493103e-05,
+     "nltkbleu_sentence-4": 2.1989368791910323e-308,
+     "rouge1_fmeasure": 4.483891010284424,
+     "rouge1_precision": 4.637764930725098,
+     "rouge1_recall": 5.127485752105713,
+     "rouge2_fmeasure": 0.14794181287288666,
+     "rouge2_precision": 0.14989081025123596,
+     "rouge2_recall": 0.1662125438451767,
+     "rougeL_fmeasure": 4.142765045166016,
+     "rougeL_precision": 4.320486545562744,
+     "rougeL_recall": 4.726935386657715,
+     "rougeLsum_fmeasure": 4.142765045166016,
+     "rougeLsum_precision": 4.320486545562744,
+     "rougeLsum_recall": 4.726935386657715,
+     "wip": 0.0007542525418102741,
+     "cer": 0.9572311639785767
+    }
+   }
+  },
+  "43": {
+   "files": {
+    "real": "/tmp/bench/runs/listening_meg/megmasc_openvocab/mad/20261216T153156Z-mad/seed43/output_model/seed43_1217_0508_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-3000/results/seed43_1217_0508_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing.jsonl",
+    "noise": "/tmp/bench/runs/listening_meg/megmasc_openvocab/mad/20261216T153156Z-mad/seed43/output_model/seed43_1217_0508_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-3000/results/noise/seed43_1217_0508_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing_noise.jsonl"
+   },
+   "real": {
+    "n_pairs": 31409,
+    "bleu1": 0.052180382077809444,
+    "bleu1_sentence": 0.03943350510922612,
+    "wer": 1.167998568266653,
+    "rouge1_f": 0.04722435152593765,
+    "n_reference_words": 273794,
+    "n_prediction_words": 271957,
+    "n_empty_predictions": 3,
+    "upstream_own_metrics": {
+     "bleu-1": 0.03957618400454521,
+     "bleu-2": 0.0006607352988794446,
+     "bleu-3": 4.9248856157646514e-06,
+     "bleu-4": 0.0,
+     "nltkbleu_sentence-1": 0.10170777573232513,
+     "nltkbleu_sentence-2": 0.004714604273381843,
+     "nltkbleu_sentence-3": 3.119166950713931e-05,
+     "nltkbleu_sentence-4": 2.1805970000990067e-308,
+     "rouge1_fmeasure": 4.748936176300049,
+     "rouge1_precision": 5.029127597808838,
+     "rouge1_recall": 4.966666221618652,
+     "rouge2_fmeasure": 0.05345204100012779,
+     "rouge2_precision": 0.0573669858276844,
+     "rouge2_recall": 0.056600552052259445,
+     "rougeL_fmeasure": 4.422877788543701,
+     "rougeL_precision": 4.698354244232178,
+     "rougeL_recall": 4.624920845031738,
+     "rougeLsum_fmeasure": 4.422877788543701,
+     "rougeLsum_precision": 4.698354244232178,
+     "rougeLsum_recall": 4.624920845031738,
+     "wip": 0.00046886963536962867,
+     "cer": 0.9265838265419006
+    }
+   },
+   "unit_stats": {
+    "n_units": 31409,
+    "n_unique_reference_texts": 3041,
+    "n_words": 273794,
+    "words_per_unit": {
+     "mean": 8.71705562100035,
+     "min": 2,
+     "max": 17
+    },
+    "oov_positions_vocab250": 137884,
+    "oov_share_vocab250": 0.5036049000343323,
+    "oov_positions_train_types": 86277,
+    "oov_share_train_types": 0.3151164744296807
+   },
+   "noise": {
+    "n_pairs": 31409,
+    "bleu1": 0.05322086290113887,
+    "bleu1_sentence": 0.05032926024365651,
+    "wer": 1.5441244147059467,
+    "rouge1_f": 0.06066492424903502,
+    "n_reference_words": 273794,
+    "n_prediction_words": 421207,
+    "n_empty_predictions": 1,
+    "upstream_own_metrics": {
+     "bleu-1": 0.050816334784030914,
+     "bleu-2": 0.00157032604329288,
+     "bleu-3": 2.487365600245539e-05,
+     "bleu-4": 0.0,
+     "nltkbleu_sentence-1": 0.08859348120909825,
+     "nltkbleu_sentence-2": 0.011528408309258492,
+     "nltkbleu_sentence-3": 0.00019057904265794238,
+     "nltkbleu_sentence-4": 2.2250738585072626e-308,
+     "rouge1_fmeasure": 6.101202011108398,
+     "rouge1_precision": 5.310582637786865,
+     "rouge1_recall": 7.745604038238525,
+     "rouge2_fmeasure": 0.1239950880408287,
+     "rouge2_precision": 0.11102234572172165,
+     "rouge2_recall": 0.15264075994491577,
+     "rougeL_fmeasure": 5.468151569366455,
+     "rougeL_precision": 4.756604194641113,
+     "rougeL_recall": 6.967647552490234,
+     "rougeLsum_fmeasure": 5.468151569366455,
+     "rougeLsum_precision": 4.756604194641113,
+     "rougeLsum_recall": 6.967647552490234,
+     "wip": 0.0009231534786522388,
+     "cer": 1.1409279108047485
+    }
+   }
+  },
+  "44": {
+   "files": {
+    "real": "/tmp/bench/runs/listening_meg/megmasc_openvocab/mad/20261216T153156Z-mad/seed44/output_model/seed44_1217_0509_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-4000/results/seed44_1217_0509_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing.jsonl",
+    "noise": "/tmp/bench/runs/listening_meg/megmasc_openvocab/mad/20261216T153156Z-mad/seed44/output_model/seed44_1217_0509_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-4000/results/noise/seed44_1217_0509_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing_noise.jsonl"
+   },
+   "real": {
+    "n_pairs": 31409,
+    "bleu1": 0.053828685753506675,
+    "bleu1_sentence": 0.04026275236263728,
+    "wer": 1.1717678254454078,
+    "rouge1_f": 0.04804423712100152,
+    "n_reference_words": 273794,
+    "n_prediction_words": 273906,
+    "n_empty_predictions": 8,
+    "upstream_own_metrics": {
+     "bleu-1": 0.040398970246315,
+     "bleu-2": 0.0010963038075715303,
+     "bleu-3": 0.0,
+     "bleu-4": 0.0,
+     "nltkbleu_sentence-1": 0.10359457257890133,
+     "nltkbleu_sentence-2": 0.007518221241118046,
+     "nltkbleu_sentence-3": 2.2023590745926932e-308,
+     "nltkbleu_sentence-4": 2.2023590745926932e-308,
+     "rouge1_fmeasure": 4.830266952514648,
+     "rouge1_precision": 5.038113594055176,
+     "rouge1_recall": 5.1105055809021,
+     "rouge2_fmeasure": 0.0863863006234169,
+     "rouge2_precision": 0.09197330474853516,
+     "rouge2_recall": 0.09115283936262131,
+     "rougeL_fmeasure": 4.494462013244629,
+     "rougeL_precision": 4.701838493347168,
+     "rougeL_recall": 4.755956172943115,
+     "rougeLsum_fmeasure": 4.494462013244629,
+     "rougeLsum_precision": 4.701838493347168,
+     "rougeLsum_recall": 4.755956172943115,
+     "wip": 0.0005184863694012165,
+     "cer": 0.9293211698532104
+    }
+   },
+   "unit_stats": {
+    "n_units": 31409,
+    "n_unique_reference_texts": 3041,
+    "n_words": 273794,
+    "words_per_unit": {
+     "mean": 8.71705562100035,
+     "min": 2,
+     "max": 17
+    },
+    "oov_positions_vocab250": 137884,
+    "oov_share_vocab250": 0.5036049000343323,
+    "oov_positions_train_types": 86277,
+    "oov_share_train_types": 0.3151164744296807
+   },
+   "noise": {
+    "n_pairs": 31409,
+    "bleu1": 0.05255816120430485,
+    "bleu1_sentence": 0.04501108647215562,
+    "wer": 1.4222992468790405,
+    "rouge1_f": 0.054792372255679275,
+    "n_reference_words": 273794,
+    "n_prediction_words": 364891,
+    "n_empty_predictions": 9,
+    "upstream_own_metrics": {
+     "bleu-1": 0.045137155801057816,
+     "bleu-2": 0.001962218899279833,
+     "bleu-3": 2.5943636501324363e-05,
+     "bleu-4": 0.0,
+     "nltkbleu_sentence-1": 0.09142974133518672,
+     "nltkbleu_sentence-2": 0.013589150207200902,
+     "nltkbleu_sentence-3": 0.00019055483215295213,
+     "nltkbleu_sentence-4": 2.2250738585072626e-308,
+     "rouge1_fmeasure": 5.494984149932861,
+     "rouge1_precision": 5.090056896209717,
+     "rouge1_recall": 6.70798921585083,
+     "rouge2_fmeasure": 0.15187875926494598,
+     "rouge2_precision": 0.14515098929405212,
+     "rouge2_recall": 0.17805814743041992,
+     "rougeL_fmeasure": 5.042223930358887,
+     "rougeL_precision": 4.6819047927856445,
+     "rougeL_recall": 6.162683486938477,
+     "rougeLsum_fmeasure": 5.042223930358887,
+     "rougeLsum_precision": 4.6819047927856445,
+     "rougeLsum_recall": 6.162683486938477,
+     "wip": 0.0008727019303478301,
+     "cer": 1.068773627281189
+    }
+   }
+  }
+ },
+ "criterion": "abs_gap, 2.0 BLEU-1 points",
+ "comparison": [
+  {
+   "target_id": "mad-megmasc-story-bleu1",
+   "condition": "test_cable_spool_fort",
+   "metric": "bleu1_upstream",
+   "split_unit": "story",
+   "published": 0.0686,
+   "measured": 0.0406,
+   "gap_points": -2.8,
+   "meets_criterion": false,
+   "source": "Yang et al. (MAD), arXiv 2406.01512v2, Table 2 (p.3)"
+  }
+ ]
+}

@@ -847,7 +847,7 @@ fn experiment(
         if left_out > 0 {
             let _ = writeln!(
                 s,
-                "- {left_out} more {} the setup with the paper's; {} in the run record.",
+                "- {left_out} more {} the setup with the paper's; {} in results/index.json.",
                 if left_out == 1 { "note compares" } else { "notes compare" },
                 if left_out == 1 { "it is" } else { "they are" }
             );
@@ -1041,7 +1041,7 @@ pub(super) mod tests {
         assert!(md.contains("| eeg | bleu1 | sentence | 12 participants | 0.3456 | 0.0050 | 1 | r3 |"), "{md}");
         // Setup notes, without the one that cites the paper's numbers.
         assert!(
-            md.contains("\nSetup:\n\n- seeds 1, 2 and 3\n- 1 more note compares the setup with the paper's; it is in the run record.\n"),
+            md.contains("\nSetup:\n\n- seeds 1, 2 and 3\n- 1 more note compares the setup with the paper's; it is in results/index.json.\n"),
             "{md}"
         );
         assert!(

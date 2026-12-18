@@ -1,0 +1,16 @@
+diff --git a/data/utils.py b/data/utils.py
+index 2114a12..936a897 100644
+--- a/data/utils.py
++++ b/data/utils.py
+@@ -204,7 +204,10 @@ def get_all_gwilliams_words(bids_root):
+         for session in ["0"]:
+             path = f"{bids_root}/sub-{subject}/ses-{session}/meg"
+             event_paths.append(path)
+-    event_files = [glob.glob(f"{path}/*_events.tsv")[0] for path in event_paths]
++    # Synaptext patch unlocking_b2t_02: the vocabulary comes from one pinned training-story file, easy_money (task 2),
++    # a training story of the MAD story split, instead of the first file glob() lists (directory order, which can be
++    # the test story's). families/listening_meg/SPEC.md says why and how this differs from upstream.
++    event_files = [f"{path}/sub-01_ses-0_task-2_events.tsv" for path in event_paths]
+ 
+     words = []
+     for events_path in event_files:

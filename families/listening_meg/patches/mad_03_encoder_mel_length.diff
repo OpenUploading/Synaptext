@@ -1,0 +1,16 @@
+diff --git a/utils/load_model.py b/utils/load_model.py
+index f184fd6..7e07406 100644
+--- a/utils/load_model.py
++++ b/utils/load_model.py
+@@ -339,7 +339,10 @@ class BrainWhisperForConditionalGeneration2(PreTrainedModel): #nn.Module
+                 mmd_loss=0
+                 if self.config.total_loss['mmd'] != 0:
+                     with torch.no_grad():
+-                        mel_input_encoder_outputs = self.get_encoder_output(input_features=mel_spec, attention_mask=attention_mask,
++                        # Synaptext patch mad_03: process_dataset/gwilliams2023_process.py makes these mels with hop_length=128, 3750
++                        # frames for Whisper's 30 s window; Whisper's encoder takes 3000 (transformers 4.39.3, MAD's own pin, refuses
++                        # others). The segments are 3 s (375 frames) and the losses use the first 400, so only padding is cut.
++                        mel_input_encoder_outputs = self.get_encoder_output(input_features=mel_spec[..., :2 * self.config.max_source_positions], attention_mask=attention_mask,
+                                                                 head_mask=head_mask, output_attentions=output_attentions,
+                                                                 output_hidden_states=output_hidden_states)
+                         mel_input_encoder_outputs_last_hidden_state=mel_input_encoder_outputs.encoder_last_hidden_state
