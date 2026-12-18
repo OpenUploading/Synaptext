@@ -18,11 +18,13 @@ mod supervise;
 pub use status_json::json as status_json;
 
 use crate::config::{card_flag, gpu_flag, worker_flag, worker_values, Config, Experiment};
+use crate::output::Doc;
 use crate::paths::Paths;
 use crate::sys;
 use anyhow::{bail, Context, Result};
 use chrono::Utc;
 use registry::{Job, Live, Registry, State};
+use serde_json::json;
 use std::fs::OpenOptions;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -540,14 +542,49 @@ fn print_table(rows: &[[String; 9]]) {
 
 pub fn cmd_stop(paths: &Paths, cfg: &Config, job: &str, grace_s: u64) -> Result<()> {
     let reg = registry(paths)?;
-    let done = stop_job(&reg, cfg, job, Duration::from_secs(grace_s))?;
-    println!("job {} {}", done.id, outcome(&done));
+    let done = stop_job(&reg, cfg, job, Duration::from_secs(grace_s), false)?;
+    println!("job {} {}", done.job.id, outcome(&done.job));
     Ok(())
 }
 
+/// `synaptext stop --json`: the job after the stop, the signals sent and whether it ended within the grace period.
+/// Progress lines go to stderr, so stdout holds the one document.
+pub fn stop_json(paths: &Paths, cfg: &Config, job: &str, grace_s: u64) -> Result<Doc> {
+    let reg = registry(paths)?;
+    let done = stop_job(&reg, cfg, job, Duration::from_secs(grace_s), true)?;
+    let live = registry::liveness(&done.job, Utc::now());
+    Ok(Doc::ok(json!({
+        "command": "stop",
+        "ok": true,
+        "job": status_json::job_json(&done.job, live),
+        "signals": done.signals,
+        "grace_secs": grace_s,
+        "ended_within_grace": done.ended_within_grace,
+        "warnings": done.warnings,
+    })))
+}
+
+/// What `stop_job` did: the job as it ended, the signals it sent, and whether no SIGKILL was needed.
+#[derive(Debug)]
+struct Stopped {
+    job: Job,
+    signals: Vec<&'static str>,
+    ended_within_grace: bool,
+    warnings: Vec<String>,
+}
+
 /// Stops a registered job: stop marker, SIGTERM to its process group, SIGKILL after `grace`. Only a process
-/// whose pid and start time match the record is ever signalled.
-fn stop_job(reg: &Registry, cfg: &Config, id: &str, grace: Duration) -> Result<Job> {
+/// whose pid and start time match the record is ever signalled. With `json` the progress lines go to stderr.
+fn stop_job(reg: &Registry, cfg: &Config, id: &str, grace: Duration, json: bool) -> Result<Stopped> {
+    let say = |line: String| {
+        if json {
+            eprintln!("{line}");
+        } else {
+            println!("{line}");
+        }
+    };
+    let mut signals = Vec::new();
+    let mut warnings = Vec::new();
     let mut job = reg.load(id)?;
     match registry::liveness(&job, Utc::now()) {
         Live::Done => bail!("job {id} is not running (state {}); nothing to stop", job.state),
@@ -572,7 +609,7 @@ fn stop_job(reg: &Registry, cfg: &Config, id: &str, grace: Duration) -> Result<J
             job = reg.load(id)?;
         }
         if job.state.is_final() {
-            return Ok(job);
+            return Ok(Stopped { job, signals, ended_within_grace: true, warnings });
         }
     }
 
@@ -580,23 +617,25 @@ fn stop_job(reg: &Registry, cfg: &Config, id: &str, grace: Duration) -> Result<J
     // Signal the group while its main process is verified (pid + start time) or, once that exited, while
     // processes of this job are left in it (registry::orphans_alive).
     if registry::verified(Some(pid), job.child_start_ticks) || registry::orphans_alive(&job) {
-        println!("job {id}: SIGTERM to process group {pid}");
+        say(format!("job {id}: SIGTERM to process group {pid}"));
         sys::kill_group(pid, libc::SIGTERM)?;
+        signals.push("SIGTERM");
         let t0 = Instant::now();
         while registry::group_alive(pid) && t0.elapsed() < grace {
             std::thread::sleep(POLL);
         }
         if registry::group_alive(pid) {
             // A process group id is not reused while any member is left, so this reaches only our processes.
-            println!("job {id}: still running after {}s; SIGKILL to process group {pid}", grace.as_secs());
+            say(format!("job {id}: still running after {}s; SIGKILL to process group {pid}", grace.as_secs()));
             sys::kill_group(pid, libc::SIGKILL)?;
+            signals.push("SIGKILL");
             let t1 = Instant::now();
             while registry::group_alive(pid) && t1.elapsed() < Duration::from_secs(10) {
                 std::thread::sleep(POLL);
             }
         }
     } else {
-        println!("job {id}: no process of it is left to signal");
+        say(format!("job {id}: no process of it is left to signal"));
     }
 
     // The supervisor records the outcome; if it is gone, record it here.
@@ -617,15 +656,21 @@ fn stop_job(reg: &Registry, cfg: &Config, id: &str, grace: Duration) -> Result<J
             break;
         }
         if t2.elapsed() > Duration::from_secs(10) {
-            println!("warning: the supervisor has not recorded the outcome yet; see `synaptext status`");
+            let w = "the supervisor has not recorded the outcome yet; see `synaptext status`";
+            say(format!("warning: {w}"));
+            warnings.push(w.to_string());
             break;
         }
         std::thread::sleep(POLL);
     }
-    if registry::group_alive(pid) {
-        println!("warning: processes are still left in process group {pid}");
+    let left = registry::group_alive(pid);
+    if left {
+        let w = format!("processes are still left in process group {pid}");
+        say(format!("warning: {w}"));
+        warnings.push(w);
     }
-    Ok(job)
+    let ended_within_grace = !signals.contains(&"SIGKILL") && !left;
+    Ok(Stopped { job, signals, ended_within_grace, warnings })
 }
 
 pub fn cmd_supervise(paths: &Paths, cfg: &Config, job: &str) -> Result<()> {
@@ -736,9 +781,9 @@ mod tests {
     #[test]
     fn stop_refuses_unknown_invalid_and_dead_jobs() {
         let t = TestEnv::new();
-        let e = stop_job(&t.reg, &t.cfg, "20261203T000000Z-nope", Duration::from_secs(1)).unwrap_err();
+        let e = stop_job(&t.reg, &t.cfg, "20261203T000000Z-nope", Duration::from_secs(1), false).unwrap_err();
         assert!(format!("{e:#}").contains("no job"), "{e:#}");
-        assert!(stop_job(&t.reg, &t.cfg, "../etc", Duration::from_secs(1)).is_err());
+        assert!(stop_job(&t.reg, &t.cfg, "../etc", Duration::from_secs(1), false).is_err());
 
         let mut job = t.register("T-cpu", &[]);
         let dead = registry::dead_pid();
@@ -746,13 +791,13 @@ mod tests {
         job.child_pid = Some(dead);
         job.supervisor_pid = Some(dead);
         t.reg.save(&job).unwrap();
-        let e = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1)).unwrap_err();
+        let e = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1), false).unwrap_err();
         assert!(format!("{e:#}").contains("lost"), "{e:#}");
         assert!(!t.reg.stop_marker(&job.id).exists(), "nothing is written for a dead job");
 
         job.state = State::Exited;
         t.reg.save(&job).unwrap();
-        let e = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1)).unwrap_err();
+        let e = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1), false).unwrap_err();
         assert!(format!("{e:#}").contains("not running"), "{e:#}");
     }
 
@@ -778,14 +823,15 @@ mod tests {
         let (job, pid, reaper) = fake_running_job(&t, "sleep 30 & sleep 30 & wait");
         assert_eq!(running_cores(&t.paths, &t.cfg).unwrap(), 4);
 
-        let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(5)).unwrap();
-        assert_eq!(done.state, State::Stopped);
+        let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(5), false).unwrap();
+        assert_eq!(done.job.state, State::Stopped);
         assert!(t.reg.stop_marker(&job.id).exists());
         assert!(!registry::group_alive(pid), "every process of the group is gone");
+        assert_eq!((done.signals, done.ended_within_grace), (vec!["SIGTERM"], true));
         assert_eq!(reaper.join().unwrap().signal(), Some(libc::SIGTERM));
         assert_eq!(running_cores(&t.paths, &t.cfg).unwrap(), 0);
         assert!(
-            stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1)).is_err(),
+            stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1), false).is_err(),
             "a stopped job is not stopped twice"
         );
     }
@@ -796,10 +842,11 @@ mod tests {
         // Ignoring SIGTERM is inherited by the children, so only SIGKILL ends this group.
         let (job, pid, reaper) = fake_running_job(&t, "trap '' TERM; sleep 30 & sleep 30 & wait");
         let t0 = Instant::now();
-        let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1)).unwrap();
+        let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(1), false).unwrap();
         assert!(t0.elapsed() >= Duration::from_secs(1), "SIGKILL only after the grace period");
-        assert_eq!(done.state, State::Stopped);
+        assert_eq!(done.job.state, State::Stopped);
         assert!(!registry::group_alive(pid), "every process of the group is gone");
+        assert_eq!((done.signals, done.ended_within_grace), (vec!["SIGTERM", "SIGKILL"], false));
         assert_eq!(reaper.join().unwrap().signal(), Some(libc::SIGKILL));
     }
 
@@ -833,8 +880,8 @@ mod tests {
         assert_eq!(running_cores(&t.paths, &t.cfg).unwrap(), job.cores, "its workers still hold the cores");
         cmd_status(&t.paths, &t.cfg, false).unwrap();
 
-        let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(2)).unwrap();
-        assert_eq!(done.state, State::Stopped);
+        let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(2), false).unwrap();
+        assert_eq!(done.job.state, State::Stopped);
         assert!(!registry::group_alive(pgid), "the workers are gone");
         assert_eq!(running_cores(&t.paths, &t.cfg).unwrap(), 0);
         assert!(reservations(&t).contains("released GPU 4"), "{}", reservations(&t));
@@ -876,9 +923,9 @@ mod tests {
             let h = s.spawn(|| supervise::supervise(&t.reg, &t.cfg, &job.id, Mode::Inline).unwrap());
             let held = wait_for_state(&t, &job.id, State::Finishing);
             let t0 = Instant::now();
-            let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(5)).unwrap();
+            let done = stop_job(&t.reg, &t.cfg, &job.id, Duration::from_secs(5), false).unwrap();
             assert!(t0.elapsed() < supervise::ORPHAN_GRACE, "stop does not wait out the grace");
-            assert_eq!(done.state, State::Stopped);
+            assert_eq!(done.job.state, State::Stopped);
             assert!(!registry::group_alive(held.child_pid.unwrap()));
             assert_eq!(h.join().unwrap().state, State::Stopped);
         });

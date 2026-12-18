@@ -21,7 +21,7 @@ pub fn json(paths: &Paths, cfg: &Config, all: bool) -> Result<Doc> {
 
 /// `live` is the state now (`starting`, `running`, `finishing`, `orphaned`, `lost`, or the recorded final state);
 /// `state` is what job.json records.
-fn job_json(j: &Job, live: Live) -> Value {
+pub(super) fn job_json(j: &Job, live: Live) -> Value {
     json!({
         "id": j.id,
         "experiment": j.experiment,
