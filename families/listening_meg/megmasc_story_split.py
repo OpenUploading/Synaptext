@@ -11,8 +11,8 @@ participant: the same 27 participants are in every partition.
 
 What the manifest records, from the word events of every recording (`kind` == "word" in `trial_type`):
   per story     its task, its recordings, its sequences (MEG-MASC's `sequence_id`) by condition (natural sentences
-                and the inserted word lists), words, word types; whether all recordings of a story carry the same
-                word sequence (they should: one synthesised audio per story);
+                and the inserted word lists), words, word types; all recordings of a story must carry the same word
+                sequence (one synthesised audio per story), else the manifest stops, naming the recordings;
   overlap       for every pair of partitions: sequences whose normalised text is identical, word types shared (with
                 the share of the later partition's types), and shared word n-grams (n = 4 and 8) inside natural
                 sentences. The word lists repeat the content words of the preceding story text by design (MEG-MASC
@@ -24,7 +24,7 @@ hold_out_story = cable_spool_fort and val_story = lw1. Beam + fill reads the spl
 `gwilliams2022_yang` configuration (tasks 2, 3 / 0 / 1), which `check_task_split` compares with this one.
 
     python -m families.listening_meg.megmasc_story_split manifest --download <gwilliams2022/download> --out <json>
-    python -m families.listening_meg.megmasc_story_split split-jsonl --manifest <json> --jsonl <info.jsonl> --out <dir>
+    python -m families.listening_meg.megmasc_story_split split-jsonl --jsonl <info.jsonl> --out <dir>
 CPU only, reads text files; no model, no network.
 """
 import argparse
@@ -188,6 +188,12 @@ def build_manifest(events_files: list[Path]) -> dict:
             seq_by_story[story] = (seqs, sig, Path(f).name)
         elif sig != seq_by_story[story][1]:
             differing[story].append(Path(f).name)
+    if differing:
+        # One synthesised audio per story: all its recordings carry one word sequence (compared on tokens()). File
+        # names only, so that no word of the stimulus text reaches a job log.
+        raise ValueError("; ".join(f"story {s!r}: {', '.join(differing[s])} carry another word sequence than "
+                                   f"{seq_by_story[s][2]}, the recording the story's text is taken from"
+                                   for s in sorted(differing)))
     missing = sorted(set(TASK_OF_STORY) - set(per_story_rec))
     if missing:
         raise ValueError(f"no recording of {missing}")
@@ -203,7 +209,9 @@ def build_manifest(events_files: list[Path]) -> dict:
             "sequences_by_condition": dict(sorted(cond.items())),
             "n_words_sentences": texts[s]["n_words_sentences"], "n_words_word_lists": texts[s]["n_words_word_lists"],
             "n_unique_sentences": len(set(texts[s]["sentences"])), "n_word_types": len(texts[s]["types"]),
-            "recordings_with_another_word_sequence": differing.get(s, []),
+            # always empty (a difference stops above); kept so that a rerun's manifest body, and the manifest_sha256
+            # the records hold, stay the same
+            "recordings_with_another_word_sequence": [],
         }
     roles = {r: merge_role([texts[s] for s in SPLIT[r]]) for r in SPLIT}
     ov = {"train_vs_val": overlap(roles["train"], roles["val"]),

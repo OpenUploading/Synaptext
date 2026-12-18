@@ -69,6 +69,12 @@ fn words(cs: &[(Kind, f64)]) -> String {
     }
 }
 
+/// "its noise control", "its noise and zero controls": the controls named, never "the others", so a row says which
+/// controls it is and is not separated from.
+fn its_controls(cs: &[(Kind, f64)]) -> String {
+    format!("its {} control{}", words(cs), if cs.len() == 1 { "" } else { "s" })
+}
+
 fn values(cs: &[(Kind, f64)]) -> String {
     if cs.is_empty() {
         return NONE.to_string();
@@ -96,18 +102,13 @@ fn open_by_value(r: &Row) -> String {
         return "No control has been run for this quantity yet.".into();
     }
     if !not.is_empty() {
-        let s = if not.len() == 1 { "" } else { "s" };
-        let tail = if sep.is_empty() { "" } else { "; separated from the others" };
-        return format!("Not yet separated from its {} control{s}{tail}.", words(&not));
+        let tail = if sep.is_empty() { String::new() } else { format!("; separated from {}", its_controls(&sep)) };
+        return format!("Not yet separated from {}{tail}.", its_controls(&not));
     }
     if r.controls.iter().any(|(k, _)| on_input(*k)) {
         "Separated from every control run on this split.".into()
     } else {
-        format!(
-            "Separated from its {} control{}; no noise, zero or shuffled input has been run for it yet.",
-            words(&sep),
-            if sep.len() == 1 { "" } else { "s" }
-        )
+        format!("Separated from {}; no noise, zero or shuffled input has been run for it yet.", its_controls(&sep))
     }
 }
 
@@ -327,7 +328,7 @@ mod tests {
         // One run, no SD: the margin is 0.01.
         let r = row(Direction::Higher, 0.30, None, &[(Kind::Chance, 0.25), (Kind::Null, 0.295)]);
         assert_eq!(split(&r).0, vec![(Kind::Chance, 0.25)]);
-        assert_eq!(open(&r), "Not yet separated from its null control; separated from the others.");
+        assert_eq!(open(&r), "Not yet separated from its null control; separated from its chance control.");
         // Below chance is not separated either.
         let r = row(Direction::Higher, 0.222, None, &[(Kind::Chance, 0.25)]);
         assert_eq!(open(&r), "Not yet separated from its chance control.");
@@ -360,10 +361,38 @@ mod tests {
             "Separated from its null control; no noise, zero or shuffled input has been run for it yet."
         );
         let r = row(Direction::Lower, 0.97, None, &[(Kind::Null, 0.966), (Kind::Shuffled, 0.99)]);
-        assert_eq!(open(&r), "Not yet separated from its null control; separated from the others.");
+        assert_eq!(open(&r), "Not yet separated from its null control; separated from its shuffled control.");
         let r = row(Direction::Higher, 0.9, Some(0.003), &[(Kind::Chance, 0.77), (Kind::Shuffled, 0.5)]);
         assert_eq!(open(&r), "Separated from every control run on this split.");
         assert_eq!(open(&row(Direction::Higher, 0.5, None, &[])), "No control has been run for this quantity yet.");
+    }
+
+    /// The Open cell names the controls on both sides, never "the others": with one control left on either side, the
+    /// reader could not tell which.
+    #[test]
+    fn the_open_cell_names_the_separated_controls_too() {
+        // 0.054 ± 0.0016 (margin 0.01): random words 0.011 is cleared; random sentence 0.066 and noise 0.053 are not.
+        let r = row(
+            Direction::Higher,
+            0.054,
+            Some(0.0016),
+            &[(Kind::RandomSentence, 0.066), (Kind::RandomWords, 0.011), (Kind::Noise, 0.053)],
+        );
+        assert_eq!(
+            open(&r),
+            "Not yet separated from its random sentence and noise controls; separated from its random words control."
+        );
+        // 0.074 ± 0.011 (margin 0.022): random words 0.018 and noise 0.0097 are cleared; random sentence 0.075 is not.
+        let r = row(
+            Direction::Higher,
+            0.074,
+            Some(0.011),
+            &[(Kind::RandomSentence, 0.075), (Kind::RandomWords, 0.018), (Kind::Noise, 0.0097)],
+        );
+        assert_eq!(
+            open(&r),
+            "Not yet separated from its random sentence control; separated from its random words and noise controls."
+        );
     }
 
     #[test]

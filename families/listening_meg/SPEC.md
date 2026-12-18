@@ -446,14 +446,17 @@ Criteria (tolerances are our proposal, set before running, [U]):
 OpenUploading/Synaptext#27, part 4. Three open-vocabulary MEG-to-text methods on one story split of MEG-MASC, each
 run from its authors' code, each scored by one bench scorer with the same tokenizer and the same two text controls.
 Sections 1-7 fixed the split, scorer, controls and criteria before any run was scored. E4.13 and E4.14 have run since,
-after the budget in section 9 was approved; E4.15 has not. Section 10 includes what the first runs found, and section
-11 says what ran. Values quoted
+after the budget in section 9 was approved; E4.15 has not, and is blocked until the Llama-3.2-1B token is decided
+(section 10, decision 2). Section 10 includes what the first runs found and what the review of those runs changed for
+later runs, and section 11 says what ran. Dated notes added to sections 1-7 after the runs say where a statement there
+does not describe what the code does; the text they annotate is kept as written. Values quoted
 from papers are rows of `pipeline/published/targets.csv`, never this text.
 
 Files: `megmasc_story_split.py` (split manifest, overlap check), `openvocab_scores.py` (scorer, controls),
 `run_megmasc_openvocab.py` (stages, record), `setup_openvocab.sh` (envs, clones, weights, manifest),
-`pipeline/pipelines/megmasc_openvocab.toml`, `azure_megmasc_openvocab.sh`, patches `neuspeech1_01_paths_seed.diff`,
-`mad_01_paths_seed.diff`, `unlocking_b2t_01_configs_outputs.diff`, tests `tests/test_listening_meg_openvocab.py`.
+`pipeline/pipelines/megmasc_openvocab.toml`, `azure_megmasc_openvocab.sh`, patches `neuspeech1_01` to `neuspeech1_04`,
+`mad_01` to `mad_04`, `unlocking_b2t_01` and `unlocking_b2t_02` (`patches/<name>.diff`, applied in the order of
+`patches/series`), tests `tests/test_listening_meg_openvocab.py`.
 Records: `results/listening_meg/{neuspeech,mad,beamfill}_megmasc_story/<run id>.json`.
 
 ### 1. Split
@@ -539,6 +542,25 @@ of the split. This differs from upstream, whose vocabulary story is whichever fi
 record names the file (`vocabulary.source_file`), and the bench's random-words control reads the same file
 (`run_megmasc_openvocab.VOCABULARY_FILE`).
 
+**Note (2026-12-18, issue Synaptext#27).** Two statements above about checkpoints do not describe what upstream's code
+does. Both upstreams save through their own callback (`utils/callback.py`), which at step s looks at the evaluation
+before it: `checkpoint-s` is written only when the evaluation one interval (1,000 steps) earlier was the lowest
+validation loss so far, and it holds the weights of step s. Neither sets a metric for the Trainer's best checkpoint
+(`load_best_model_at_end=False`), so no `trainer_state.json` names one.
+- `save_total_limit` 7 does not decide whether the checkpoint with the lowest validation loss survives: the five
+  evaluations early stopping waits for write no checkpoint. Saves follow only new lowest losses, so the step with the
+  lowest validation loss, if it was saved, is always one of the two newest checkpoints, and any limit of two or more
+  keeps it. That step is saved only when the evaluation before it was also a new lowest; otherwise it was never
+  written. Upstream's `finetune.py` fixes the limit at 5 (section 10, item 5b).
+- MAD's newest `full_model.pth` is the save one evaluation after its lowest logged validation loss, with a higher loss
+  of its own, not the checkpoint with the lowest validation loss (unless training's last evaluation was itself a new
+  lowest).
+
+E4.13 evaluated, per seed, the saved checkpoint with the lowest validation loss. E4.14's committed run evaluated MAD's
+newest `full_model.pth` (section 11). Later runs of both methods evaluate the saved checkpoint with the lowest
+validation loss, and their records name its step, the step with the lowest validation loss logged up to the newest
+saved checkpoint and whether that step was saved (section 10, item 5c).
+
 ### 5. Scoring unit and tokenizer
 
 The bench scores the texts each method saved (NeuSpeech, MAD: `label`/`pred` in upstream's evaluation output; Beam +
@@ -575,6 +597,15 @@ Beam + fill's own random baseline (upstream's `random` column, one draw) is kept
   values are not registered until the authors say which split produced them).
 - Rankings across methods are not a criterion: the protocols differ (section 3).
 
+**Note (2026-12-18, issue Synaptext#27).** The Signal criterion above says each seed's p-value against the 1,000-draw
+nulls is in the record. The aggregate stage computes one p-value per text control instead: that of the mean corpus
+BLEU-1 over the three seeds (`run_megmasc_openvocab.aggregate` passes the seed mean to `openvocab_scores.null`). The
+E4.13 and E4.14 records hold it as `controls.random_sentence.p` and `controls.random_words.p`, beside each null's mean,
+SD and maximum. They hold no per-seed p-value, and none for noise input, which is one test pass per seed with no null
+distribution (`summary.separated_from.noise_input`). The null draws are not stored; they are seeded and can be drawn
+again from the saved test texts. Separation, by more than max(2 x seed SD, 0.01), uses the control means and not the
+p-values, so it is applied as written.
+
 ### 8. Missing prerequisites and runnability
 
 | | Code | Weights | Licence | Runnable |
@@ -584,9 +615,33 @@ Beam + fill's own random baseline (upstream's `random` column, one draw) is kept
 | Beam + fill | public | none released; trained here | MIT; Llama 3.2 Community Licence for Llama-3.2-1B (gated) | yes, once an HF account has accepted Meta's terms and its token is in the workspace Key Vault (`hf-token`) |
 | NeuGPT | **none**: NeuSpeech/NeuGPT (MIT) has no code at 2026-12-16 | none | MIT (empty) | **no**: missing the code; not registered (docs/COVERAGE.md) |
 
-Also needed: MEG-MASC (OSF, CC0, no login; E4.4's download), Whisper-base(.en), faster-whisper large-v2,
-t5-large, roberta-large, pinned in `setup_openvocab.sh`; whisperX's alignment and VAD models, which it downloads itself
-at the ASR stage (their revisions are whisperX 3.1.3's).
+Also needed, each fetched by `setup_openvocab.sh` unless said otherwise (the names are its variables and those of
+`families/lib/workspace.sh`):
+- MEG-MASC (OSF, CC0, no login): E4.4's download (`setup.sh data gwilliams2022`), which `setup_openvocab.sh prepare`
+  requires.
+- The three upstream clones at the commits in `upstream.lock`, with `patches/series` applied.
+- Python `PY_WHISPER` (3.12.12; NeuSpeech, MAD) and `PY_UB2T` (3.11.14; Beam + fill) through uv, and the packages
+  synced exactly to `lock/listening_meg_whisper.txt` and `lock/listening_meg_ub2t.txt`, from `PYPI_INDEX`,
+  `TORCH_CU121_INDEX` and `TORCH_CU126_LINKS`.
+- Hugging Face models at pinned revisions: `WB_HF` (whisper-base), `WBEN_HF` (whisper-base.en), `FW_HF`
+  (faster-whisper large-v2, for MAD's whisperX labels), `RB_HF` (roberta-large, for BERTScore), `T5_HF` (t5-large) and
+  `LLAMA_HF` (Llama-3.2-1B, gated). `hf_fetch.py` checks each file against the hash the Hub reports for that revision;
+  Llama-3.2-1B, for E4.15 only, goes through `huggingface_hub` with the Hugging Face token (section 10, item 5d).
+  After the whisper env's models are fetched, the setup loads them with Hugging Face offline (item 5d).
+- PyAV's own FFmpeg 6.0 build, which `av==11.0.0` is built against: `PYAV_FFMPEG_URL` (PyAV-Org/pyav-ffmpeg release
+  6.0.0-1), checked against `PYAV_FFMPEG_SHA256`, the value lock job `amiable_drawer_y23thjdm0w` printed (the release
+  lists no digest), with the Ubuntu packages its build and libraries need (`PYAV_FFMPEG_APT`).
+- whisperX's VAD model: `VAD_URL` (`whisperx/assets/pytorch_model.bin` at whisperX's tag v3.3.0), checked against
+  `VAD_SHA256`, the sha256 whisperX 3.1.3 checks, and stored where 3.1.3 looks for it (`VAD_FILE`, under `TORCH_HOME`;
+  section 10, item 5a).
+- Ubuntu's `ffmpeg` program, through apt, which whisperX runs to read the story audio: not pinned; the setup logs its
+  version.
+- NLTK's wordnet, omw-1.4 and punkt (`NLTK_PKGS`), for the METEOR in NeuSpeech's evaluation: no pin and no checksum;
+  the setup checks that WordNet loads.
+
+Not fetched by setup: whisperX's English alignment model (torchaudio `WAV2VEC2_ASR_BASE_960H`), which whisperX
+downloads from download.pytorch.org into `$TORCH_HOME` at MAD's ASR stage, with no revision or digest check by the
+bench. It is not a Hugging Face download, so the offline flags of item 5d do not cover it.
 
 Conflict of interest (docs/for-authors.md): NeuSpeech and MAD (and NeuGPT) are by survey authors Yang and Duan;
 Parker Jones, a Beam + fill author, collaborates with the survey authors.
@@ -616,9 +671,14 @@ Node time: node setup about 1 h (E4.4's job `sleepy_shelf_r16n58r25n`: envs, CLI
   AZ_TIMEOUT must cover it: 288000 s (80 h).
 - Per method, each alone on a node (3 seeds in parallel): NeuSpeech 28-77, MAD 8-15, Beam + fill 12-28 node-hours;
   48-120 in all. One combined job is cheaper.
-- Preemption (low priority): NeuSpeech and MAD seeds resume from upstream's Trainer checkpoint (`--resume_from_checkpoint`);
-  a Beam + fill seed trains again. Each preemption costs up to one checkpoint interval (NeuSpeech, MAD) or one
-  Beam + fill seed (at most about 16 h).
+- Preemption (low priority): NeuSpeech and MAD seeds resume from the newest complete Trainer checkpoint
+  (`--resume_from_checkpoint`); a Beam + fill seed trains again. Both upstreams save a checkpoint only after a new
+  lowest validation loss (section 4, note), so the newest complete checkpoint is the save after the latest new lowest
+  loss, and a preemption costs the training done since that save, which can be many checkpoint intervals (E4.14's seeds
+  resumed from `checkpoint-4000`, `checkpoint-3000` and `checkpoint-4000`; section 11). On a resume, patch
+  `neuspeech1_04` rebuilds NeuSpeech's early-stopping count from the checkpoint's logged evaluations, and patch `mad_04`
+  loads the checkpoint's MAD weights, which upstream's resume does not load (section 10, item 5e). A Beam + fill
+  preemption costs one seed (at most about 16 h).
 
 Disk: MEG-MASC 107 GB; each method's preprocessed copy under `$SYNAPTEXT_RUNS` (estimate 50-150 GB for MAD's
 windows, less for the others); envs and weights about 40 GB.
@@ -630,7 +690,8 @@ Decided on 2026-12-16 (issue Synaptext#27):
 1. GPU budget (section 9): NeuSpeech and MAD in one job on one `a100x8-lp` node, up to 77 node-hours, preemption
    reruns included; the run stops for a new decision if the projection passes 77.
 2. Llama-3.2-1B: deferred. Beam + fill (E4.15) stays registered and prepared but is not run until a Hugging Face
-   account has accepted Meta's licence and its token is in the workspace Key Vault as `hf-token`.
+   account has accepted Meta's licence and its token is in the workspace Key Vault as `hf-token`. Until then E4.15 is
+   marked blocked in docs/experiments.md and docs/COVERAGE.md.
 3. Beam + fill's vocabulary file (section 4): pinned to a training story's events file (patch `unlocking_b2t_02`).
    The patch is in the series now, so it is ready when E4.15 runs.
 4. MAD: run as the code does (3 s windows at 120 Hz; `whisper-base.en` at evaluation, `whisper-base` in training).
@@ -643,7 +704,10 @@ Done:
 5. Env locks: resolved on a node by the lock job `sad_ticket_d5cfbt274t` (2026-12-16) and committed:
    `lock/listening_meg_whisper.txt` (234 packages, sha256 2eab17db419a3ca6...) and `lock/listening_meg_ub2t.txt`
    (140, 3b5a0ab5b2d45db8...). MAD's pinned av==11.0.0 has only its source on PyPI; it is built against PyAV's own
-   FFmpeg 6.0.0-1 build (`setup_openvocab.sh`, `pyav_ffmpeg`).
+   FFmpeg 6.0.0-1 build (`setup_openvocab.sh`, `pyav_ffmpeg`). Their second header line still says `rebuild: bash
+   families/listening_meg/setup.sh env`, because the lock helper wrote it before it took the script's name; the files
+   are kept byte for byte as the runs used them, and they are built and re-resolved with `setup_openvocab.sh env` and
+   `setup_openvocab.sh lock`, the name the next re-resolve writes.
 
 5a. Upstream faults found by the first runs (2026-12-16), fixed without changing a method: NeuSpeech's
    `process_dataset/gwilliams2023_process.py` uses `random` and `torch` without importing them (patch
@@ -665,6 +729,75 @@ Done:
    roberta-large, and checks that WordNet loads; the first evaluations stopped on the missing WordNet. MEG-MASC's events files on OSF begin with a UTF-8 byte order mark; the bench reads them as
    utf-8-sig.
 
+Found in the review of the E4.13 and E4.14 runs (2026-12-18, issue Synaptext#27) and changed for later runs; the
+committed records stay as they are (section 11):
+
+5b. `save_total_limit`: NeuSpeech's `finetune.py` fixes `save_total_limit=5` (line 246 at 81580dc) and its README's
+   command passes none; patch `neuspeech1_01` adds a `--save_total_limit` flag whose default, 5, keeps the published
+   behaviour, and E4.13 passes 7 (section 4 and its note: any limit of two or more keeps the step with the lowest
+   validation loss when it was saved).
+5c. Checkpoint choice, one rule for NeuSpeech and MAD (section 4, note). A complete checkpoint is a `checkpoint-<step>`
+   directory that holds `trainer_state.json` (MAD: and `full_model.pth`). The eval stage reads the log history of the
+   newest complete `trainer_state.json` and takes the complete checkpoint whose own step has the lowest validation
+   loss (on a tie, the earlier step): the saved checkpoint with the lowest validation loss. It stops when two complete
+   directories share a step, when there is no complete checkpoint, when that history logs no validation loss, or when
+   a logged loss is not finite. When the step with the lowest validation loss was never saved, it does not stop: the
+   eval stage prints a line saying so, and the record's per-seed `checkpoint` names the path and step evaluated, the
+   validation loss at that step, the step and value of the lowest validation loss logged up to the newest saved
+   checkpoint, whether that step was saved, the saved steps and any incomplete directories. A new lowest at MAD's last
+   evaluation, after which nothing is saved (it trains a fixed number of epochs), is in no `trainer_state.json`. This replaces NeuSpeech's former choice, which passed over an unsaved
+   lowest step without saying so, and MAD's newest `full_model.pth`, the rule E4.14's committed run used. The MAD
+   aggregate stops unless it finds exactly one real and one noise result file per seed.
+5d. Hugging Face offline, and the token. Every stage of every method runs with `HF_HUB_OFFLINE`,
+   `TRANSFORMERS_OFFLINE`, `HF_DATASETS_OFFLINE` and `HF_EVALUATE_OFFLINE` set to 1 (`run_megmasc_openvocab.base_env`),
+   so `from_pretrained` and faster-whisper load the revisions the setup pinned, through the cache's `refs/main`, and
+   never the Hub's current one. Upstream's `--local_files_only=False` stays in the commands as upstream gives it;
+   `TRANSFORMERS_OFFLINE` overrides it. E4.13 and E4.14 ran without these flags, and their records hold no model
+   revision. Right after the whisper env's models are fetched, the setup loads, with Hugging Face offline, the
+   whisper-base and whisper-base.en processors and models, roberta-large's tokenizer and config, and faster-whisper
+   large-v2, which must resolve to the pinned snapshot. whisperX's alignment model is not a Hugging Face download and
+   is still fetched at MAD's ASR stage (section 8). The step script reads the Hugging Face token from the Key Vault
+   only when Beam + fill is selected and gives it only to `setup_openvocab.sh env E4.15`, which tests that it is set
+   without expanding it and unsets it after the Llama download; the run module drops `HF_TOKEN` and
+   `HUGGING_FACE_HUB_TOKEN` from the environment it hands to upstream. Upstream's output is masked as it is written to
+   the log files (`sk-` keys and `hf_` tokens), so the failure tail, the pipeline's failure report and the job's
+   progress lines all show masked text.
+5e. Resume. Patch `neuspeech1_04`: on `--resume_from_checkpoint`, transformers 4.39.3 loads the checkpoint's Trainer
+   state, its log history included, before it calls the callbacks' `on_train_begin`, while patch `neuspeech1_01`'s
+   early-stopping count lives only in the process. The patch replays the logged validation losses through the same
+   rule, so a resumed seed has the count an uninterrupted run had at that checkpoint; a fresh run is unchanged, and
+   `neuspeech1_01` stays byte for byte as the E4.13 record names it. Patch `mad_04`: MAD's `finetune.py` replaces the
+   Trainer's checkpoint loading with a no-op (`utils/model_utils.py`) and loads no weights for
+   `--resume_from_checkpoint`, so a resumed run went on from the checkpoint's optimizer, scheduler and step with the
+   model as initialised at the start of training (Whisper's pretrained weights and a newly initialised brain module).
+   The patch loads the checkpoint's `full_model.pth` into the model (strict) before training resumes. E4.14's
+   committed run was resumed without it (section 11). Both patches come last in their clone's line of
+   `patches/series`, and later records name them.
+5f. MAD's whisperX labels. Upstream's `asr_pipeline.py` writes one `wav16/<stem>_16kHz.wav` and one
+   `transcription/<stem>_16kHz.json` per input `.wav`, creates `transcription/` with its first file, writes each JSON
+   in place and skips nothing, so the former test, that `transcription/` exists, passed after a cut-off run. The ASR
+   stage now checks one complete WAV and one parseable transcription (a language, and segments with words) per input;
+   when any is missing it runs upstream again over all inputs, checks again and stops if outputs are still missing.
+   MAD's prepare stage stops on incomplete labels too, which covers an ASR stage a pipeline marked done before this
+   check.
+5g. Split manifest. Section 2 says the manifest stops when a story's recordings carry different word sequences; it
+   only listed them (`recordings_with_another_word_sequence`) and went on. It now stops with an error that names the
+   story, the recordings whose sequences differ and the recording the text is taken from, and no stimulus words. The
+   key stays, always an empty list, so a rerun's manifest and its sha256 are unchanged.
+5h. Record fields. The train and eval stages write per seed `stage_train.json` and `stage_eval.json` after upstream
+   exits 0 (device; the granted card, with its model when visible; start and end; seconds; attempts and the checkpoint
+   resumed from, each attempt logged before it starts; the torch, transformers and peft versions of the method's env;
+   for the test passes also the sha256 of the `test.jsonl` scored). The aggregate stage stops for a seed without both
+   and writes `device`, `gpu` (per seed, train and eval), `upstream_env`, `wall_secs` (first training start to last
+   test pass end), `seed_invocations` and `aggregate` (its own CPU step). It also counts participants from the scored
+   units: `split/test.jsonl` holds one row per scored unit, in upstream's output order, with its participant and MEG
+   segment. The aggregate checks the number of rows, that each reference matches its row's sentence on letters and
+   digits, and that each segment belongs to the test story's task, and writes `n_participants`, `subjects`,
+   `test_units` (units by participant and by recording, the test story's recordings with and without units, and for
+   NeuSpeech the sequences per recording in the manifest) and, when a participant has no unit, `excluded_recordings`
+   with the reason. It also checks that every seed scored the current `test.jsonl` and that the noise pass's
+   references equal the real pass's. `pipeline/published/targets.csv` and the pages' n column are unchanged.
+
 Open:
 
 6. Beam + fill's MEG-MASC comparison: which validation/test assignment produced its paper's values (Appendix D caption
@@ -676,15 +809,24 @@ Open:
 
 - **E4.13 (NeuSpeech)**: run `20261217T084340Z-neuspeech`, job `bubbly_pump_cv1df23rl8` (bench commit `a0ec072c`).
   Each of the three seeds trained once, in about 48 minutes, with no checkpoint resume, so patience 5 counted from the
-  first evaluation (the early-stopping callback of patch `neuspeech1_01` keeps its count in memory only).
+  first evaluation (the early-stopping callback of patch `neuspeech1_01` keeps its count in memory only; patch
+  `neuspeech1_04` rebuilds it on a resume in later runs). Each seed evaluated `checkpoint-2000`, its saved checkpoint
+  with the lowest validation loss; the record does not say whether the step with the lowest validation loss was saved
+  (later records do, section 10, item 5c).
 - **E4.14 (MAD)**: run `20261216T153156Z-mad`, written by job `silly_frog_jqqrrgjnqc` (bench commit `3aefcb40`). It
-  resumed from the Trainer checkpoints on the state of an earlier job of the same run, `crimson_wolf_rqxg1k7b3z`
-  (bench commit `fb2f5cae`), which a low-priority node lost after about 4 h of training. MAD trains a fixed 5 epochs,
-  so the resume does not change when it stops, and evaluates its lowest-validation-loss checkpoint. Those of seeds 43
-  and 44 (`checkpoint-3000`, `checkpoint-4000`) are in output directories the earlier job started at 05:08Z and
-  05:09Z, so the earlier job trained them; seed 42's (`checkpoint-8000`) is in one the later job started at 12:38Z.
-  Between the two commits MAD's code, patches and pins did not change (the setup step gained NeuSpeech's evaluation
-  data). Training in the later job took 4 h 33 min to 4 h 46 min per seed, the test passes about 1.5 h.
+  resumed all three seeds from the Trainer checkpoints on the state of an earlier job of the same run,
+  `crimson_wolf_rqxg1k7b3z` (bench commit `fb2f5cae`), which a low-priority node lost after about 4 h of training: seed
+  42 from `checkpoint-4000`, seed 43 from `checkpoint-3000` and seed 44 from `checkpoint-4000`. MAD trains a fixed 5
+  epochs, so the resume does not change when it stops. Upstream's resume loads no model weights (section 10, item 5e),
+  so each seed went on from its checkpoint's optimizer, scheduler and step with the model as initialised at the start of
+  training. The run evaluated each seed's newest `full_model.pth`, which is the save one evaluation after its lowest
+  logged validation loss (section 4, note). Seed 42's (`checkpoint-8000`) is in an output directory the later job
+  started at 12:38Z: that model was trained from the initial weights, from step 4000 to step 8000 after the resume.
+  Those of seeds 43 and 44 (`checkpoint-3000`, `checkpoint-4000`) are in output directories the earlier job started at
+  05:08Z and 05:09Z: the earlier job wrote them before the preemption. The measured values stand as measured; in later
+  runs patch `mad_04` loads the checkpoint's weights on a resume. Between the two commits MAD's code, patches and pins
+  did not change (the setup step gained NeuSpeech's evaluation data). Training in the later job took 4 h 33 min to 4 h
+  46 min per seed, the test passes about 1.5 h.
 - **Node-hours**: at most 32.7 of the approved 77 for both, failed setup attempts included (the sum of the jobs'
   wall-clock times on `a100x8-lp`, queued time after preemptions included).
 - The values, with their controls and per-seed spread, are on [`results/README.md`](../../results/README.md); the

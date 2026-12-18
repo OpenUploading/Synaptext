@@ -11,15 +11,21 @@
 # environment, a --seed (NeuSpeech, MAD; NeuSpeech also the paper's early stopping, off by default), and for
 # unlocking-b2t its dataset config path, imports without LLM API keys, and its test texts written to files; its
 # second patch pins the vocabulary to a training story's events file; NeuSpeech's second adds the two imports its
-# preprocessing script uses and lacks, and its third gives generate() the trained language and task; MAD's second puts finetune.py's outputs under MAD_OUTPUT_ROOT, so that it
-# runs from the repository root as upstream runs it (it reads files relative to that root) and still writes each
-# seed's own directory; its third cuts the 3750-frame speech mels (hop 128) to the 3000 frames Whisper's encoder
-# takes, in the one call that encodes them: padding only.
+# preprocessing script uses and lacks, and its third gives generate() the trained language and task; MAD's second puts
+# finetune.py's outputs under MAD_OUTPUT_ROOT, so that it runs from the repository root as upstream runs it (it reads
+# files relative to that root) and still writes each seed's own directory; its third cuts the 3750-frame speech mels
+# (hop 128) to the 3000 frames Whisper's encoder takes, in the one call that encodes them: padding only. The two
+# fourth patches act only on --resume_from_checkpoint (a seed continued after a preemption), so a run that is never
+# interrupted is unchanged by them. NeuSpeech's fourth rebuilds the early-stopping count, which its first keeps only in
+# memory, from the logged evaluation losses of the resumed Trainer state, so that a resumed seed stops where an
+# uninterrupted one would. MAD's fourth loads the checkpoint's full_model.pth into the model before training goes on:
+# upstream replaces the Trainer's checkpoint loading with a no-op, so a resumed seed trained on from the model as built
+# at the start (pretrained Whisper, a newly initialised brain module; E4.14's seed 42, SPEC.md section 11).
 # clone-dir                                     patches, in order
 neural-processing-lab__frozen-pnpl              frozen_pnpl_readonly_stats
 neural-processing-lab__libribrain-experiments   libribrain_experiments_validation
 facebookresearch__brainmagick                   brainmagick_emulate_gpus brainmagick_02_brennan_nemar brainmagick_03_e45_controls
 neural-processing-lab__MEG-XL                   megxl_resume_rope
-NeuSpeech__NeuSpeech1                           neuspeech1_01_paths_seed neuspeech1_02_missing_imports neuspeech1_03_eval_language
-NeuSpeech__MAD-MEG2text                         mad_01_paths_seed mad_02_output_root mad_03_encoder_mel_length
+NeuSpeech__NeuSpeech1                           neuspeech1_01_paths_seed neuspeech1_02_missing_imports neuspeech1_03_eval_language neuspeech1_04_resume_early_stop
+NeuSpeech__MAD-MEG2text                         mad_01_paths_seed mad_02_output_root mad_03_encoder_mel_length mad_04_resume_weights
 neural-processing-lab__unlocking-b2t            unlocking_b2t_01_configs_outputs unlocking_b2t_02_pinned_vocabulary

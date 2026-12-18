@@ -11,11 +11,14 @@
 #   env      E4.13 NeuSpeech, E4.14 MAD: envs/listening_meg_whisper (Python 3.12, torch 2.3.0 +cu121, MAD's own
 #            requirements.txt pins), the NeuSpeech/NeuSpeech1 and NeuSpeech/MAD-MEG2text clones with their patches;
 #            openai/whisper-base, openai/whisper-base.en and Systran/faster-whisper-large-v2 (MAD's whisperX labels)
-#            at pinned revisions in $SYNAPTEXT_ROOT/cache/hf.
+#            at pinned revisions in $SYNAPTEXT_ROOT/cache/hf, each then loaded once with Hugging Face offline, as every
+#            stage of run_megmasc_openvocab.py loads it (whisperX's alignment model is not fetched here: MAD's asr
+#            stage downloads it).
 #            E4.15 Beam + fill: envs/listening_meg_ub2t (Python 3.11, torch 2.7.1 +cu126), the
 #            neural-processing-lab/unlocking-b2t clone with its patch; t5-large (as MEG-XL's), roberta-large
 #            (bert_score) and meta-llama/Llama-3.2-1B at pinned revisions. Llama 3.2 is gated: the account behind
-#            HF_TOKEN must have accepted Meta's licence on huggingface.co, else this step stops (exit 1) and says so.
+#            HF_TOKEN must have accepted Meta's licence on huggingface.co, else this step stops (exit 1) and says so;
+#            HF_TOKEN is unset once Llama is downloaded.
 #            Every env is synced exactly to lock/<env>.txt; a missing lock file stops the step (resolve it with `lock`
 #            and commit it first).
 #   prepare  the gwilliams2022 manifest is complete (setup.sh data gwilliams2022), then the story-split manifest
@@ -233,11 +236,14 @@ fetch_models() {
     ub2t)
       HF_HOME="$HFC" nice -n 10 "$core" -I "$HERE/hf_fetch.py" "${T5_HF%@*}" "${T5_HF#*@}" --cache-as t5-large "${T5_FILES[@]}" >&2
       HF_HOME="$HFC" nice -n 10 "$core" -I "$HERE/hf_fetch.py" "${RB_HF%@*}" "${RB_HF#*@}" --cache-as roberta-large "${RB_FILES[@]}" >&2
-      # hf_fetch.py sends no token; the gated repo goes through huggingface_hub in the method env, with HF_TOKEN.
-      [[ -n "${HF_TOKEN:-}" ]] || bench_die 1 "meta-llama/Llama-3.2-1B is gated: set HF_TOKEN for an account that accepted the Llama 3.2 Community Licence on huggingface.co (families/listening_meg/SPEC.md, section 10)"
+      # hf_fetch.py sends no token; the gated repo goes through huggingface_hub in the method env, with HF_TOKEN. The
+      # test below never expands the value (an xtrace would print an expanded one), and the token variables are unset
+      # right after the download: nothing later in this process needs one (the run module runs upstream offline).
+      [[ -n "${HF_TOKEN:+set}" ]] || bench_die 1 "meta-llama/Llama-3.2-1B is gated: set HF_TOKEN for an account that accepted the Llama 3.2 Community Licence on huggingface.co (families/listening_meg/SPEC.md, section 10)"
       HF_HOME="$HFC" nice -n 10 "$(envpy ub2t)" -I -c "import sys; from huggingface_hub import snapshot_download as s; print(s(sys.argv[1], revision=sys.argv[2], allow_patterns=sys.argv[3:]))" \
         "${LLAMA_HF%@*}" "${LLAMA_HF#*@}" "${LLAMA_FILES[@]}" >&2 \
         || bench_die 1 "meta-llama/Llama-3.2-1B @ ${LLAMA_HF#*@} did not download: has the HF_TOKEN account accepted Meta's licence?"
+      unset HF_TOKEN HUGGING_FACE_HUB_TOKEN
       mkdir -p "$HFC/hub/models--meta-llama--Llama-3.2-1B/refs"   # offline loads read refs/main
       printf '%s' "${LLAMA_HF#*@}" > "$HFC/hub/models--meta-llama--Llama-3.2-1B/refs/main" ;;
   esac
@@ -265,6 +271,19 @@ step_env() {
       pyav_ffmpeg
       build_env whisper "$PY_WHISPER" --extra-index-url "$TORCH_CU121_INDEX"
       fetch_models whisper
+      # run_megmasc_openvocab.py runs every stage with Hugging Face offline (base_env), so each model loads at the
+      # revision refs/main names here. Each is loaded once that way here, as upstream loads it, so that a file missing
+      # from the cache stops this step rather than a stage, and faster-whisper's download_model (whisperX's large-v2)
+      # must resolve to the pinned snapshot. whisperX's English alignment model (torchaudio's WAV2VEC2_ASR_BASE_960H,
+      # through torch.hub) is not a Hugging Face download and is not fetched here: MAD's asr stage still downloads it
+      # into $TORCH_HOME.
+      HF_HOME="$HFC" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 CUDA_VISIBLE_DEVICES="" nice -n 10 "$(envpy whisper)" -I -c "
+from transformers import AutoConfig, AutoTokenizer, WhisperProcessor, WhisperForConditionalGeneration as W
+from faster_whisper.utils import download_model
+for r in ('${WB_HF%@*}', '${WBEN_HF%@*}'): WhisperProcessor.from_pretrained(r, language='English', task='transcribe'); W.from_pretrained(r)
+AutoTokenizer.from_pretrained('roberta-large', use_fast=False); AutoConfig.from_pretrained('roberta-large')
+p = download_model('large-v2'); assert p.endswith('/snapshots/${FW_HF#*@}'), p; print('offline loads ok:', p)" >&2 ||
+        bench_die 1 "the whisper env's models do not all load with Hugging Face offline from $HFC at the pinned revisions"
       for d in NeuSpeech__NeuSpeech1 NeuSpeech__MAD-MEG2text; do
         (cd "$UP/_patched/$d" && HF_HOME="$HFC" HF_HUB_OFFLINE=1 WANDB_MODE=offline CUDA_VISIBLE_DEVICES="" \
           "$(envpy whisper)" -c "import utils.reader, utils.utils, transformers, peft, mne, jsonlines, av; print('imports ok: $d', transformers.__version__, 'av', av.__version__)" >&2)

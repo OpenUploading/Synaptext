@@ -1,6 +1,6 @@
 """E4.13-E4.15: open-vocabulary MEG decoding on the MEG-MASC story split (families/listening_meg/SPEC.md,
 "Open-vocabulary decoding on the MAD story split"; OpenUploading/Synaptext#27 part 4). E4.13 and E4.14 have run
-(SPEC section 11); E4.15 waits for a Hugging Face token (SPEC section 10).
+(SPEC section 11); E4.15 is blocked until a Hugging Face token for the gated Llama-3.2-1B is decided (SPEC section 10).
 
 Each method is the authors' code at the commit upstream.lock pins, with its patches (patches/series), run in its
 own env; this module (core env) sets up the inputs, launches upstream, and scores what upstream wrote:
@@ -14,16 +14,26 @@ own env; this module (core env) sets up the inputs, launches upstream, and score
              "oov-given") or predicted by upstream's XGBoost (protocol "oov-predicted"), kept apart.
 
 Stages (pipeline/pipelines/megmasc_openvocab.toml runs them; GPU stages go through `synaptext run`):
-  asr        mad only, GPU: upstream's whisperX labels of the story audio.
+  asr        mad only, GPU: upstream's whisperX labels of the story audio, run again over every input unless one
+             complete label pair per input is on disk, and checked after upstream exits (asr_missing).
   prepare    CPU (cpu_rule.py): upstream's preprocessing, then the story split of its sample list
-             (megmasc_story_split.split_jsonl), or for beamfill its dataset config. Trains nothing.
+             (megmasc_story_split.split_jsonl), or for beamfill its dataset config. Trains nothing. MAD's refuses
+             incomplete whisperX labels.
   train      GPU, one seed per invocation: upstream's training command as its README / script gives it, with --seed.
-             beamfill trains and tests in one upstream call, as its train.py does.
+             beamfill trains and tests in one upstream call, as its train.py does. Each start is logged in the seed's
+             stage_train.attempts.jsonl; stage_train.json (device, card, times, upstream's library versions) is
+             written when upstream exits 0.
   eval       GPU, one seed: upstream's evaluation on the test story, real input and noise input (beamfill: noise
-             input, and the oov-predicted protocol, both from the trained checkpoint).
-  aggregate  CPU: reads every seed's saved test texts, scores them with openvocab_scores (one tokenizer, one unit
-             definition per method, the two text controls), and writes the record.
+             input, and the oov-predicted protocol, both from the trained checkpoint). NeuSpeech and MAD evaluate the
+             saved checkpoint with the lowest validation loss (checkpoint_choice). Writes stage_eval.json.
+  aggregate  CPU: reads every seed's saved test texts and stage files, scores the texts with openvocab_scores (one
+             tokenizer, one unit definition per method, the two text controls), counts the participants of the
+             scored units (count_test_units), and writes the record.
   all        every stage above in order, in this process (`synaptext run E4.1x` on one card).
+
+Every stage runs upstream with Hugging Face offline (base_env), so each model loads at the revision setup_openvocab.sh
+pinned, and without a Hugging Face token. Upstream's output is masked for key- and token-shaped strings as it is
+written to the logs (run_cmd).
 
     python -m families.listening_meg.run_megmasc_openvocab --method mad --stage prepare --device cpu
     python -m families.listening_meg.run_megmasc_openvocab --method mad --stage train --seeds 42 --resume <run_id>
@@ -31,13 +41,18 @@ Stages (pipeline/pipelines/megmasc_openvocab.toml runs them; GPU stages go throu
 """
 import argparse
 import glob
+import hashlib
+import io
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+import threading
 import time
-from collections import defaultdict
+import unicodedata
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -56,7 +71,8 @@ METHODS = {
     "neuspeech": {
         "experiment": "E4.13", "method": "neuspeech_megmasc_story", "env": "listening_meg_whisper",
         "clone": "NeuSpeech__NeuSpeech1", "upstream": "NeuSpeech/NeuSpeech1@81580dc44d4dc0c3d3204296565948417eb1a3c3",
-        "patches": ["neuspeech1_01_paths_seed.diff", "neuspeech1_02_missing_imports.diff", "neuspeech1_03_eval_language.diff"],
+        "patches": ["neuspeech1_01_paths_seed.diff", "neuspeech1_02_missing_imports.diff", "neuspeech1_03_eval_language.diff",
+                    "neuspeech1_04_resume_early_stop.diff"],
         "unit": "one MEG-MASC sequence (sentence or inserted word list), MEG cut from its first to its last gold word "
                 "onset (upstream process_dataset/gwilliams2023_process.py); 200 Hz, 1-58 Hz",
         "test_time_information": ["gold sequence boundaries (start and end from the word onsets)"],
@@ -64,7 +80,8 @@ METHODS = {
     "mad": {
         "experiment": "E4.14", "method": "mad_megmasc_story", "env": "listening_meg_whisper",
         "clone": "NeuSpeech__MAD-MEG2text", "upstream": "NeuSpeech/MAD-MEG2text@aec547d3eeb0994ac482061524ef448d64b2ace3",
-        "patches": ["mad_01_paths_seed.diff", "mad_02_output_root.diff", "mad_03_encoder_mel_length.diff"],
+        "patches": ["mad_01_paths_seed.diff", "mad_02_output_root.diff", "mad_03_encoder_mel_length.diff",
+                    "mad_04_resume_weights.diff"],
         "unit": "a fixed window of MEG (upstream code: 3 s, stride 1 s +- 0.5 s; 120 Hz, 1-58 Hz), labelled with the "
                 "words whisperX large-v2 places in the window's audio",
         "test_time_information": ["fixed windows only: no word boundaries, word count or out-of-vocabulary positions"],
@@ -84,9 +101,11 @@ METHODS = {
 
 # The commands, as upstream gives them (NeuSpeech README "train the gwilliams dataset"; MAD
 # commands/MAIN_exp/exp_main.sh; unlocking-b2t README), with the bench's paths, --seed and nothing else changed,
-# except NeuSpeech's early stopping (patch neuspeech1_01; its paper's section 4, absent from its code) and 8 DataLoader
-# workers per seed instead of upstream's 16, so that nine seeds share the node's 96 cores (a stated setup difference;
-# workers change no data order).
+# except NeuSpeech's early stopping (patch neuspeech1_01; its paper's section 4, absent from its code; patch
+# neuspeech1_04 rebuilds its count on a resume), NeuSpeech's save_total_limit 7 instead of the 5 its finetune.py fixes
+# (patch neuspeech1_01 adds the flag, default 5), and 8 DataLoader workers per seed instead of upstream's 16, so that
+# nine seeds share the node's 96 cores (a stated setup difference; workers change no data order). A resumed MAD seed
+# also loads its checkpoint's weights (patch mad_04), which upstream's resume skips.
 NEUSPEECH_TRAIN = ["--per_device_train_batch_size=64", "--per_device_eval_batch_size=64", "--eval_steps=1000",
                    "--save_steps=1000", "--learning_rate=1e-3", "--fp16=True", "--num_train_epochs=500",
                    "--warmup_steps=500", "--max_audio_len=30", "--use_8bit=False", "--num_workers=8", "--modal=eeg",
@@ -151,14 +170,113 @@ def split_dir(method: str) -> Path:
 
 # ---- commands -----------------------------------------------------------------------------------------------------
 
+# Every Hugging Face file the stages load is in $SYNAPTEXT_ROOT/cache/hf at the revision setup_openvocab.sh pins
+# (hf_fetch.py writes refs/main = the pin). Offline, from_pretrained("openai/whisper-base") and faster-whisper's
+# download_model resolve `main` through refs/main, never the hub's current main, also where upstream's argv says
+# --local_files_only=False (that stays as upstream gives it), as run_brainmagick, run_megxl and run_input_controls run
+# theirs. Each library reads its own variable: huggingface_hub 0.22.2 HF_HUB_OFFLINE, transformers 4.39.3 only
+# TRANSFORMERS_OFFLINE, datasets 2.19.0 and evaluate 0.4.1 only theirs. Not covered: whisperX's English alignment model
+# (torchaudio WAV2VEC2_ASR_BASE_960H through torch.hub), which MAD's asr stage still downloads into $TORCH_HOME.
+HF_OFFLINE = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1",
+              "HF_EVALUATE_OFFLINE": "1"}
+# Offline, no stage needs a token, so none is handed to upstream (huggingface_hub would attach it to every request).
+HF_TOKEN_VARS = ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")
+
+
 def base_env(method: str) -> dict:
     ws = workspace()
-    return {**os.environ, "PYTHONPATH": str(clone_dir(method)), "PYTHONUNBUFFERED": "1",
-            "HF_HOME": str(ws / "cache" / "hf"), "WANDB_MODE": "offline", "WANDB_DIR": str(method_dir(method)),
+    env = {k: v for k, v in os.environ.items() if k not in HF_TOKEN_VARS}
+    return {**env, "PYTHONPATH": str(clone_dir(method)), "PYTHONUNBUFFERED": "1",
+            "HF_HOME": str(ws / "cache" / "hf"), **HF_OFFLINE,
+            "WANDB_MODE": "offline", "WANDB_DIR": str(method_dir(method)),
             "NLTK_DATA": str(ws / "cache" / "nltk"), "MPLCONFIGDIR": str(ws / "cache" / "mpl"),
             # whisperX reads its VAD model from $TORCH_HOME (setup_openvocab.sh puts the checked file there)
             "TORCH_HOME": str(ws / "cache" / "torch"),
             "MEGMASC_BIDS": str(bids_root())}
+
+
+def asr_paths() -> tuple[Path, Path]:
+    """MAD's asr stage: the story audio upstream reads, and the directory it writes wav16/ and transcription/ into."""
+    return bids_root() / "stimuli" / "audio", method_dir("mad") / "preprocess" / "audio"
+
+
+def asr_expected(audio_in: Path) -> list[str]:
+    """The output stem of each input of upstream's process_dataset/asr_pipeline.py: it lists audio_in (not recursive),
+    keeps the names whose text after the last '.' is exactly 'wav', and names both outputs after the text before the
+    first '.' plus '_16kHz' (force_rewrite, True by default, resamples every input into wav16/)."""
+    if not audio_in.is_dir():
+        raise SystemExit(f"{audio_in}: no MEG-MASC stimuli/audio; run `setup.sh data gwilliams2022` first")
+    names = [n for n in os.listdir(audio_in) if n.split(".")[-1] == "wav"]
+    stems = sorted({n.split(".")[0] + "_16kHz" for n in names})
+    if not names or len(stems) != len(names):
+        raise SystemExit(f"{audio_in}: {len(names)} .wav inputs give {len(stems)} distinct output names")
+    return stems
+
+
+def _wav_complete(p: Path) -> bool:
+    """libsndfile writes the RIFF size into the header when it closes the file: a file cut off while it was written
+    holds a smaller one."""
+    try:
+        with open(p, "rb") as f:
+            h = f.read(12)
+        return h[:4] == b"RIFF" and h[8:12] == b"WAVE" and int.from_bytes(h[4:8], "little") + 8 == p.stat().st_size
+    except OSError:
+        return False
+
+
+def _transcription_complete(p: Path) -> bool:
+    """A whisperX transcription that parses and holds what MAD's gwilliams2023_process.py reads: 'language', and
+    'segments' each with its 'words'."""
+    try:
+        t = json.loads(p.read_text())
+        return isinstance(t["language"], str) and all(isinstance(s["words"], list) for s in t["segments"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def asr_missing(audio_in: Path, audio_out: Path) -> list[str]:
+    """The absent or unreadable outputs of MAD's asr stage, one wav16/<stem>.wav and one transcription/<stem>.json per
+    input. asr_pipeline.py creates transcription/ with its first file and json.dump()s into the target file, so a run
+    cut off leaves files missing or truncated behind a directory that exists."""
+    bad = []
+    for stem in asr_expected(audio_in):
+        wav, js = audio_out / "wav16" / f"{stem}.wav", audio_out / "transcription" / f"{stem}.json"
+        if not _wav_complete(wav):
+            bad.append(str(wav))
+        if not _transcription_complete(js):
+            bad.append(str(js))
+    return bad
+
+
+def asr_stage(run, dry: bool) -> None:
+    """MAD's whisperX labels. Upstream has no skip, so when any output is missing it labels every input again (run:
+    runs the commands it is given), then the outputs are checked again: an upstream exit 0 with outputs missing is
+    refused, and so a pipeline marks the stage done only on complete labels."""
+    if dry:
+        run(asr_cmd("mad"))
+        return
+    audio_in, audio_out = asr_paths()
+    n = len(asr_expected(audio_in))
+    missing = asr_missing(audio_in, audio_out)
+    if not missing:
+        print(f"[asr] whisperX labels complete ({n} inputs); not run again", flush=True)
+        return
+    if audio_out.exists():
+        print(f"[asr] {len(missing)} of {2 * n} outputs missing or unreadable (first: {missing[0]}); upstream labels "
+              "every input again (it has no skip)", flush=True)
+    run(asr_cmd("mad"))
+    missing = asr_missing(audio_in, audio_out)
+    if missing:
+        raise SystemExit(f"[asr] upstream exited 0, but {len(missing)} of {2 * n} outputs are missing or unreadable: "
+                         f"{', '.join(missing[:3])}")
+
+
+def asr_require_complete() -> None:
+    """MAD's prepare reads every label pair; refused when any is missing, also after a pipeline marked asr done."""
+    missing = asr_missing(*asr_paths())
+    if missing:
+        raise SystemExit(f"MAD's whisperX labels are incomplete ({len(missing)} outputs, first: {missing[0]}): run "
+                         "--stage asr again (remove $SYNAPTEXT_RUNS/_azure/mad-asr.done if a pipeline marked it)")
 
 
 def asr_cmd(method: str) -> list[dict]:
@@ -182,13 +300,14 @@ def prepare_cmds(method: str) -> list[dict]:
 
 
 def latest_trainer_checkpoint(method: str, out: Path) -> Path | None:
-    """After a preemption: the newest Hugging Face Trainer checkpoint of a NeuSpeech or MAD seed, which upstream's own
-    --resume_from_checkpoint continues (optimizer, scheduler and step included). None for a fresh seed and for
-    beamfill, whose train.py has no resume: a preempted beamfill seed trains again from the start."""
-    pattern = {"neuspeech": "output/*/checkpoint-[0-9]*/trainer_state.json",
-               "mad": "output_model/*/*/checkpoint-[0-9]*/trainer_state.json"}.get(method)
-    cks = sorted((p.parent for p in out.glob(pattern)), key=_ckpt_step) if pattern else []
-    return cks[-1] if cks else None
+    """After a preemption: the newest complete Hugging Face Trainer checkpoint of a NeuSpeech or MAD seed
+    (checkpoint_dirs), which upstream's own --resume_from_checkpoint continues (optimizer, scheduler and step
+    included; MAD's weights through patch mad_04, which loads the checkpoint's full_model.pth). None for a fresh seed
+    and for beamfill, whose train.py has no resume: a preempted beamfill seed trains again from the start."""
+    if method not in CKPT_GLOB:
+        return None
+    complete, _ = checkpoint_dirs(method, out)
+    return complete[max(complete)] if complete else None
 
 
 def train_cmd(method: str, run_id: str, seed: int) -> dict:
@@ -235,36 +354,108 @@ def eval_cmds(method: str, run_id: str, seed: int, dry: bool = False) -> list[di
 
 # ---- checkpoints and outputs --------------------------------------------------------------------------------------
 
+# Where the Hugging Face Trainer of a NeuSpeech or MAD seed writes its checkpoints (MAD: a run directory per launch,
+# output_model/<run name>/whisper-base/, patch mad_02).
+CKPT_GLOB = {"neuspeech": "output/*/checkpoint-[0-9]*", "mad": "output_model/*/*/checkpoint-[0-9]*"}
+CKPT_NAME = re.compile(r"^checkpoint-(\d+)$")
+
+
 def _ckpt_step(p: Path) -> int:
     return int(p.name.rsplit("-", 1)[-1])
 
 
+def _trainer_state(d: Path) -> dict | None:
+    """A checkpoint's trainer_state.json, or None when it is absent or does not parse (written last, in place)."""
+    try:
+        st = json.loads((d / "trainer_state.json").read_text())
+    except (OSError, ValueError):
+        return None
+    return st if isinstance(st, dict) else None
+
+
+def checkpoint_dirs(method: str, out: Path) -> tuple[dict, list[Path]]:
+    """({step: directory} of a NeuSpeech or MAD seed's complete checkpoints, [its incomplete checkpoint directories]).
+    Complete: the Trainer wrote trainer_state.json, its last file (transformers 4.39.3 _save_checkpoint), and it parses;
+    for MAD also full_model.pth, the model MAD's evaluation.py and patch mad_04's resume load (utils/callback.py writes
+    it in the step that makes the Trainer save). Two complete directories at one step (MAD writes a run directory per
+    launch) are refused: which of them holds that step's model is not known."""
+    dirs = sorted((p for p in out.glob(CKPT_GLOB[method]) if p.is_dir() and CKPT_NAME.match(p.name)),
+                  key=lambda p: (_ckpt_step(p), str(p)))
+    complete, incomplete = {}, []
+    for d in dirs:
+        if _trainer_state(d) is None or (method == "mad" and not (d / "full_model.pth").is_file()):
+            incomplete.append(d)
+            continue
+        s = _ckpt_step(d)
+        if s in complete:
+            raise SystemExit(f"{out}: two complete checkpoints at step {s}, {complete[s]} and {d}: which one holds the "
+                             "model of that step is not known; move the one that does not out of the seed's directory")
+        complete[s] = d
+    return complete, incomplete
+
+
+def checkpoint_choice(method: str, out: Path) -> dict:
+    """The checkpoint a NeuSpeech or MAD seed is evaluated with: SPEC section 4's lowest validation loss (the lw1
+    story), applied to the checkpoints upstream saved. Both upstreams save through utils/callback.py, which saves step s
+    only when the evaluation before it (at s minus one interval) was the lowest so far, with
+    load_best_model_at_end=False, so no trainer_state.json names a best checkpoint and the step with the lowest loss may
+    never have been saved. The choice: the complete checkpoint (checkpoint_dirs) whose own step has the lowest eval_loss
+    in the log history of the newest complete checkpoint (ties: the earlier step). Whether the overall lowest step was
+    saved is recorded, not refused. Refused: no complete checkpoint, two complete ones at one step, no eval_loss logged,
+    a non-finite one. NeuSpeech's README and MAD's exp_main.sh evaluate a checkpoint named by hand; E4.14's committed
+    run evaluated the newest full_model.pth, the save one evaluation after its lowest logged loss."""
+    complete, incomplete = checkpoint_dirs(method, out)
+    if not complete:
+        what = "trainer_state.json and full_model.pth" if method == "mad" else "trainer_state.json"
+        raise SystemExit(f"{out}: no complete checkpoint (checkpoint-<step>/ with {what}); train the seed first")
+    state_file = complete[max(complete)] / "trainer_state.json"
+    hist = _trainer_state(complete[max(complete)]).get("log_history") or []
+    losses = {int(h["step"]): float(h["eval_loss"]) for h in hist if isinstance(h, dict) and "eval_loss" in h}
+    if not losses:
+        raise SystemExit(f"{state_file} logs no eval_loss: no checkpoint can be chosen")
+    bad = sorted(s for s, v in losses.items() if not math.isfinite(v))
+    if bad:
+        raise SystemExit(f"{state_file}: eval_loss is not finite at steps {bad}: no checkpoint can be chosen")
+    saved = [s for s in complete if s in losses]
+    if not saved:
+        raise SystemExit(f"{state_file} logs no eval_loss at a complete checkpoint's step {sorted(complete)}")
+    step = min(saved, key=lambda s: (losses[s], s))
+    low = min(losses, key=lambda s: (losses[s], s))
+    return {"path": complete[step], "step": step, "eval_loss_at_step": losses[step], "lowest_eval_step": low,
+            "lowest_eval_loss": losses[low], "lowest_is_saved": low in complete, "saved_steps": sorted(complete),
+            "incomplete_dirs": [str(d) for d in incomplete]}
+
+
+def choice_line(c: dict) -> str:
+    """One line naming a checkpoint_choice, and saying so when the step with the lowest loss was never saved."""
+    line = (f"{c['path']} (step {c['step']}, eval_loss {c['eval_loss_at_step']:.4f}), the lowest of the saved "
+            f"checkpoints {c['saved_steps']}")
+    if not c["lowest_is_saved"]:
+        line += (f"; the lowest logged eval_loss ({c['lowest_eval_loss']:.4f}, step {c['lowest_eval_step']}) is at a "
+                 "step upstream never saved (its callback saves a step only after the evaluation before it was the "
+                 "lowest so far)")
+    if c["incomplete_dirs"]:
+        line += f"; {len(c['incomplete_dirs'])} incomplete checkpoint directories not considered"
+    return line
+
+
+def _best_checkpoint(method: str, out: Path, dry: bool, placeholder: Path) -> Path:
+    if dry:   # a dry run of a seed that has not trained prints the command with a placeholder
+        try:
+            return checkpoint_choice(method, out)["path"]
+        except SystemExit:
+            return placeholder
+    return checkpoint_choice(method, out)["path"]
+
+
 def best_checkpoint_neuspeech(out: Path, dry: bool = False) -> Path:
-    """The saved checkpoint with the lowest validation loss (the lw1 story), from the Trainer's log history. NeuSpeech's
-    README evaluates a checkpoint it names by hand; its paper keeps the best model on the evaluation loss."""
-    cks = sorted(out.glob("output/*/checkpoint-[0-9]*"), key=_ckpt_step)
-    if not cks:
-        if dry:
-            return out / "output" / "whisper-base" / "checkpoint-<best>"
-        raise SystemExit(f"{out}: no checkpoint; train the seed first")
-    hist = json.loads((cks[-1] / "trainer_state.json").read_text())["log_history"]
-    losses = {h["step"]: h["eval_loss"] for h in hist if "eval_loss" in h}
-    have = {_ckpt_step(c): c for c in cks}
-    best = min((s for s in losses if s in have), key=lambda s: (losses[s], s), default=None)
-    if best is None:
-        raise SystemExit(f"{out}: no saved checkpoint has an evaluation loss")
-    return have[best]
+    """checkpoint_choice for NeuSpeech: its paper keeps the best model on the evaluation loss."""
+    return _best_checkpoint("neuspeech", out, dry, out / "output" / "whisper-base" / "checkpoint-<best>")
 
 
 def best_checkpoint_mad(out: Path, dry: bool = False) -> Path:
-    """MAD saves full_model.pth only when the validation loss is the lowest so far (utils/callback.py), so the newest
-    checkpoint holding one is the best."""
-    cks = sorted((p.parent for p in out.glob("output_model/*/*/checkpoint-[0-9]*/full_model.pth")), key=_ckpt_step)
-    if not cks:
-        if dry:
-            return out / "output_model" / "<run name>" / "whisper-base" / "checkpoint-<best>"
-        raise SystemExit(f"{out}: no checkpoint with full_model.pth; train the seed first")
-    return cks[-1]
+    """checkpoint_choice for MAD, over the checkpoints holding a full_model.pth (the model its evaluation.py loads)."""
+    return _best_checkpoint("mad", out, dry, out / "output_model" / "<run name>" / "whisper-base" / "checkpoint-<best>")
 
 
 def best_checkpoint_beamfill(out: Path, dry: bool = False) -> Path:
@@ -285,11 +476,16 @@ def outputs(method: str, out: Path) -> dict:
         found = {"real": ck / "formal_test_resultsno_post_processing.jsonl",
                  "noise": ck / "formal_test_resultsno_post_processing_noise.jsonl"}
     elif method == "mad":
+        # evaluation.py names its results folder after the run name stored in full_model.pth: one folder per condition
         ck = best_checkpoint_mad(out)
         real = glob.glob(str(ck / "results" / "*" / "orig_formal_test_resultspost_processing.jsonl"))
         noise = glob.glob(str(ck / "results" / "noise" / "*" / "orig_formal_test_resultspost_processing_noise.jsonl"))
-        found = {"real": Path(real[0]) if len(real) == 1 else ck / "results/<run name>/(missing)",
-                 "noise": Path(noise[0]) if len(noise) == 1 else ck / "results/noise/<run name>/(missing)"}
+        if len(real) != 1 or len(noise) != 1:
+            hint = ("which one is this checkpoint's is not known" if len(real) > 1 or len(noise) > 1
+                    else "run the eval stage of this seed")
+            raise SystemExit(f"{ck}/results: {len(real)} real-input and {len(noise)} noise-input result files, not one "
+                             f"each; {hint}")
+        found = {"real": Path(real[0]), "noise": Path(noise[0])}
     else:
         found = {"real": out / "oov-given" / "test_predictions.jsonl",
                  "noise": out / "oov-given-noise" / "test_predictions.jsonl",
@@ -349,26 +545,68 @@ def upstream_vocabulary(bids: Path, size: int = 250) -> dict:
 # ---- running upstream ---------------------------------------------------------------------------------------------
 
 TAIL_LINES = 40
-SECRET = re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{16,}")  # not inside a word: "task-Sherlock1_run-..." stays
+# API-key-shaped strings (MAD's repository ships one for an augmentation client it never calls) and Hugging Face
+# tokens (hf_ and 34 letters and digits), never inside a word: "task-Sherlock1_run-..." and identifiers such as
+# hf_raise_for_status stay.
+SECRET = re.compile(r"(?<![A-Za-z0-9])(?:sk-[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{30,})")
+OUTPUT_GRACE_S = 60   # how long upstream's output is still copied after it exited (a process it started may hold it)
+
+
+def redact(text: str) -> str:
+    return SECRET.sub(lambda m: m.group(0)[:3] + "<redacted>", text)
+
+
+def _copy_masked(src, dst, write_errors: list) -> None:
+    """Copy upstream's output into its log, masked as it is written. newline="" splits at \\r as well and keeps the
+    line ends as written, so progress bars stream into the log as before. A write that fails (a full disk) is kept in
+    write_errors, and upstream's output is still read and dropped from then on, so upstream never blocks on a full
+    pipe; run_cmd fails the stage once upstream has exited."""
+    try:
+        for chunk in io.TextIOWrapper(src, encoding="utf-8", errors="replace", newline=""):
+            if write_errors:
+                continue
+            try:
+                dst.write(redact(chunk))
+                dst.flush()
+            except (OSError, ValueError) as e:   # ValueError: the log was closed after OUTPUT_GRACE_S
+                write_errors.append(e)
+    except (OSError, ValueError):   # the pipe was closed after OUTPUT_GRACE_S
+        pass
 
 
 def run_cmd(c: dict, log: Path, dry: bool) -> None:
-    line = " ".join(c["argv"])
-    env_note = " ".join(f"{k}={v}" for k, v in c["env"].items())
+    # the command itself is masked too: it is printed and written into the log's header line
+    line = redact(" ".join(c["argv"]))
+    env_note = redact(" ".join(f"{k}={v}" for k, v in c["env"].items()))
     print(f"[{'dry-run' if dry else 'run'}] (cd {c['cwd']} && {env_note + ' ' if env_note else ''}{line})", flush=True)
     if dry:
         return
     Path(c["cwd"]).mkdir(parents=True, exist_ok=True)
     log.parent.mkdir(parents=True, exist_ok=True)
-    with open(log, "a") as f:
+    # Masked on write, not when printed: the pipeline's failure report and the Azure job's progress lines read these
+    # log files themselves, so the log must never hold a secret.
+    with open(log, "a", encoding="utf-8", newline="") as f:
         f.write(f"\n=== {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())} {line}\n")
         f.flush()
-        rc = subprocess.run(c["argv"], cwd=c["cwd"], env={**c["_env"], **c["env"]}, stdout=f,
-                            stderr=subprocess.STDOUT).returncode
+        p = subprocess.Popen(c["argv"], cwd=c["cwd"], env={**c["_env"], **c["env"]}, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT)
+        write_errors: list = []
+        copier = threading.Thread(target=_copy_masked, args=(p.stdout, f, write_errors), daemon=True)
+        copier.start()
+        rc = p.wait()
+        copier.join(OUTPUT_GRACE_S)
+        failed = list(write_errors)   # what failed while upstream ran; later writes go nowhere anyway
+        if copier.is_alive():
+            if not failed:
+                f.write(f"\n=== upstream exited {rc}; a process it started still holds its output, not copied "
+                        "further\n")
+            p.stdout.close()   # a process upstream started that still writes gets EPIPE instead of blocking
+    if failed:
+        raise SystemExit(f"upstream exited {rc}, but its log {log} could not be written ({failed[0]!r}): its output "
+                         f"is incomplete; {line}")
     if rc != 0:
         # The upstream log never reaches the job's output; its end does, so a failed step says why it failed.
-        # API-key-shaped tokens are masked: MAD's repository ships one for an augmentation client it never calls.
-        tail = [SECRET.sub("sk-<redacted>", ln) for ln in log.read_text(errors="replace").splitlines()[-TAIL_LINES:]]
+        tail = [redact(ln) for ln in log.read_text(encoding="utf-8", errors="replace").splitlines()[-TAIL_LINES:]]
         print(f"----- last {len(tail)} lines of {log}", *tail, "-----", sep="\n", file=sys.stderr, flush=True)
         raise SystemExit(f"upstream exited {rc}: {line} (log {log})")
 
@@ -377,6 +615,151 @@ def need(paths: list[Path], hint: str) -> None:
     missing = [str(p) for p in paths if not Path(p).exists()]
     if missing:
         raise SystemExit(f"missing {', '.join(missing)}: {hint}")
+
+
+# ---- stage files: device, card and wall time of each seed's GPU stages ----------------------------------------------
+# The pipeline runs each seed's train and eval as separate `synaptext run` invocations, and the record is written by a
+# later CPU aggregate, so each GPU stage writes what it ran on and when beside the seed's outputs (as run_brainmagick's
+# train.json / result.json), and the aggregate reads them.
+
+def utc(t: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
+def write_json_atomic(p: Path, obj) -> None:
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=1))
+    tmp.replace(p)
+
+
+def stage_file(method: str, run_id: str, seed: int, stage: str) -> Path:
+    return seed_dir(method, run_id, seed) / f"stage_{stage}.json"
+
+
+def attempts_file(method: str, run_id: str, seed: int) -> Path:
+    return seed_dir(method, run_id, seed) / "stage_train.attempts.jsonl"
+
+
+def sha256_file(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def upstream_env(method: str) -> dict:
+    """The library versions of the env upstream runs in (the core env, which writes the record, has no torch); the
+    torch version names its CUDA build (lock/listening_meg_whisper.txt: torch==2.3.0+cu121)."""
+    code = ("import importlib.metadata as m, json\nout = {}\nfor k in ('torch', 'transformers', 'peft'):\n"
+            "    try:\n        out[k] = m.version(k)\n    except m.PackageNotFoundError:\n        pass\n"
+            "print(json.dumps(out))")
+    info = {"env": METHODS[method]["env"]}
+    try:
+        r = subprocess.run([str(env_python(method)), "-I", "-c", code], capture_output=True, text=True, timeout=120,
+                           env={k: v for k, v in os.environ.items() if k not in HF_TOKEN_VARS})
+        if r.returncode == 0:
+            info.update(json.loads(r.stdout.strip().splitlines()[-1]))
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        pass
+    return info
+
+
+def gpu_names() -> dict:
+    """The model of the visible card(s), as records.environment() names it on a GPU run."""
+    from synaptext.records import visible_gpu_names
+    names = visible_gpu_names()
+    return {"gpu_name": names[0]} if len(names) == 1 else {"gpu_names": names} if names else {}
+
+
+def _resume_arg(argv: list[str]) -> str | None:
+    return next((x.split("=", 1)[1] for x in argv if x.startswith("--resume_from_checkpoint=")), None)
+
+
+def train_seed(method: str, run_id: str, seed: int, go, device: str, gpu: dict | None, dry: bool) -> None:
+    """One seed's train stage: logs the start in stage_train.attempts.jsonl (a preempted seed starts again), runs
+    upstream (go), and writes stage_train.json once upstream exits 0."""
+    c = train_cmd(method, run_id, seed)
+    if dry:
+        go([c], f"{run_id}-seed{seed}-train.log")
+        return
+    seed_dir(method, run_id, seed).mkdir(parents=True, exist_ok=True)
+    if method == "beamfill" and (Path(c["cwd"]) / "checkpoints").exists():
+        # a preempted attempt: train.py cannot resume, and its best-checkpoint pick needs one file
+        old = Path(c["cwd"]) / "checkpoints"
+        old.rename(old.with_name(f"checkpoints.preempted-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"))
+        print(f"[train] seed {seed}: an earlier attempt was cut off; training again from the start", flush=True)
+    resume = _resume_arg(c["argv"])
+    if resume:
+        print(f"[train] seed {seed}: resuming from {resume}", flush=True)
+    ts = time.time()
+    with open(attempts_file(method, run_id, seed), "a") as f:
+        f.write(json.dumps({"start": ts, "start_utc": utc(ts), "resume_from": resume, "device": device, "gpu": gpu})
+                + "\n")
+    go([c], f"{run_id}-seed{seed}-train.log")
+    te = time.time()
+    tried = [json.loads(ln) for ln in attempts_file(method, run_id, seed).read_text().splitlines() if ln.strip()]
+    write_json_atomic(stage_file(method, run_id, seed, "train"), {
+        "stage": "train", "seed": seed, "start": ts, "end": te, "start_utc": utc(ts), "end_utc": utc(te),
+        "secs": round(te - ts), "first_start": tried[0]["start"], "first_start_utc": tried[0]["start_utc"],
+        "attempts": len(tried), "resume_from": [t.get("resume_from") for t in tried],
+        "device": device, "gpu": gpu, "upstream_env": upstream_env(method)})
+
+
+def eval_seed(method: str, run_id: str, seed: int, go, device: str, gpu: dict | None, dry: bool) -> None:
+    """One seed's eval stage: names the checkpoint it evaluates (NeuSpeech, MAD), runs upstream's test passes (go),
+    and writes stage_eval.json, with the sha256 of the test.jsonl upstream read, once upstream exits 0."""
+    out = seed_dir(method, run_id, seed)
+    choice = None
+    if method in CKPT_GLOB and not dry:
+        choice = checkpoint_choice(method, out)
+        print(f"[eval] seed {seed}: evaluating {choice_line(choice)}", flush=True)
+    test = split_dir(method) / "test.jsonl"
+    sha = None
+    if method in CKPT_GLOB and not dry:
+        need([test], "run the prepare stage first")
+        sha = sha256_file(test)
+    ts = time.time()
+    go(eval_cmds(method, run_id, seed, dry), f"{run_id}-seed{seed}-eval.log")
+    if dry:
+        return
+    te = time.time()
+    write_json_atomic(stage_file(method, run_id, seed, "eval"), {
+        "stage": "eval", "seed": seed, "start": ts, "end": te, "start_utc": utc(ts), "end_utc": utc(te),
+        "secs": round(te - ts), "device": device, "gpu": gpu, "upstream_env": upstream_env(method),
+        "checkpoint": str(choice["path"]) if choice else None, "test_jsonl_sha256": sha})
+
+
+def read_stage_files(method: str, run_id: str, seeds: list[int]) -> dict:
+    """{seed: {"train": stage_train.json, "eval": stage_eval.json}}; a seed without both is refused."""
+    out = {}
+    for s in seeds:
+        out[s] = {}
+        for st in ("train", "eval"):
+            p = stage_file(method, run_id, s, st)
+            if not p.is_file():
+                raise SystemExit(f"seed {s}: no {p}; run its {st} stage (it writes the file when upstream exits 0)")
+            out[s][st] = json.loads(p.read_text())
+    return out
+
+
+def launch_fields(stages: dict, seeds: list[int]) -> dict:
+    """The record's device, card, versions and wall time, from the seeds' stage files. Never a key `invocations`: the
+    results pages sum that key's times, and seeds ran at the same time on separate cards."""
+    devices = sorted({stages[s][st]["device"] for s in seeds for st in ("train", "eval")})
+    envs = [stages[s][st].get("upstream_env") for s in seeds for st in ("train", "eval")]
+    return {
+        "device": devices[0] if len(devices) == 1 else devices,
+        "gpu": {str(s): {"train": stages[s]["train"]["gpu"], "eval": stages[s]["eval"]["gpu"]} for s in seeds},
+        "upstream_env": envs[0] if all(e == envs[0] for e in envs) else
+        {str(s): {st: stages[s][st].get("upstream_env") for st in ("train", "eval")} for s in seeds},
+        # from the first seed's first training start to the last seed's eval end (the seeds ran in parallel)
+        "wall_secs": round(max(stages[s]["eval"]["end"] for s in seeds)
+                           - min(stages[s]["train"]["first_start"] for s in seeds)),
+        "seed_invocations": {str(s): {
+            "train_first_start_utc": stages[s]["train"]["first_start_utc"],
+            "train_start_utc": stages[s]["train"]["start_utc"], "train_end_utc": stages[s]["train"]["end_utc"],
+            "train_secs": stages[s]["train"]["secs"], "train_attempts": stages[s]["train"]["attempts"],
+            "train_resumed_from": [r for r in stages[s]["train"]["resume_from"] if r],
+            "eval_start_utc": stages[s]["eval"]["start_utc"], "eval_end_utc": stages[s]["eval"]["end_utc"],
+            "eval_secs": stages[s]["eval"]["secs"]} for s in seeds},
+    }
 
 
 # ---- aggregate ----------------------------------------------------------------------------------------------------
@@ -439,8 +822,16 @@ def seed_scores(method: str, out: Path, vocab: dict, train_types: set) -> dict:
     files = outputs(method, out)
     need(list(files.values()), "run the eval stage of this seed first")
     res = {"files": {k: str(v) for k, v in files.items()}}
+    if method in CKPT_GLOB:   # which checkpoint the texts came from (checkpoint_choice), paths as the files' above
+        c = checkpoint_choice(method, out)
+        res["checkpoint"] = {**c, "path": str(c["path"])}
+    real_refs = None
     for cond, path in files.items():
         refs, hyps, extra = load_pairs(method, path)
+        if cond == "real":
+            real_refs = refs
+        elif cond == "noise" and refs != real_refs:   # one test set: the noise pass labels the same units
+            raise SystemExit(f"{out}: the noise-input references ({path}) are not the real-input ones")
         res[cond] = sc.score(refs, hyps)
         own = upstream_metrics(method, path)
         if own is not None:
@@ -456,14 +847,78 @@ def seed_scores(method: str, out: Path, vocab: dict, train_types: set) -> dict:
     return res
 
 
+# A MEG segment upstream's gwilliams2023_process.py wrote (NeuSpeech and MAD alike): the events file's name with
+# events.tsv replaced by senid_<i>_meg.npy.
+SEGMENT_RE = re.compile(r"sub-(\w+?)_ses-(\w+?)_task-(\d+)_senid_\d+_meg\.npy$")
+
+
+def _letters(text: str) -> str:
+    """Letters and digits only: Whisper's tokenizer may re-space a label around punctuation and apostrophes."""
+    return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", str(text)).lower())
+
+
+def count_test_units(method: str, refs: list[str], manifest: dict) -> dict:
+    """The participants of the scored units (NeuSpeech, MAD). Upstream's outputs carry no participant, but each is in
+    the order of split/test.jsonl, one line per row (both evaluation.py read every row, without shuffling), and each
+    row names its participant (`subj`) and its MEG segment. Refused: another row count, a label that is not its row's
+    sentence, a row whose segment is not a test-story recording of its participant. Upstream's preprocessing can drop
+    units (NeuSpeech stops a recording at its first outlier segment), so the count is of what was scored."""
+    path = split_dir(method) / "test.jsonl"
+    rows = [json.loads(ln) for ln in path.read_text().splitlines() if ln.strip()]
+    if len(rows) != len(refs):
+        raise SystemExit(f"{len(refs)} scored units, {len(rows)} rows in {path}: the outputs are not of this test set")
+    off = [i for i, (r, x) in enumerate(zip(rows, refs)) if _letters(r.get("sentence", "")) != _letters(x)]
+    if off:
+        raise SystemExit(f"{len(off)} of {len(rows)} scored labels are not their {path} row's sentence (first: row "
+                         f"{off[0]}): the outputs are not in the order of this test set")
+    story = manifest["stories"][split.SPLIT["test"][0]]
+    units = []
+    for i, r in enumerate(rows):
+        m = SEGMENT_RE.search(Path(str((r.get("eeg") or {}).get("path", ""))).name)
+        subj = r.get("subj")
+        if not m or int(m.group(3)) != story["task"] or subj is None or int(m.group(1)) != int(subj):
+            raise SystemExit(f"{path} row {i}: its MEG segment is not a task-{story['task']} (test story) recording of "
+                             f"its participant (subj {subj!r})")
+        units.append((m.group(1), m.group(2)))
+    by_part = Counter(f"sub-{s}" for s, _ in units)
+    by_rec = Counter(f"sub-{s}_ses-{e}" for s, e in units)
+    listed = {f"sub-{x['subject']}_ses-{x['session']}" for x in story["recordings"]}
+    if set(by_rec) - listed:
+        raise SystemExit(f"{path}: units of recordings the split manifest does not list: "
+                         f"{sorted(set(by_rec) - listed)}")
+    out = {"n_participants": len(by_part), "subjects": sorted(by_part),
+           "test_units": {"from": "split/test.jsonl, one row per scored unit in upstream's output order (its subj and "
+                                  "MEG segment path)",
+                          "by_participant": dict(sorted(by_part.items())), "by_recording": dict(sorted(by_rec.items())),
+                          "recordings_with_units": len(by_rec), "recordings_of_test_story": len(listed),
+                          "recordings_without_units": sorted(listed - set(by_rec)),
+                          "participants_of_test_story": len(story["subjects"])}}
+    if method == "neuspeech":   # its unit is one MEG-MASC sequence: what each recording of the story holds
+        out["test_units"]["sequences_per_recording_in_manifest"] = sum(story["sequences_by_condition"].values())
+    missing = sorted(f"sub-{s}" for s in story["subjects"] if f"sub-{s}" not in by_part)
+    if missing:   # one entry per participant: the results pages count the entries as participants
+        out["excluded_recordings"] = [{"recording": s, "reason": "upstream's process_dataset/gwilliams2023_process.py "
+                                       "wrote no test unit of this participant"} for s in missing]
+    return out
+
+
 def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
     from synaptext.records import write_record
     if dry:
         print(f"[dry-run] aggregate {method} {run_id}: score seeds {seeds} (openvocab_scores), controls, record")
         return
+    t0 = time.time()
     man_path = runs_dir() / "split.json"
     need([man_path], "run `setup_openvocab.sh prepare` (the split manifest) first")
     manifest = json.loads(man_path.read_text())
+    stages = read_stage_files(method, run_id, seeds)
+    if method in CKPT_GLOB:   # every seed was evaluated on the test.jsonl this aggregate counts the units of
+        cur = sha256_file(split_dir(method) / "test.jsonl")
+        other = {s: stages[s]["eval"].get("test_jsonl_sha256") for s in seeds
+                 if stages[s]["eval"].get("test_jsonl_sha256") != cur}
+        if other:
+            raise SystemExit(f"seeds {sorted(other)} were evaluated on another split/test.jsonl than the current one "
+                             f"(sha256 {cur[:12]}): run their eval stage again")
     vocab = upstream_vocabulary(bids_root())
     train_types = set(manifest["train_word_types"])
     # NeuSpeech and MAD: the training samples' own reference texts, for the test-vs-train overlap in their own unit
@@ -476,6 +931,8 @@ def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
     for s in seeds[1:]:
         if per[s].pop("_refs") != refs:
             raise SystemExit(f"seed {s}: its test references differ from seed {seeds[0]}'s")
+    # beamfill's outputs and test set name no participant (it would need a patch); NeuSpeech's and MAD's rows do
+    units = count_test_units(method, refs, manifest) if method in CKPT_GLOB else {}
     tok_refs = [split.tokens(t) for t in refs]
     real = [per[s]["real"]["bleu1"] for s in seeds]
     controls = {k: sc.null(k, tok_refs, float(np.mean(real)), vocab["top_words"], vocab["other_words"])
@@ -501,7 +958,7 @@ def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
         "split": {**manifest["split"], "held_out_unit": manifest["held_out_unit"], "manifest_sha256": manifest["sha256"]},
         "split_units": {"test": m["unit"]}, "test_time_information": m["test_time_information"],
         "metric": "corpus BLEU-1 on the bench's tokenizer (openvocab_scores), no gold prefix (free decoding)",
-        "seeds": seeds, "n_seeds": len(seeds), "n_test_units": len(refs),
+        "seeds": seeds, "n_seeds": len(seeds), "n_test_units": len(refs), **units,
         "vocabulary": {"rule": upstream_vocabulary.__doc__.split("\n")[0], "source_file": vocab["source_file"],
                        "n_top": len(vocab["top_words"]), "n_other": len(vocab["other_words"])},
         "controls": controls, "summary": summary, "per_seed": {str(s): v for s, v in per.items()},
@@ -509,6 +966,10 @@ def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
         # comparison rows only for the full seed set: the criterion is the mean over SEEDS
         "comparison": [] if method == "beamfill" or sorted(seeds) != sorted(SEEDS) else comparison_rows(
             method, [per[s]["real"].get("upstream_own_metrics", {}).get("bleu-1") for s in seeds]),
+        **launch_fields(stages, seeds),
+        "aggregate": {"device": "cpu", "utc": utc(time.time()), "secs": round(time.time() - t0),
+                      "what": "read each seed's saved test texts and stage files, scored the texts, counted the "
+                              "participants of the scored units, wrote this record"},
     })
     print(f"[aggregate] wrote {path}", flush=True)
 
@@ -533,21 +994,26 @@ def main(argv=None) -> int:
     if a.stage == "asr" and method != "mad":
         raise SystemExit("--stage asr is MAD's (its whisperX labels)")
     gpu_stages = ("asr", "train", "eval", "all")
+    gpu = None   # what the train and eval stages write into their stage files (as run_brainmagick's)
     if not dry:
         from synaptext import gpu as guard
         grant = guard.bench_grant()
         if grant is not None:
             a.device = guard.bench_device(a.device, a.gpu, grant)
+            gpu = {"bench_granted": grant, "bench_job": os.environ["SYNAPTEXT_JOB_ID"],
+                   "mem_cap_mib": os.environ.get("SYNAPTEXT_GPU_MEM_MIB")}
         elif a.device == "cuda":
             if a.gpu is None:
                 raise SystemExit("--device cuda needs --gpu <index> (or launch with `synaptext run`)")
-            guard.acquire(a.gpu)
+            gpu = guard.acquire(a.gpu)
             os.environ["CUDA_VISIBLE_DEVICES"] = str(a.gpu)
         if a.stage in gpu_stages and a.device != "cuda":
             raise SystemExit(f"--stage {a.stage} runs upstream's training or GPU inference: no model training on CPU "
                              "(cpu_rule.py); launch it with `synaptext run <id> --gpu <card>`")
         if a.device == "cpu":
             os.environ.update(cpu_stage_env("cpu", a.stage))   # prepare and aggregate only
+        elif gpu is not None:   # the card's model, while it is visible (the CPU aggregate cannot see it)
+            gpu.update(gpu_names())
     run_id = a.resume or time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + f"-{method}"
     env = base_env(method)
     log_dir = method_dir(method) / "logs"
@@ -562,13 +1028,14 @@ def main(argv=None) -> int:
              f"run `bash families/listening_meg/setup_openvocab.sh env {METHODS[method]['experiment']}` and "
              f"`setup_openvocab.sh prepare {METHODS[method]['experiment']}` first")
     if a.stage in ("asr", "all") and method == "mad":
-        if not (method_dir("mad") / "preprocess" / "audio" / "transcription").exists() or dry:
-            go(asr_cmd(method), "asr.log")
+        asr_stage(lambda cmds: go(cmds, "asr.log"), dry)
     if a.stage in ("prepare", "all"):
         if method == "beamfill":
             if not dry:
                 print(f"[prepare] wrote {write_ub2t_config()}", flush=True)
         else:
+            if method == "mad" and not dry:
+                asr_require_complete()
             go(prepare_cmds(method), "prepare.log")
             if not dry:
                 counts = split.split_jsonl(method_dir(method) / "preprocess" / "info.jsonl", split_dir(method))
@@ -576,20 +1043,10 @@ def main(argv=None) -> int:
                 print(f"[prepare] split {counts}", flush=True)
     if a.stage in ("train", "all"):
         for s in seeds:
-            c = train_cmd(method, run_id, s)
-            if not dry:
-                seed_dir(method, run_id, s).mkdir(parents=True, exist_ok=True)
-                if method == "beamfill" and (Path(c["cwd"]) / "checkpoints").exists():
-                    # a preempted attempt: train.py cannot resume, and its best-checkpoint pick needs one file
-                    old = Path(c["cwd"]) / "checkpoints"
-                    old.rename(old.with_name(f"checkpoints.preempted-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}"))
-                    print(f"[train] seed {s}: an earlier attempt was cut off; training again from the start", flush=True)
-                elif "--resume_from_checkpoint" in " ".join(c["argv"]):
-                    print(f"[train] seed {s}: resuming from {c['argv'][-1].split('=', 1)[1]}", flush=True)
-            go([c], f"{run_id}-seed{s}-train.log")
+            train_seed(method, run_id, s, go, a.device, gpu, dry)
     if a.stage in ("eval", "all"):
         for s in seeds:
-            go(eval_cmds(method, run_id, s, dry), f"{run_id}-seed{s}-eval.log")
+            eval_seed(method, run_id, s, go, a.device, gpu, dry)
     if a.stage in ("aggregate", "all"):
         aggregate(method, run_id, seeds, dry)
     return 0
