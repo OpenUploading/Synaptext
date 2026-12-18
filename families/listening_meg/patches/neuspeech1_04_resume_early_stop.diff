@@ -1,0 +1,26 @@
+diff --git a/finetune.py b/finetune.py
+index a9c94e6..8901b8d 100644
+--- a/finetune.py
++++ b/finetune.py
+@@ -291,6 +291,21 @@ class EvalLossEarlyStop(TrainerCallback):
+                 print(f"early stop: no lower eval_loss in {self.bad} evaluations (best {self.best})")
+                 control.should_training_stop = True
+ 
++    # Synaptext patch neuspeech1_04: on --resume_from_checkpoint the Trainer loads the checkpoint's TrainerState, its
++    # log_history included, before it calls on_train_begin (transformers 4.39.3, Trainer._inner_training_loop), while
++    # best and bad above live only in this process: a resumed run counted its patience from zero, with the first
++    # evaluation after the resume as its best. Replaying the logged evaluation losses through on_evaluate gives best and
++    # bad the values an uninterrupted run had at that checkpoint, by the same rule; if the replay reaches the patience,
++    # on_evaluate asks the Trainer to stop, as the run would have. A fresh run has no evaluation logged: (None, 0).
++    def on_train_begin(self, args_, state, control, **kwargs):
++        self.best, self.bad = None, 0
++        evals = [h for h in state.log_history if "eval_loss" in h]
++        for h in evals:
++            self.on_evaluate(args_, state, control, metrics=h)
++        if evals:
++            print(f"early stop: count rebuilt from the {len(evals)} evaluations of the resumed state: "
++                  f"best {self.best}, {self.bad} evaluations since without a lower eval_loss")
++
+ 
+ # 定义训练器
+ trainer = Seq2SeqTrainer(args=training_args,

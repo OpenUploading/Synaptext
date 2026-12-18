@@ -237,6 +237,30 @@ mod tests {
     }
 
     #[test]
+    fn per_seed_stage_files_and_an_aggregate_on_cpu() {
+        // E4.13/E4.14 from issue Synaptext#27's follow-ups on: each seed's train and eval stage (the bench grant and
+        // the card model), the torch of the method's env under `upstream_env`, and the aggregate step on CPU.
+        let stage = |card: u64| {
+            json!({"bench_granted": [card], "bench_job": "j1", "mem_cap_mib": "40960",
+                   "gpu_name": "NVIDIA A100-SXM4-80GB"})
+        };
+        let d = dev(json!({
+            "device": "cuda",
+            "gpu": {"42": {"train": stage(0), "eval": stage(0)}, "43": {"train": stage(1), "eval": stage(1)},
+                    "44": {"train": stage(2), "eval": stage(3)}},
+            "upstream_env": {"env": "listening_meg_whisper", "torch": "2.3.0+cu121", "transformers": "4.39.3"},
+            "wall_secs": 17000,
+            "seed_invocations": {"42": {"train_secs": 2880, "train_attempts": 1, "eval_secs": 600}},
+            "aggregate": {"device": "cpu", "utc": "2026-12-18T00:00:00Z", "secs": 40, "what": "scored the saved texts"},
+        }));
+        assert_eq!(
+            d.text(),
+            "CUDA, some steps on CPU; NVIDIA A100-SXM4-80GB; 4 cards granted (indices 0, 1, 2, 3); \
+             torch 2.3.0+cu121, CUDA 12.1"
+        );
+    }
+
+    #[test]
     fn cuda_builds_from_torch_versions() {
         assert_eq!(cuda_of_torch("2.7.1+cu126").as_deref(), Some("12.6"));
         assert_eq!(cuda_of_torch("1.12.1+cu113").as_deref(), Some("11.3"));

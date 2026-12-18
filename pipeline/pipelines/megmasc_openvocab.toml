@@ -93,6 +93,9 @@ command = ["{core_python}", "-m", "families.listening_meg.run_megmasc_openvocab"
            "aggregate", "--device", "cpu", "--resume", "{run_id:RNS}"]
 
 # --- mad (E4.14) ---
+# whisperX labels of the story audio. The run module checks for one complete wav16/ and transcription/ pair per audio
+# file, runs upstream again over every file when any is missing, and exits 0 only on complete labels, so the marker
+# means complete labels; mad-prepare checks them again.
 [[stage]]
 name = "mad-asr"
 select = "mad"

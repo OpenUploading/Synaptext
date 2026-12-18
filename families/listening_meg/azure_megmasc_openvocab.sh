@@ -19,7 +19,8 @@
 # AZ_PASS="AZ_SYNC_S OPENVOCAB_METHODS".
 # Beam + fill (E4.15) needs meta-llama/Llama-3.2-1B, which is gated: its Hugging Face token is read at run time from the
 # workspace Key Vault (AZ_IDENTITY=user, AZ_KEYVAULT from the site file) as the secret hf-token, never put in the job
-# file. Without it, a run that selects beamfill stops before any download.
+# file, and given to `setup_openvocab.sh env E4.15` only (hf_token below). Without it, a run that selects beamfill
+# stops before any download.
 #
 # Argument `lock` (a short CPU job, before the first run): resolves lock/listening_meg_whisper.in and
 # lock/listening_meg_ub2t.in on the node (setup_openvocab.sh lock) and prints both lock files into the job log, to be
@@ -52,26 +53,31 @@ for m in $METHODS; do
 done
 selected() { [[ " $METHODS " == *" $1 "* ]]; }
 
-# hf_token: HF_TOKEN in this process's environment for the gated Llama 3.2 download, read from the workspace Key
-# Vault with the submitting account's identity (scripts/azure/job_identity.py), as azure_dryad.sh reads its secrets.
+# hf_token: the Hugging Face token for the gated Llama 3.2 download, read from the workspace Key Vault with the
+# submitting account's identity (scripts/azure/job_identity.py), as azure_dryad.sh reads its secrets, or taken over
+# from a preset HF_TOKEN. It is kept in HF_TOKEN_E415, which is not exported, and handed as HF_TOKEN to
+# `setup_openvocab.sh env E4.15` only (which unsets it after the download): no other process of this job, the
+# pipeline and upstream included, holds a token (run_megmasc_openvocab runs upstream with Hugging Face offline).
+unset HF_TOKEN_E415; HF_TOKEN_E415=""   # one of that name inherited from the environment would be passed on
 hf_token() {
   set +x
   local py
-  [[ -z "${HF_TOKEN:-}" ]] || return 0
+  if [[ -n "${HF_TOKEN:+set}" ]]; then HF_TOKEN_E415="$HF_TOKEN"; return 0; fi
   : "${AZ_KEYVAULT:?azure_megmasc_openvocab: beamfill needs AZ_IDENTITY=user and AZ_KEYVAULT (site file) for the hf-token secret}"
   py="$(az_identity_python)"
-  HF_TOKEN="$("$py" -I "$REPO/scripts/azure/job_identity.py" secret "$AZ_KEYVAULT" hf-token)" ||
+  HF_TOKEN_E415="$("$py" -I "$REPO/scripts/azure/job_identity.py" secret "$AZ_KEYVAULT" hf-token)" ||
     { echo "azure_megmasc_openvocab: no hf-token secret in vault $AZ_KEYVAULT; nothing run" >&2; exit 2; }
-  export HF_TOKEN
-  az_log "Hugging Face token read from vault $AZ_KEYVAULT (value not shown)"
+  az_log "Hugging Face token read from vault $AZ_KEYVAULT (value not shown); given to setup_openvocab.sh env E4.15 only"
 }
 if selected beamfill; then hf_token; fi
+unset HF_TOKEN HUGGING_FACE_HUB_TOKEN
 
 az_core_env
 az_build_bench
 # the envs before the 107 GB download: an env that does not build or import stops the job in minutes
 if selected neuspeech || selected mad; then bash "$HERE/setup_openvocab.sh" env E4.13; fi   # one env for both
-if selected beamfill; then bash "$HERE/setup_openvocab.sh" env E4.15; fi
+if selected beamfill; then HF_TOKEN="$HF_TOKEN_E415" bash "$HERE/setup_openvocab.sh" env E4.15; fi
+unset HF_TOKEN_E415
 megmasc_data
 bash "$HERE/setup_openvocab.sh" prepare E4.13   # the split manifest, shared by the three methods
 "$C" -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print(json.dumps({"split": m["split"], "overlap": m["overlap"]["train_and_val_vs_test"], "sha256": m["sha256"]}))' \

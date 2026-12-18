@@ -1,8 +1,13 @@
 """E4.13-E4.15, open-vocabulary decoding on the MEG-MASC story split (families/listening_meg/SPEC.md "Open-vocabulary
 decoding on the MAD story split"): the split manifest and its overlap check, the scorer and the two text controls, the
-upstream commands, and the registry entries. Tiny inputs only: no data, no upstream clone, no GPU."""
+upstream commands, the checkpoint choice, the ASR check, the stage files and the record's fields, and the registry
+entries. Tiny inputs only: no data, no upstream clone, no GPU."""
+import hashlib
 import json
 import math
+import os
+import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -75,6 +80,10 @@ def test_manifest_counts_recordings_and_finds_the_shared_text(bids):
     for s, info in man["stories"].items():
         assert info["n_recordings"] == 2 and info["subjects"] == ["01", "02"] and info["role"] == ms.ROLE_OF_STORY[s]
         assert info["recordings_with_another_word_sequence"] == []
+        # the body the records' manifest_sha256 hashes: no story key is dropped, so a rerun gives the same sha256
+        assert set(info) == {"task", "role", "n_recordings", "subjects", "recordings", "text_from",
+                             "sequences_by_condition", "n_words_sentences", "n_words_word_lists", "n_unique_sentences",
+                             "n_word_types", "recordings_with_another_word_sequence"}
     t = man["overlap"]["train_vs_test"]
     assert t["identical_sentences"] == 0                       # "a spool ... yard" is not "a spool ... fort"
     assert t["shared_4grams"] == 4                             # a spool of cable ... cable sat in the
@@ -96,11 +105,32 @@ def test_manifest_refuses_a_task_holding_another_story(bids):
         ms.build_manifest(files(bids))
 
 
-def test_manifest_flags_a_recording_with_other_words(bids):
+def test_manifest_stops_on_a_recording_with_other_words(bids):
+    """All recordings of a story carry one word sequence (one synthesised audio per story, SPEC section 2): a recording
+    with another stops the manifest, naming the story, that recording and the one the text is taken from, and no
+    word."""
     p = bids / "sub-02/ses-0/meg/sub-02_ses-0_task-2_events.tsv"
     p.write_text(p.read_text().replace("'never'", "'always'"))
-    man = ms.build_manifest(files(bids))
-    assert man["stories"]["easy_money"]["recordings_with_another_word_sequence"] == [p.name]
+    with pytest.raises(ValueError, match="easy_money") as e:
+        ms.build_manifest(files(bids))
+    msg = str(e.value)
+    assert p.name in msg and "sub-01_ses-0_task-2_events.tsv" in msg
+    assert "never" not in msg and "always" not in msg
+    assert "task-1" not in msg and "task-3" not in msg            # only the differing story's recordings
+
+
+def test_manifest_stops_on_a_recording_missing_a_sequence(bids):
+    p = bids / "sub-02/ses-0/meg/sub-02_ses-0_task-3_events.tsv"
+    p.write_text("".join(ln for ln in p.read_text().splitlines(keepends=True) if "'word_list'" not in ln))
+    with pytest.raises(ValueError, match=r"the_black_willow.*sub-02_ses-0_task-3_events\.tsv"):
+        ms.build_manifest(files(bids))
+
+
+def test_manifest_compares_word_sequences_on_the_bench_tokenizer(bids):
+    """Case and punctuation are no difference: the signature is built on tokens()."""
+    p = bids / "sub-02/ses-0/meg/sub-02_ses-0_task-2_events.tsv"
+    p.write_text(p.read_text().replace("'never'", "'Never,'"))
+    assert ms.build_manifest(files(bids))["stories"]["easy_money"]["recordings_with_another_word_sequence"] == []
 
 
 def test_trial_type_is_parsed_as_a_literal_never_evaluated():
@@ -254,19 +284,210 @@ def test_commands_are_upstreams_with_our_split_and_seed(monkeypatch, tmp_path):
     assert rm.asr_cmd("neuspeech") == [] and "asr_pipeline.py" in rm.asr_cmd("mad")[0]["argv"][1]
 
 
-def test_best_checkpoints(tmp_path):
+def ckpt(root, step, losses=None, full=False, state=True):
+    """A Trainer checkpoint directory: trainer_state.json with the evaluations up to its step (as the Trainer writes
+    it, after that step's evaluation), and for MAD the full_model.pth utils/callback.py writes."""
+    d = root / f"checkpoint-{step}"
+    d.mkdir(parents=True)
+    if state:
+        hist = [e for s, x in sorted((losses or {}).items()) if s <= step
+                for e in ({"loss": 0.5, "step": s - 500}, {"eval_loss": x, "epoch": s / 1000, "step": s})]
+        (d / "trainer_state.json").write_text(json.dumps({"log_history": hist, "best_model_checkpoint": None}))
+    if full:
+        (d / "full_model.pth").write_bytes(b"")
+    return d
+
+
+NS = "output/whisper-base"
+
+
+def test_neuspeech_evaluates_the_saved_checkpoint_with_the_lowest_validation_loss(tmp_path):
+    """Upstream's callback saves step s only after the evaluation at s - 1000 was the lowest so far, so checkpoint-1000
+    is never written and checkpoint-2000 always is (SPEC section 4, note)."""
     out = tmp_path / "seed42"
-    for step, loss in ((1000, 2.0), (2000, 1.5), (3000, 1.7)):
-        d = out / "output" / "whisper-base" / f"checkpoint-{step}"
-        d.mkdir(parents=True)
-    hist = [{"step": s, "eval_loss": l} for s, l in ((1000, 2.0), (2000, 1.5), (3000, 1.7))]
-    (out / "output/whisper-base/checkpoint-3000/trainer_state.json").write_text(json.dumps({"log_history": hist}))
-    assert rm.best_checkpoint_neuspeech(out).name == "checkpoint-2000"
-    for step in (1000, 4000):
-        d = out / "output_model" / "seed42_x" / "whisper-base" / f"checkpoint-{step}"
-        d.mkdir(parents=True)
-        (d / "full_model.pth").write_text("")
-    assert rm.best_checkpoint_mad(out).name == "checkpoint-4000"
+    losses = {1000: 2.0, 2000: 1.5, 3000: 1.7}
+    d2, d3 = ckpt(out / NS, 2000, losses), ckpt(out / NS, 3000, losses)
+    c = rm.checkpoint_choice("neuspeech", out)
+    assert c == {"path": d2, "step": 2000, "eval_loss_at_step": 1.5, "lowest_eval_step": 2000, "lowest_eval_loss": 1.5,
+                 "lowest_is_saved": True, "saved_steps": [2000, 3000], "incomplete_dirs": []}
+    assert rm.best_checkpoint_neuspeech(out) == d2 and rm.latest_trainer_checkpoint("neuspeech", out) == d3
+    assert "never saved" not in rm.choice_line(c)
+
+
+def test_a_lowest_loss_at_a_step_upstream_never_saved_is_recorded_not_refused(tmp_path):
+    out = tmp_path / "seed42"
+    d2 = ckpt(out / NS, 2000, {1000: 1.4, 2000: 1.5})
+    c = rm.checkpoint_choice("neuspeech", out)
+    assert c["path"] == d2 and c["step"] == 2000 and c["eval_loss_at_step"] == 1.5
+    assert (c["lowest_eval_step"], c["lowest_eval_loss"], c["lowest_is_saved"]) == (1000, 1.4, False)
+    assert "step 1000" in rm.choice_line(c) and "never saved" in rm.choice_line(c)
+
+
+def test_incomplete_checkpoints_are_listed_and_never_chosen_or_resumed(tmp_path):
+    out = tmp_path / "seed42"
+    losses = {1000: 2.0, 2000: 1.5, 3000: 1.7, 4000: 1.2, 5000: 1.1}
+    d2, d3 = ckpt(out / NS, 2000, losses), ckpt(out / NS, 3000, losses)
+    cut = ckpt(out / NS, 4000, state=False)                      # preempted before the Trainer wrote its state
+    torn = ckpt(out / NS, 5000, losses)
+    (torn / "trainer_state.json").write_text('{"log_history": [{"eval_loss"')   # preempted while writing it
+    (out / NS / "checkpoint-final").mkdir()                       # upstream's save after training: not a step
+    c = rm.checkpoint_choice("neuspeech", out)
+    assert c["path"] == d2 and c["saved_steps"] == [2000, 3000] and c["incomplete_dirs"] == [str(cut), str(torn)]
+    assert rm.latest_trainer_checkpoint("neuspeech", out) == d3
+    assert "2 incomplete" in rm.choice_line(c)
+
+
+def test_mad_chooses_among_checkpoints_holding_full_model_across_its_run_directories(tmp_path):
+    """MAD writes a run directory per launch (a resumed seed has two); its evaluation.py loads full_model.pth."""
+    out = tmp_path / "seed42"
+    a, b = out / "output_model/seed42_1217_0508/whisper-base", out / "output_model/seed42_1217_1238/whisper-base"
+    losses = {1000: 2.0, 2000: 1.5, 3000: 1.7, 4000: 1.45, 5000: 1.6}
+    a2, _ = ckpt(a, 2000, losses, full=True), ckpt(a, 3000, losses, full=True)
+    a4 = ckpt(a, 4000, losses)                                    # no full_model.pth: incomplete for MAD
+    b5 = ckpt(b, 5000, losses, full=True)
+    b6 = ckpt(b, 6000, full=True, state=False)
+    c = rm.checkpoint_choice("mad", out)
+    assert c == {"path": a2, "step": 2000, "eval_loss_at_step": 1.5, "lowest_eval_step": 4000,
+                 "lowest_eval_loss": 1.45, "lowest_is_saved": False, "saved_steps": [2000, 3000, 5000],
+                 "incomplete_dirs": [str(a4), str(b6)]}
+    assert rm.best_checkpoint_mad(out) == a2
+    assert rm.latest_trainer_checkpoint("mad", out) == b5         # patch mad_04 loads its full_model.pth
+    assert rm.latest_trainer_checkpoint("beamfill", out) is None
+
+
+def test_the_checkpoint_choice_refuses_what_it_cannot_decide(tmp_path):
+    out = tmp_path / "dup"
+    losses = {1000: 2.0, 2000: 1.5, 3000: 1.7}
+    for run in ("seed42_a", "seed42_b"):
+        ckpt(out / "output_model" / run / "whisper-base", 3000, losses, full=True)
+    with pytest.raises(SystemExit, match="two complete checkpoints at step 3000"):
+        rm.checkpoint_choice("mad", out)
+    out = tmp_path / "none"
+    ckpt(out / NS, 2000, state=False)
+    with pytest.raises(SystemExit, match="no complete checkpoint"):
+        rm.checkpoint_choice("neuspeech", out)
+    with pytest.raises(SystemExit, match="no complete checkpoint"):
+        rm.best_checkpoint_neuspeech(out)
+    assert rm.best_checkpoint_neuspeech(out, dry=True).name == "checkpoint-<best>"   # a dry run prints a placeholder
+    out = tmp_path / "noeval"
+    ckpt(out / NS, 2000)
+    with pytest.raises(SystemExit, match="logs no eval_loss"):
+        rm.checkpoint_choice("neuspeech", out)
+    out = tmp_path / "nan"
+    ckpt(out / NS, 2000, {1000: float("nan"), 2000: 1.5})
+    with pytest.raises(SystemExit, match="not finite"):
+        rm.checkpoint_choice("neuspeech", out)
+
+
+def test_mad_outputs_need_exactly_one_result_file_per_condition(tmp_path):
+    out = tmp_path / "seed42"
+    ck = ckpt(out / "output_model/seed42_a/whisper-base", 2000, {1000: 2.0, 2000: 1.5}, full=True)
+    for run in ("seed42_a", "seed42_b"):
+        p = ck / "results" / run / "orig_formal_test_resultspost_processing.jsonl"
+        p.parent.mkdir(parents=True)
+        p.write_text("")
+    with pytest.raises(SystemExit, match="2 real-input and 0 noise-input result files"):
+        rm.outputs("mad", out)
+    (ck / "results" / "seed42_b" / "orig_formal_test_resultspost_processing.jsonl").unlink()
+    (ck / "results" / "seed42_b").rmdir()
+    noise = ck / "results" / "noise" / "seed42_a" / "orig_formal_test_resultspost_processing_noise.jsonl"
+    noise.parent.mkdir(parents=True)
+    noise.write_text("")
+    found = rm.outputs("mad", out)
+    assert found == {"real": ck / "results/seed42_a/orig_formal_test_resultspost_processing.jsonl", "noise": noise}
+
+
+def wav(path, n=64):
+    """A complete RIFF/WAVE file as libsndfile closes one: its RIFF size is the file size minus 8."""
+    data = b"\0\0" * n
+    body = b"WAVE" + b"fmt " + (16).to_bytes(4, "little") + bytes(16) + b"data" + len(data).to_bytes(4, "little") + data
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"RIFF" + len(body).to_bytes(4, "little") + body)
+
+
+def transcription(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"language": "en", "segments": [{"text": "x", "words": [{"word": "x"}]}]}))
+
+
+@pytest.fixture
+def asr(monkeypatch, tmp_path):
+    """The story audio (two inputs upstream's asr_pipeline.py takes, two it skips) and MAD's asr output directory."""
+    monkeypatch.setattr(rm, "runs_dir", lambda: tmp_path / "runs")
+    monkeypatch.setattr(rm, "workspace", lambda: tmp_path / "ws")
+    monkeypatch.setattr(rm, "bids_root", lambda: tmp_path / "gwilliams2022" / "download")
+    audio_in, audio_out = rm.asr_paths()
+    audio_in.mkdir(parents=True)
+    for name in ("a.wav", "b.v2.wav", "c.WAV", "notes.txt"):
+        (audio_in / name).write_bytes(b"")
+    return audio_in, audio_out
+
+
+def complete_labels(audio_out, stems=("a_16kHz", "b_16kHz")):
+    for s in stems:
+        wav(audio_out / "wav16" / f"{s}.wav")
+        transcription(audio_out / "transcription" / f"{s}.json")
+
+
+def test_asr_outputs_are_named_as_upstream_names_them(asr):
+    audio_in, _ = asr
+    assert rm.asr_expected(audio_in) == ["a_16kHz", "b_16kHz"]   # stem before the first '.'; 'WAV' is not 'wav'
+    (audio_in / "b.wav").write_bytes(b"")
+    with pytest.raises(SystemExit, match="3 .wav inputs give 2 distinct output names"):
+        rm.asr_expected(audio_in)
+
+
+def test_asr_counts_missing_and_truncated_outputs(asr):
+    audio_in, audio_out = asr
+    assert len(rm.asr_missing(audio_in, audio_out)) == 4
+    complete_labels(audio_out)
+    assert rm.asr_missing(audio_in, audio_out) == []
+    w = audio_out / "wav16" / "b_16kHz.wav"
+    w.write_bytes(w.read_bytes()[:-10])                                        # cut off while written
+    j = audio_out / "transcription" / "b_16kHz.json"
+    j.write_text(j.read_text()[:20])                                           # json.dump cut off
+    assert rm.asr_missing(audio_in, audio_out) == [str(w), str(j)]
+    j.write_text(json.dumps({"language": "en", "segments": [{"text": "x"}]}))   # no words: prepare cannot read it
+    assert rm.asr_missing(audio_in, audio_out) == [str(w), str(j)]
+
+
+def test_asr_stage_runs_upstream_again_only_when_outputs_are_missing(asr):
+    """A cut-off asr run leaves transcription/ behind with files missing or truncated; the stage runs upstream again
+    over every input (it has no skip) and exits 0 only on complete labels, so a pipeline marks it done only then."""
+    audio_in, audio_out = asr
+    calls = []
+    complete_labels(audio_out)
+    rm.asr_stage(calls.append, dry=False)
+    assert calls == []                                                         # complete: not run again
+    (audio_out / "transcription" / "a_16kHz.json").unlink()
+    with pytest.raises(SystemExit, match="labels are incomplete"):
+        rm.asr_require_complete()                                              # MAD's prepare refuses
+    rm.asr_stage(lambda cmds: (calls.append(cmds), complete_labels(audio_out)), dry=False)
+    assert len(calls) == 1 and "process_dataset/asr_pipeline.py" in calls[0][0]["argv"]
+    rm.asr_require_complete()
+    (audio_out / "wav16" / "b_16kHz.wav").unlink()
+    with pytest.raises(SystemExit, match="upstream exited 0, but 1 of 4 outputs"):
+        rm.asr_stage(calls.append, dry=False)                                  # upstream wrote nothing
+    assert len(calls) == 2
+
+
+def test_every_stage_runs_upstream_offline_and_without_a_hugging_face_token(monkeypatch, tmp_path):
+    """Setup fetched every Hugging Face file at its pinned revision; offline, upstream loads those, never the hub's
+    current main (NeuSpeech's argv says --local_files_only=False, as upstream gives it), and needs no token."""
+    monkeypatch.setattr(rm, "runs_dir", lambda: tmp_path / "runs")
+    monkeypatch.setattr(rm, "workspace", lambda: tmp_path / "ws")
+    monkeypatch.setattr(rm, "bids_root", lambda: tmp_path / "gwilliams2022" / "download")
+    monkeypatch.setenv("HF_TOKEN", "a-token")
+    monkeypatch.setenv("HUGGING_FACE_HUB_TOKEN", "another")
+    monkeypatch.setenv("HF_HUB_OFFLINE", "0")
+    for m in rm.METHODS:
+        env = rm.base_env(m)
+        assert {k: env[k] for k in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE",
+                                    "HF_EVALUATE_OFFLINE")} == dict.fromkeys(rm.HF_OFFLINE, "1"), m
+        assert "HF_TOKEN" not in env and "HUGGING_FACE_HUB_TOKEN" not in env, m
+        assert env["HF_HOME"] == str(tmp_path / "ws" / "cache" / "hf")
+    assert os.environ["HF_TOKEN"] == "a-token"                                 # this process's own env is unchanged
+    assert "--local_files_only=False" in rm.NEUSPEECH_TRAIN and "--local_files_only=False" in rm.NEUSPEECH_EVAL
 
 
 def test_cpu_stages_refuse_training(monkeypatch):
@@ -328,7 +549,187 @@ def test_upstream_metrics_files(tmp_path):
     assert rm.upstream_metrics("beamfill", tmp_path / "ns.jsonl") is None
 
 
-def test_path_patches_redirect_every_write_into_the_bids_download():
+def test_the_train_stage_logs_each_start_and_writes_its_stage_file_after_upstream_exits_0(monkeypatch, tmp_path):
+    monkeypatch.setattr(rm, "runs_dir", lambda: tmp_path / "runs")
+    monkeypatch.setattr(rm, "workspace", lambda: tmp_path / "ws")
+    rid = "20261218T000000Z-mad"
+    att, st = rm.attempts_file("mad", rid, 42), rm.stage_file("mad", rid, 42, "train")
+
+    def fail(cmds, log):
+        raise SystemExit("upstream exited 1")
+
+    with pytest.raises(SystemExit):
+        rm.train_seed("mad", rid, 42, fail, "cuda", {"index": 3}, dry=False)
+    assert len(att.read_text().splitlines()) == 1 and not st.exists()       # a failed attempt: logged, no stage file
+    seen = []
+    rm.train_seed("mad", rid, 42, lambda cmds, log: seen.append(len(att.read_text().splitlines())), "cuda",
+                  {"index": 3}, dry=False)
+    assert seen == [2]                                                       # logged before upstream starts
+    s = json.loads(st.read_text())
+    assert s["attempts"] == 2 and s["resume_from"] == [None, None]
+    assert s["device"] == "cuda" and s["gpu"] == {"index": 3} and s["upstream_env"]["env"] == "listening_meg_whisper"
+    assert s["first_start"] <= s["start"] <= s["end"] and s["secs"] >= 0
+    assert not st.with_name(st.name + ".tmp").exists()
+    rm.train_seed("mad", rid, 43, lambda cmds, log: None, "cuda", None, dry=True)
+    assert not rm.seed_dir("mad", rid, 43).exists()                          # a dry run writes nothing
+
+
+GPU = {"bench_granted": [2], "bench_job": "job-1", "mem_cap_mib": None, "gpu_name": "NVIDIA A100-SXM4-80GB"}
+NS_RID = "20261218T000000Z-neuspeech"
+
+
+def write_jsonl(path, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def ns_run(tmp_path, bids, monkeypatch, seeds=(42, 43), subjects=("01", "02")):
+    """A finished NeuSpeech run in miniature: the split manifest, split/{train,test}.jsonl as upstream's preprocessing
+    writes their rows (subj, MEG segment path, sentence), two saved checkpoints per seed with upstream's test texts
+    under the lower-loss one, and the stage files the train and eval stages write (upstream itself not run)."""
+    monkeypatch.setattr(rm, "runs_dir", lambda: tmp_path / "runs")
+    monkeypatch.setattr(rm, "workspace", lambda: tmp_path / "ws")
+    monkeypatch.setattr(rm, "bids_root", lambda: bids)
+    full = rm.upstream_vocabulary
+
+    def vocabulary(root, size=4):   # a 4-word vocabulary, so that the tiny story leaves other words to draw from
+        return full(root, size)
+
+    vocabulary.__doc__ = full.__doc__
+    monkeypatch.setattr(rm, "upstream_vocabulary", vocabulary)
+    (tmp_path / "runs").mkdir()
+    (tmp_path / "runs" / "split.json").write_text(json.dumps(ms.build_manifest(files(bids))))
+    texts = [t for _, _, t in TEXT[1]]                                       # the test story's sequences
+    rows = [{"sentence": t.capitalize() + ".", "subj": int(sub), "story": "cable_spool_fort",
+             "eeg": {"path": f"/pre/sub-{sub}/ses-0/meg/sub-{sub}_ses-0_task-1_senid_{i}_meg.npy", "sr": 200}}
+            for sub in subjects for i, t in enumerate(texts)]
+    write_jsonl(rm.split_dir("neuspeech") / "test.jsonl", rows)
+    write_jsonl(rm.split_dir("neuspeech") / "train.jsonl", [{"sentence": t} for _, _, t in TEXT[2] + TEXT[3]])
+    # Whisper's decoding re-spaces the label: compared on letters and digits
+    labels = [r["sentence"].lower().replace(".", " .") for r in rows]
+    for s in seeds:
+        root = rm.seed_dir("neuspeech", NS_RID, s) / NS
+        losses = {1000: 2.0, 2000: 1.5, 3000: 1.7}
+        ck, _ = ckpt(root, 2000, losses), ckpt(root, 3000, losses)
+        write_jsonl(ck / "formal_test_resultsno_post_processing.jsonl",
+                    [{"label": x, "pred": "the man walked"} for x in labels])
+        write_jsonl(ck / "formal_test_resultsno_post_processing_noise.jsonl",
+                    [{"label": x, "pred": "the"} for x in labels])
+        (ck / "formal_test_resultsno_post_processing.json").write_text(json.dumps({"bleu-1": 0.2}))
+        rm.train_seed("neuspeech", NS_RID, s, lambda cmds, log: None, "cuda", GPU, dry=False)
+        rm.eval_seed("neuspeech", NS_RID, s, lambda cmds, log: None, "cuda", GPU, dry=False)
+    return rows
+
+
+@pytest.fixture
+def record(monkeypatch):
+    """What aggregate() hands to write_record (it imports it when called)."""
+    import synaptext.records
+    got = {}
+
+    def fake(family, method, run_id, payload, root=None):
+        got.clear()
+        got.update(payload)
+        return Path("/nonexistent") / f"{run_id}.json"
+
+    monkeypatch.setattr(synaptext.records, "write_record", fake)
+    return got
+
+
+def set_times(seed, **stages):
+    for stage, values in stages.items():
+        p = rm.stage_file("neuspeech", NS_RID, seed, stage)
+        p.write_text(json.dumps({**json.loads(p.read_text()), **values}))
+
+
+def test_the_record_holds_device_card_wall_time_participants_and_the_checkpoint_choice(tmp_path, bids, monkeypatch,
+                                                                                      record):
+    ns_run(tmp_path, bids, monkeypatch)
+    set_times(42, train={"first_start": 1000.0}, eval={"end": 5000.0})
+    set_times(43, train={"first_start": 1100.0}, eval={"end": 5600.0})
+    rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+    r = record
+    assert r["device"] == "cuda" and r["gpu"] == {"42": {"train": GPU, "eval": GPU}, "43": {"train": GPU, "eval": GPU}}
+    assert r["upstream_env"] == {"env": "listening_meg_whisper"}          # no env python here: versions unread
+    assert r["wall_secs"] == 4600                                            # first training start to last eval end
+    inv = r["seed_invocations"]["42"]
+    root = rm.seed_dir("neuspeech", NS_RID, 42) / NS
+    assert inv["train_attempts"] == 1 and inv["train_resumed_from"] == [str(root / "checkpoint-3000")]
+    assert {"train_start_utc", "train_end_utc", "train_secs", "eval_start_utc", "eval_end_utc", "eval_secs"} <= set(inv)
+    assert r["aggregate"]["device"] == "cpu" and "invocations" not in r     # the pages sum `invocations`
+    assert r["n_test_units"] == 6 and r["n_participants"] == 2 and r["subjects"] == ["sub-01", "sub-02"]
+    assert r["test_units"] == {
+        "from": r["test_units"]["from"], "by_participant": {"sub-01": 3, "sub-02": 3},
+        "by_recording": {"sub-01_ses-0": 3, "sub-02_ses-0": 3}, "recordings_with_units": 2,
+        "recordings_of_test_story": 2, "recordings_without_units": [], "participants_of_test_story": 2,
+        "sequences_per_recording_in_manifest": 3}
+    assert "excluded_recordings" not in r
+    assert r["per_seed"]["43"]["checkpoint"] == {
+        "path": str(rm.seed_dir("neuspeech", NS_RID, 43) / NS / "checkpoint-2000"), "step": 2000,
+        "eval_loss_at_step": 1.5, "lowest_eval_step": 2000, "lowest_eval_loss": 1.5, "lowest_is_saved": True,
+        "saved_steps": [2000, 3000], "incomplete_dirs": []}
+    assert r["per_seed"]["42"]["files"]["real"].startswith(str(root / "checkpoint-2000"))
+    assert r["patches"] == rm.METHODS["neuspeech"]["patches"] and r["comparison"] == []   # not the full seed set
+    ev = json.loads(rm.stage_file("neuspeech", NS_RID, 42, "eval").read_text())
+    assert ev["checkpoint"] == str(root / "checkpoint-2000") and len(ev["test_jsonl_sha256"]) == 64
+
+
+def test_a_participant_without_a_scored_unit_is_named_in_excluded_recordings(tmp_path, bids, monkeypatch, record):
+    ns_run(tmp_path, bids, monkeypatch, subjects=("01",))
+    rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+    assert record["n_participants"] == 1 and record["subjects"] == ["sub-01"]
+    assert record["test_units"]["recordings_without_units"] == ["sub-02_ses-0"]
+    assert [e["recording"] for e in record["excluded_recordings"]] == ["sub-02"]
+    assert all(e["reason"] for e in record["excluded_recordings"])
+
+
+def test_the_aggregate_refuses_a_seed_without_its_stage_files(tmp_path, bids, monkeypatch, record):
+    ns_run(tmp_path, bids, monkeypatch)
+    rm.stage_file("neuspeech", NS_RID, 43, "eval").unlink()
+    with pytest.raises(SystemExit, match="seed 43: no .*stage_eval.json"):
+        rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+    assert record == {}
+
+
+def test_the_aggregate_refuses_outputs_that_are_not_of_the_current_test_set(tmp_path, bids, monkeypatch, record):
+    rows = ns_run(tmp_path, bids, monkeypatch)
+    test = rm.split_dir("neuspeech") / "test.jsonl"
+    test.write_text(test.read_text() + "\n")                                 # changed after the seeds were evaluated
+    with pytest.raises(SystemExit, match="another split/test.jsonl"):
+        rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+    # a row whose MEG segment is another story's recording (and the seeds evaluated on that file)
+    write_jsonl(test, [{**rows[0], "eeg": {"path": rows[0]["eeg"]["path"].replace("task-1", "task-2")}}, *rows[1:]])
+    for s in (42, 43):
+        rm.eval_seed("neuspeech", NS_RID, s, lambda cmds, log: None, "cuda", GPU, dry=False)
+    with pytest.raises(SystemExit, match="row 0: its MEG segment is not a task-1"):
+        rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+    assert record == {}
+
+
+def test_the_aggregate_refuses_labels_that_are_not_their_rows_sentences(tmp_path, bids, monkeypatch, record):
+    ns_run(tmp_path, bids, monkeypatch)
+    for s in (42, 43):
+        ck = rm.seed_dir("neuspeech", NS_RID, s) / NS / "checkpoint-2000"
+        for name in ("formal_test_resultsno_post_processing.jsonl",
+                     "formal_test_resultsno_post_processing_noise.jsonl"):
+            out = [json.loads(ln) for ln in (ck / name).read_text().splitlines()]
+            out[0], out[1] = out[1], out[0]                                    # not in the order of test.jsonl
+            write_jsonl(ck / name, out)
+    with pytest.raises(SystemExit, match="2 of 6 scored labels are not their"):
+        rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+
+
+def test_the_aggregate_refuses_noise_references_that_differ_from_the_real_ones(tmp_path, bids, monkeypatch, record):
+    ns_run(tmp_path, bids, monkeypatch)
+    ck = rm.seed_dir("neuspeech", NS_RID, 42) / NS / "checkpoint-2000"
+    noise = ck / "formal_test_resultsno_post_processing_noise.jsonl"
+    out = [json.loads(ln) for ln in noise.read_text().splitlines()]
+    write_jsonl(noise, out[:-1])
+    with pytest.raises(SystemExit, match="noise-input references"):
+        rm.aggregate("neuspeech", NS_RID, [42, 43], dry=False)
+
+
+def test_path_patches_redirect_every_write_out_of_the_bids_download():
     """At their pinned commits, MAD's process_dataset/gwilliams2023_process.py derives an output path with
     `.replace('download', replace_folder)` at 3 places and NeuSpeech's at 4; the paths patches redirect each one to the
     output root, and none is left. The first MAD runs stopped on the one mad_01 had missed (the per-recording
@@ -372,22 +773,69 @@ def test_mad_trains_from_its_repository_root_and_writes_the_seed_directory(monke
     assert "-output_dir=f'output_model/{run_name}'" in diff
     assert "+output_dir=os.path.join(os.environ.get('MAD_OUTPUT_ROOT', '.'), f'output_model/{run_name}')" in diff
     assert rm.METHODS["mad"]["patches"] == ["mad_01_paths_seed.diff", "mad_02_output_root.diff",
-                                           "mad_03_encoder_mel_length.diff"]
+                                           "mad_03_encoder_mel_length.diff", "mad_04_resume_weights.diff"]
 
 
 def test_the_failure_tail_masks_api_key_shaped_tokens(tmp_path, capsys):
-    """MAD's repository ships an API key for an augmentation client it never calls; no job output repeats one."""
-    import os
-    import sys
-
-    fake = "sk-" + "A1b2C3d4" * 6
+    """MAD's repository ships an API key for an augmentation client it never calls; no job output repeats one, nor a
+    Hugging Face token."""
+    fake, tok = "sk-" + "A1b2C3d4" * 6, "hf_" + "Xy7" * 12
     path = "sub-0_ses-3_task-Sherlock2_run-1_proc-bads+headpos_meg.h5"
-    code = f"import sys; print('client key {fake} here'); print('{path}'); sys.exit(1)"
+    code = f"import sys; print('client key {fake} here'); print('token {tok}'); print('{path}'); sys.exit(1)"
     c = {"cwd": str(tmp_path), "env": {}, "_env": dict(os.environ), "argv": [sys.executable, "-c", code]}
     with pytest.raises(SystemExit):
         rm.run_cmd(c, tmp_path / "x.log", dry=False)
     err = capsys.readouterr().err
     assert fake not in err and "client key sk-<redacted> here" in err and path in err
+    assert tok not in err and "token hf_<redacted>" in err
+
+
+def test_upstream_output_is_masked_as_it_is_written_to_its_log(tmp_path):
+    """The pipeline's failure report and the Azure job's progress lines print these log files themselves, so the log
+    never holds a key or a token. Identifiers that begin with hf_ stay, and progress bars stream as written."""
+    fake, tok = "sk-" + "A1b2C3d4" * 6, "hf_" + "Xy7" * 12
+    code = (f"import sys; print('key {fake}'); print('token {tok}'); "
+            "print('from huggingface_hub.utils import hf_raise_for_status'); sys.stdout.write('10%\\r100%\\n')")
+    c = {"cwd": str(tmp_path), "env": {}, "_env": dict(os.environ), "argv": [sys.executable, "-c", code]}
+    log = tmp_path / "logs" / "x.log"
+    rm.run_cmd(c, log, dry=False)
+    text = log.read_bytes().decode()
+    assert fake not in text and tok not in text
+    assert "key sk-<redacted>\n" in text and "token hf_<redacted>\n" in text
+    assert "import hf_raise_for_status\n" in text and "10%\r100%\n" in text
+    assert rm.redact("task-Sherlock1_run-2 hf_raise_for_status") == "task-Sherlock1_run-2 hf_raise_for_status"
+
+
+def test_a_log_that_cannot_be_written_fails_the_stage_without_blocking_upstream(tmp_path, monkeypatch):
+    """A full disk while upstream runs: the copier keeps reading upstream's output (dropping it), so upstream never
+    blocks on a full pipe, and the stage fails once upstream has exited, even with exit status 0."""
+    import io
+
+    class FullDisk(io.StringIO):
+        def write(self, s):
+            raise OSError(28, "No space left on device")
+
+    class Pipe(io.BytesIO):   # the text wrapper closes its source when it is done: note how far it had read
+        def close(self):
+            self.read_to = self.tell()
+            super().close()
+
+    data = b"x" * 300_000 + b"\n" + b"y\r" * 1000
+    src, errors = Pipe(data), []
+    rm._copy_masked(src, FullDisk(), errors)
+    assert len(errors) == 1 and isinstance(errors[0], OSError)
+    if not src.closed:
+        src.close()
+    assert src.read_to == len(data)                                   # read to the end, not stopped at the error
+
+    def failing_copier(src, dst, write_errors):
+        write_errors.append(OSError(28, "No space left on device"))
+        src.read()
+    monkeypatch.setattr(rm, "_copy_masked", failing_copier)
+    code = "import sys; sys.stdout.write('z' * 200000); print()"
+    c = {"cwd": str(tmp_path), "env": {}, "_env": dict(os.environ), "argv": [sys.executable, "-c", code]}
+    with pytest.raises(SystemExit, match="could not be written"):
+        rm.run_cmd(c, tmp_path / "logs" / "x.log", dry=False)
 
 
 def test_mad_encodes_its_speech_mels_at_whispers_input_length():
@@ -411,7 +859,83 @@ def test_neuspeech_evaluation_decodes_in_the_trained_language():
     assert removed == ["generation_kwargs={}"]
     assert any('generation_kwargs={"language": args.language.lower(), "task": args.task}' in ln
                for ln in diff.splitlines() if ln.startswith("+"))
-    assert rm.METHODS["neuspeech"]["patches"][-1] == "neuspeech1_03_eval_language.diff"
+    assert "neuspeech1_03_eval_language.diff" in rm.METHODS["neuspeech"]["patches"]
+
+
+def test_each_methods_patch_list_is_its_clones_series_row():
+    """The record names METHODS[...]["patches"]; the worktree holds the series (setup_openvocab.sh env --check): the
+    two must be the same patches in the same order."""
+    rows = {}
+    for ln in (REPO / "families/listening_meg/patches/series").read_text().splitlines():
+        if ln.strip() and not ln.lstrip().startswith("#"):
+            clone, *patches = ln.split()
+            rows[clone] = [p + ".diff" for p in patches]
+    for m, spec in rm.METHODS.items():
+        assert spec["patches"] == rows[spec["clone"]], m
+    assert rm.METHODS["neuspeech"]["patches"][-1] == "neuspeech1_04_resume_early_stop.diff"
+    assert rm.METHODS["mad"]["patches"][-1] == "mad_04_resume_weights.diff"
+
+
+def added_block(diff: str, head: str) -> list[str]:
+    """The added lines of a diff from `+<head>` to the end of the indented block it opens."""
+    lines = diff.splitlines()
+    i = lines.index("+" + head)
+    block = [head]
+    for ln in lines[i + 1:]:
+        if not ln.startswith("+") or (ln[1:].strip() and not ln[1].isspace()):
+            break
+        block.append(ln[1:])
+    return block
+
+
+def test_neuspeech_early_stopping_counts_on_across_a_resume():
+    """neuspeech1_01 keeps its patience count in memory; neuspeech1_04 rebuilds it in on_train_begin from the resumed
+    TrainerState's log_history, which transformers 4.39.3 loads from the checkpoint before on_train_begin. The class is
+    taken from the two patches and run on stand-in states (no transformers): after every evaluation, a resumed copy
+    holds what the uninterrupted one holds, and a fresh start is unchanged. 01 stays the file E4.13's record names."""
+    pdir = REPO / "families/listening_meg/patches"
+    p01 = (pdir / "neuspeech1_01_paths_seed.diff").read_bytes()
+    assert hashlib.sha256(p01).hexdigest() == "c2a98a742d26967016ccd8b1099dbacb1aef57525dbf44ff1175a9c23437b5ab"
+    p04 = (pdir / "neuspeech1_04_resume_early_stop.diff").read_text()
+    assert "+++ b/finetune.py" in p04
+    added = [ln[1:] for ln in p04.splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+    assert added and not any(ln.strip() and not ln[0].isspace() for ln in added)   # inside the class only
+    assert not any(ln.startswith("-") and not ln.startswith("---") for ln in p04.splitlines())
+    ns = {"TrainerCallback": object}
+    exec("\n".join(added_block(p01.decode(), "class EvalLossEarlyStop(TrainerCallback):") + added) + "\n", ns)
+    stop = ns["EvalLossEarlyStop"]
+
+    def ctl():
+        return types.SimpleNamespace(should_training_stop=False)
+
+    losses = [2.0, 1.5, 1.6, 1.5, 1.7, 1.4, 1.45, 1.5, 1.6, 1.41, 1.9]   # patience 5 runs out at the last
+    live, lc, hist = stop(5), ctl(), []
+    for k, x in enumerate(losses):
+        live.on_evaluate(None, None, lc, metrics={"eval_loss": x})
+        hist += [{"loss": 0.3, "step": 1000 * k + 500}, {"eval_loss": x, "epoch": k + 1.0, "step": 1000 * (k + 1)}]
+        resumed, rc = stop(5), ctl()
+        resumed.on_train_begin(None, types.SimpleNamespace(log_history=json.loads(json.dumps(hist))), rc)
+        assert (resumed.best, resumed.bad, rc.should_training_stop) == (live.best, live.bad, lc.should_training_stop), k
+    assert lc.should_training_stop
+    fresh, fc = stop(5), ctl()
+    fresh.on_train_begin(None, types.SimpleNamespace(log_history=[]), fc)
+    assert (fresh.best, fresh.bad, fc.should_training_stop) == (None, 0, False)
+
+
+def test_a_resumed_mad_seed_loads_its_checkpoints_weights():
+    """MAD's finetune.py replaces the Trainer's _load_from_checkpoint with a no-op (utils/model_utils.py), so a resumed
+    run went on from newly initialised weights: E4.14's seed 42, resumed from checkpoint-4000, trained so up to its
+    evaluated checkpoint-8000. Patch mad_04 loads the checkpoint's full_model.pth, strictly, before trainer.train, and
+    removes no line."""
+    lines = (REPO / "families/listening_meg/patches/mad_04_resume_weights.diff").read_text().splitlines()
+    assert "+++ b/finetune.py" in lines
+    added = [ln[1:] for ln in lines if ln.startswith("+") and not ln.startswith("+++")]
+    assert not any(ln.startswith("-") and not ln.startswith("---") for ln in lines)
+    assert any("full_model.pth" in ln for ln in added)
+    assert any("load_state_dict(" in ln and "strict=True" in ln for ln in added)
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("+") and "if args.resume_from_checkpoint" in ln)
+    train = next(i for i, ln in enumerate(lines) if ln.startswith(" trainer.train(resume_from_checkpoint="))
+    assert start < train
 
 
 def test_the_whisper_env_holds_what_neuspeechs_evaluation_scores_with():
@@ -425,3 +949,82 @@ def test_the_whisper_env_holds_what_neuspeechs_evaluation_scores_with():
     cached = sh[sh.index("models_cached() {"):].split("    ub2t)")[0]
     assert "corpora/wordnet.zip" in cached and "roberta-large" in cached
     assert 'NLTK_DATA": str(ws / "cache" / "nltk")' in (REPO / "families/listening_meg/run_megmasc_openvocab.py").read_text()
+
+
+def test_the_resume_patches_apply_on_their_clones_series_and_act_only_on_a_resume():
+    """Each fourth patch was made with `git diff` on the file its clone's earlier patches leave: its index line's
+    pre-image is the post-image of the last earlier patch that changes that file, so it applies in series order
+    (setup_openvocab.sh env builds the worktree with git apply). MAD's loads full_model.pth only inside its
+    --resume_from_checkpoint branch, after the Trainer is built (it holds the same model object), so a fresh start runs
+    as before."""
+    pdir = REPO / "families/listening_meg/patches"
+    rows = {ln.split()[0]: ln.split()[1:] for ln in (pdir / "series").read_text().splitlines()
+            if ln.strip() and not ln.lstrip().startswith("#")}
+
+    def blobs(name: str) -> dict:
+        """{path: (pre-image, post-image)} from a diff's index lines."""
+        out, path = {}, None
+        for ln in (pdir / f"{name}.diff").read_text().splitlines():
+            if ln.startswith("diff --git a/"):
+                path = ln.split(" b/", 1)[1]
+            elif ln.startswith("index ") and path:
+                out[path] = tuple(ln.split()[1].split(".."))
+        return out
+
+    for clone, last in (("NeuSpeech__NeuSpeech1", "neuspeech1_04_resume_early_stop"),
+                        ("NeuSpeech__MAD-MEG2text", "mad_04_resume_weights")):
+        assert rows[clone][-1] == last
+        files = blobs(last)
+        assert list(files) == ["finetune.py"], last
+        before = [b["finetune.py"][1] for b in map(blobs, rows[clone][:-1]) if "finetune.py" in b]
+        assert before and files["finetune.py"][0] == before[-1], (last, files, before)
+    lines = (pdir / "mad_04_resume_weights.diff").read_text().splitlines()
+    first = next(i for i, ln in enumerate(lines) if ln.startswith("+") and not ln.startswith("+++"))
+    assert " trainer._load_from_checkpoint = load_from_checkpoint" in lines[:first]
+    added = [ln[1:] for ln in lines[first:] if ln.startswith("+")]
+    code = [ln for ln in added if ln.strip() and not ln.lstrip().startswith("#")]
+    assert code[0] == "if args.resume_from_checkpoint:"
+    assert len(code) > 1 and all(ln.startswith("    ") for ln in code[1:])
+
+
+def test_the_whisper_env_step_loads_every_model_offline_at_its_pinned_revision():
+    """Every stage runs upstream with Hugging Face offline (run_megmasc_openvocab.base_env), so the env step loads each
+    model that way once, right after fetching them and as upstream loads them, and faster-whisper's large-v2 must
+    resolve to the pinned snapshot: a file missing from the cache stops the setup, not a stage."""
+    sh = (REPO / "families/listening_meg/setup_openvocab.sh").read_text()
+    whisper = sh[sh.index("step_env() {"):].split("    ub2t)")[0]
+    lines = whisper.splitlines()
+    check = next(i for i, ln in enumerate(lines) if "HF_HUB_OFFLINE=1" in ln and '"$(envpy whisper)" -I -c' in ln)
+    assert lines.index("      fetch_models whisper") < check
+    assert lines[check].lstrip().startswith('HF_HOME="$HFC" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 ')
+    code = "\n".join(lines[check:])
+    code = code[:code.index("bench_die 1")]
+    for load in ("for r in ('${WB_HF%@*}', '${WBEN_HF%@*}')",
+                 "WhisperProcessor.from_pretrained(r, language='English', task='transcribe')", "W.from_pretrained(r)",
+                 "AutoTokenizer.from_pretrained('roberta-large', use_fast=False)",
+                 "AutoConfig.from_pretrained('roberta-large')", "download_model('large-v2')",
+                 "p.endswith('/snapshots/${FW_HF#*@}')"):
+        assert load in code, load
+
+
+def test_the_hugging_face_token_reaches_the_llama_download_only():
+    """E4.15's gated Llama download is the one step that needs a Hugging Face token. setup_openvocab.sh tests it
+    without expanding it (an xtrace would print an expanded value) and unsets it right after the download. The Azure
+    step script exports none: it reads the token only when Beam + fill is selected, keeps it in a variable it does not
+    export, and hands it to `setup_openvocab.sh env E4.15` alone, before the data download and the pipeline."""
+    sh = (REPO / "families/listening_meg/setup_openvocab.sh").read_text()
+    assert sh.count('[[ -n "${HF_TOKEN:+set}" ]] || bench_die 1') == 1
+    assert "$HF_TOKEN" not in sh and "${HF_TOKEN}" not in sh and "${HF_TOKEN:-" not in sh
+    lines = sh.splitlines()
+    dl = next(i for i, ln in enumerate(lines) if "from huggingface_hub import snapshot_download" in ln)
+    end = next(i for i in range(dl, len(lines)) if "bench_die 1" in lines[i])
+    assert "Llama-3.2-1B" in lines[end] and lines[end + 1].strip() == "unset HF_TOKEN HUGGING_FACE_HUB_TOKEN"
+    step = (REPO / "families/listening_meg/azure_megmasc_openvocab.sh").read_text()
+    code = [ln.split("  # ")[0].rstrip() for ln in step.splitlines() if not ln.lstrip().startswith("#")]
+    assert not any("export" in ln.split() and "HF_TOKEN" in ln for ln in code)
+    e415 = 'if selected beamfill; then HF_TOKEN="$HF_TOKEN_E415" bash "$HERE/setup_openvocab.sh" env E4.15; fi'
+    assert [ln for ln in code if "HF_TOKEN=" in ln] == [e415]
+    at = [code.index(ln) for ln in ("if selected beamfill; then hf_token; fi", "unset HF_TOKEN HUGGING_FACE_HUB_TOKEN",
+                                    "az_core_env", e415, "unset HF_TOKEN_E415", "megmasc_data")]
+    assert at == sorted(at)
+    assert at[-1] < next(i for i, ln in enumerate(code) if "pipeline run" in ln)

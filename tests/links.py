@@ -40,7 +40,11 @@ from pathlib import Path
 # External addresses that fail for a reason other than being dead, each with that reason: (address prefix, reason).
 # An entry is still fetched; its failure is reported as allowed, and an entry no page uses, or that answers, is
 # reported as stale.
-ALLOWED = []
+ALLOWED = [
+    ("https://eval.ai/web/challenges/challenge-page/2099",
+     "EvalAI answered HTTP 503 in three checks on 2026-12-18 (two link-check runs and a direct fetch); it is the "
+     "B2T'24 challenge's own page, which docs/COVERAGE.md cites"),
+]
 
 USER_AGENT = "Mozilla/5.0 (compatible; synaptext-link-check/1.0)"
 MARKDOWN = ("README.md", "AGENTS.md", "CONTRIBUTING.md")

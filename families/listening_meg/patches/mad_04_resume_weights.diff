@@ -1,0 +1,21 @@
+diff --git a/finetune.py b/finetune.py
+index 5a7793c..37bdb0b 100644
+--- a/finetune.py
++++ b/finetune.py
+@@ -276,5 +276,16 @@ for name, param in model.named_parameters():
+ model.config.use_cache = False
+ trainer._load_from_checkpoint = load_from_checkpoint
+ resume_from_checkpoint=args.resume_from_checkpoint
++# Synaptext patch mad_04: trainer._load_from_checkpoint above is a no-op (utils/model_utils.py) and this script loads no
++# weights for --resume_from_checkpoint, so a resumed run went on from the checkpoint's optimizer, scheduler, state and
++# step with the model as built above (pretrained Whisper, a newly initialised brain module). utils/callback.py writes
++# full_model.pth (the whole model, as evaluation.py loads it) in the step that makes the Trainer save the checkpoint,
++# so each checkpoint holds the model of its own step: load it into the model the Trainer holds, strictly (the same
++# construction gives the same keys).
++if args.resume_from_checkpoint:
++    saved = torch.load(os.path.join(args.resume_from_checkpoint, 'full_model.pth'), map_location=device)
++    model.load_state_dict(saved.state_dict(), strict=True)
++    print(f'resume: model weights from {os.path.join(args.resume_from_checkpoint, "full_model.pth")}')
++    del saved
+ trainer.train(resume_from_checkpoint=args.resume_from_checkpoint)
+ trainer.save_model(os.path.join(output_dir, "checkpoint-final"))

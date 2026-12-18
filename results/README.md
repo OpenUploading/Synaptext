@@ -393,6 +393,7 @@ Our controls on the same split, as the README figure and the detail figure draw 
 
 Setup:
 
+- save_total_limit 7 instead of the 5 that upstream's finetune.py fixes (patch neuspeech1_01 adds the flag, default 5); upstream saves a checkpoint only after a new lowest validation loss, so either limit keeps the step with the lowest validation loss whenever that step was saved
 - 8 DataLoader workers per seed (upstream README: 16), sized so the nine seeds of E4.13-E4.15 fit one node's 96 cores
 - pinned environment: MAD's own requirements.txt freeze (Python 3.12, torch 2.3.0 +cu121); NeuSpeech gives no versions
 - patch neuspeech1_02: the preprocessing script imports random and torch, which its set_random_seed uses and the published file never imports
@@ -423,6 +424,8 @@ Setup:
 - seeds 42, 43, 44 through a --seed argument (patch mad_01; the code uses the Trainer default 42)
 - patch mad_02: finetune.py writes under each seed's own directory (MAD_OUTPUT_ROOT) instead of output_model/ in the repository, from whose root it runs as exp_main.sh runs it
 - patch mad_03: the speech mels (hop_length 128 in the published preprocessing, 3750 frames) are cut to the 3000 frames Whisper's encoder takes where the MMD loss encodes them; the 3 s segments fill 375 frames and the losses read the first 400, so only padding is cut
+- run 20261216T153156Z-mad evaluated each seed's newest full_model.pth (exp_main.sh names one by hand), which upstream's callback writes one evaluation after the lowest logged validation loss; later runs evaluate the saved checkpoint with the lowest validation loss
+- run 20261216T153156Z-mad was resumed after a preemption from checkpoint-4000, checkpoint-3000 and checkpoint-4000 of an earlier job (seeds 42, 43, 44); upstream's resume loads no model weights, so each seed went on from the model as initialised at the start of training (patch mad_04 loads them in later runs). Seed 42's evaluated checkpoint-8000 was trained after that resume; seeds 43 and 44 were evaluated at checkpoint-3000 and checkpoint-4000, which the earlier job wrote before the preemption
 - 1 more note compares the setup with the paper's; it is in results/index.json.
 
 ## Listening · fMRI → meaning

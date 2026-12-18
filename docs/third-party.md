@@ -30,8 +30,8 @@ of upstream code; see [HuthLab changes](#huthlab-changes-semantic_fmri).
 | [neural-processing-lab/frozen-pnpl](https://github.com/neural-processing-lab/frozen-pnpl) | `dc85ce0` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/libribrain-experiments](https://github.com/neural-processing-lab/libribrain-experiments) | `08e4d8f` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/MEG-XL](https://github.com/neural-processing-lab/MEG-XL) | `97da041` | listening_meg | MIT | 1 | patch under MIT |
-| [NeuSpeech/NeuSpeech1](https://github.com/NeuSpeech/NeuSpeech1) | `81580dc` | listening_meg | Apache-2.0 | 3 | patches under Apache-2.0 |
-| [NeuSpeech/MAD-MEG2text](https://github.com/NeuSpeech/MAD-MEG2text) | `aec547d` | listening_meg | Apache-2.0 | 3 | patches under Apache-2.0 |
+| [NeuSpeech/NeuSpeech1](https://github.com/NeuSpeech/NeuSpeech1) | `81580dc` | listening_meg | Apache-2.0 | 4 | patches under Apache-2.0 |
+| [NeuSpeech/MAD-MEG2text](https://github.com/NeuSpeech/MAD-MEG2text) | `aec547d` | listening_meg | Apache-2.0 | 4 | patches under Apache-2.0 |
 | [neural-processing-lab/unlocking-b2t](https://github.com/neural-processing-lab/unlocking-b2t) | `175d8a7` | listening_meg | MIT | 2 | patches under MIT |
 | [neuralinterfacinglab/SingleWordProductionDutch](https://github.com/neuralinterfacinglab/SingleWordProductionDutch) | `cfb5636` | intracranial | MIT | 1 | patch under MIT |
 | [cronelab/delayed-speech-synthesis](https://github.com/cronelab/delayed-speech-synthesis) | `643d7d4` | intracranial | MIT | 2 | patches under MIT |
@@ -66,7 +66,8 @@ released under Apache-2.0, like the rest of Synaptext's code.
   Neither may be used commercially under those licences.
 - **Permissive** (BSD-3-Clause, MIT, Apache-2.0): the patches keep the upstream's licence and its copyright notice.
   NeuSpeech/NeuSpeech1 and NeuSpeech/MAD-MEG2text are Apache-2.0 upstreams, so their patches are Apache-2.0 under
-  those projects' terms.
+  those projects' terms. neural-processing-lab/unlocking-b2t is an MIT upstream, so its two patches are MIT and keep
+  its copyright notice.
 
 Synaptext's own Apache-2.0 licence covers its own code only. A run of a method uses that method's code under its own
 terms.
@@ -113,8 +114,8 @@ not hold (status above); for HuthLab/semantic-decoding it holds `families/semant
 | neural-processing-lab/frozen-pnpl | `families/listening_meg/patches/frozen_pnpl_readonly_stats.diff` |
 | neural-processing-lab/libribrain-experiments | `families/listening_meg/patches/libribrain_experiments_validation.diff` |
 | neural-processing-lab/MEG-XL | `families/listening_meg/patches/megxl_resume_rope.diff` |
-| NeuSpeech/NeuSpeech1 | `families/listening_meg/patches/neuspeech1_01_paths_seed.diff`, `neuspeech1_02_missing_imports.diff`, `neuspeech1_03_eval_language.diff` |
-| NeuSpeech/MAD-MEG2text | `families/listening_meg/patches/mad_01_paths_seed.diff`, `mad_02_output_root.diff`, `mad_03_encoder_mel_length.diff` |
+| NeuSpeech/NeuSpeech1 | `families/listening_meg/patches/neuspeech1_01_paths_seed.diff`, `neuspeech1_02_missing_imports.diff`, `neuspeech1_03_eval_language.diff`, `neuspeech1_04_resume_early_stop.diff` |
+| NeuSpeech/MAD-MEG2text | `families/listening_meg/patches/mad_01_paths_seed.diff`, `mad_02_output_root.diff`, `mad_03_encoder_mel_length.diff`, `mad_04_resume_weights.diff` |
 | neural-processing-lab/unlocking-b2t | `families/listening_meg/patches/unlocking_b2t_01_configs_outputs.diff`, `unlocking_b2t_02_pinned_vocabulary.diff` |
 | neuralinterfacinglab/SingleWordProductionDutch | `families/intracranial/patches/0001-reconstruction_minimal-PCA-and-regression-on-the-GPU.patch` |
 | cronelab/delayed-speech-synthesis | `families/intracranial/patches/angrick-0001-decode_online-ZMQ-port-from-the-config.patch`, `angrick-0002-development_amplifier-port-option.patch` |
@@ -164,6 +165,13 @@ The method families' own environments (`families/*/lock/`) run the authors' code
 this repository does not distribute them. The audit lists their known advisories without failing; the security
 notes ([SECURITY.md](../.github/SECURITY.md)) say what they mean.
 
+The env of the listening family's E4.13 and E4.14 (`families/listening_meg/setup_openvocab.sh`) also takes two
+native pieces from outside PyPI. One is PyAV's own FFmpeg 6.0 build (PyAV-Org/pyav-ffmpeg release 6.0.0-1, checked
+by sha256), which `av==11.0.0` (PyAV, BSD-3-Clause) is compiled against. That build is configured with
+`--enable-gpl --enable-version3`, so its FFmpeg libraries are under the GNU GPL version 3 or later; the pyav-ffmpeg
+repository has no licence file. The other is Ubuntu's `ffmpeg` package, which whisperX runs to read audio. Both are
+installed on the machine that runs the experiment; this repository distributes neither.
+
 ## Data
 
 This repository redistributes no data. Each dataset is downloaded from its host onto the machine that runs the
@@ -199,3 +207,13 @@ the LPCNet vocoder (xiph/LPCNet, BSD-3-Clause) with the pretrained weights its b
 The listening family's E4.15 (Beam + fill, not yet run) rescores and fills its beams with meta-llama/Llama-3.2-1B,
 which is under the Llama 3.2 Community License and gated on Hugging Face: the account that downloads it must accept
 Meta's terms first (`families/listening_meg/setup_openvocab.sh`).
+
+The listening family's E4.13 and E4.14 load openai/whisper-base and openai/whisper-base.en (Whisper's README
+releases its code and weights under MIT), Systran/faster-whisper-large-v2 for MAD's whisperX labels, and
+FacebookAI/roberta-large for the BERTScore in NeuSpeech's evaluation; E4.15 also loads google-t5/t5-large. Each is
+fetched at the revision pinned in `families/listening_meg/setup_openvocab.sh` and used under its model card's terms.
+whisperX 3.1.3 needs its voice-activity model, which its download address no longer serves; the setup fetches the
+same file from whisperX's repository (`whisperx/assets/pytorch_model.bin` at tag v3.3.0) and checks the sha256
+whisperX 3.1.3 expects. That repository is BSD-2-Clause and credits pyannote-audio for its voice-activity model; it
+states no separate licence for the weights. whisperX downloads its English alignment model (torchaudio's
+`WAV2VEC2_ASR_BASE_960H`) itself at MAD's labelling stage, under that model's terms; the setup does not fetch it.
