@@ -1,0 +1,15 @@
+diff --git a/finetune.py b/finetune.py
+index 18ee1e5..5a7793c 100644
+--- a/finetune.py
++++ b/finetune.py
+@@ -86,7 +86,9 @@ for key, value in loss_dict.items():
+ 
+ run_name = args.additional_runname+'_'+timestamp+'_'+loss+'_'+f'{args.learning_rate}'+'_'+f'{args.per_device_train_batch_size}'+f'_trainable_brainmodule_{args.trainable_brainmodule}_adalora_{args.use_adalora}'
+ os.environ["WANDB_RUN_ID"]= run_name
+-output_dir=f'output_model/{run_name}'
++# Synaptext patch mad_02: the run's outputs go under MAD_OUTPUT_ROOT (each seed's own directory); the script itself runs
++# from the repository root, as commands/MAIN_exp/exp_main.sh runs it, since it reads files relative to it.
++output_dir=os.path.join(os.environ.get('MAD_OUTPUT_ROOT', '.'), f'output_model/{run_name}')
+ # Get Whisper's data processor, which includes feature extractor and tokenizer
+ processor = WhisperProcessor.from_pretrained(args.base_model,
+                                              language=args.language,

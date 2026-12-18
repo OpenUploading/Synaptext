@@ -30,6 +30,9 @@ of upstream code; see [HuthLab changes](#huthlab-changes-semantic_fmri).
 | [neural-processing-lab/frozen-pnpl](https://github.com/neural-processing-lab/frozen-pnpl) | `dc85ce0` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/libribrain-experiments](https://github.com/neural-processing-lab/libribrain-experiments) | `08e4d8f` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/MEG-XL](https://github.com/neural-processing-lab/MEG-XL) | `97da041` | listening_meg | MIT | 1 | patch under MIT |
+| [NeuSpeech/NeuSpeech1](https://github.com/NeuSpeech/NeuSpeech1) | `81580dc` | listening_meg | Apache-2.0 | 3 | patches under Apache-2.0 |
+| [NeuSpeech/MAD-MEG2text](https://github.com/NeuSpeech/MAD-MEG2text) | `aec547d` | listening_meg | Apache-2.0 | 3 | patches under Apache-2.0 |
+| [neural-processing-lab/unlocking-b2t](https://github.com/neural-processing-lab/unlocking-b2t) | `175d8a7` | listening_meg | MIT | 2 | patches under MIT |
 | [neuralinterfacinglab/SingleWordProductionDutch](https://github.com/neuralinterfacinglab/SingleWordProductionDutch) | `cfb5636` | intracranial | MIT | 1 | patch under MIT |
 | [cronelab/delayed-speech-synthesis](https://github.com/cronelab/delayed-speech-synthesis) | `643d7d4` | intracranial | MIT | 2 | patches under MIT |
 | [xiph/LPCNet](https://github.com/xiph/LPCNet) | `2159b4f` | intracranial | BSD-3-Clause | 0 | fetched at run time only |
@@ -51,19 +54,22 @@ released under Apache-2.0, like the rest of Synaptext's code.
 
 ### What these terms mean for you
 
-- **No licence file** (HuthLab, Neuroprosthetics-Lab, cffan, fwillett, NeuSpeech, MikeWangWZHL): the upstream code
-  is all rights reserved by its authors. This release holds none of it: their code is fetched from GitHub at the
-  pinned commit when a method runs, and a run uses it under its authors' terms. Our changes to the HuthLab code are
-  span edits, which hold only our text and are Apache-2.0 like the rest of Synaptext's code; they license nothing of
-  the upstream's. One exception: edit 0006 moves `train_EM.py`'s two-line residual covariance into a function of
-  `utils_ridge/ridge.py`, so it restates those two lines (`resids = hresp - hstim.dot(wt)` and
+- **No licence file** (HuthLab, Neuroprosthetics-Lab, cffan, fwillett, NeuSpeech/EEG-To-Text, MikeWangWZHL): the
+  upstream code is all rights reserved by its authors. This release holds none of it: their code is fetched from
+  GitHub at the pinned commit when a method runs, and a run uses it under its authors' terms. Our changes to the
+  HuthLab code are span edits, which hold only our text and are Apache-2.0 like the rest of Synaptext's code; they
+  license nothing of the upstream's. One exception: edit 0006 moves `train_EM.py`'s two-line residual covariance into
+  a function of `utils_ridge/ridge.py`, so it restates those two lines (`resids = hresp - hstim.dot(wt)` and
   `resids.T.dot(resids)`, with `bs_weights` renamed `wt`).
 - **Non-commercial** (brainmagick under CC BY-NC 4.0; GLIM under CC BY-NC-SA 4.0): our three brainmagick patches are
   under CC BY-NC 4.0, as the code they change. GLIM is fetched at run time and not patched; `glim_shim.py` is ours.
   Neither may be used commercially under those licences.
-- **Permissive** (BSD-3-Clause, MIT): the patches keep the upstream's licence and its copyright notice.
+- **Permissive** (BSD-3-Clause, MIT, Apache-2.0): the patches keep the upstream's licence and its copyright notice.
+  NeuSpeech/NeuSpeech1 and NeuSpeech/MAD-MEG2text are Apache-2.0 upstreams, so their patches are Apache-2.0 under
+  those projects' terms.
 
-Apache-2.0 covers Synaptext's own code only. A run of a method uses that method's code under its own terms.
+Synaptext's own Apache-2.0 licence covers its own code only. A run of a method uses that method's code under its own
+terms.
 
 ### HuthLab changes (semantic_fmri)
 
@@ -107,6 +113,9 @@ not hold (status above); for HuthLab/semantic-decoding it holds `families/semant
 | neural-processing-lab/frozen-pnpl | `families/listening_meg/patches/frozen_pnpl_readonly_stats.diff` |
 | neural-processing-lab/libribrain-experiments | `families/listening_meg/patches/libribrain_experiments_validation.diff` |
 | neural-processing-lab/MEG-XL | `families/listening_meg/patches/megxl_resume_rope.diff` |
+| NeuSpeech/NeuSpeech1 | `families/listening_meg/patches/neuspeech1_01_paths_seed.diff`, `neuspeech1_02_missing_imports.diff`, `neuspeech1_03_eval_language.diff` |
+| NeuSpeech/MAD-MEG2text | `families/listening_meg/patches/mad_01_paths_seed.diff`, `mad_02_output_root.diff`, `mad_03_encoder_mel_length.diff` |
+| neural-processing-lab/unlocking-b2t | `families/listening_meg/patches/unlocking_b2t_01_configs_outputs.diff`, `unlocking_b2t_02_pinned_vocabulary.diff` |
 | neuralinterfacinglab/SingleWordProductionDutch | `families/intracranial/patches/0001-reconstruction_minimal-PCA-and-regression-on-the-GPU.patch` |
 | cronelab/delayed-speech-synthesis | `families/intracranial/patches/angrick-0001-decode_online-ZMQ-port-from-the-config.patch`, `angrick-0002-development_amplifier-port-option.patch` |
 
@@ -187,3 +196,6 @@ under their own terms. None is stored in this repository. The foundation family'
 section 9); each record names the checkpoint, its revision and its licence. The intracranial family's E10.2 builds
 the LPCNet vocoder (xiph/LPCNet, BSD-3-Clause) with the pretrained weights its build script names
 (`lpcnet_data-72061bc.tar.gz` from media.xiph.org), checked against the sha256 in `families/intracranial/setup.sh`.
+The listening family's E4.15 (Beam + fill, not yet run) rescores and fills its beams with meta-llama/Llama-3.2-1B,
+which is under the Llama 3.2 Community License and gated on Hugging Face: the account that downloads it must accept
+Meta's terms first (`families/listening_meg/setup_openvocab.sh`).

@@ -2,7 +2,9 @@
 # src/report/published.rs). The results pages show only our own measured values (docs/protocol.md §1). The repository
 # owner made one exception, for issue OpenUploading/Synaptext#27 only (2026-12-16): the seven published comparisons of
 # that issue's table may be shown, each labelled as a published value with its paper and figure or table. Synaptext has
-# not run these methods. Nothing here is compared with our values or used by `synaptext report`. Do not add rows for
+# since run two of these methods itself, NeuSpeech and MAD on the same split (E4.13, E4.14); their measured values are on
+# the results pages, and the papers' values stay here. Nothing here is compared with our values or used by
+# `synaptext report`. Do not add rows for
 # any other purpose: a new published value goes in targets.csv, which no results page shows.
 #
 # Every value was read from the paper at the locator in `source` (HTML versions, 2026-12-16). 2609.40359 gives the
@@ -10,7 +12,7 @@
 # paper's control is made (the README's control-type table).
 
 issue = "OpenUploading/Synaptext#27"
-exception = "For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row. Synaptext has not run these methods, and the values are not compared with ours."
+exception = "For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row, and none is compared with ours. Synaptext has since run two of these methods itself, NeuSpeech and MAD on the same story split (E4.13, E4.14): their measured values, with Synaptext's own controls, are on results/README.md."
 
 [[comparison]]
 modality = "meg"

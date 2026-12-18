@@ -74,7 +74,7 @@ if (REPO / "LICENSES" / "LicenseRef-upstream-unlicensed.txt").is_file():
 UNLICENSED = "LicenseRef-upstream-unlicensed"
 # docs/third-party.md's licence column -> the SPDX identifier a patch under it carries.
 SPDX = {"no licence file": UNLICENSED, "CC BY-NC 4.0": "CC-BY-NC-4.0", "CC BY-NC-SA 4.0": "CC-BY-NC-SA-4.0",
-        "BSD-3-Clause": "BSD-3-Clause", "MIT": "MIT"}
+        "BSD-3-Clause": "BSD-3-Clause", "MIT": "MIT", "Apache-2.0": "Apache-2.0"}
 
 
 def lock_entries():

@@ -40,7 +40,7 @@ hold lists: `runs` and `setup_differences` (below).
 | `criterion` | The rule the comparison is checked with; see Criteria. The CSV has its text, e.g. `±2 pts`; the JSON has `{kind, tolerance, text}`, plus `fraction` for `relative` and `low` and `high` for `range` |
 | `tolerance_source` | Where the criterion is set and since when; see Tolerance source. The CSV has `<file>@<commit, 7 characters> <date>`; the JSON has `{file, commit, date}` |
 | `state` | A state id; see below |
-| `seed_sd_points` | The seed-to-seed SD in points, for multi-seed methods |
+| `seed_sd_points` | The seed-to-seed SD in points, for multi-seed methods. For records written without it, `synaptext report` reads the summary's `<metric>_seed_sd`, or the sample SD of the per-seed values that the experiment's `seed_values` in `pipeline/experiments.toml` points to (E4.13, E4.14), when their mean is the row's measured value |
 | `run_id` | The run record shown |
 | `n_runs` | The number of runs of this comparison: records of the method with a row for it, subset runs left out |
 | `commit` | That record's `bench_commit` |

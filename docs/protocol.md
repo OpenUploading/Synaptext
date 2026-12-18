@@ -28,8 +28,9 @@ This page holds the rules that every run, record and results page of the bench f
 **One exception (issue OpenUploading/Synaptext#27).** The repository owner allowed seven published comparisons
 from that issue's table on README.md's results section, for that issue only. They are in `pipeline/published/comparisons.toml`, shown in a
 block of their own below our tables, each labelled as a published value with the paper and figure or table it comes
-from. Synaptext has not run them, and they are not compared with our values. No other page shows them, and the rule
-above holds for everything else.
+from. They are not compared with our values. Synaptext has since run two of the methods itself, NeuSpeech and MAD on
+the same story split (E4.13, E4.14); their measured values are on the results pages like every other. No other page
+shows the published values, and the rule above holds for everything else.
 
 **Counting.** A results page counts only what was run: "{e} experiments, {q} quantities: {m} measured, {i} not yet run", with the number of runs; measured and not yet run count quantities. The README figure's footer counts experiments not yet run, by family. Survey audit values are listed apart from the bench's own runs.
 

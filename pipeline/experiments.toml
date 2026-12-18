@@ -414,6 +414,98 @@ tolerance_points = 3.0
 status = "done"
 finding = "Segment top-1 4.81% (seeds 5.73 / 4.25 / 4.45, SD 0.80 points); top-10 24.47% (SD 2.56 points). 190 unique test segments, as in the paper, chance 0.53% / 5.26%; every seed beats its 1,000-permutation null (p = 0.001). Stated deviations: EEG from NEMAR nm000180, 31 of the paper's 33 recordings (no S04 or S16), and two GPUs emulated on one card. Trained again on an Azure node with the same data, split and seeds: top-1 4.92% (seeds 5.54 / 6.54 / 2.67, SD 2.01 points), top-10 24.42% (seeds 26.12 / 29.29 / 17.84, SD 5.91 points), every seed p = 0.001 against its null. The same recipe on another host gave a different seed spread: top-10 SD 5.91 points against 2.56, with seed 2038 at 17.84%; no cause is claimed. That run's saved models given noise, zero or time-shuffled input at test time on the same host: top-1 0.52% / 0.53% / 0.53%, top-10 5.50% / 5.27% / 5.53%."
 
+# E4.13-E4.15: open-vocabulary decoding on the MEG-MASC story split (OpenUploading/Synaptext#27 part 4;
+# families/listening_meg/SPEC.md "Open-vocabulary decoding on the MAD story split"). The GPU budget was approved on
+# 2026-12-16 (issue Synaptext#27: up to 77 node-hours) for E4.13 and E4.14 in one job; E4.15 stays registered but is not in
+# that run, because it needs a Hugging Face token for the gated Llama-3.2-1B, which was deferred. One module (core env) launches each method's own code in its env
+# (setup_openvocab.sh) and scores every method with the same scorer and controls; pipeline/pipelines/
+# megmasc_openvocab.toml runs prepare, one seed per card, the test passes and the aggregate. E4.13 and E4.14 compare
+# with MAD Table 2 (pipeline/published/targets.csv), on the same story split, through upstream's own BLEU-1 code
+# (torchmetrics, as the published values were computed); the tolerance, 2 BLEU-1 points, is the bench's, fixed before
+# the run. The bench's own scorer (one tokenizer and unit rule for all three methods, the two text controls) is in the
+# record beside it, never in its place. E4.15 is measured only: its paper's MEG-MASC comparison names another
+# validation/test assignment in one caption (SPEC). gpu_mem_mib and cores_per_proc are estimates; replace them with the
+# measured peaks. E4.13 and E4.14 are fixed by their records; E4.15 may be renumbered if another PR takes it first.
+[[experiment]]
+id = "E4.13"
+title = "NeuSpeech (Yang et al. 2024) open-vocabulary decoding on MEG-MASC, MAD story split (train easy_money + the_black_willow, validate lw1, test cable_spool_fort), gold sequence boundaries, free decoding, 3 seeds"
+name = "NeuSpeech · MEG-MASC held-out story"
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_megmasc_openvocab"
+args = ["--method", "neuspeech"]
+procs = 1
+cores_per_proc = 8
+gpus = 1
+gpu_mem_mib = 40960
+tolerance_points = 2.0
+datasets = ["gwilliams2022"]
+methods = ["neuspeech_megmasc_story"]
+setup_differences = [
+    "split: the MAD story split, not the paper's random 8:1:1 split of sentence-recording pairs",
+    "early stopping on the validation loss with patience 5, as the paper's section 4 says; the published code has none (patch neuspeech1_01, off by default); the checkpoint evaluated is the one with the lowest validation loss",
+    "8 DataLoader workers per seed (upstream README: 16), sized so the nine seeds of E4.13-E4.15 fit one node's 96 cores",
+    "pinned environment: MAD's own requirements.txt freeze (Python 3.12, torch 2.3.0 +cu121); NeuSpeech gives no versions",
+    "patch neuspeech1_02: the preprocessing script imports random and torch, which its set_random_seed uses and the published file never imports",
+    "patch neuspeech1_03: evaluation.py gives generate() English and transcribe, the prefix the labels were trained with; given none, transformers 4.39.3 detects a language per sample and refuses a batch where they differ",
+]
+seed_values = "/real/upstream_own_metrics/bleu-1"   # its record predates seed_sd_points (docs/results-schema.md)
+status = "done"
+finding = "Corpus BLEU-1 (the bench's scorer) 0.0742 (seeds 0.0853 / 0.0737 / 0.0635, SD 0.0109) on 5,632 test sequences of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0750 (1,000 draws), random words 0.0175 (1,000 draws), the trained model given noise input 0.0097. By the rule fixed before the run (more than max(2 x seed SD, 0.01) above the control), it separates from random words and noise input, not from a random test reference. Upstream's own BLEU-1 (torchmetrics): 0.0647 (seeds 0.0745 / 0.0646 / 0.0549, SD 0.0098). Each seed trained once, without a checkpoint resume."
+
+[[experiment]]
+id = "E4.14"
+title = "MAD (Yang et al., arXiv 2406.01512) open-vocabulary decoding on MEG-MASC, MAD story split, fixed windows without word boundaries, free decoding (no teacher forcing), 3 seeds"
+name = "MAD · MEG-MASC held-out story"
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_megmasc_openvocab"
+args = ["--method", "mad"]
+procs = 1
+cores_per_proc = 8
+gpus = 1
+gpu_mem_mib = 40960
+tolerance_points = 2.0
+datasets = ["gwilliams2022"]
+methods = ["mad_megmasc_story"]
+setup_differences = [
+    "the published code's preprocessing and command (process_dataset/gwilliams2023_process.py, commands/MAIN_exp/exp_main.sh), which differ from the paper: 3 s windows at 120 Hz and 1-58 Hz in the code, 4 s at 100 Hz and 1-40 Hz in the paper; losses mmd_bm 0.1 and mmd 0.1 in the script, the paper's CLIP and lambda_e = 0.01",
+    "labels from upstream's whisperX large-v2 pipeline on the story audio, as the code does",
+    "evaluation.py loads openai/whisper-base.en by default while training uses openai/whisper-base; run as exp_main.sh calls it",
+    "8 DataLoader workers per seed (exp_main.sh: 16)",
+    "seeds 42, 43, 44 through a --seed argument (patch mad_01; the code uses the Trainer default 42)",
+    "patch mad_02: finetune.py writes under each seed's own directory (MAD_OUTPUT_ROOT) instead of output_model/ in the repository, from whose root it runs as exp_main.sh runs it",
+    "patch mad_03: the speech mels (hop_length 128 in the published preprocessing, 3750 frames) are cut to the 3000 frames Whisper's encoder takes where the MMD loss encodes them; the 3 s segments fill 375 frames and the losses read the first 400, so only padding is cut",
+]
+seed_values = "/real/upstream_own_metrics/bleu-1"   # its record predates seed_sd_points (docs/results-schema.md)
+status = "done"
+finding = "Corpus BLEU-1 (the bench's scorer) 0.0538 (seeds 0.0555 / 0.0522 / 0.0538, SD 0.0016) on 31,409 fixed 3 s test windows of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0658 (1,000 draws), random words 0.0110 (1,000 draws), the trained model given noise input 0.0528. By the rule fixed before the run (more than max(2 x seed SD, 0.01) above the control), it separates from random words only, not from a random test reference or noise input. Upstream's own BLEU-1 (torchmetrics): 0.0406 (seeds 0.0417 / 0.0396 / 0.0404, SD 0.0011)."
+
+[[experiment]]
+id = "E4.15"
+title = "Beam + fill (unlocking-b2t, arXiv 2505.13446) open-vocabulary decoding on MEG-MASC, MAD story split (upstream config gwilliams2022_yang), 64-word units at gold word onsets, out-of-vocabulary positions given or predicted, 3 seeds"
+name = "Beam + fill · MEG-MASC held-out story"
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_megmasc_openvocab"
+args = ["--method", "beamfill"]
+procs = 1
+cores_per_proc = 8
+gpus = 1
+gpu_mem_mib = 40960
+criterion = "measured_only"
+datasets = ["gwilliams2022"]
+methods = ["beamfill_megmasc_story"]
+setup_differences = [
+    "run with --no_llm_api: the beam is rescored and filled by the local Llama-3.2-1B only; the in-context variants that call the Claude or Gemini APIs are not run",
+    "8 DataLoader workers per seed (train.py default: 16)",
+    "pinned environment of releases up to the upstream commit's date (upstream gives no versions); g2p_en and rouge_score added, which the code imports",
+    "patch unlocking_b2t_01: dataset config path from the environment, imports without LLM API keys, test texts and out-of-vocabulary masks written to files",
+    "patch unlocking_b2t_02: the vocabulary is read from one pinned training-story events file (sub-01 ses-0 task 2, easy_money) instead of the first file glob() lists, which directory order can make the test story's",
+    "not yet run: it needs a Hugging Face token for the gated meta-llama/Llama-3.2-1B, deferred on 2026-12-16 (issue Synaptext#27); E4.13 and E4.14 run without it",
+]
+status = "planned"
+
 # Phase 5: semantic fMRI decoding (Tang et al. 2023). Every stage that fits, decodes or evaluates runs on one shared
 # GPU: run_tang2023.py -> run_models.sh / run_decode.sh -> run_gpu.sh. Patch 0006 fits the ridge models in float64
 # torch, and nothing fits, decodes or evaluates on CPU (a maintainer decision of 2026-12-04;

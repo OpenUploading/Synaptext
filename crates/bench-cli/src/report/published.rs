@@ -1,5 +1,6 @@
 //! `pipeline/published/comparisons.toml`: published comparisons that README.md's results section shows apart from our
-//! measured values, under a heading that says they are published and were not measured here.
+//! measured values, under a heading that says they are quoted from the papers. Synaptext has since measured two of the
+//! methods itself (NeuSpeech and MAD, E4.13 and E4.14); those values are on the results pages, never in this block.
 //!
 //! The results pages show only our own measured values (docs/protocol.md §1). The repository owner made one exception,
 //! for issue OpenUploading/Synaptext#27 only: the seven published comparisons of that issue's table may be shown, each
@@ -91,7 +92,7 @@ pub fn block(e: &Exception) -> String {
     let _ = writeln!(s, "{START}\n");
     let _ = writeln!(
         s,
-        "<details>\n<summary>Published comparisons, not measured by Synaptext ({} values)</summary>\n",
+        "<details>\n<summary>Published comparisons, quoted from the papers ({} values)</summary>\n",
         e.comparison.len()
     );
     let _ = writeln!(s, "{}\n", e.exception.trim());
@@ -195,7 +196,7 @@ test_time = "50 candidate words"
         let e = load_text(ONE).unwrap().unwrap();
         let b = block(&e);
         assert!(b.starts_with(START) && b.trim_end().ends_with(END), "{b}");
-        assert!(b.contains("Published comparisons, not measured by Synaptext (1 values)"), "{b}");
+        assert!(b.contains("Published comparisons, quoted from the papers (1 values)"), "{b}");
         assert!(b.contains("For issue Synaptext#27 only"), "{b}");
         assert!(b.contains("**MEG · listening · word retrieval** (published)"), "{b}");
         let row = b.lines().find(|l| l.contains("0.223")).unwrap();

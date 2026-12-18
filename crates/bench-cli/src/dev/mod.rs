@@ -586,6 +586,7 @@ fn stage(r: &Resolved, id: String, args: Vec<String>, gpu: bool) -> Result<Exper
         relative_fraction: None,
         ranges: Default::default(),
         setup_differences: vec![],
+        seed_values: None,
         status: "ready".into(),
         finding: None,
     })

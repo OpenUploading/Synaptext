@@ -184,6 +184,12 @@ pub struct Experiment {
     /// comparison.
     #[serde(default)]
     pub setup_differences: Vec<String>,
+    /// For records written before their run script wrote `seed_sd_points` (E4.13, E4.14): a JSON pointer under
+    /// each `per_seed/<seed>` of the record to that seed's value of the comparison rows' metric (e.g.
+    /// "/real/upstream_own_metrics/bleu-1"). `synaptext report` takes the row's spread across seeds from it, only
+    /// when every seed has a value and their mean is the row's measured value.
+    #[serde(default)]
+    pub seed_values: Option<String>,
     /// planned | ready | done
     pub status: String,
     /// What the result shows, in one or two sentences, written once the experiment is done (shown by

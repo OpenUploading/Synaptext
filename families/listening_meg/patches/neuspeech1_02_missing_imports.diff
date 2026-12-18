@@ -1,0 +1,15 @@
+diff --git a/process_dataset/gwilliams2023_process.py b/process_dataset/gwilliams2023_process.py
+index a3399fe..1e383c6 100644
+--- a/process_dataset/gwilliams2023_process.py
++++ b/process_dataset/gwilliams2023_process.py
+@@ -9,6 +9,10 @@ import os
+ import librosa
+ from IPython.display import Audio,display
+ import tqdm
++# Synaptext patch neuspeech1_02: set_random_seed below uses random and torch, which the published file never imports
++# (it stops with a NameError before any work); torch is in the env already.
++import random
++import torch
+ 
+ 
+ def set_random_seed(seed):

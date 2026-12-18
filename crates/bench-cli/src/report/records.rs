@@ -91,6 +91,9 @@ pub struct Record {
     /// The run's summary, keyed by condition (`inner`, `all`, `train100`, ...). Only its keys are read.
     #[serde(default)]
     pub summary: Option<serde_json::Value>,
+    /// The run's values per seed, keyed by seed. Read only through an experiment's `seed_values`.
+    #[serde(default)]
+    pub per_seed: Option<serde_json::Value>,
     /// File the record was read from (not part of the JSON).
     #[serde(skip)]
     pub path: PathBuf,

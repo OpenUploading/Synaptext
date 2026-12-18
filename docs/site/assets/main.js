@@ -109,7 +109,7 @@ function openDrawer(id, push = true) {
     item('Wall time', duration(rec.wall_secs));
   }
   const inRecord = r.setup_notes_in_record
-    ? el('small', {}, `${r.setup_notes_in_record} more ${r.setup_notes_in_record === 1 ? 'note compares' : 'notes compare'} the setup with the paper's; ${r.setup_notes_in_record === 1 ? 'it is' : 'they are'} in the run record.`)
+    ? el('small', {}, `${r.setup_notes_in_record} more ${r.setup_notes_in_record === 1 ? 'note compares' : 'notes compare'} the setup with the paper's; ${r.setup_notes_in_record === 1 ? 'it is' : 'they are'} in results/index.json.`)
     : null;
   item('Setup notes', r.setup_notes?.length ? el('ul', {}, r.setup_notes.map((x) => el('li', {}, x))) : null, inRecord);
   body.append(dl);

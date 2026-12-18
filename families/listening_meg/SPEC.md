@@ -438,3 +438,255 @@ Criteria (tolerances are our proposal, set before running, [U]):
 4. d'Ascoli 2025: no public repo (code only in the paper's supplementary zip).
 5. MEG-XL: checkpoint choice (`meg-xl-med` vs `-v2`) and the session filter in the LibriBrain config are unresolved. The 13% fraction is `data.train_pct=0.13` (section B2), which E4.3's 13% run used.
 6. Targets in section 3 marked V-paper came from a summarising fetch tool (ar5iv, arXiv HTML, PMC), not from PDFs read by us; confirm the A-G numbers in the NMI PDF before publishing them as targets.
+
+---------------------------------------------------------------------------------------------------
+
+## Open-vocabulary decoding on the MAD story split (E4.13-E4.15; sections 1-7 written 2026-12-16, before any run)
+
+OpenUploading/Synaptext#27, part 4. Three open-vocabulary MEG-to-text methods on one story split of MEG-MASC, each
+run from its authors' code, each scored by one bench scorer with the same tokenizer and the same two text controls.
+Sections 1-7 fixed the split, scorer, controls and criteria before any run was scored. E4.13 and E4.14 have run since,
+after the budget in section 9 was approved; E4.15 has not. Section 10 includes what the first runs found, and section
+11 says what ran. Values quoted
+from papers are rows of `pipeline/published/targets.csv`, never this text.
+
+Files: `megmasc_story_split.py` (split manifest, overlap check), `openvocab_scores.py` (scorer, controls),
+`run_megmasc_openvocab.py` (stages, record), `setup_openvocab.sh` (envs, clones, weights, manifest),
+`pipeline/pipelines/megmasc_openvocab.toml`, `azure_megmasc_openvocab.sh`, patches `neuspeech1_01_paths_seed.diff`,
+`mad_01_paths_seed.diff`, `unlocking_b2t_01_configs_outputs.diff`, tests `tests/test_listening_meg_openvocab.py`.
+Records: `results/listening_meg/{neuspeech,mad,beamfill}_megmasc_story/<run id>.json`.
+
+### 1. Split
+
+The MAD story split (Yang et al., arXiv 2406.01512v2, section 4.1, p.2): train on `easy_money` (task 2) and
+`the_black_willow` (task 3), validate on `lw1` (task 0), test on `cable_spool_fort` (task 1). The task-to-story map is
+the MEG-MASC README's (OSF ag3kj; the README spells task 3 "The_Black_Widow"), and the manifest checks it against the
+`story` of every recording's word events. Held-out unit: the story, its text and all its recordings. Every participant
+heard every story, so the same 27 participants are in every partition; this split holds out text, not people.
+
+- NeuSpeech and MAD: their own sample lists (`info.jsonl`) are cut by `story` with `split_jsonl`, the rule of MAD's
+  `process_dataset/filter_story_jsonl.py` (hold-out `cable_spool_fort`, validation `lw1`).
+- Beam + fill: its own config `gwilliams2022_yang` (train tasks 2, 3; validation 0; test 1), which
+  `check_task_split` compares with the split above before a run. The paper's Appendix D, Table 6 caption (p.16)
+  describes the comparison as validated on task 1 and tested on task 0; its general MEG-MASC split and the code say
+  validation 0, test 1. The bench runs the code. This is the reason E4.15 has no registered target (section 7).
+- NeuSpeech's paper used a random 8:1:1 split of sentence-recording pairs; on that split the same sentence is in
+  training and test through other recordings. E4.13 does not use it; the MAD authors ran NeuSpeech on the story split
+  (target `neuspeech-megmasc-story-bleu1`).
+
+### 2. Overlap check (before any model)
+
+`setup_openvocab.sh prepare` writes `$SYNAPTEXT_RUNS/listening_meg/megmasc_openvocab/split.json` from all 196
+events files and stops if a task holds another story or if a story's recordings carry different word sequences. For
+train vs validation, train vs test, validation vs test and train + validation vs test it counts: sequences
+(MEG-MASC `sequence_id`) whose normalised text is identical, word lists identical to a sequence of the other side,
+shared word types and their share of the later side's types (all words, and sentence words only), and shared 4- and
+8-grams inside sentences, with examples. The step script prints the train + validation vs test block into the job log
+before the first GPU stage. The record carries the manifest's sha256. MAD's Table 1 (p.2) reports no sentence shared
+across its partitions and fewer than half of the test word types in training; the manifest recounts both on the
+bench's tokenizer. Each method's own unit adds one more count in its record: test units whose reference text also
+occurs among its training units (`reference_overlap_with_train`; NeuSpeech and MAD).
+
+Known by design: MEG-MASC inserts word lists (the content words of the preceding story passage, shuffled) in every
+story. All three methods train and test on them as upstream does (NeuSpeech: one sequence each; MAD: windows over
+their audio; Beam + fill: their word events inside the 64-word units). They repeat words within a story, not across
+stories.
+
+### 3. What each method is given at test time (kept apart)
+
+| | E4.13 NeuSpeech | E4.14 MAD | E4.15 Beam + fill |
+|---|---|---|---|
+| Upstream, licence | NeuSpeech/NeuSpeech1 @ 81580dc, Apache-2.0 | NeuSpeech/MAD-MEG2text @ aec547d, Apache-2.0 | neural-processing-lab/unlocking-b2t @ 175d8a7, MIT |
+| Unit | one MEG-MASC sequence (sentence or word list) | fixed MEG window (code: 3 s, stride 1 s +- 0.5 s) | 64 consecutive word events, non-overlapping at test |
+| Word boundaries | sequence start and end (gold onsets) | none | every word's onset (gold) |
+| Word count | implied by the sequence | no | 64 per unit |
+| Out-of-vocabulary positions | no | no | oov-given: gold; oov-predicted: upstream's XGBoost (separate summary) |
+| Reference text | MEG-MASC words | whisperX large-v2 transcript of the window's audio | MEG-MASC words |
+| Language model | Whisper-base decoder (LoRA) | Whisper-base decoder | T5-large word targets, Llama-3.2-1B beam rescoring and fill |
+| Teacher forcing at test | no | no (`--teacher_forcing=False`) | no |
+
+None of the three receives a gold prefix. The record of each method lists its row of this table
+(`test_time_information`), its unit, the number of test units, the words per unit, and the out-of-vocabulary
+positions under Beam + fill's 250-word vocabulary and under the training stories' word types. Results under
+different rows are never pooled or ranked as one protocol: the comparisons in section 6 are within a method (model vs
+its controls), and across methods only with the protocol named.
+
+### 4. Commands (authors' code, with the patches)
+
+Every command is the one upstream gives (NeuSpeech README "train the gwilliams dataset"; MAD
+`commands/MAIN_exp/exp_main.sh`; unlocking-b2t README) with the bench's paths, `--seed`, and these stated changes:
+
+- NeuSpeech: early stopping on the validation loss, patience 5 (paper section 4; absent from the published code;
+  patch `neuspeech1_01`, off by default); `save_total_limit` 7 so the best checkpoint survives the five evaluations
+  after it; the checkpoint evaluated is the saved one with the lowest validation loss (the README names one by hand).
+- MAD: the code's preprocessing and losses, which differ from the paper (code: 3 s windows, 120 Hz, 1-58 Hz,
+  `--mmd_bm=0.1 --mmd=0.1`; paper: 4 s, 100 Hz, 1-40 Hz, CLIP with lambda_e = 0.01; the MAD README says its
+  preprocessing differs from the paper's); labels from upstream's whisperX pipeline; `evaluation.py` with its default
+  `--base_model openai/whisper-base.en`, as `exp_main.sh` calls it, while training loads `openai/whisper-base` (run as
+  the code does, decided 2026-12-16; a question for the authors; the results page states both). The evaluated checkpoint is the newest `full_model.pth`, which MAD's
+  callback writes only at a new lowest validation loss.
+- Beam + fill: `--vocab_size 250 --dset gwilliams2022_yang --post_proc --no_llm_api`; the in-context variants that call
+  the Claude or Gemini APIs are not run. The patch makes the module import without API keys and writes the test texts
+  (all hypotheses) with the out-of-vocabulary mask, and the vocabulary, to files.
+- All: 8 DataLoader workers per seed instead of 16 (nine seeds on 96 cores); seeds 42, 43, 44 (42 is every upstream's
+  default).
+
+Beam + fill's vocabulary: upstream takes the 250 most frequent words of the word events of the first events file that
+`glob()` returns under `sub-01/ses-0/meg` (one story, chosen by directory order), and the other words from the same file.
+On a node that file may be the test story's, which would put test words in the vocabulary. Decided on 2026-12-16
+(issue Synaptext#27): patch `unlocking_b2t_02` pins the file to `sub-01_ses-0_task-2_events.tsv`, easy_money, a training story
+of the split. This differs from upstream, whose vocabulary story is whichever file the file system lists first. The
+record names the file (`vocabulary.source_file`), and the bench's random-words control reads the same file
+(`run_megmasc_openvocab.VOCABULARY_FILE`).
+
+### 5. Scoring unit and tokenizer
+
+The bench scores the texts each method saved (NeuSpeech, MAD: `label`/`pred` in upstream's evaluation output; Beam +
+fill: `true`/`beam_filled`), in each method's own unit, with one tokenizer: NFKC, lower case, every character other
+than a letter, digit or apostrophe becomes a space, whitespace split. Primary metric: corpus BLEU-1 (clipped unigram
+matches summed over units over the summed hypothesis length, times the corpus brevity penalty). Secondary: mean
+sentence BLEU-1 (as nltk with weights (1,), Beam + fill's scorer), corpus WER, mean ROUGE-1 F1. Upstream's own metrics
+are kept beside them (`upstream_own_metrics`); E4.13 and E4.14 compare upstream's own BLEU-1 with their targets
+(section 7), because the published values were computed with that code (torchmetrics BLEUScore).
+
+### 6. Controls
+
+For every method, on its own test references:
+- **Random sentence** (MAD Table 2 "RS", p.3; MAD's `evaluation.py --random_choice`): each prediction replaced by a test
+  reference drawn uniformly with replacement; 1,000 draws give the null of corpus BLEU-1.
+- **Random words** (Beam + fill Appendix I, p.20): at each reference word position, a word drawn uniformly from the
+  250-word vocabulary if the reference word is in it, else from the other words; 1,000 draws. It knows each unit's
+  word count and out-of-vocabulary positions, so it is a stronger control for methods given those (Beam + fill) and a
+  generous one for those not given them.
+- **Noise input**: the trained model on noise of the input's shape (NeuSpeech, MAD `--noise=True`; Beam + fill
+  `--random_noise_inputs`), each seed.
+
+Beam + fill's own random baseline (upstream's `random` column, one draw) is kept in the record as given.
+
+### 7. Criteria (fixed before the run)
+
+- **Signal**: a method is *separated* from a control when its mean corpus BLEU-1 over the three seeds exceeds the
+  control's mean by more than max(2 x seed SD, 0.01) (docs/research.md), separately for random sentence, random words
+  and noise input; each seed's p-value against the 1,000-draw nulls is in the record. A method separated from none is
+  reported as not distinguishable from text priors on this split.
+- **Published values**: E4.13 and E4.14 against MAD Table 2 (`neuspeech-megmasc-story-bleu1`,
+  `mad-megmasc-story-bleu1`), mean over seeds of upstream's own BLEU-1, within 2 BLEU-1 points (the bench's tolerance).
+  E4.15: measured only (section 1: the paper's caption and its code name different validation/test stories; its
+  values are not registered until the authors say which split produced them).
+- Rankings across methods are not a criterion: the protocols differ (section 3).
+
+### 8. Missing prerequisites and runnability
+
+| | Code | Weights | Licence | Runnable |
+|---|---|---|---|---|
+| NeuSpeech | public | none released; trained here | Apache-2.0 | yes, after the env lock (section 10) |
+| MAD | public | none released; trained here | Apache-2.0 | yes, after the env lock |
+| Beam + fill | public | none released; trained here | MIT; Llama 3.2 Community Licence for Llama-3.2-1B (gated) | yes, once an HF account has accepted Meta's terms and its token is in the workspace Key Vault (`hf-token`) |
+| NeuGPT | **none**: NeuSpeech/NeuGPT (MIT) has no code at 2026-12-16 | none | MIT (empty) | **no**: missing the code; not registered (docs/COVERAGE.md) |
+
+Also needed: MEG-MASC (OSF, CC0, no login; E4.4's download), Whisper-base(.en), faster-whisper large-v2,
+t5-large, roberta-large, pinned in `setup_openvocab.sh`; whisperX's alignment and VAD models, which it downloads itself
+at the ASR stage (their revisions are whisperX 3.1.3's).
+
+Conflict of interest (docs/for-authors.md): NeuSpeech and MAD (and NeuGPT) are by survey authors Yang and Duan;
+Parker Jones, a Beam + fill author, collaborates with the survey authors.
+
+### 9. Compute estimate (estimates, not measurements)
+
+On `a100x8-lp` (8 x A100 80 GB per node, 96 cores, low priority, billed per whole node):
+
+| | per seed, GPU-hours | basis |
+|---|---|---|
+| NeuSpeech train | 24-72 | paper: about 48 h per model on one H800 with early stopping; our training split is of similar size (two of four stories, sentence units) |
+| NeuSpeech test passes (real, noise) | 1 | about 5,000 test sequences, beam 5, batch 4 |
+| MAD train | 2-6 | 5 epochs of about 4,200 steps (batch 32) plus about 20 validation passes |
+| MAD test passes (real, noise) | 2-4 | about 31,000 windows, beam 5, batch 4 |
+| MAD whisperX labels (once) | 0.5 | the four stories' audio |
+| Beam + fill train and first test | 8-16 | paper: at most 12 h training on a V100, at most 4 h beam post-processing |
+| Beam + fill noise and oov-predicted passes | 5-9 | two more beam post-processings, plus XGBoost on the training predictions |
+
+Node time: node setup about 1 h (E4.4's job `sleepy_shelf_r16n58r25n`: envs, CLI and the 107 GB MEG-MASC download in
+54 min) plus about 0.5 h for the two envs and the weights; CPU preprocessing 1-4 h per method, overlapping.
+
+- **The approved run (2026-12-16, issue Synaptext#27): NeuSpeech and MAD in one job** (OPENVOCAB_METHODS unset, its default
+  `neuspeech mad`): six seeds on six cards, and MAD's whisperX labels on a seventh. Wall time is NeuSpeech's, as below:
+  **29-77 node-hours**, the approved ceiling 77. AZ_TIMEOUT 288000 s (80 h). Beam + fill is not in it (section 10).
+- One job, all three methods (OPENVOCAB_METHODS="neuspeech mad beamfill"): nine seeds on eight cards (the ninth starts when a MAD seed
+  ends). Wall time is NeuSpeech's: about 1.5 + 2 + (24-72) + 1 = **29-77 node-hours**, i.e. 230-620 GPU-hours billed.
+  AZ_TIMEOUT must cover it: 288000 s (80 h).
+- Per method, each alone on a node (3 seeds in parallel): NeuSpeech 28-77, MAD 8-15, Beam + fill 12-28 node-hours;
+  48-120 in all. One combined job is cheaper.
+- Preemption (low priority): NeuSpeech and MAD seeds resume from upstream's Trainer checkpoint (`--resume_from_checkpoint`);
+  a Beam + fill seed trains again. Each preemption costs up to one checkpoint interval (NeuSpeech, MAD) or one
+  Beam + fill seed (at most about 16 h).
+
+Disk: MEG-MASC 107 GB; each method's preprocessed copy under `$SYNAPTEXT_RUNS` (estimate 50-150 GB for MAD's
+windows, less for the others); envs and weights about 40 GB.
+
+### 10. Decisions and open questions (issue OpenUploading/Synaptext#27, or for the authors)
+
+Decided on 2026-12-16 (issue Synaptext#27):
+
+1. GPU budget (section 9): NeuSpeech and MAD in one job on one `a100x8-lp` node, up to 77 node-hours, preemption
+   reruns included; the run stops for a new decision if the projection passes 77.
+2. Llama-3.2-1B: deferred. Beam + fill (E4.15) stays registered and prepared but is not run until a Hugging Face
+   account has accepted Meta's licence and its token is in the workspace Key Vault as `hf-token`.
+3. Beam + fill's vocabulary file (section 4): pinned to a training story's events file (patch `unlocking_b2t_02`).
+   The patch is in the series now, so it is ready when E4.15 runs.
+4. MAD: run as the code does (3 s windows at 120 Hz; `whisper-base.en` at evaluation, `whisper-base` in training).
+   E4.14's setup differences in `pipeline/experiments.toml` state both against the paper (4 s windows at 100 Hz; one
+   model), and `results/index.json` carries both on the experiment's row. The results page shows the evaluation-model
+   one and counts the other.
+
+Done:
+
+5. Env locks: resolved on a node by the lock job `sad_ticket_d5cfbt274t` (2026-12-16) and committed:
+   `lock/listening_meg_whisper.txt` (234 packages, sha256 2eab17db419a3ca6...) and `lock/listening_meg_ub2t.txt`
+   (140, 3b5a0ab5b2d45db8...). MAD's pinned av==11.0.0 has only its source on PyPI; it is built against PyAV's own
+   FFmpeg 6.0.0-1 build (`setup_openvocab.sh`, `pyav_ffmpeg`).
+
+5a. Upstream faults found by the first runs (2026-12-16), fixed without changing a method: NeuSpeech's
+   `process_dataset/gwilliams2023_process.py` uses `random` and `torch` without importing them (patch
+   `neuspeech1_02`); whisperX 3.1.3's VAD model address no longer serves the file, so `setup_openvocab.sh` fetches the
+   same file (sha256 `0b5b3216...`, the one 3.1.3 checks) from whisperX's own repository and `TORCH_HOME` points
+   whisperX at it. MAD's code reads files relative to its repository root (`layout.pkl`, the metric scripts and a
+   configuration file), so its training runs from that root, as `exp_main.sh` runs it, and patch `mad_02` writes
+   each seed's outputs under that seed's directory (`MAD_OUTPUT_ROOT`). Upstream ships a key file used only by the
+   unused augmentation client: `--augment_config_path=None` (no augmentation) never calls it, the runs send nothing
+   to it, nothing here copies the file, and a failed step's log lines are printed with key-shaped tokens masked.
+   MAD's preprocessing makes its speech mels with `hop_length=128` (3750 frames for Whisper's 30 s window), and its
+   MMD loss passes them through Whisper's encoder, which takes 3000 frames: transformers 4.39.3, MAD's own pin,
+   refuses the call. Patch `mad_03` cuts them to 3000 frames there. A segment is 3 s (375 frames) and the losses read
+   the first 400 frames, so only padding is cut. NeuSpeech's `evaluation.py` gives `generate()` no language for English,
+   so Whisper detects one per sample and transformers 4.39.3 refuses a batch where they differ; patch `neuspeech1_03`
+   passes English and transcribe, the prefix of the training labels. (MAD's evaluation loads the English-only
+   whisper-base.en and detects no language.) NeuSpeech's evaluation also scores METEOR and BERTScore: the whisper env
+   step fetches NLTK's wordnet, omw-1.4 and punkt (as `families/semantic_fmri/setup.sh` does) and the pinned
+   roberta-large, and checks that WordNet loads; the first evaluations stopped on the missing WordNet. MEG-MASC's events files on OSF begin with a UTF-8 byte order mark; the bench reads them as
+   utf-8-sig.
+
+Open:
+
+6. Beam + fill's MEG-MASC comparison: which validation/test assignment produced its paper's values (Appendix D caption
+   vs code)? A question for the authors.
+7. Experiment ids: E4.13 and E4.14 are fixed, since their records carry them; E4.15 may still be renumbered if
+   another PR takes it first.
+
+### 11. Runs
+
+- **E4.13 (NeuSpeech)**: run `20261217T084340Z-neuspeech`, job `bubbly_pump_cv1df23rl8` (bench commit `a0ec072c`).
+  Each of the three seeds trained once, in about 48 minutes, with no checkpoint resume, so patience 5 counted from the
+  first evaluation (the early-stopping callback of patch `neuspeech1_01` keeps its count in memory only).
+- **E4.14 (MAD)**: run `20261216T153156Z-mad`, written by job `silly_frog_jqqrrgjnqc` (bench commit `3aefcb40`). It
+  resumed from the Trainer checkpoints on the state of an earlier job of the same run, `crimson_wolf_rqxg1k7b3z`
+  (bench commit `fb2f5cae`), which a low-priority node lost after about 4 h of training. MAD trains a fixed 5 epochs,
+  so the resume does not change when it stops, and evaluates its lowest-validation-loss checkpoint. Those of seeds 43
+  and 44 (`checkpoint-3000`, `checkpoint-4000`) are in output directories the earlier job started at 05:08Z and
+  05:09Z, so the earlier job trained them; seed 42's (`checkpoint-8000`) is in one the later job started at 12:38Z.
+  Between the two commits MAD's code, patches and pins did not change (the setup step gained NeuSpeech's evaluation
+  data). Training in the later job took 4 h 33 min to 4 h 46 min per seed, the test passes about 1.5 h.
+- **Node-hours**: at most 32.7 of the approved 77 for both, failed setup attempts included (the sum of the jobs'
+  wall-clock times on `a100x8-lp`, queued time after preemptions included).
+- The values, with their controls and per-seed spread, are on [`results/README.md`](../../results/README.md); the
+  records under `results/listening_meg/neuspeech_megmasc_story/` and `results/listening_meg/mad_megmasc_story/` hold
+  every per-seed value.

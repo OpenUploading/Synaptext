@@ -37,7 +37,9 @@
 #   bench_resolve_lock FAMILY ENV PYTHON [UV-PIP-ARG...]
 #                                       `setup.sh lock`: resolve families/FAMILY/lock/ENV.in afresh in a scratch env
 #                                       and write the result to lock/ENV.txt (a maintainer step: it rewrites a file in
-#                                       this checkout; `synaptext measure` never calls it)
+#                                       this checkout; `synaptext measure` never calls it). A family script other
+#                                       than setup.sh sets SYNAPTEXT_SETUP_SCRIPT to its name, which the lock file's
+#                                       header and the closing message then give
 #
 # Exit codes of every families/<family>/setup.sh (the same as the synaptext CLI's): 0 done; 1 failed (with --check: not
 # done); 2 usage; 3 this machine cannot do it (missing tool, disk floor, no home directory); 4 a download
@@ -218,9 +220,9 @@ bench_resolve_lock() {   # family env python uv-pip-args...: lock/<env>.in -> lo
   nice -n 10 uv pip install -q --python "$scratch/bin/python" --index-url "$PYPI_INDEX" "$@" -r "$dir/$env.in" >&2 \
     || bench_die 1 "uv pip install -r lock/$env.in failed"
   { echo "# uv pip freeze of envs/$env (python $("$scratch/bin/python" -c 'import platform; print(platform.python_version())')), $(date -u +%FT%TZ)"
-    echo "# rebuild: bash families/$family/setup.sh env <experiment>; re-resolve: setup.sh lock <experiment>   (direct pins and why: lock/$env.in)"
+    echo "# rebuild: bash families/$family/${SYNAPTEXT_SETUP_SCRIPT:-setup.sh} env <experiment>; re-resolve: ${SYNAPTEXT_SETUP_SCRIPT:-setup.sh} lock <experiment>   (direct pins and why: lock/$env.in)"
     uv pip freeze --python "$scratch/bin/python"; } > "$lock.new" || bench_die 1 "uv pip freeze of $scratch failed"
   mv -- "$lock.new" "$lock"
   rm -rf -- "${scratch:?}"
-  bench_log "wrote lock/$env.txt ($(grep -vc '^#' "$lock") packages); review the diff, then run setup.sh env"
+  bench_log "wrote lock/$env.txt ($(grep -vc '^#' "$lock") packages); review the diff, then run ${SYNAPTEXT_SETUP_SCRIPT:-setup.sh} env"
 }

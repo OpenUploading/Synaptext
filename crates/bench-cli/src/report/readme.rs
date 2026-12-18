@@ -284,8 +284,8 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page, published: Option<&super
             let _ = write!(
                 s,
                 "Each row is one experiment's headline value (the dot) against the strongest of the controls we ran \
-                 on the same split (the ring): the highest of chance, a permutation null, or the same model given \
-                 noise, zero or shuffled input, so the ring is the best score with the brain signal removed or \
+                 on the same split (the ring): the highest of chance, a permutation null, a random test reference as \
+                 the prediction, or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or \
                  scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of \
                  the ring, the more the decoder draws on the brain signal. All rows share one axis, {}, higher is \
                  better.",
@@ -619,8 +619,8 @@ mod tests {
             control we ran on the same split, with the difference; every control is in the detail figure and the \
             table below.\" src=\"docs/figures/results.svg\">\n</picture>\n\n\
             Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the \
-            same split (the ring): the highest of chance, a permutation null, or the same model given noise, zero or \
-            shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at \
+            same split (the ring): the highest of chance, a permutation null, a random test reference as the prediction, \
+            or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at \
             the right is the dot minus the ring: the further the dot is to the right of the ring, the more the \
             decoder draws on the brain signal. All rows share one axis, 0 to 1, higher is better.\n\n\
             Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
@@ -728,7 +728,7 @@ mod tests {
         let Some(at) = s.find(super::super::published::START) else { panic!("no published block in README.md") };
         let (measured, published) = s.split_at(at);
         super::super::dashboard::tests::assert_measured_only(measured, &[]);
-        assert!(published.contains("not measured by Synaptext (7 values)"), "{published}");
+        assert!(published.contains("quoted from the papers (7 values)"), "{published}");
         let rows: Vec<&str> = published.lines().filter(|l| l.contains("| published: [")).collect();
         assert_eq!(rows.len(), 7, "{published}");
         for r in rows {
