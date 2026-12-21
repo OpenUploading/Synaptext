@@ -62,8 +62,8 @@ authors also wrote work that Synaptext runs, compares with, or does not run.
   GitHub account.
 - Wang and Ji's README (note of 29 June 2024) thanks Yang and Jo et al. for finding the evaluation
   problem that E2.2 to E2.4 examine.
-- Oiwi Parker Jones, an author of MEG-XL and LibriBrain (E4.1 to E4.3) and of Beam + fill (E4.15,
-  not yet run), collaborates with the survey authors on current work. He is also a co-author of
+- Oiwi Parker Jones, an author of MEG-XL and LibriBrain (E4.1 to E4.3), of SimpleB2T and its synthetic
+  timing test (used in E4.12) and of Beam + fill (E4.15, not yet run), collaborates with the survey authors on current work. He is also a co-author of
   NeuGPT with Yang, Duan and Chin-Teng Lin.
 - Survey authors wrote DeWave, BELT and BELT-2 (Duan, Lin) and NeuSpeech, MAD and NeuGPT (Yang, Duan;
   Lin also for NeuGPT). E4.13 and E4.14 run NeuSpeech's and MAD's code from the NeuSpeech GitHub

@@ -1,0 +1,101 @@
+# E4.12 (synthetic-input timing control for MEG-XL's word retrieval, and an independent word decoder; families/
+# listening_meg/SPEC.md "E4.12"): the stages after node setup, run by families/listening_meg/azure_e412.sh as
+# `synaptext pipeline run pipeline/pipelines/e412.toml`. Format: crates/bench-cli/README.md, `synaptext pipeline`.
+# Stage names are the markers in $SYNAPTEXT_RUNS/_azure/. Cards: six MEG-XL trainings (one per card) and SimpleB2T's
+# three seeds one after another on a seventh; the eighth stays free.
+description = "E4.12: E4.3's prepare and the export on CPU, MEG-XL on joint and isolated synthetic input (3 seeds each), SimpleB2T on E4.3's windows (3 seeds), CPU aggregate"
+
+[[run_id]]
+name = "R412"             # $SYNAPTEXT_RUNS/_azure/e412_run_id: R412=<UTC stamp>-e412
+file = "e412_run_id"
+tag = "e412"
+
+# As megxl.toml: upstream with zero epochs fills the preprocessing cache (0.1-40 Hz, 50 Hz) and the T5 embedding
+# cache. No model is trained.
+[[stage]]
+name = "e43-prepare"
+command = ["{core_python}", "-m", "families.listening_meg.run_megxl", "--stage", "prepare", "--device", "cpu"]
+
+# CPU: E4.3's word windows, split and targets for SimpleB2T, and the model-free timing-cue check (cue.json). Trains
+# nothing. Its splits must equal E4.3's record seed by seed, or it stops.
+[[stage]]
+name = "e412-export"
+needs = ["e43-prepare"]
+command = ["{core_python}", "-m", "families.listening_meg.run_e412", "--part", "export", "--device", "cpu"]
+
+# MEG-XL fine-tuned and tested on synthetic input, one seed per card. E412_EXTRA: extra run_e412 arguments for these
+# six (e.g. --grad-ckpt). A seed cut off by a preemption continues from upstream's checkpoint_latest.pt.
+[[stage]]
+name = "e412-joint-42"
+needs = ["e43-prepare"]
+experiment = "E4.12"
+args = ["--part", "megxl", "--input", "joint", "--seeds", "42", "--resume", "{run_id:R412}"]
+extra_args_env = "E412_EXTRA"
+
+[[stage]]
+name = "e412-joint-43"
+needs = ["e43-prepare"]
+experiment = "E4.12"
+args = ["--part", "megxl", "--input", "joint", "--seeds", "43", "--resume", "{run_id:R412}"]
+extra_args_env = "E412_EXTRA"
+start_delay_s = 60
+
+[[stage]]
+name = "e412-joint-44"
+needs = ["e43-prepare"]
+experiment = "E4.12"
+args = ["--part", "megxl", "--input", "joint", "--seeds", "44", "--resume", "{run_id:R412}"]
+extra_args_env = "E412_EXTRA"
+start_delay_s = 120
+
+[[stage]]
+name = "e412-isolated-42"
+needs = ["e43-prepare"]
+experiment = "E4.12"
+args = ["--part", "megxl", "--input", "isolated", "--seeds", "42", "--resume", "{run_id:R412}"]
+extra_args_env = "E412_EXTRA"
+start_delay_s = 180
+
+[[stage]]
+name = "e412-isolated-43"
+needs = ["e43-prepare"]
+experiment = "E4.12"
+args = ["--part", "megxl", "--input", "isolated", "--seeds", "43", "--resume", "{run_id:R412}"]
+extra_args_env = "E412_EXTRA"
+start_delay_s = 240
+
+[[stage]]
+name = "e412-isolated-44"
+needs = ["e43-prepare"]
+experiment = "E4.12"
+args = ["--part", "megxl", "--input", "isolated", "--seeds", "44", "--resume", "{run_id:R412}"]
+extra_args_env = "E412_EXTRA"
+start_delay_s = 300
+
+# SimpleB2T's isolated decoder on E4.3's exported windows; the seeds one after another, so they hold one card.
+[[stage]]
+name = "e412-simpleb2t-42"
+needs = ["e412-export"]
+experiment = "E4.12"
+args = ["--part", "simpleb2t", "--seeds", "42", "--resume", "{run_id:R412}"]
+
+[[stage]]
+name = "e412-simpleb2t-43"
+needs = ["e412-simpleb2t-42"]
+experiment = "E4.12"
+args = ["--part", "simpleb2t", "--seeds", "43", "--resume", "{run_id:R412}"]
+
+[[stage]]
+name = "e412-simpleb2t-44"
+needs = ["e412-simpleb2t-43"]
+experiment = "E4.12"
+args = ["--part", "simpleb2t", "--seeds", "44", "--resume", "{run_id:R412}"]
+
+# The CPU aggregate pass: trains nothing; re-scores E4.3's 100% seeds (the real condition, from E4.3's state, mounted
+# read-only: E43_RUN, set by azure_e412.sh), reads the nine finished seeds and writes the one record.
+[[stage]]
+name = "e412"
+needs = ["e412-export", "e412-joint-42", "e412-joint-43", "e412-joint-44", "e412-isolated-42", "e412-isolated-43",
+         "e412-isolated-44", "e412-simpleb2t-44"]
+command = ["{core_python}", "-m", "families.listening_meg.run_e412", "--device", "cpu", "--resume", "{run_id:R412}",
+           "--e43-run", "{env:E43_RUN}"]

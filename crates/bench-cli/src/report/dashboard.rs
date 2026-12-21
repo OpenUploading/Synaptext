@@ -894,6 +894,7 @@ pub(super) mod tests {
             method_url: None,
             test_time: None,
             caveat: None,
+            missing: None,
             no_primary: None,
             measured: 0.6,
             spread: Some(0.01),

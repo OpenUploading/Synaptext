@@ -1,0 +1,15 @@
+# envs/listening_meg_sb2t: SimpleB2T's isolated decoder for E4.12, neural-processing-lab/SimpleB2T@51ef953
+# (committed 2026-10-01). Its requirements.txt pins every package; we keep the pins of what sb2t_train.py imports
+# (the model, its vendor/ layers and the loss: torch, torchvision, x-transformers, pydantic, numpy) and of h5py, which
+# hpo_launch.py imports. Left out: the notebooks (jupyterlab, nbclient, matplotlib), the language-model decoding
+# (transformers, tokenizers, accelerate, sentencepiece, huggingface-hub), PNPL's data loading (pnpl, mne, pandas,
+# scipy, scikit-learn) and pytest: E4.12 reads E4.3's exported windows instead. torch is the +cu124 build of the pinned
+# 2.5.1 (SimpleB2T names no CUDA build). lock/listening_meg_sb2t.txt is resolved from this file on a node with
+# `setup.sh lock E4.12` (resolved in the precheck job great_whale_rlmpsvd1gj, 2026-12-16; sha256 0ec241b8a439152b...).
+# torchvision's +cu124 wheels are on their own page (TORCHVISION_CU124_LINKS in setup.sh).
+torch==2.5.1+cu124
+torchvision==0.20.1+cu124
+x-transformers==1.43.4
+pydantic==2.10.6
+numpy==2.2.6
+h5py==3.12.1

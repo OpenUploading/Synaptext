@@ -108,6 +108,9 @@ null = "the saved test predictions circularly shifted against the labels by 1,00
 [experiment."E4.3"]
 method = "MEG-XL word retrieval (Jayalath & Parker Jones 2026)"
 null = "the test words permuted across test samples, the predictions fixed, 1,000 times"
+[experiment."E4.12"]
+method = "MEG-XL (Jayalath & Parker Jones 2026) on the synthetic timing test of SimpleB2T (Jayalath & Parker Jones, arXiv 2609.40359), and SimpleB2T's one-window decoder"
+null = "the test words permuted across test samples, the predictions fixed, 1,000 times per seed and condition"
 [experiment."E4.4"]
 method = "brainmagick segment retrieval, MEG (Défossez et al. 2023)"
 null = "the true segment labels permuted across test samples, the saved probabilities fixed, 1,000 times per seed"

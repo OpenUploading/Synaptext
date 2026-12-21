@@ -1,0 +1,89 @@
+diff --git a/brainstorm/data/libribrain_word_aligned_dataset.py b/brainstorm/data/libribrain_word_aligned_dataset.py
+index 523c415..c7044eb 100644
+--- a/brainstorm/data/libribrain_word_aligned_dataset.py
++++ b/brainstorm/data/libribrain_word_aligned_dataset.py
+@@ -121,7 +121,16 @@ class LibriBrainWordAlignedDataset(Dataset):
+         baseline_duration: float = 0.5,
+         clip_range: tuple = (-5, 5),
+         allow_incomplete_segments: bool = False,
++        synthetic_input: Optional[str] = None,
++        synthetic_seed: int = 0,
+     ):
++        # Bench patch megxl_02_synthetic_input (E4.12, families/listening_meg/SPEC.md): with synthetic_input "joint"
++        # or "isolated", each word window is cut from a synthetic signal unrelated to the stimulus instead of the MEG
++        # (families/listening_meg/synthetic_windows.py); the windows' sample bounds and the per-window processing
++        # below stay as they are. None (the default) leaves the dataset unchanged.
++        self.synthetic_input = synthetic_input
++        self.synthetic_seed = int(synthetic_seed)
++        self._synthetic_fresh = frozenset()
+         self.data_root = Path(data_root)
+         self.segment_length = segment_length
+         self.subsegment_duration = subsegment_duration
+@@ -638,6 +647,11 @@ class LibriBrainWordAlignedDataset(Dataset):
+         """Return total number of segments across all recordings."""
+         return len(self.segment_index)
+ 
++    def set_synthetic_fresh_indices(self, indices) -> None:
++        """Bench patch megxl_02_synthetic_input: global segment indices (the training split) whose synthetic signal is
++        drawn anew on every access; every other segment keeps one signal, seeded by synthetic_seed and the segment."""
++        self._synthetic_fresh = frozenset(int(i) for i in indices)
++
+     def __getitem__(self, idx: int) -> Dict[str, Any]:
+         """
+         Get a single word-aligned segment.
+@@ -672,13 +686,26 @@ class LibriBrainWordAlignedDataset(Dataset):
+         subsegments = []
+         sensor_types = rec['sensor_types']
+ 
+-        for word_info in word_group:
++        synthetic = None
++        if self.synthetic_input is not None:
++            # Bench patch megxl_02_synthetic_input: the same sample bounds as below, a synthetic signal in place of
++            # the MEG, then the same per-window processing (baseline, robust scaling, clipping).
++            from families.listening_meg.synthetic_windows import segment_seed, synthetic_subsegments
++            bounds = [(int(w['window_start'] * sfreq), int(w['window_end'] * sfreq)) for w in word_group]
++            n_channels = len(rec['filtered_channels']) if rec["use_original"] else int(h5_file["data"].shape[0])
++            seed = (int(torch.randint(0, 2**62, ()).item()) if idx in self._synthetic_fresh
++                    else segment_seed(self.synthetic_seed, rec_idx, group_idx))
++            synthetic = synthetic_subsegments(self.synthetic_input, bounds, n_channels, seed)
++
++        for k, word_info in enumerate(word_group):
+             # Convert time to samples
+             start_sample = int(word_info['window_start'] * sfreq)
+             end_sample = int(word_info['window_end'] * sfreq)
+ 
+             # Load raw MEG data for this window
+-            if rec["use_original"]:
++            if synthetic is not None:
++                meg_subsegment = synthetic[k]
++            elif rec["use_original"]:
+                 all_data = h5_file["data"][:, start_sample:end_sample]
+                 ch_names = h5_file.attrs['channel_names'].split(', ')
+                 filtered_indices = [i for i, ch in enumerate(ch_names) if ch in rec['filtered_channels']]
+diff --git a/brainstorm/evaluate_criss_cross_word_classification.py b/brainstorm/evaluate_criss_cross_word_classification.py
+index 8aa407d..3941f62 100644
+--- a/brainstorm/evaluate_criss_cross_word_classification.py
++++ b/brainstorm/evaluate_criss_cross_word_classification.py
+@@ -2310,6 +2310,9 @@ def main(cfg: DictConfig):
+             target_sfreq=cfg.data.target_sfreq,
+             max_channel_dim=max_channel_dim,
+             allow_incomplete_segments=True,
++            # Bench patch megxl_02_synthetic_input (E4.12): off unless data.synthetic_input is given
++            **({"synthetic_input": cfg.data.synthetic_input, "synthetic_seed": int(cfg.data.get("synthetic_seed", 0))}
++               if cfg.data.get("synthetic_input") else {}),
+         )
+ 
+         logger.info(f"Total segments across all sessions: {len(full_dataset)}")
+@@ -2365,6 +2368,12 @@ def main(cfg: DictConfig):
+         logger.info(f"  Skipped incomplete train segments: {skipped_incomplete_train}")
+ 
+         # Create subset datasets
++        if cfg.data.get("synthetic_input"):
++            # Bench patch megxl_02_synthetic_input (E4.12): training segments draw a new synthetic signal on every
++            # access; validation and test segments keep one fixed signal each (seeded by the segment).
++            full_dataset.set_synthetic_fresh_indices(train_indices)
++            logger.info(f"Synthetic input: {cfg.data.synthetic_input} (seed {cfg.data.get('synthetic_seed', 0)}); "
++                        f"{len(train_indices)} training segments regenerated on every access")
+         train_dataset_full = torch.utils.data.Subset(full_dataset, train_indices)
+         val_dataset = torch.utils.data.Subset(full_dataset, val_indices)
+         test_dataset = torch.utils.data.Subset(full_dataset, test_indices)

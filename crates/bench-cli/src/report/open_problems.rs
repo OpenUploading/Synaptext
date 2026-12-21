@@ -75,6 +75,7 @@ fn on_input(k: Kind) -> bool {
             | Kind::Shuffled
             | Kind::TimeShifted
             | Kind::NoiseTrained
+            | Kind::TimingOnly
             | Kind::ShuffledLabels
             | Kind::Substitute
     )
@@ -111,11 +112,14 @@ pub fn open(r: &Row) -> String {
         .filter(|o| o.is_total())
         .map(|o| format!(" Its {} control gave no output (0 samples).", o.kind.word()))
         .collect();
-    if r.controls.is_empty() && !silent.is_empty() {
-        return format!("No control gave a value to compare with.{silent}");
-    }
+    let missing = r.missing.map(|k| format!(" No {} control has been run for it yet.", k.word())).unwrap_or_default();
     let caveat = r.caveat.as_ref().map(|c| format!(" {c}")).unwrap_or_default();
-    format!("{}{silent}{caveat}", open_by_value(r))
+    let by_value = if r.controls.is_empty() && !silent.is_empty() {
+        "No control gave a value to compare with.".into()
+    } else {
+        open_by_value(r)
+    };
+    format!("{by_value}{silent}{missing}{caveat}")
 }
 
 fn open_by_value(r: &Row) -> String {
@@ -146,17 +150,25 @@ pub enum Standing {
     NoInputControl,
 }
 
-/// One experiment's standing (its rows in the figure).
+/// Whether the row was run with a control on its input.
+fn has_input(r: &Row) -> bool {
+    r.controls.iter().any(|(k, _)| on_input(*k))
+}
+
+/// Whether the row is separated from every input control it needs: those it was run with, and none is `missing`.
+fn cleared(r: &Row) -> bool {
+    has_input(r) && r.missing.is_none() && !split(r).1.iter().any(|(k, _)| on_input(*k))
+}
+
+/// One experiment's standing (its rows in the figure). A row that lacks an input control it needs (`missing` in
+/// pipeline/figure.toml) does not make its experiment separated.
 pub fn standing<'a>(rows: impl IntoIterator<Item = &'a Row>) -> Standing {
     let mut any_input = false;
     for r in rows {
-        let (_, not) = split(r);
-        if r.controls.iter().any(|(k, _)| on_input(*k)) {
-            any_input = true;
-            if !not.iter().any(|(k, _)| on_input(*k)) {
-                return Standing::Separated;
-            }
+        if cleared(r) {
+            return Standing::Separated;
         }
+        any_input |= has_input(r);
     }
     if any_input {
         Standing::NotSeparated
@@ -224,8 +236,19 @@ pub fn reference_note(rows: &[Row]) -> String {
     format!(" ({n} of {m} {q} separated from {their} reference: {refs})")
 }
 
-/// Three lines naming the experiments by their standing, each with its [`reference_note`]; a line with none is
-/// left out.
+/// ", 2 of 3 quantities": how many of an experiment's quantities with an input control are separated from every input
+/// control they need, where some are and some are not.
+fn cleared_note(rows: &[Row]) -> String {
+    let (k, n) = (rows.iter().filter(|r| cleared(r)).count(), rows.iter().filter(|r| has_input(r)).count());
+    if k == 0 || k == n {
+        String::new()
+    } else {
+        format!(", {k} of {n} quantities")
+    }
+}
+
+/// Three lines naming the experiments by their standing, each with its [`cleared_note`] and [`reference_note`]; a line
+/// with none is left out.
 fn summary(f: &Figure) -> String {
     let mut by: [Vec<String>; 3] = Default::default();
     for p in f.families.iter().flat_map(|fam| &fam.panels).filter(|p| !p.rows.is_empty()) {
@@ -234,12 +257,12 @@ fn summary(f: &Figure) -> String {
             Standing::NoInputControl => 1,
             Standing::Separated => 2,
         };
-        by[i].push(format!("{}{}", p.name, reference_note(&p.rows)));
+        by[i].push(format!("{}{}{}", p.name, cleared_note(&p.rows), reference_note(&p.rows)));
     }
     let heads = [
-        "No quantity separated from the same model given noise, zero or shuffled input",
-        "No noise, zero or shuffled input control run yet",
-        "At least one quantity separated from every noise, zero or shuffled input control run",
+        "No quantity separated from every input control it needs (noise, zero, shuffled or timing-only input)",
+        "No input control run yet",
+        "At least one quantity separated from every input control run for it",
     ];
     let mut s = String::new();
     for (head, names) in heads.iter().zip(&by) {
@@ -329,6 +352,7 @@ mod tests {
             method_url: None,
             test_time: None,
             caveat: None,
+            missing: None,
             no_primary: None,
             measured,
             spread,
@@ -511,6 +535,31 @@ mod tests {
         assert_eq!(standing([&not, &sep]), Standing::Separated);
         assert_eq!(standing([&stat]), Standing::NoInputControl);
         assert_eq!(standing([&stat, &not]), Standing::NotSeparated);
+        // E4.3: 100% of training scores no higher than timing-only input; 13% needs that control and was not given it,
+        // so it does not make the experiment separated.
+        let full = row(Direction::Higher, 0.617, Some(0.002), &[(Kind::Noise, 0.2), (Kind::TimingOnly, 0.634)]);
+        let mut part = row(Direction::Higher, 0.56, Some(0.013), &[(Kind::Noise, 0.2)]);
+        assert_eq!(standing([&full, &part]), Standing::Separated);
+        part.missing = Some(Kind::TimingOnly);
+        assert_eq!(
+            open(&part),
+            "Separated from every control listed here. No timing-only control has been run for it yet."
+        );
+        assert_eq!(open(&full), "Not yet separated from its timing-only control; separated from its noise control.");
+        assert_eq!(standing([&full, &part]), Standing::NotSeparated);
+        assert_eq!(cleared_note(&[full.clone(), part.clone()]), "");
+        // E4.12: one decoder's rows are clear of their input controls, the other's is not.
+        assert_eq!(cleared_note(&[full, sep.clone(), sep.clone()]), ", 2 of 3 quantities");
+        assert_eq!(cleared_note(&[sep, stat]), "");
+        // Every control without output: the control the row lacks and its caveat are still named.
+        part.controls.clear();
+        part.no_output = vec![figure::NoOutput { kind: Kind::Noise, silent: 1, of: 1 }];
+        part.caveat = Some("One caveat.".into());
+        assert_eq!(
+            open(&part),
+            "No control gave a value to compare with. Its noise control gave no output (0 samples). No timing-only \
+             control has been run for it yet. One caveat."
+        );
     }
 
     #[test]

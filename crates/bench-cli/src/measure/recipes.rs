@@ -58,7 +58,7 @@ pub fn run_end_to_end(id: &str) -> Option<(&'static str, &'static str)> {
 /// Experiments a family script covers but that `synaptext measure` cannot finish yet, or that have no measured value
 /// for it to finish with (E4.10), with the reason. Checked before the status, so an experiment here stays not wired
 /// when its status leaves `planned`.
-pub const NOT_FINISHABLE: [(&str, &str); 9] = [
+pub const NOT_FINISHABLE: [(&str, &str); 10] = [
     (
         "E4.4",
         "`synaptext run E4.4` runs `--stage all` (train, then eval), which needs the preprocessing and wav2vec feature \
@@ -86,6 +86,13 @@ pub const NOT_FINISHABLE: [(&str, &str); 9] = [
         "E4.10 is a memory probe for E4.3 with no published value: its smoke run reports the training peak only, and \
          `synaptext measure` ends in a measured value compared with a published one. `setup.sh prepare E4.10`, then \
          `synaptext run E4.10`, runs the probe itself",
+    ),
+    (
+        "E4.12",
+        "`synaptext run E4.12` runs one part of it (--part megxl or simpleb2t) and stops when no part is named: the \
+         experiment is the stages of pipeline/pipelines/e412.toml (E4.3's prepare, the window export, nine trainings and \
+         a CPU aggregate), and the aggregate re-scores E4.3's saved test predictions. `synaptext measure` has no step \
+         that runs an experiment's prerequisites first, and E4.12 has no published value to compare with",
     ),
     (
         "E5.2",
@@ -414,7 +421,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let cfg = Config::load(&Paths::for_tests(repo, tmp.path().to_path_buf())).unwrap();
         let ids: Vec<&str> = NOT_FINISHABLE.iter().map(|(id, _)| *id).collect();
-        assert_eq!(ids, ["E4.4", "E4.5", "E4.6", "E4.10", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]);
+        assert_eq!(ids, ["E4.4", "E4.5", "E4.6", "E4.10", "E4.12", "E5.2", "E5.3", "E5.4", "E5.5", "E5.6"]);
         for (id, why) in NOT_FINISHABLE {
             let mut e = cfg.experiment(id).unwrap().clone();
             e.status = "ready".into();

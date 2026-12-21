@@ -114,6 +114,8 @@ struct RowSpec {
     test_time: Option<String>,
     /// This row's caveat (overrides the panel's).
     caveat: Option<String>,
+    /// A control this row needs, because another quantity of the same model was given it, and that has not been run.
+    missing: Option<Kind>,
     /// Why the row has no value for its primary control, when the reason is not that the control was never run.
     no_primary: Option<String>,
     record: Option<String>,
@@ -398,6 +400,9 @@ pub enum Kind {
     /// The same model given its input shifted in time against the target (E10.2: the neural signal against the audio).
     TimeShifted,
     NoiseTrained,
+    /// The same model trained and tested on a synthetic signal with no brain activity that keeps the timing of the
+    /// words in the input (E4.12: neighbouring word windows share their samples, as in the recording).
+    TimingOnly,
     /// The same model trained on shuffled labels.
     ShuffledLabels,
     Constant,
@@ -421,6 +426,7 @@ impl Kind {
             Kind::Shuffled => "shuffled",
             Kind::TimeShifted => "time-shifted",
             Kind::NoiseTrained => "noise-trained",
+            Kind::TimingOnly => "timing-only",
             Kind::ShuffledLabels => "shuffled-label",
             Kind::Constant => "constant",
             Kind::Substitute => "substitute",
@@ -439,6 +445,7 @@ impl Kind {
             Kind::Shuffled => "shuffled input",
             Kind::TimeShifted => "input shifted in time",
             Kind::NoiseTrained => "trained and tested on noise",
+            Kind::TimingOnly => "trained and tested on a synthetic signal with the word timing",
             Kind::ShuffledLabels => "trained on shuffled labels",
             Kind::Constant => "constant prediction",
             Kind::Substitute => "another story's responses",
@@ -495,6 +502,8 @@ pub struct Row {
     pub test_time: Option<String>,
     /// What the controls run so far leave untested (`caveat` in pipeline/figure.toml), in full sentences.
     pub caveat: Option<String>,
+    /// A control the row needs and does not have (`missing` in pipeline/figure.toml).
+    pub missing: Option<Kind>,
     /// Why the primary control has no value here (`no_primary` in pipeline/figure.toml); None: it was not run.
     pub no_primary: Option<String>,
     pub measured: f64,
@@ -540,6 +549,7 @@ impl NoOutput {
 
 /// One control as text: "noise 0.0066", "noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples)", or for a
 /// control with no output at all, "noise: no output (0 samples)". Never a number where there was no output.
+/// Then a control the row needs and lacks, "timing-only not yet run", and the controls that gave no output.
 fn control_entries(r: &Row, glue: &str) -> Vec<String> {
     let mut out: Vec<String> = r
         .controls
@@ -554,6 +564,7 @@ fn control_entries(r: &Row, glue: &str) -> Vec<String> {
             }
         })
         .collect();
+    out.extend(r.missing.map(|k| [k.word(), "not", "yet", "run"].join(glue)));
     out.extend(r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text));
     out
 }
@@ -946,6 +957,9 @@ fn panel(
                 bail!("{}: a `caveat` is one line of full sentences, ending in a full stop", what());
             }
         }
+        if let Some(k) = rs.missing.filter(|k| rs.controls.iter().any(|c| c.kind == *k)) {
+            bail!("{}: `missing` names its {} control, which the row has", what(), k.word());
+        }
         let (dir, tag) = match &rs.record {
             Some(d) => (d.as_str(), rs.tag.as_deref()),
             None => (ps.record.as_str(), ps.tag.as_deref()),
@@ -1064,6 +1078,7 @@ fn panel(
             method_url: ps.method_url.clone(),
             test_time: rs.test_time.clone().or_else(|| ps.test_time.clone()),
             caveat,
+            missing: rs.missing,
             no_primary: rs.no_primary.clone(),
             measured,
             spread,
@@ -1240,6 +1255,7 @@ pub fn controls_text_except(r: &Row, except: Option<Kind>) -> String {
     let mut rest = r.clone();
     rest.controls.retain(|(c, _)| *c != k);
     rest.no_output.retain(|o| o.kind != k);
+    rest.missing = rest.missing.filter(|m| *m != k);
     controls_text(&rest)
 }
 
@@ -1299,7 +1315,7 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
         "Every row shares one axis, {}, with higher better. The dot is our measured value. The ring is the best \
                    score we got with the brain signal removed or scrambled, the strongest of the controls we ran on the \
                    same split (chance, a permutation null, a prediction made without the recording, or the model \
-                   given noise, zero, shuffled or another recording's input or trained on noise). \
+                   given noise, zero, shuffled or another recording's input or trained on noise or a synthetic signal). \
                    The number at the right is the dot minus the ring, and \"vs\" names that control. The rows use \
                    different metrics, so their differences do not compare with each other.",
         axis_words(headline_axis(fig).0)
@@ -1458,7 +1474,7 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
          filled dot is our measured value and the ring is the strongest of the controls we ran on the same split, the \
          best score with the brain signal removed or scrambled: the one with the highest value among them, chance \
          included (chance, a permutation null, a prediction made without the recording, or the model given noise, zero, \
-         shuffled or another recording's input or trained on noise, as each experiment ran them). A line joins the two, and the number at the right \
+         shuffled or another recording's input or trained on noise or a synthetic signal, as each experiment ran them). A line joins the two, and the number at the right \
          is the measured value minus that control, with the control's kind. Every measured quantity with all its \
          controls is in the detail figure, {DETAIL_LIGHT}.",
         plural(drawn, "experiment", "experiments"),
@@ -1795,6 +1811,22 @@ fn mark(k: Kind, x: f64, cy: f64) -> String {
             n(cy + 3.4)
         ),
         Kind::NoiseTrained => format!(r#"<circle class="k" cx="{}" cy="{}" r="{}"/>"#, n(x), n(cy), n(r)),
+        // A clock: the noise-trained circle with a hand.
+        Kind::TimingOnly => format!(
+            r#"<path class="k" d="M{} {}A{r} {r} 0 1 0 {} {}A{r} {r} 0 1 0 {} {}M{} {}L{} {}L{} {}"/>"#,
+            n(x - r),
+            n(cy),
+            n(x + r),
+            n(cy),
+            n(x - r),
+            n(cy),
+            n(x),
+            n(cy - r),
+            n(x),
+            n(cy),
+            n(x + r * 0.6),
+            n(cy)
+        ),
         // The null's diamond with a bar across it.
         Kind::NullSentence => format!(
             r#"<polygon class="k" points="{},{} {},{} {},{} {},{}"/><line class="k" x1="{}" y1="{}" x2="{}" y2="{}"/>"#,
@@ -1941,7 +1973,7 @@ fn end_label(x: f64) -> String {
     }
 }
 
-/// One measured quantity: label, metric and direction; the strip on the metric's scale; the measured value and,
+/// One measured quantity: label (wrapped when long), metric and direction; the strip on the metric's scale; the measured value and,
 /// under it, the controls (wrapped to more lines when needed). Returns the y the next row starts at.
 fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let cy = y + 8.0;
@@ -1967,14 +1999,23 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     );
     let _ = writeln!(s, r#"<g class="row">"#);
     let _ = writeln!(s, "<title>{}</title>", esc(&tip));
-    let label = esc(&fit(&r.label, 10.5, LABEL_W));
-    let _ = writeln!(s, r#"<text class="r" x="{}" y="{}">{label}</text>"#, n(MARGIN), n(cy + 3.5));
+    // A long label takes more lines: the figure has every quantity, so none is cut.
+    let label = wrap(&r.label, 10.5, LABEL_W);
+    for (i, l) in label.iter().enumerate() {
+        let ly = cy + 3.5 + ROW_LINE * i as f64;
+        let _ = writeln!(s, r#"<text class="r" x="{}" y="{}">{}</text>"#, n(MARGIN), n(ly), esc(l));
+    }
     let direction = match r.direction {
         Direction::Higher => "higher is better",
         Direction::Lower => "lower is better, axis reversed",
     };
     let sub = esc(&fit(&format!("{} · {direction}", r.metric), 8.5, LABEL_W));
-    let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{sub}</text>"#, n(MARGIN), n(cy + 3.5 + ROW_LINE));
+    let _ = writeln!(
+        s,
+        r#"<text class="ax" x="{}" y="{}">{sub}</text>"#,
+        n(MARGIN),
+        n(cy + 3.5 + ROW_LINE * label.len() as f64)
+    );
     // The axis, its quarter ticks and its ends.
     let _ = writeln!(
         s,
@@ -2022,7 +2063,7 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let _ = writeln!(s, r#"<text class="v" x="{}" y="{}">{}</text>"#, n(VALUES_X), n(cy + 3.5), esc(&measured_text(r)));
     // Lines break between controls, never inside one: each name and its value are joined by a no-break space.
     let mut glued = control_entries(r, "\u{a0}");
-    glued.truncate(r.controls.len());
+    glued.truncate(r.controls.len() + usize::from(r.missing.is_some()));
     let mut lines = if glued.is_empty() { Vec::new() } else { wrap(&glued.join(" · "), 8.5, VALUES_W) };
     for (i, l) in lines.iter().enumerate() {
         let ly = cy + 3.5 + ROW_LINE * (i + 1) as f64;
@@ -2036,7 +2077,7 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
         let _ = writeln!(s, r#"<text class="ax" x="{}" y="{}">{}</text>"#, n(VALUES_X + 12.0), n(ly), esc(&o.text()));
     }
     s.push_str("</g>\n");
-    y + 8.0 + ROW_LINE * (lines.len().max(1) as f64 + 1.0)
+    y + 8.0 + ROW_LINE * (lines.len().max(label.len()) as f64 + 1.0)
 }
 
 /// A coordinate with at most one decimal, never "-0".
@@ -2106,6 +2147,7 @@ mod tests {
             method_url: None,
             test_time: None,
             caveat: None,
+            missing: None,
             no_primary: None,
             measured,
             spread,
@@ -2118,6 +2160,23 @@ mod tests {
             no_output: vec![],
             above_null: None,
         }
+    }
+
+    /// The detail figure has every quantity, so a long label takes a second line instead of losing its end, and the
+    /// row grows by that line.
+    #[test]
+    fn a_long_label_wraps_in_the_detail_figure() {
+        let height = |label: &str| {
+            let mut s = String::new();
+            let end = super::row(&mut s, &row(label, Direction::Higher, 0.5, None, &[(Kind::Chance, 0.2)]), 0.0);
+            (s, end)
+        };
+        let (short, a) = height("top-10 of 50");
+        let (long, b) = height("A decoder on MEG (CC BY-NC 4.0, non-commercial) · top-10 of 50");
+        assert_eq!((short.matches(r#"class="r""#).count(), long.matches(r#"class="r""#).count()), (1, 2), "{long}");
+        assert!(long.contains(">A decoder on MEG (CC BY-NC 4.0,</text>"), "{long}");
+        assert!(long.contains(">non-commercial) · top-10 of 50</text>"), "{long}");
+        assert_eq!(b - a, ROW_LINE);
     }
 
     fn figure() -> Figure {
@@ -2549,6 +2608,9 @@ controls = [
         let others = [Kind::Noise, Kind::Zero, Kind::Shuffled, Kind::Null, Kind::NoiseTrained, Kind::ShuffledLabels];
         assert!(others.iter().all(|k| mark(*k, 0.0, 0.0) != shape), "a mark of its own");
         assert!(shape.contains(r#"class="k""#), "the controls' muted ink, like the others");
+        let clock = mark(Kind::TimingOnly, 0.0, 0.0);
+        assert!(clock != shape && others.iter().all(|k| mark(*k, 0.0, 0.0) != clock), "timing-only has its own mark");
+        assert_eq!(Kind::TimingOnly.word(), "timing-only");
     }
 
     /// A negative value (a correlation can be one: E10.2's time-shifted input is about −0.04) moves the axis's lower
@@ -2914,6 +2976,7 @@ paradigm = "listening"
 primary = {{ type = "noise_input", kind = "noise" }}
 test_time = "none (no reference prefix)"
 caveat = "The row's own."
+missing = "timing_only"
 metric = "bleu1"
 direction = "higher"
 measured = "/summary/ar"
@@ -2941,6 +3004,21 @@ controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
         assert_eq!((ar.primary, ar.primary_value()), (Some((ControlType::NoiseInput, Kind::Noise)), None));
         assert_eq!(controls_text_except(ar, Some(Kind::Noise)), controls_text(ar));
         assert_eq!(ar.test_time.as_deref(), Some("none (no reference prefix)"));
+        // A control the row lacks is kept; one it has cannot be missing.
+        assert_eq!((tf.missing, ar.missing), (None, Some(Kind::TimingOnly)));
+        assert_eq!(controls_text(tf), "shuffled 0.200");
+        assert_eq!(controls_text(ar), "shuffled 0.200 · timing-only not yet run");
+        assert_eq!(controls_text_except(ar, Some(Kind::TimingOnly)), "shuffled 0.200");
+        let drawn = detail_svg(&fig, Theme::Light);
+        assert!(drawn.contains("timing-only\u{a0}not\u{a0}yet\u{a0}run"), "{drawn}");
+        // With a control that gave no output, both are drawn, the missing one first and each once.
+        let mut both = ar.clone();
+        both.no_output = vec![NoOutput { kind: Kind::Noise, silent: 1, of: 1 }];
+        assert_eq!(controls_text(&both), "shuffled 0.200 · timing-only not yet run · noise: no output (0 samples)");
+        let mut s = String::new();
+        super::row(&mut s, &both, 0.0);
+        let drawn = s.split_once("</title>").unwrap().1;
+        assert_eq!((drawn.matches("timing-only").count(), drawn.matches("no output").count()), (1, 1), "{drawn}");
         // The panel's caveat, unless the row has its own; one that is not a full sentence is an error.
         assert_eq!(tf.caveat.as_deref(), Some("No control tests the timing."));
         assert_eq!(ar.caveat.as_deref(), Some("The row's own."));
@@ -2948,6 +3026,9 @@ controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
             let e = load(spec_with(r#"{ type = "input_shuffle", kind = "shuffled" }"#, bad)).unwrap_err();
             assert!(format!("{e:#}").contains("a `caveat` is one line of full sentences"), "{bad:?}: {e:#}");
         }
+        let has = spec(r#"{ type = "input_shuffle", kind = "shuffled" }"#).replace("\"timing_only\"", "\"shuffled\"");
+        let e = format!("{:#}", load(has).map(|_| ()).unwrap_err());
+        assert!(e.contains("`missing` names its shuffled control, which the row has"), "{e}");
         // A lower-is-better difference keeps its sign: below the control is negative.
         assert_eq!(signed(0.656 - 0.738), "\u{2212}0.082");
         for (bad, why) in [

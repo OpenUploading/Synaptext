@@ -24,7 +24,8 @@
 # null mean), null_sentence (a permutation null within a smaller group, E9.1: participant and typed
 # sentence), noise / zero / shuffled (that input to the trained model at test time), time_shifted (the input shifted
 # in time against the target, E10.2: the neural signal against the audio), noise_trained (a model trained
-# and tested on noise), shuffled_labels (the same model trained on
+# and tested on noise), timing_only (the same model trained and tested on a synthetic signal with no brain activity whose
+# neighbouring word windows share samples as in the recording, E4.12), shuffled_labels (the same model trained on
 # shuffled labels), constant (always predicts the most frequent class), substitute (another story's responses),
 # random_sentence / random_words (a random test reference, or random words, in place of each prediction, no model:
 # E4.13, E4.14).
@@ -58,6 +59,9 @@
 # test_time: what the model is given at test time besides the neural signal (candidates, a reference prefix).
 # caveat (panel field, a row may override it): what the controls run so far cannot show, in one line of full
 # sentences. results/README.md shows it under the experiment's controls and docs/research.md in its Open column.
+# missing (row field): a control kind that this row needs, because another quantity of the same model was given it, and
+# that has not been run for it. The tables and the detail figure say so, and the row alone does not make its
+# experiment separated in docs/research.md.
 # no_primary (row field): why the row has no value for its primary control, when the reason is not that the control was
 # never run (E5.2's refitted S1: the nulls were scored, the record keeps z only). It replaces the table's "no ... run".
 # rescore = { file, run } (row field): the row's values come from a re-score of its record's saved outputs with no
@@ -431,7 +435,7 @@ paradigm = "listening"
 primary = { type = "noise_input", kind = "noise" }
 method_url = "https://arxiv.org/abs/2602.02494v2"
 test_time = "50 candidate words; the segment's 50 overlapping word windows, read together"
-caveat = "Each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began. No control here tests how much of the score comes from that timing."
+caveat = "Each segment's 50 word windows go to the model together, and the samples that neighbouring windows share show when each word began. Trained and tested on a synthetic signal that keeps these overlaps and holds no brain activity (E4.12), MEG-XL scores as high as on MEG at 100% of training. So the score at 100% does not show that the words were decoded from brain activity. The 13% level has not been given this control. MEG-XL's authors described the same timing cue in another joint decoder (arXiv 2609.40359)."
 record = "listening_meg/megxl_word_retrieval"
 held_out = "segment"
 
@@ -446,6 +450,7 @@ controls = [
   { kind = "chance", at = "/summary/train100/chance" },
   { kind = "null", at = "/summary/train100/label_permutation_null_mean" },
   { kind = "noise", at = "/summary/train100/random_noise_input_mean" },
+  { kind = "timing_only", record = "listening_meg/megxl_synthetic_control", at = "/summary/joint/top10/balanced_mean", note = "MEG-XL trained and tested on synthetic input cut at the MEG windows' bounds, on the same split and seeds (E4.12)" },
 ]
 
 [[panel.row]]
@@ -453,12 +458,67 @@ label = "13% of training · top-10 of 50"
 metric = "balanced_top10_accuracy_retrieval50"
 direction = "higher"
 condition = "train13"
+missing = "timing_only"
 measured = "/summary/train13/balanced_top10_accuracy_retrieval50"
 spread = "/summary/train13/balanced_top10_accuracy_retrieval50_seed_sd"
 controls = [
   { kind = "chance", at = "/summary/train13/chance" },
   { kind = "null", at = "/summary/train13/label_permutation_null_mean" },
   { kind = "noise", at = "/summary/train13/random_noise_input_mean" },
+]
+
+# E4.12: the timing-cue control of E4.3. MEG-XL's balanced top-10 is E4.3's row, with the same control; SimpleB2T sees one
+# window at a time, so it cannot use the overlap. Its model code is CC BY-NC 4.0: its rows must say so.
+[[panel]]
+experiment = "E4.12"
+task = "word_retrieval"
+modality = "meg"
+paradigm = "listening"
+primary = { type = "noise_input", kind = "noise" }
+method_url = "https://arxiv.org/abs/2609.40359"
+test_time = "50 candidate words; one 3 s word window"
+record = "listening_meg/megxl_synthetic_control"
+held_out = "segment"
+
+[[panel.row]]
+label = "MEG-XL on MEG · top-1 of 50"
+metric = "balanced_top1_accuracy_retrieval50"
+direction = "higher"
+measured = "/summary/real/top1/balanced_mean"
+spread = "/summary/real/top1/balanced_seed_sd"
+test_time = "50 candidate words; the segment's 50 overlapping word windows, read together"
+caveat = "Trained and tested on a synthetic signal without brain activity whose neighbouring word windows share samples as in the recording, MEG-XL scores as high as on MEG, and it is at chance when nothing is shared. This does not show what the models trained on MEG use: the timing, brain activity, or both."
+controls = [
+  { kind = "chance", at = "/summary/real/top1/chance" },
+  { kind = "null", at = "/summary/real/top1/null_mean" },
+  { kind = "noise", at = "/summary/real/top1/noise_input_mean" },
+  { kind = "timing_only", at = "/summary/joint/top1/balanced_mean", note = "MEG-XL trained and tested on synthetic input cut at the MEG windows' bounds, on the same split and seeds" },
+]
+
+[[panel.row]]
+label = "SimpleB2T on MEG (CC BY-NC 4.0, non-commercial) · top-10 of 50"
+caveat = "SimpleB2T reads one word window at a time, so it cannot use the shared samples. It was not trained on synthetic windows, so these controls do not rule out that something in the window other than brain activity carries some or all of its score."
+metric = "balanced_top10_accuracy_retrieval50"
+direction = "higher"
+measured = "/summary/simpleb2t/top10/balanced_mean"
+spread = "/summary/simpleb2t/top10/balanced_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/simpleb2t/top10/chance" },
+  { kind = "null", at = "/summary/simpleb2t/top10/null_mean" },
+  { kind = "noise", at = "/summary/simpleb2t/top10/noise_input_mean" },
+]
+
+[[panel.row]]
+label = "SimpleB2T on MEG (CC BY-NC 4.0, non-commercial) · top-1 of 50"
+caveat = "SimpleB2T reads one word window at a time, so it cannot use the shared samples. It was not trained on synthetic windows, so these controls do not rule out that something in the window other than brain activity carries some or all of its score."
+metric = "balanced_top1_accuracy_retrieval50"
+direction = "higher"
+measured = "/summary/simpleb2t/top1/balanced_mean"
+spread = "/summary/simpleb2t/top1/balanced_seed_sd"
+controls = [
+  { kind = "chance", at = "/summary/simpleb2t/top1/chance" },
+  { kind = "null", at = "/summary/simpleb2t/top1/null_mean" },
+  { kind = "noise", at = "/summary/simpleb2t/top1/noise_input_mean" },
 ]
 
 [[panel]]

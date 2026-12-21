@@ -1,0 +1,2069 @@
+{
+ "family": "listening_meg",
+ "method": "megxl_synthetic_control",
+ "run_id": "20261216T115004Z-e412",
+ "bench_commit": "15e62856",
+ "written_utc": "2026-12-21T15:33:25Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "dataset": "LibriBrain 2025, HF pnpl/LibriBrain@5a7c332 (serialised H5 + events), $SYNAPTEXT_DATA/libribrain",
+ "upstream": {
+  "MEG-XL": "neural-processing-lab/MEG-XL@97da04171d22e8fe4822cfeb3047a57ecf86b318",
+  "SimpleB2T": "neural-processing-lab/SimpleB2T@51ef95347877b788ea8e6f6704c8a5cc2f606115"
+ },
+ "models": {
+  "MEG-XL": "pnpl/MEG-XL@79838987b0fea6bd55bb9b4cccbe1e6f59e97362",
+  "T5": "google-t5/t5-large@150ebc2c4b72291e770f58e6057481c8d2ed331a"
+ },
+ "patches": [
+  "megxl_resume_rope.diff",
+  "megxl_02_synthetic_input.diff"
+ ],
+ "split_units": {
+  "test": "segment: 50-word segments, 80/10/10 by a seed-salted hash of the segment text (E4.3's split)",
+  "val": "same"
+ },
+ "n_participants": 1,
+ "subjects": [
+  "sub-0"
+ ],
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "train_pct": 1.0,
+ "metric": "balanced top-1 and top-10 among the 50 most frequent words (E4.3's set and rule)",
+ "conditions": {
+  "real": "MEG train, MEG test: E4.3's 100% seeds re-scored, no retraining",
+  "joint": "synthetic train, synthetic test: one continuous signal per segment cut at the MEG windows' bounds (shared samples kept)",
+  "isolated": "synthetic train, synthetic test: one signal per window (nothing shared)",
+  "simpleb2t": "MEG train, MEG test: SimpleB2T's isolated CNN + MLP, one window at a time (CC BY-NC 4.0, non-commercial)"
+ },
+ "licence": {
+  "simpleb2t": "CC BY-NC 4.0, non-commercial: SimpleB2T's simpleb2t/vendor/ model code, fetched at run time from the pinned clone and never committed; this condition is a research control only. The other conditions use no non-commercial model code (MEG-XL: its own licence, docs/third-party.md); LibriBrain's data is CC BY-NC 4.0 throughout."
+ },
+ "synthetic_generator": "neural-processing-lab/SimpleB2T@51ef95347877b788ea8e6f6704c8a5cc2f606115 simpleb2t/synthetic.py pulse_stream, 50 Hz; fixed seeds for validation and test segments (base 4120), a new draw per access for training",
+ "cue_check": {
+  "meg": {
+   "segments": 200,
+   "pairs": 9783,
+   "recovered": 9783,
+   "fraction": 1.0,
+   "mean_shared_fraction": 0.8736753490870032
+  },
+  "joint": {
+   "segments": 200,
+   "pairs": 9783,
+   "recovered": 9775,
+   "fraction": 0.999182254932025,
+   "mean_shared_fraction": 0.8736753490870032
+  },
+  "isolated": {
+   "segments": 200,
+   "pairs": 9783,
+   "recovered": 38,
+   "fraction": 0.0038842890728815293,
+   "mean_shared_fraction": 0.8736753490870032
+  }
+ },
+ "export": {
+  "vocabulary_size": 15545,
+  "vocabulary_sha256": "484ec70180c73cd4e7ca89a22c79d9150d7014c804e3832c14fb24ccd809eb4f",
+  "splits": {
+   "42": {
+    "segments_total": 7599,
+    "train_segments": 6016,
+    "val_segments": 746,
+    "test_segments": 783,
+    "train_incomplete_skipped": 54,
+    "train_subsampled": 6016
+   },
+   "43": {
+    "segments_total": 7599,
+    "train_segments": 6026,
+    "val_segments": 781,
+    "test_segments": 736,
+    "train_incomplete_skipped": 56,
+    "train_subsampled": 6026
+   },
+   "44": {
+    "segments_total": 7599,
+    "train_segments": 5925,
+    "val_segments": 798,
+    "test_segments": 819,
+    "train_incomplete_skipped": 57,
+    "train_subsampled": 5925
+   }
+  },
+  "windows": {
+   "n_words": 378218,
+   "n_channels": 306,
+   "n_segments": 7599,
+   "window_lengths": {
+    "149": 39,
+    "150": 378130,
+    "151": 49
+   },
+   "secs": 521
+  }
+ },
+ "criteria": {
+  "min_delta": {
+   "1": 0.01,
+   "10": 0.02
+  },
+  "floor_band": {
+   "1": 0.01,
+   "10": 0.02
+  },
+  "p_max": 0.01,
+  "fixed": "families/listening_meg/SPEC.md E4.12, before the run"
+ },
+ "timing_cue": {
+  "top1": {
+   "joint_mean": 0.1966118022179416,
+   "isolated_mean": 0.020297239915074313,
+   "real_mean": 0.1693790792574158,
+   "joint_minus_isolated": 0.1763145623028673,
+   "min_delta": 0.01,
+   "every_joint_above_every_isolated": true,
+   "joint_null_p_max": 0.000999000999000999,
+   "timing_cue_shown": true,
+   "isolated_floor_at_chance": true,
+   "floor_band": 0.01,
+   "share_of_real_above_isolated": 1.1826696201271734
+  },
+  "top10": {
+   "joint_mean": 0.6335922595058984,
+   "isolated_mean": 0.20034737171338812,
+   "real_mean": 0.6174903736200338,
+   "joint_minus_isolated": 0.43324488779251025,
+   "min_delta": 0.02,
+   "every_joint_above_every_isolated": true,
+   "joint_null_p_max": 0.000999000999000999,
+   "timing_cue_shown": true,
+   "isolated_floor_at_chance": true,
+   "floor_band": 0.02,
+   "share_of_real_above_isolated": 1.0386003979744771
+  }
+ },
+ "summary": {
+  "real": {
+   "top1": {
+    "balanced_mean": 0.1693790792574158,
+    "balanced_seed_sd": 0.0008211877250727049,
+    "chance": 0.02,
+    "null_mean": 0.01998949312208832,
+    "null_p_max": 0.000999000999000999,
+    "noise_input_mean": 0.01939364652336789
+   },
+   "top10": {
+    "balanced_mean": 0.6174903736200338,
+    "balanced_seed_sd": 0.002176973064534208,
+    "chance": 0.2,
+    "null_mean": 0.20003195773858687,
+    "null_p_max": 0.000999000999000999,
+    "noise_input_mean": 0.19990901239892947
+   }
+  },
+  "joint": {
+   "top1": {
+    "balanced_mean": 0.1966118022179416,
+    "balanced_seed_sd": 0.004827050374785991,
+    "chance": 0.02,
+    "null_mean": 0.020013388507357562,
+    "null_p_max": 0.000999000999000999,
+    "noise_input_mean": 0.02056249155492684
+   },
+   "top10": {
+    "balanced_mean": 0.6335922595058984,
+    "balanced_seed_sd": 0.007434692997607643,
+    "chance": 0.2,
+    "null_mean": 0.19995996142720554,
+    "null_p_max": 0.000999000999000999,
+    "noise_input_mean": 0.2007241278179168
+   }
+  },
+  "isolated": {
+   "top1": {
+    "balanced_mean": 0.020297239915074313,
+    "balanced_seed_sd": 0.0005148346349461618,
+    "chance": 0.02,
+    "null_mean": 0.01999595895074063,
+    "null_p_max": 1.0,
+    "noise_input_mean": 0.02
+   },
+   "top10": {
+    "balanced_mean": 0.20034737171338812,
+    "balanced_seed_sd": 0.0006498302505153693,
+    "chance": 0.2,
+    "null_mean": 0.20000454128728853,
+    "null_p_max": 1.0,
+    "noise_input_mean": 0.20000000000000004
+   }
+  },
+  "simpleb2t": {
+   "top1": {
+    "balanced_mean": 0.10498431981993406,
+    "balanced_seed_sd": 0.004662879871209693,
+    "chance": 0.02,
+    "null_mean": 0.01998939621015469,
+    "null_p_max": 0.000999000999000999,
+    "noise_input_mean": 0.019881405946562986
+   },
+   "top10": {
+    "balanced_mean": 0.4946307877529689,
+    "balanced_seed_sd": 0.006861014435115279,
+    "chance": 0.2,
+    "null_mean": 0.199954964361839,
+    "null_p_max": 0.000999000999000999,
+    "noise_input_mean": 0.19878407035034992
+   }
+  }
+ },
+ "per_run": {
+  "real": [
+   {
+    "condition": "real",
+    "seed": 42,
+    "n_test_words_in_retrieval_set": 18553,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.17025897323897154,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.019977791358718522,
+      "sd": 0.0010107656835068952,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.6179387819141348,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.20007389022237423,
+      "sd": 0.003396486933007114,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.017914947744108886,
+     "top10": 0.19804677839580231
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "e43_run": "20261208T233757Z-megxl"
+   },
+   {
+    "condition": "real",
+    "seed": 43,
+    "n_test_words_in_retrieval_set": 17399,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.16863304532518736,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.01997692057382927,
+      "sd": 0.0010402963237984763,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.6151241122316746,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.19998040497893782,
+      "sd": 0.0035103863244030295,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.019525706849936465,
+     "top10": 0.20090473901338535
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "e43_run": "20261208T233757Z-megxl"
+   },
+   {
+    "condition": "real",
+    "seed": 44,
+    "n_test_words_in_retrieval_set": 19350,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.16924521920808847,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.02001376743371716,
+      "sd": 0.0010499486121098556,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.6194082267142923,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.20004157801444852,
+      "sd": 0.003511000789999723,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.02074028497605832,
+     "top10": 0.20077551978760075
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "e43_run": "20261208T233757Z-megxl"
+   }
+  ],
+  "joint": [
+   {
+    "condition": "joint",
+    "seed": 42,
+    "n_test_words_in_retrieval_set": 18553,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.2021004574860557,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.020031479707485852,
+      "sd": 0.0010502868579219304,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.6311501482207507,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.20001228979265012,
+      "sd": 0.0035252722185758626,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.019865191842378154,
+     "top10": 0.20428605535069855
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "upstream_summary": {
+     "balanced_top10_accuracy_retrieval50": 0.6311501482207507,
+     "recompute_minus_upstream": 0.00095,
+     "provenance": {
+      "npz_epoch": 26,
+      "npz_saves_in_log": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       8,
+       10,
+       11,
+       14,
+       15,
+       16,
+       23,
+       26
+      ],
+      "final_results_epochs_in_log": [
+       26
+      ],
+      "same_epoch": true,
+      "test_counts": {
+       "npz_retrieval50": 18553,
+       "npz_retrieval250": 26377,
+       "npz_rows": 38921,
+       "n_samples_retrieval50": 18553,
+       "n_samples_retrieval250": 26377,
+       "n_skipped_retrieval50": 20368
+      },
+      "same_test_samples": true
+     },
+     "split": {
+      "segments_total": 7599,
+      "train_segments": 6016,
+      "val_segments": 746,
+      "test_segments": 783,
+      "train_incomplete_skipped": 54,
+      "train_subsampled": 6016,
+      "vocabulary_size": 15545,
+      "train_fraction_of_all_segments": 0.7917
+     },
+     "secs": 34205,
+     "peak_cuda": {
+      "allocated_mib": 43494,
+      "reserved_mib": 66810
+     },
+     "attempts": [
+      {
+       "utc": "2026-12-16T12:39:35Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 4102,
+       "gpu": {
+        "bench_granted": [
+         0
+        ],
+        "bench_job": "20261216T123935Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T123935Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-16T14:02:34Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 3765,
+       "gpu": {
+        "bench_granted": [
+         0
+        ],
+        "bench_job": "20261216T140234Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T140234Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T03:23:54Z",
+       "mode": "resume",
+       "reason": "epoch 6 of 50 done, patience 0/10",
+       "next_epoch": 6,
+       "pid": 3764,
+       "gpu": {
+        "bench_granted": [
+         0
+        ],
+        "bench_job": "20261217T032351Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T032351Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T17:50:24Z",
+       "mode": "resume",
+       "reason": "epoch 13 of 50 done, patience 2/10",
+       "next_epoch": 13,
+       "pid": 3759,
+       "gpu": {
+        "bench_granted": [
+         0
+        ],
+        "bench_job": "20261217T175021Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T175021Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-18T20:06:57Z",
+       "mode": "resume",
+       "reason": "epoch 28 of 50 done, patience 2/10",
+       "next_epoch": 28,
+       "pid": 3750,
+       "gpu": {
+        "bench_granted": [
+         0
+        ],
+        "bench_job": "20261218T200655Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261218T200655Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-21T05:50:32Z",
+       "mode": "resume",
+       "reason": "epoch 30 of 50 done, patience 4/10",
+       "next_epoch": 30,
+       "pid": 3762,
+       "gpu": {
+        "bench_granted": [
+         0
+        ],
+        "bench_job": "20261221T055029Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261221T055029Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      }
+     ],
+     "resumed": true,
+     "readonly_guard": {
+      "n_files": 0,
+      "changed": []
+     }
+    },
+    "summarised_utc": "2026-12-21T15:24:55Z",
+    "complete": true
+   },
+   {
+    "condition": "joint",
+    "seed": 43,
+    "n_test_words_in_retrieval_set": 17399,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.1930269908948257,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.020001102667421812,
+      "sd": 0.0010888393710405317,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.6276857819621664,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.199886761414559,
+      "sd": 0.003700567204237637,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.020407538147536562,
+     "top10": 0.1973564753732904
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "upstream_summary": {
+     "balanced_top10_accuracy_retrieval50": 0.6276857819621664,
+     "recompute_minus_upstream": -0.000614,
+     "provenance": {
+      "npz_epoch": 24,
+      "npz_saves_in_log": [
+       1,
+       2,
+       4,
+       6,
+       7,
+       8,
+       9,
+       11,
+       13,
+       21,
+       24
+      ],
+      "final_results_epochs_in_log": [
+       24
+      ],
+      "same_epoch": true,
+      "test_counts": {
+       "npz_retrieval50": 17399,
+       "npz_retrieval250": 24979,
+       "npz_rows": 36606,
+       "n_samples_retrieval50": 17399,
+       "n_samples_retrieval250": 24979,
+       "n_skipped_retrieval50": 19207
+      },
+      "same_test_samples": true
+     },
+     "split": {
+      "segments_total": 7599,
+      "train_segments": 6026,
+      "val_segments": 781,
+      "test_segments": 736,
+      "train_incomplete_skipped": 56,
+      "train_subsampled": 6026,
+      "vocabulary_size": 15545,
+      "train_fraction_of_all_segments": 0.793
+     },
+     "secs": 17177,
+     "peak_cuda": {
+      "allocated_mib": 43494,
+      "reserved_mib": 66810
+     },
+     "attempts": [
+      {
+       "utc": "2026-12-16T12:40:35Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 4202,
+       "gpu": {
+        "bench_granted": [
+         1
+        ],
+        "bench_job": "20261216T124035Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T124035Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-16T14:03:34Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 3814,
+       "gpu": {
+        "bench_granted": [
+         2
+        ],
+        "bench_job": "20261216T140334Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T140334Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T03:24:54Z",
+       "mode": "resume",
+       "reason": "epoch 7 of 50 done, patience 0/10",
+       "next_epoch": 7,
+       "pid": 3802,
+       "gpu": {
+        "bench_granted": [
+         1
+        ],
+        "bench_job": "20261217T032451Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T032451Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T17:51:24Z",
+       "mode": "resume",
+       "reason": "epoch 14 of 50 done, patience 1/10",
+       "next_epoch": 14,
+       "pid": 3797,
+       "gpu": {
+        "bench_granted": [
+         1
+        ],
+        "bench_job": "20261217T175121Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T175121Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-18T20:07:57Z",
+       "mode": "resume",
+       "reason": "epoch 29 of 50 done, patience 5/10",
+       "next_epoch": 29,
+       "pid": 3788,
+       "gpu": {
+        "bench_granted": [
+         1
+        ],
+        "bench_job": "20261218T200755Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261218T200755Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-21T05:51:32Z",
+       "mode": "resume",
+       "reason": "epoch 31 of 50 done, patience 7/10",
+       "next_epoch": 31,
+       "pid": 3800,
+       "gpu": {
+        "bench_granted": [
+         1
+        ],
+        "bench_job": "20261221T055129Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261221T055129Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      }
+     ],
+     "resumed": true,
+     "readonly_guard": {
+      "n_files": 0,
+      "changed": []
+     }
+    },
+    "summarised_utc": "2026-12-21T10:41:52Z",
+    "complete": true
+   },
+   {
+    "condition": "joint",
+    "seed": 44,
+    "n_test_words_in_retrieval_set": 19350,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.19470795827294338,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.020007583147165015,
+      "sd": 0.001095717789433368,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.6419408483347782,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.19998083307440753,
+      "sd": 0.0035300060491281217,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.0214147446748658,
+     "top10": 0.20052985272976145
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "upstream_summary": {
+     "balanced_top10_accuracy_retrieval50": 0.6419408483347782,
+     "recompute_minus_upstream": 4.1e-05,
+     "provenance": {
+      "npz_epoch": 18,
+      "npz_saves_in_log": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       7,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       16,
+       18
+      ],
+      "final_results_epochs_in_log": [
+       18
+      ],
+      "same_epoch": true,
+      "test_counts": {
+       "npz_retrieval50": 19350,
+       "npz_retrieval250": 27633,
+       "npz_rows": 40744,
+       "n_samples_retrieval50": 19350,
+       "n_samples_retrieval250": 27633,
+       "n_skipped_retrieval50": 21394
+      },
+      "same_test_samples": true
+     },
+     "split": {
+      "segments_total": 7599,
+      "train_segments": 5925,
+      "val_segments": 798,
+      "test_segments": 819,
+      "train_incomplete_skipped": 57,
+      "train_subsampled": 5925,
+      "vocabulary_size": 15545,
+      "train_fraction_of_all_segments": 0.7797
+     },
+     "secs": 88324,
+     "peak_cuda": {
+      "allocated_mib": 43494,
+      "reserved_mib": 66810
+     },
+     "attempts": [
+      {
+       "utc": "2026-12-16T12:41:35Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 4236,
+       "gpu": {
+        "bench_granted": [
+         2
+        ],
+        "bench_job": "20261216T124135Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T124135Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-16T14:04:34Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 3848,
+       "gpu": {
+        "bench_granted": [
+         3
+        ],
+        "bench_job": "20261216T140434Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T140434Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T03:25:54Z",
+       "mode": "resume",
+       "reason": "epoch 6 of 50 done, patience 1/10",
+       "next_epoch": 6,
+       "pid": 3838,
+       "gpu": {
+        "bench_granted": [
+         2
+        ],
+        "bench_job": "20261217T032551Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T032551Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T17:52:24Z",
+       "mode": "resume",
+       "reason": "epoch 13 of 50 done, patience 0/10",
+       "next_epoch": 13,
+       "pid": 3833,
+       "gpu": {
+        "bench_granted": [
+         2
+        ],
+        "bench_job": "20261217T175221Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T175221Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      }
+     ],
+     "resumed": true,
+     "readonly_guard": {
+      "n_files": 0,
+      "changed": []
+     }
+    },
+    "summarised_utc": "2026-12-18T18:28:54Z",
+    "complete": true
+   }
+  ],
+  "isolated": [
+   {
+    "condition": "isolated",
+    "seed": 42,
+    "n_test_words_in_retrieval_set": 18553,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.02,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.02,
+      "sd": 0.0,
+      "p": 1.0
+     }
+    },
+    "top10": {
+     "balanced": 0.19994505494505496,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.19999916208791207,
+      "sd": 0.0003962621378178376,
+      "p": 0.5464535464535465
+     }
+    },
+    "noise_input": {
+     "top1": 0.02,
+     "top10": 0.2
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "upstream_summary": {
+     "balanced_top10_accuracy_retrieval50": 0.19994505494505496,
+     "recompute_minus_upstream": 0.000645,
+     "provenance": {
+      "npz_epoch": 1,
+      "npz_saves_in_log": [
+       1
+      ],
+      "final_results_epochs_in_log": [
+       1
+      ],
+      "same_epoch": true,
+      "test_counts": {
+       "npz_retrieval50": 18553,
+       "npz_retrieval250": 26377,
+       "npz_rows": 38921,
+       "n_samples_retrieval50": 18553,
+       "n_samples_retrieval250": 26377,
+       "n_skipped_retrieval50": 20368
+      },
+      "same_test_samples": true
+     },
+     "split": {
+      "segments_total": 7599,
+      "train_segments": 6016,
+      "val_segments": 746,
+      "test_segments": 783,
+      "train_incomplete_skipped": 54,
+      "train_subsampled": 6016,
+      "vocabulary_size": 15545,
+      "train_fraction_of_all_segments": 0.7917
+     },
+     "secs": 23725,
+     "peak_cuda": {
+      "allocated_mib": 43494,
+      "reserved_mib": 66810
+     },
+     "attempts": [
+      {
+       "utc": "2026-12-16T12:42:35Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 4270,
+       "gpu": {
+        "bench_granted": [
+         3
+        ],
+        "bench_job": "20261216T124235Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T124235Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-16T14:05:34Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 3882,
+       "gpu": {
+        "bench_granted": [
+         4
+        ],
+        "bench_job": "20261216T140534Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T140534Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T03:26:54Z",
+       "mode": "resume",
+       "reason": "epoch 7 of 50 done, patience 6/10",
+       "next_epoch": 7,
+       "pid": 3874,
+       "gpu": {
+        "bench_granted": [
+         3
+        ],
+        "bench_job": "20261217T032651Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T032651Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      }
+     ],
+     "resumed": true,
+     "readonly_guard": {
+      "n_files": 0,
+      "changed": []
+     }
+    },
+    "summarised_utc": "2026-12-17T10:06:18Z",
+    "complete": true
+   },
+   {
+    "condition": "isolated",
+    "seed": 43,
+    "n_test_words_in_retrieval_set": 17399,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.020891719745222928,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.019988789808917197,
+      "sd": 0.0005622260341835243,
+      "p": 0.059940059940059943
+     }
+    },
+    "top10": {
+     "balanced": 0.20109706019510937,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.20001446177395352,
+      "sd": 0.0011369847836020354,
+      "p": 0.16783216783216784
+     }
+    },
+    "noise_input": {
+     "top1": 0.02,
+     "top10": 0.2
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "upstream_summary": {
+     "balanced_top10_accuracy_retrieval50": 0.20109706019510937,
+     "recompute_minus_upstream": 9.7e-05,
+     "provenance": {
+      "npz_epoch": 8,
+      "npz_saves_in_log": [
+       1,
+       8
+      ],
+      "final_results_epochs_in_log": [
+       8
+      ],
+      "same_epoch": true,
+      "test_counts": {
+       "npz_retrieval50": 17399,
+       "npz_retrieval250": 24979,
+       "npz_rows": 36606,
+       "n_samples_retrieval50": 17399,
+       "n_samples_retrieval250": 24979,
+       "n_skipped_retrieval50": 19207
+      },
+      "same_test_samples": true
+     },
+     "split": {
+      "segments_total": 7599,
+      "train_segments": 6026,
+      "val_segments": 781,
+      "test_segments": 736,
+      "train_incomplete_skipped": 56,
+      "train_subsampled": 6026,
+      "vocabulary_size": 15545,
+      "train_fraction_of_all_segments": 0.793
+     },
+     "secs": 17768,
+     "peak_cuda": {
+      "allocated_mib": 43494,
+      "reserved_mib": 66810
+     },
+     "attempts": [
+      {
+       "utc": "2026-12-16T12:43:35Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 4304,
+       "gpu": {
+        "bench_granted": [
+         4
+        ],
+        "bench_job": "20261216T124335Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T124335Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-16T14:06:34Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 3916,
+       "gpu": {
+        "bench_granted": [
+         5
+        ],
+        "bench_job": "20261216T140634Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T140634Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T03:27:54Z",
+       "mode": "resume",
+       "reason": "epoch 7 of 50 done, patience 6/10",
+       "next_epoch": 7,
+       "pid": 4143,
+       "gpu": {
+        "bench_granted": [
+         4
+        ],
+        "bench_job": "20261217T032751Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T032751Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T17:54:24Z",
+       "mode": "resume",
+       "reason": "epoch 15 of 50 done, patience 7/10",
+       "next_epoch": 15,
+       "pid": 3869,
+       "gpu": {
+        "bench_granted": [
+         3
+        ],
+        "bench_job": "20261217T175422Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T175422Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      }
+     ],
+     "resumed": true,
+     "readonly_guard": {
+      "n_files": 0,
+      "changed": []
+     }
+    },
+    "summarised_utc": "2026-12-17T22:54:31Z",
+    "complete": true
+   },
+   {
+    "condition": "isolated",
+    "seed": 44,
+    "n_test_words_in_retrieval_set": 19350,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.02,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.019999087043304695,
+      "sd": 9.42440097349367e-05,
+      "p": 0.7572427572427572
+     }
+    },
+    "top10": {
+     "balanced": 0.2,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.20000000000000004,
+      "sd": 2.7755575615628914e-17,
+      "p": 1.0
+     }
+    },
+    "noise_input": {
+     "top1": 0.02,
+     "top10": 0.2
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "upstream_summary": {
+     "balanced_top10_accuracy_retrieval50": 0.2,
+     "recompute_minus_upstream": 0.0,
+     "provenance": {
+      "npz_epoch": 1,
+      "npz_saves_in_log": [
+       1
+      ],
+      "final_results_epochs_in_log": [
+       1
+      ],
+      "same_epoch": true,
+      "test_counts": {
+       "npz_retrieval50": 19350,
+       "npz_retrieval250": 27633,
+       "npz_rows": 40744,
+       "n_samples_retrieval50": 19350,
+       "n_samples_retrieval250": 27633,
+       "n_skipped_retrieval50": 21394
+      },
+      "same_test_samples": true
+     },
+     "split": {
+      "segments_total": 7599,
+      "train_segments": 5925,
+      "val_segments": 798,
+      "test_segments": 819,
+      "train_incomplete_skipped": 57,
+      "train_subsampled": 5925,
+      "vocabulary_size": 15545,
+      "train_fraction_of_all_segments": 0.7797
+     },
+     "secs": 23606,
+     "peak_cuda": {
+      "allocated_mib": 43494,
+      "reserved_mib": 66810
+     },
+     "attempts": [
+      {
+       "utc": "2026-12-16T12:44:35Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 4338,
+       "gpu": {
+        "bench_granted": [
+         5
+        ],
+        "bench_job": "20261216T124435Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T124435Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-16T14:07:34Z",
+       "mode": "fresh",
+       "reason": "no checkpoint_latest.pt",
+       "next_epoch": 0,
+       "pid": 3950,
+       "gpu": {
+        "bench_granted": [
+         6
+        ],
+        "bench_job": "20261216T140734Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261216T140734Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      },
+      {
+       "utc": "2026-12-17T03:28:54Z",
+       "mode": "resume",
+       "reason": "epoch 7 of 50 done, patience 6/10",
+       "next_epoch": 7,
+       "pid": 4179,
+       "gpu": {
+        "bench_granted": [
+         5
+        ],
+        "bench_job": "20261217T032851Z-E4.12",
+        "mem_cap_mib": "79872"
+       },
+       "bench_job": "20261217T032851Z-E4.12",
+       "grad_ckpt": false,
+       "workers": 3
+      }
+     ],
+     "resumed": true,
+     "readonly_guard": {
+      "n_files": 0,
+      "changed": []
+     }
+    },
+    "summarised_utc": "2026-12-17T10:06:28Z",
+    "complete": true
+   }
+  ],
+  "simpleb2t": [
+   {
+    "condition": "simpleb2t",
+    "seed": 42,
+    "n_test_words_in_retrieval_set": 18553,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.10749793918417845,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.019990194408499314,
+      "sd": 0.0012936363681831696,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.48998815027666665,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.19987041185581478,
+      "sd": 0.0037546291536236657,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.01856888725290683,
+     "top10": 0.19820843544571318
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "training": {
+     "seed": 42,
+     "smoke": false,
+     "best_epoch": 8,
+     "val_balanced_top1": 0.10502327368047058,
+     "epochs_run": 18,
+     "n_train_windows": 300800,
+     "n_val_windows": 37184,
+     "n_test_windows": 38921,
+     "secs": 1194
+    },
+    "split": {
+     "segments_total": 7599,
+     "train_segments": 6016,
+     "val_segments": 746,
+     "test_segments": 783,
+     "train_incomplete_skipped": 54,
+     "train_subsampled": 6016
+    },
+    "peak_cuda": {
+     "allocated_mib": 3857,
+     "reserved_mib": 5866
+    },
+    "summarised_utc": "2026-12-16T13:34:09Z",
+    "complete": true
+   },
+   {
+    "condition": "simpleb2t",
+    "seed": 43,
+    "n_test_words_in_retrieval_set": 17399,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.10785106891174784,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.01992277682362244,
+      "sd": 0.0013365673471634463,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.5025115990063219,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.20014511920447348,
+      "sd": 0.0038880633370001567,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.0215740846953778,
+     "top10": 0.20171286169181094
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "training": {
+     "seed": 43,
+     "smoke": false,
+     "best_epoch": 6,
+     "val_balanced_top1": 0.10535434779751604,
+     "epochs_run": 16,
+     "n_train_windows": 301300,
+     "n_val_windows": 38945,
+     "n_test_windows": 36606,
+     "secs": 876
+    },
+    "split": {
+     "segments_total": 7599,
+     "train_segments": 6026,
+     "val_segments": 781,
+     "test_segments": 736,
+     "train_incomplete_skipped": 56,
+     "train_subsampled": 6026
+    },
+    "peak_cuda": {
+     "allocated_mib": 3935,
+     "reserved_mib": 6092
+    },
+    "summarised_utc": "2026-12-16T14:20:09Z",
+    "complete": true
+   },
+   {
+    "condition": "simpleb2t",
+    "seed": 44,
+    "n_test_words_in_retrieval_set": 19350,
+    "n_words_present": 50,
+    "top1": {
+     "balanced": 0.09960395136387591,
+     "chance": 0.02,
+     "null": {
+      "n": 1000,
+      "mean": 0.0200552173983423,
+      "sd": 0.001285810819688136,
+      "p": 0.000999000999000999
+     }
+    },
+    "top10": {
+     "balanced": 0.4913926139759182,
+     "chance": 0.2,
+     "null": {
+      "n": 1000,
+      "mean": 0.19984936202522868,
+      "sd": 0.0036544650318966142,
+      "p": 0.000999000999000999
+     }
+    },
+    "noise_input": {
+     "top1": 0.019501245891404322,
+     "top10": 0.1964309139135256
+    },
+    "retrieval_words": [
+     "the",
+     "and",
+     "of",
+     "i",
+     "a",
+     "to",
+     "that",
+     "in",
+     "it",
+     "he",
+     "was",
+     "you",
+     "his",
+     "is",
+     "had",
+     "have",
+     "with",
+     "my",
+     "as",
+     "at",
+     "for",
+     "which",
+     "we",
+     "but",
+     "this",
+     "me",
+     "not",
+     "be",
+     "said",
+     "there",
+     "him",
+     "from",
+     "on",
+     "holmes",
+     "one",
+     "no",
+     "upon",
+     "so",
+     "by",
+     "been",
+     "were",
+     "all",
+     "an",
+     "what",
+     "are",
+     "man",
+     "very",
+     "your",
+     "would",
+     "her"
+    ],
+    "training": {
+     "seed": 44,
+     "smoke": false,
+     "best_epoch": 6,
+     "val_balanced_top1": 0.1040947508750449,
+     "epochs_run": 16,
+     "n_train_windows": 296250,
+     "n_val_windows": 39813,
+     "n_test_windows": 40744,
+     "secs": 1032
+    },
+    "split": {
+     "segments_total": 7599,
+     "train_segments": 5925,
+     "val_segments": 798,
+     "test_segments": 819,
+     "train_incomplete_skipped": 57,
+     "train_subsampled": 5925
+    },
+    "peak_cuda": {
+     "allocated_mib": 3853,
+     "reserved_mib": 5866
+    },
+    "summarised_utc": "2026-12-16T14:40:30Z",
+    "complete": true
+   }
+  ]
+ },
+ "comparison": [],
+ "record_written_on": "cpu",
+ "wall_secs": 510
+}

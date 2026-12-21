@@ -29,7 +29,8 @@ of upstream code; see [HuthLab changes](#huthlab-changes-semantic_fmri).
 | [facebookresearch/brainmagick](https://github.com/facebookresearch/brainmagick) | `1aa77d2` | listening_meg | CC BY-NC 4.0 | 3 | patches under CC BY-NC 4.0 (non-commercial) |
 | [neural-processing-lab/frozen-pnpl](https://github.com/neural-processing-lab/frozen-pnpl) | `dc85ce0` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
 | [neural-processing-lab/libribrain-experiments](https://github.com/neural-processing-lab/libribrain-experiments) | `08e4d8f` | listening_meg | BSD-3-Clause | 1 | patch under BSD-3-Clause |
-| [neural-processing-lab/MEG-XL](https://github.com/neural-processing-lab/MEG-XL) | `97da041` | listening_meg | MIT | 1 | patch under MIT |
+| [neural-processing-lab/MEG-XL](https://github.com/neural-processing-lab/MEG-XL) | `97da041` | listening_meg | MIT | 2 | patches under MIT |
+| [neural-processing-lab/SimpleB2T](https://github.com/neural-processing-lab/SimpleB2T) | `51ef953` | listening_meg | MIT | 0 | fetched at run time only; its `simpleb2t/vendor/` model code is CC BY-NC 4.0 (non-commercial) |
 | [NeuSpeech/NeuSpeech1](https://github.com/NeuSpeech/NeuSpeech1) | `81580dc` | listening_meg | Apache-2.0 | 4 | patches under Apache-2.0 |
 | [NeuSpeech/MAD-MEG2text](https://github.com/NeuSpeech/MAD-MEG2text) | `aec547d` | listening_meg | Apache-2.0 | 4 | patches under Apache-2.0 |
 | [neural-processing-lab/unlocking-b2t](https://github.com/neural-processing-lab/unlocking-b2t) | `175d8a7` | listening_meg | MIT | 2 | patches under MIT |
@@ -113,7 +114,7 @@ not hold (status above); for HuthLab/semantic-decoding it holds `families/semant
 | facebookresearch/brainmagick | `families/listening_meg/patches/brainmagick_02_brennan_nemar.diff`, `brainmagick_03_e45_controls.diff`, `brainmagick_emulate_gpus.diff` |
 | neural-processing-lab/frozen-pnpl | `families/listening_meg/patches/frozen_pnpl_readonly_stats.diff` |
 | neural-processing-lab/libribrain-experiments | `families/listening_meg/patches/libribrain_experiments_validation.diff` |
-| neural-processing-lab/MEG-XL | `families/listening_meg/patches/megxl_resume_rope.diff` |
+| neural-processing-lab/MEG-XL | `families/listening_meg/patches/megxl_02_synthetic_input.diff`, `megxl_resume_rope.diff` |
 | NeuSpeech/NeuSpeech1 | `families/listening_meg/patches/neuspeech1_01_paths_seed.diff`, `neuspeech1_02_missing_imports.diff`, `neuspeech1_03_eval_language.diff`, `neuspeech1_04_resume_early_stop.diff` |
 | NeuSpeech/MAD-MEG2text | `families/listening_meg/patches/mad_01_paths_seed.diff`, `mad_02_output_root.diff`, `mad_03_encoder_mel_length.diff`, `mad_04_resume_weights.diff` |
 | neural-processing-lab/unlocking-b2t | `families/listening_meg/patches/unlocking_b2t_01_configs_outputs.diff`, `unlocking_b2t_02_pinned_vocabulary.diff` |

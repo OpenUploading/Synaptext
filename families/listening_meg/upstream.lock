@@ -6,6 +6,9 @@ neural-processing-lab/libribrain-experiments@08e4d8feedf458c8b68e14472d4885a9e95
 neural-processing-lab/frozen-pnpl@dc85ce06c60e8a5044c09f432261b1b2bff99b9a  neural-processing-lab__frozen-pnpl
 facebookresearch/brainmagick@1aa77d2dbd801b4901aeadfd8606d26a89ee7e3e  facebookresearch__brainmagick
 neural-processing-lab/MEG-XL@97da04171d22e8fe4822cfeb3047a57ecf86b318  neural-processing-lab__MEG-XL
+# SimpleB2T (Jayalath & Parker Jones, arXiv 2609.40359), E4.12: its synthetic-signal generator and its isolated decoder.
+# MIT for its own code; simpleb2t/vendor/ is CC BY-NC 4.0 (THIRD_PARTY_NOTICES.md). Checked against GitHub 2026-12-16.
+neural-processing-lab/SimpleB2T@51ef95347877b788ea8e6f6704c8a5cc2f606115  neural-processing-lab__SimpleB2T
 # E4.13-E4.15, open-vocabulary decoding on MEG-MASC (SPEC.md "Open-vocabulary decoding on the MAD story split"),
 # checked against GitHub 2026-12-16; set up by setup_openvocab.sh. All three are licensed (Apache-2.0, Apache-2.0, MIT).
 NeuSpeech/NeuSpeech1@81580dc44d4dc0c3d3204296565948417eb1a3c3  NeuSpeech__NeuSpeech1
