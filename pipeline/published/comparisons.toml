@@ -2,17 +2,16 @@
 # src/report/published.rs). The results pages show only our own measured values (docs/protocol.md §1). The repository
 # owner made one exception, for issue OpenUploading/Synaptext#27 only (2026-12-16): the seven published comparisons of
 # that issue's table may be shown, each labelled as a published value with its paper and figure or table. Synaptext has
-# since run two of these methods itself, NeuSpeech and MAD on the same split (E4.13, E4.14); their measured values are on
-# the results pages, and the papers' values stay here. Nothing here is compared with our values or used by
-# `synaptext report`. Do not add rows for
-# any other purpose: a new published value goes in targets.csv, which no results page shows.
+# since run two of these methods itself, NeuSpeech and MAD on the same split (E4.13, E4.14), and SimpleB2T's word
+# decoder on another split (E4.12); their measured values are on the results pages, and the papers' values stay here.
+# Nothing here is compared with our values or used by `synaptext report`. Do not add rows for any other purpose: a new published value goes in targets.csv, which no results page shows.
 #
 # Every value was read from the paper at the locator in `source` (HTML versions, 2026-12-16). 2609.40359 gives the
 # Fig. 1b values in the text of §1 and §2.3. Percentages are written as fractions. Each `control_type` names how the
 # paper's control is made (the README's control-type table).
 
 issue = "OpenUploading/Synaptext#27"
-exception = "For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row, and none is compared with ours. Synaptext has since run two of these methods itself, NeuSpeech and MAD on the same story split (E4.13, E4.14): their measured values, with Synaptext's own controls, are on results/README.md."
+exception = "For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row, and none is compared with ours. Synaptext has since run two of these methods itself, NeuSpeech and MAD on the same story split (E4.13, E4.14), and SimpleB2T's word decoder on another split (E4.12): their measured values, with Synaptext's own controls, are on results/README.md."
 
 [[comparison]]
 modality = "meg"
@@ -42,7 +41,7 @@ direction = "higher"
 score = 0.095
 control = 0.058
 control_type = "synthetic_input"
-source = "Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic windows generated independently)"
+source = "Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic windows generated independently, decoded jointly)"
 source_url = "https://arxiv.org/abs/2609.40359"
 test_time = "the 50 most frequent words as candidates"
 

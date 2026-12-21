@@ -286,7 +286,7 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page, published: Option<&super
                 "Each row is one experiment's headline value (the dot) against the strongest of the controls we ran \
                  on the same split (the ring): the highest of chance, a permutation null, a prediction made without \
                  the recording (a constant, a random test reference), and the model given noise, zero, shuffled or \
-                 another recording's input or trained on noise, so the ring is the best score with the brain signal \
+                 another recording's input or trained on noise or a synthetic signal, so the ring is the best score with the brain signal \
                  removed or scrambled. The number at the right is the dot minus the ring. The rows use different \
                  metrics, so their differences do not compare with each other. All rows share one axis, {}, higher \
                  is better.",
@@ -332,6 +332,13 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page, published: Option<&super
     }
     s
 }
+
+/// What a timing-only control among the "Other controls" tests, below the tables that show one.
+const TIMING_ONLY: &str =
+    "**timing-only**, among the other controls: the same model trained and tested on a synthetic signal without brain \
+     activity that keeps the word timing its overlapping input windows show. A score that is not above it does not show \
+     that the words were decoded from brain activity, and does not show that they were not. \"timing-only not yet run\" marks a row that needs this control and \
+     does not have it.\n\n";
 
 /// One table per group (signal · paradigm · task), invasive signals and produced speech first, rows in plan order.
 /// The group's primary control type is named once above its table when every row shares it; each row shows that
@@ -434,6 +441,10 @@ fn grouped_tables(s: &mut String, f: &figure::Figure) {
             let _ = writeln!(s, "| {} | {how} | {what} |", t.text());
         }
         s.push('\n');
+        let timing = figure::Kind::TimingOnly;
+        if rows.iter().any(|(_, r)| r.missing == Some(timing) || r.controls.iter().any(|(k, _)| *k == timing)) {
+            s.push_str(TIMING_ONLY);
+        }
     }
 }
 
@@ -628,7 +639,7 @@ mod tests {
             Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the \
             same split (the ring): the highest of chance, a permutation null, a prediction made without the recording \
             (a constant, a random test reference), and the model given noise, zero, shuffled or another recording's \
-            input or trained on noise, so the ring is the best score with the brain signal removed or scrambled. The \
+            input or trained on noise or a synthetic signal, so the ring is the best score with the brain signal removed or scrambled. The \
             number at the right is the dot minus the ring. The rows use different metrics, so their differences do \
             not compare with each other. All rows share one axis, 0 to 1, higher is better.\n\n\
             Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
@@ -693,7 +704,21 @@ mod tests {
             "{s}"
         );
         assert!(s.contains("| input shuffle | ") && !s.contains("| noise input | "), "{s}");
+        assert!(!s.contains("timing-only"), "{s}");
         cmd_dashboard(&f.paths, &f.cfg, None, true).unwrap();
+        // A row that needs a timing-only control says that it lacks one, and the control is explained below the tables.
+        let spec = grouped(r#"{ type = "noise_input", kind = "noise" }"#);
+        let spec = spec.replacen(
+            "label = \"teacher forcing · BLEU-1\"",
+            "label = \"teacher forcing · BLEU-1\"\nmissing = \"timing_only\"",
+            1,
+        );
+        std::fs::write(f.paths.repo.join(figure::SPEC), spec).unwrap();
+        cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap();
+        let readme = read(&f, "README.md");
+        let s = section(&readme);
+        assert!(s.contains("| 0.106 | \u{2212}0.018 | timing-only not yet run | sentence |"), "{s}");
+        assert!(s.contains("**timing-only**, among the other controls: "), "{s}");
     }
 
     /// The one exception to the measured-only rule, for issue OpenUploading/Synaptext#27: pipeline/published/comparisons.toml's values are

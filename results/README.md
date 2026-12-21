@@ -7,7 +7,7 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 ## At a glance
 
 - **Measured:** 16 experiments, 91 quantities: 90 measured, 1 not yet run; 21 runs.
-- **Measured, no published value:** 4 experiments, 44 quantities; 6 runs.
+- **Measured, no published value:** 5 experiments, 47 quantities; 7 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
 ## Reading · EEG → text
@@ -304,15 +304,15 @@ Our controls on the same split, as the README figure and the detail figure draw 
 
 | task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---|---:|---:|---|---:|
-| word retrieval | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.6175 | 0.0022 | chance 0.200 · null 0.200 · noise 0.200 | 1 |
-| word retrieval | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.5600 | 0.0126 | chance 0.200 · null 0.200 · noise 0.199 | 1 |
+| word retrieval | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.6175 | 0.0022 | chance 0.200 · null 0.200 · noise 0.200 · timing-only 0.634 | 1 |
+| word retrieval | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.5600 | 0.0126 | chance 0.200 · null 0.200 · noise 0.199 · timing-only not yet run | 1 |
 
-What these controls leave open: Each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began. No control here tests how much of the score comes from that timing.
+What these controls leave open: Each segment's 50 word windows go to the model together, and the samples that neighbouring windows share show when each word began. Trained and tested on a synthetic signal that keeps these overlaps and holds no brain activity (E4.12), MEG-XL scores as high as on MEG at 100% of training. So the score at 100% does not show that the words were decoded from brain activity. The 13% level has not been given this control. MEG-XL's authors described the same timing cue in another joint decoder (arXiv 2609.40359).
 
 Setup:
 
 - `data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)
-- each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; no control tests how much of the score comes from that timing
+- each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; E4.12 trains and tests MEG-XL on that timing alone, at 100% of training
 - seeds 42, 43, 44
 - patch `megxl_resume_rope.diff`, which acts only on resume
 - at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was
@@ -377,6 +377,24 @@ Setup:
 - `proc/*.mat` and the wavs are NEMAR's re-hosts of Deep Blue v2's zips and each proc file is compared with Deep Blue v1's proc.zip: a recording whose proc file differs from v1's in what brainmagick reads is excluded
 - AliceChapterOne-EEG.csv is Deep Blue's own file, not NEMAR's
 - two GPUs emulated on one card and pinned environment as E4.4
+
+<a id="E4.12"></a>
+
+### Timing-cue control · MEG-XL, SimpleB2T <sub>E4.12</sub>
+
+Method: MEG-XL (Jayalath & Parker Jones 2026) on the synthetic timing test of SimpleB2T (Jayalath & Parker Jones, arXiv 2609.40359), and SimpleB2T's one-window decoder · Data: LibriBrain 2025 · held-out unit: segment · 3 measured, no published value · run: [20261216T115004Z-e412](listening_meg/megxl_synthetic_control/20261216T115004Z-e412.json) · 3 seeds.
+
+How the null is built: the test words permuted across test samples, the predictions fixed, 1,000 times per seed and condition.
+
+| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
+|---|---|---|---|---:|---:|---|---:|
+| word retrieval | MEG-XL on MEG · top-1 of 50 | balanced_top1_accuracy_retrieval50 | segment | 0.1694 | 0.0008 | chance 0.020 · null 0.020 · noise 0.019 · timing-only 0.197 | 1 |
+| word retrieval | SimpleB2T on MEG (CC BY-NC 4.0, non-commercial) · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.4946 | 0.0069 | chance 0.200 · null 0.200 · noise 0.199 | 1 |
+| word retrieval | SimpleB2T on MEG (CC BY-NC 4.0, non-commercial) · top-1 of 50 | balanced_top1_accuracy_retrieval50 | segment | 0.1050 | 0.0047 | chance 0.020 · null 0.020 · noise 0.020 | 1 |
+
+What these controls leave open: Trained and tested on a synthetic signal without brain activity whose neighbouring word windows share samples as in the recording, MEG-XL scores as high as on MEG, and it is at chance when nothing is shared. This does not show what the models trained on MEG use: the timing, brain activity, or both.
+
+What these controls leave open: SimpleB2T reads one word window at a time, so it cannot use the shared samples. It was not trained on synthetic windows, so these controls do not rule out that something in the window other than brain activity carries some or all of its score.
 
 <a id="E4.13"></a>
 

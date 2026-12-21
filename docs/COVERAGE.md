@@ -374,6 +374,7 @@ These bench experiments measure something the survey does not report as a number
 | E4.5 | Controls for E4.3 and E4.4: shuffled pairing, candidate-set sweep, noise input, participant held out | ✅ done |
 | E4.6–E4.8 | brainmagick (Défossez 2023) on Brennan & Hale EEG, Broderick EEG and MOUS MEG | ✅ E4.6; ⛔ E4.7, E4.8 |
 | E4.10 | MEG-XL memory probe (infrastructure check for E4.3) | ✅ done (a smoke run: no result) |
+| E4.12 | Timing-cue control for E4.3: MEG-XL on synthetic input with and without shared windows, and SimpleB2T's one-window decoder | ✅ done, measured only |
 | E5.4 | Tang 2023 time-point significance: share of windows above the null (ED Fig. 5a) | ✅ done |
 | E5.5 | Tang 2023 controls: TR order shuffled, or another story's responses | ✅ done |
 | E9.1, E9.3 | Universal Brain Model (UBM-Base v0.1, Banville et al. 2026) through NeuralBench: EEG typing (DECOMEG) and EEG speech (Brennan & Hale 2019); released weights, measured only | ✅ done |

@@ -25,7 +25,7 @@ with the same controls, and lets you build on the baselines. It accompanies the 
   <img alt="One headline measured value per experiment, grouped by family, each against the strongest control we ran on the same split, with the difference; every control is in the detail figure and the table below." src="docs/figures/results.svg">
 </picture>
 
-Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, a prediction made without the recording (a constant, a random test reference), and the model given noise, zero, shuffled or another recording's input or trained on noise, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring. The rows use different metrics, so their differences do not compare with each other. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
+Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, a prediction made without the recording (a constant, a random test reference), and the model given noise, zero, shuffled or another recording's input or trained on noise or a synthetic signal, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring. The rows use different metrics, so their differences do not compare with each other. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
 
 Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
 
@@ -125,8 +125,11 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
 |---|---|---|---:|---|---:|---|---|---|---|---:|
-| [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | 0.200 | +0.418 | chance 0.200 · null 0.200 | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2602.02494v2) · [20261208T233757Z-megxl](results/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl.json) | 1 |
-| [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | 0.199 | +0.361 | chance 0.200 · null 0.200 | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2602.02494v2) · [20261211T015429Z-megxl](results/listening_meg/megxl_word_retrieval/20261211T015429Z-megxl.json) | 1 |
+| [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | 0.200 | +0.418 | chance 0.200 · null 0.200 · timing-only 0.634 | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2602.02494v2) · [20261208T233757Z-megxl](results/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl.json) | 1 |
+| [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | 0.199 | +0.361 | chance 0.200 · null 0.200 · timing-only not yet run | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2602.02494v2) · [20261211T015429Z-megxl](results/listening_meg/megxl_word_retrieval/20261211T015429Z-megxl.json) | 1 |
+| [Timing-cue control · MEG-XL, SimpleB2T](results/README.md#E4.12) | MEG-XL on MEG · top-1 of 50 | balanced_top1_accuracy_retrieval50 (higher is better) | 0.169 ± 0.0008 | 0.019 | +0.150 | chance 0.020 · null 0.020 · timing-only 0.197 | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2609.40359) · [20261216T115004Z-e412](results/listening_meg/megxl_synthetic_control/20261216T115004Z-e412.json) | 1 |
+| [Timing-cue control · MEG-XL, SimpleB2T](results/README.md#E4.12) | SimpleB2T on MEG (CC BY-NC 4.0, non-commercial) · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.495 ± 0.0069 | 0.199 | +0.296 | chance 0.200 · null 0.200 | segment | 50 candidate words; one 3 s word window | [method](https://arxiv.org/abs/2609.40359) · [20261216T115004Z-e412](results/listening_meg/megxl_synthetic_control/20261216T115004Z-e412.json) | 1 |
+| [Timing-cue control · MEG-XL, SimpleB2T](results/README.md#E4.12) | SimpleB2T on MEG (CC BY-NC 4.0, non-commercial) · top-1 of 50 | balanced_top1_accuracy_retrieval50 (higher is better) | 0.105 ± 0.0047 | 0.020 | +0.085 | chance 0.020 · null 0.020 | segment | 50 candidate words; one 3 s word window | [method](https://arxiv.org/abs/2609.40359) · [20261216T115004Z-e412](results/listening_meg/megxl_synthetic_control/20261216T115004Z-e412.json) | 1 |
 
 **MEG · listening · audio retrieval** · primary control: noise input
 
@@ -163,6 +166,8 @@ Primary controls: one per benchmark, split, input condition and scoring protocol
 | LM + timing | the language model and the predicted word times kept, the brain likelihood randomized (200 null sequences) | content beyond the language prior and timing |
 | random sentence | a test reference (a sentence, or the text of a test window) drawn at random in place of each prediction | text overlap of a random reference |
 
+**timing-only**, among the other controls: the same model trained and tested on a synthetic signal without brain activity that keeps the word timing its overlapping input windows show. A score that is not above it does not show that the words were decoded from brain activity, and does not show that they were not. "timing-only not yet run" marks a row that needs this control and does not have it.
+
 </details>
 
 Every experiment run, with its runs and records: [results/README.md](results/README.md) · the data table of every record: [results/index.csv](results/index.csv) · [results site](https://openuploading.github.io/Synaptext/).
@@ -172,14 +177,14 @@ Every experiment run, with its runs and records: [results/README.md](results/REA
 <details>
 <summary>Published comparisons, quoted from the papers (7 values)</summary>
 
-For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row, and none is compared with ours. Synaptext has since run two of these methods itself, NeuSpeech and MAD on the same story split (E4.13, E4.14): their measured values, with Synaptext's own controls, are on results/README.md.
+For issue OpenUploading/Synaptext#27 only, the repository owner allowed these seven published comparisons on this page, as an exception to its measured-only rule (docs/protocol.md §1). Each value is quoted from the paper and figure or table in its row, and none is compared with ours. Synaptext has since run two of these methods itself, NeuSpeech and MAD on the same story split (E4.13, E4.14), and SimpleB2T's word decoder on another split (E4.12): their measured values, with Synaptext's own controls, are on results/README.md.
 
 **MEG · listening · word retrieval** (published)
 
 | Method | Published quantity | Metric | Published score | Published control (type) | Score minus control | Test-time information | Published in |
 |---|---|---|---:|---|---:|---|---|
 | [Joint word decoder of d'Ascoli et al. 2025, trained by Jayalath & Parker Jones](https://doi.org/10.1038/s41467-025-65499-0) | real MEG, overlapping windows decoded jointly · LibriBrain100 subject 0 · top-1 of 50 | balanced top-1 accuracy (higher is better) | 0.223 | 0.220 (synthetic input) | +0.003 | the 50 most frequent words as candidates | published: [Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic signal cut at the true word onsets, overlap kept)](https://arxiv.org/abs/2609.40359) |
-| [Isolated variant of d'Ascoli et al. 2025's decoder, trained by Jayalath & Parker Jones](https://arxiv.org/abs/2609.40359) | real MEG, each word window decoded on its own · LibriBrain100 subject 0 · top-1 of 50 | balanced top-1 accuracy (higher is better) | 0.095 | 0.058 (synthetic input) | +0.037 | the 50 most frequent words as candidates | published: [Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic windows generated independently)](https://arxiv.org/abs/2609.40359) |
+| [Isolated variant of d'Ascoli et al. 2025's decoder, trained by Jayalath & Parker Jones](https://arxiv.org/abs/2609.40359) | real MEG, each word window decoded on its own · LibriBrain100 subject 0 · top-1 of 50 | balanced top-1 accuracy (higher is better) | 0.095 | 0.058 (synthetic input) | +0.037 | the 50 most frequent words as candidates | published: [Jayalath & Parker Jones 2026, Fig. 1b (control: synthetic windows generated independently, decoded jointly)](https://arxiv.org/abs/2609.40359) |
 
 **MEG · listening · controlled sentence decoding** (published)
 

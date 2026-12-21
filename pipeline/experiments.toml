@@ -265,7 +265,7 @@ setup_differences = [
     "pretrained `meg-xl-med.ckpt` (HF pnpl/MEG-XL@7983898; the paper does not say whether it used meg-xl-med or -v2)",
     "the config's sessions ses-1..10 of every task, 70 of our 91 recordings (the paper names none)",
     "`data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)",
-    "each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; no control tests how much of the score comes from that timing",
+    "each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; E4.12 trains and tests MEG-XL on that timing alone, at 100% of training",
     "seeds 42, 43, 44",
     "patch `megxl_resume_rope.diff`, which acts only on resume",
     "at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was",
@@ -278,7 +278,7 @@ setup_differences = [
 ]
 tolerance_points = 3.0
 status = "done"
-finding = "Balanced top-10 accuracy among the 50 most frequent words, fine-tuned on 100% of the training split: 61.75% (seeds 61.79 / 61.51 / 61.94, SD 0.22 points). Each seed draws its own 80/10/10 segment split (783 / 736 / 819 test segments; 18,553 / 17,399 / 19,350 test words among the 50), chance 20%; the label-permutation null (1,000 permutations) has mean 19.99% and every seed beats it (p = 0.001), and Gaussian-noise input scores 19.99%. On 13% of the training split (782 / 783 / 770 training segments): 56.00% (seeds 57.30 / 54.80 / 55.90, SD 1.26 points), on the same test segments; label-permutation null mean 20.00%, p = 0.001 for every seed; Gaussian-noise input 19.94%."
+finding = "Balanced top-10 accuracy among the 50 most frequent words, fine-tuned on 100% of the training split: 61.75% (seeds 61.79 / 61.51 / 61.94, SD 0.22 points). Each seed draws its own 80/10/10 segment split (783 / 736 / 819 test segments; 18,553 / 17,399 / 19,350 test words among the 50), chance 20%; the label-permutation null (1,000 permutations) has mean 19.99% and every seed beats it (p = 0.001), and Gaussian-noise input scores 19.99%. On 13% of the training split (782 / 783 / 770 training segments): 56.00% (seeds 57.30 / 54.80 / 55.90, SD 1.26 points), on the same test segments; label-permutation null mean 20.00%, p = 0.001 for every seed; Gaussian-noise input 19.94%. MEG-XL trained and tested on a synthetic signal without brain activity that keeps the word timing in the overlapping windows scores 63.36% at 100% of training (E4.12), so the 61.75% does not show that the words were decoded from brain activity. The 13% level has not been given that control."
 
 # E4.10: a short memory probe for E4.3 with upstream's gradient checkpointing (--grad-ckpt: same model and numbers,
 # less memory). run_megxl --smoke trains on 1% of the training split for 1 epoch with the full run's batch and
@@ -310,6 +310,41 @@ setup_differences = [
 tolerance_points = 3.0
 status = "done"
 finding = "Training peak of E4.3's smoke run (1% of the training split, 1 epoch, seed 42) with gradient checkpointing, the CUDA allocator capped at 25,600 MiB: 13,576 MiB allocated and 16,858 MiB reserved, with no out-of-memory error, on one A100 80GB. The probe took 31 min. Its smoke accuracy is not a result."
+
+# E4.12: does the overlap of E4.3's word windows leak word timing into MEG-XL's word retrieval? (public issue
+# OpenUploading/Synaptext#27, part 3; families/listening_meg/SPEC.md "E4.12"). MEG-XL trained and tested on synthetic
+# input cut like the MEG (joint) or drawn per window (isolated), E4.3's 100% seeds re-scored as the real condition, and
+# SimpleB2T's one-window decoder on E4.3's windows; E4.3's split, 50 retrieval words and balanced top-k throughout.
+# Run 2026-12-16 to 2026-12-21, about 70 node-hours with preemptions (approved: 28-45, then 60, then 76).
+# Stages: pipeline/pipelines/e412.toml (each GPU stage is one `--part megxl|simpleb2t` seed); Azure step
+# families/listening_meg/azure_e412.sh. gpu_mem_mib is E4.3's (66,810 MiB reserved at 100%): a whole card. The run
+# was approved on 2026-12-16 by the repository owner (issue OpenUploading/Synaptext#27): 28-45 node-hours; SimpleB2T's
+# rows are labelled CC BY-NC 4.0, non-commercial, because its simpleb2t/vendor/ model code is (SPEC "E4.12").
+[[experiment]]
+id = "E4.12"
+title = "MEG-XL timing-cue control: E4.3's word retrieval on synthetic input with shared (joint) or independent (isolated) word windows, and SimpleB2T's one-window decoder on E4.3's MEG windows, 3 seeds"
+name = "Timing-cue control · MEG-XL, SimpleB2T"
+family = "listening_meg"
+env = "core"
+module = "families.listening_meg.run_e412"
+procs = 1
+cores_per_proc = 5
+gpus = 1
+gpu_mem_mib = 79872
+criterion = "measured_only"   # a control with criteria fixed in SPEC "E4.12" and run_e412.py; no published value
+datasets = ["libribrain"]
+methods = ["megxl_synthetic_control"]
+setup_differences = [
+    "a control with no published value: the paper (arXiv 2609.40359, Fig. 1b) runs its synthetic test on another joint decoder; E4.12 runs it on MEG-XL with E4.3's split, 50 retrieval words and balanced top-k",
+    "synthetic signal: SimpleB2T's pulse_stream (neural-processing-lab/SimpleB2T@51ef953), cut at the MEG windows' own sample bounds and then processed by MEG-XL's dataset like MEG (patch megxl_02_synthetic_input.diff, off by default); training segments draw a new signal on every access, validation and test segments one fixed signal each (base seed 4120)",
+    "all six MEG-XL seeds were preempted and resumed (patch megxl_resume_rope.diff, as in E4.3); a resumed seed restarts its RNG stream (upstream saves no RNG state), so its training signals after a resume can repeat earlier ones",
+    "real condition: E4.3's three 100% seeds re-scored from their saved best-epoch test predictions, not trained again",
+    "SimpleB2T: its model, sensor layout, loss and optimiser, trained by the bench's loop (sb2t_train.py) on E4.3's exported windows (cut or padded to 150 samples), split and T5 targets instead of its own PNPL split and 92 words",
+    "SimpleB2T rows: CC BY-NC 4.0, non-commercial. SimpleB2T's model code (simpleb2t/vendor/, derived from d'Ascoli et al.) is CC BY-NC 4.0; it is fetched at run time from the pinned clone and never committed, and its rows are a research control only",
+    "balanced top-1 is reported beside E4.3's balanced top-10, each with its own label-permutation null",
+]
+status = "done"
+finding = "Balanced top-10 / top-1 among the 50 most frequent words, seeds 42 / 43 / 44 on E4.3's split (18,553 / 17,399 / 19,350 test words), chance 20% / 2%. MEG-XL on MEG (E4.3's 100% seeds, scored again): 61.75% / 16.94%. MEG-XL trained and tested on the synthetic signal with shared windows (timing only): 63.36% (seeds 63.12 / 62.77 / 64.19) / 19.66% (seeds 20.21 / 19.30 / 19.47). The same with nothing shared between windows: 20.03% / 2.03%. The criteria fixed before the run are met for both metrics: shared minus not shared is 43.3 and 17.6 points (at least 2 and 1), every seed with sharing is above every seed without and beats its label-permutation null (1,000 permutations, p = 0.001), and the input without sharing is at chance. So the word timing in the shared samples is enough to reach E4.3's score at 100% of training. This does not show what the models trained on MEG use: the timing, brain activity, or both. SimpleB2T (CC BY-NC 4.0, non-commercial), which reads one MEG window at a time and cannot use the overlap: 49.46% (seeds 49.00 / 50.25 / 49.14) / 10.50% (seeds 10.75 / 10.79 / 9.96), p = 0.001 for every seed; noise input 19.88% / 1.99%. Before any training, on the first 200 test segments of seed 42 (9,783 pairs of neighbouring words whose windows share at least 0.5 s), the shared samples alone gave the onset interval in all pairs on MEG, in 99.9% of pairs with sharing and in 0.4% without (chance about 0.8%)."
 
 # E4.4: MEG-MASC from OSF (families/listening_meg/fetch_megmasc.py), then the CPU stage
 # `python -m families.listening_meg.run_brainmagick --stage prepare --device cpu` (preprocessing cache) before the GPU

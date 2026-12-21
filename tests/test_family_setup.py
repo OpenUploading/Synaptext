@@ -337,7 +337,7 @@ def test_no_family_script_sources_an_env_file_from_the_home_directory():
 # ---- setup.sh need <experiment> ------------------------------------------------------------------------------------
 EXPERIMENTS = {e["id"]: e for e in tomllib.loads((REPO / "pipeline" / "experiments.toml").read_text())["experiment"]}
 NEED_CASES = ([(READING, e) for e in ("E2.1", "E2.2", "E2.3", "E2.4", "E2.5", "E2.6")]
-              + [(MEG, e) for e in ("E4.1", "E4.2", "E4.3", "E4.10", "E4.4", "E4.6")]
+              + [(MEG, e) for e in ("E4.1", "E4.2", "E4.3", "E4.10", "E4.12", "E4.4", "E4.6")]
               + [(TANG, e) for e in ("E5.2", "E5.3", "E5.4", "E5.5", "E5.6")]
               + [(INNER, "E1.6")]
               + [(FOUNDATION, e) for e in ("E9.1", "E9.2", "E9.3")])
@@ -486,6 +486,7 @@ AZURE_SETUP = {"reading_eeg/azure_zuco.sh": ["env E2.3"], "reading_eeg/azure_gli
                "reading_eeg/azure_glim_rescore.sh": ["env E2.1"],
                "listening_meg/azure_libribrain.sh": ["env E4.2"],
                "listening_meg/azure_megxl.sh": ["env E4.3", "prepare E4.3"],
+               "listening_meg/azure_e412.sh": ["env E4.12", "prepare E4.12"],
                "listening_meg/azure_brainmagick.sh": ["env E4.4"],
                "listening_meg/azure_e45.sh": ["env E4.4"],
                "listening_meg/azure_brennan.sh": ["env E4.6", "prepare E4.6"],
@@ -553,7 +554,8 @@ def test_reading_eeg_lock_resolves_the_in_file_afresh_and_rewrites_only_the_lock
 
 @pytest.mark.parametrize("exp,env,python,links", [("E4.1", "pnpl", "3.10.22", "TORCH_CU126_LINKS"),
                                                    ("E4.6", "bm", "3.8.20", "TORCH_CU113_LINKS"),
-                                                   ("E4.10", "xl", "3.12.12", "TORCH_CU126_LINKS")])
+                                                   ("E4.10", "xl", "3.12.12", "TORCH_CU126_LINKS"),
+                                                   ("E4.12", "sb2t", "3.11.11", "TORCH_CU124_LINKS")])
 def test_listening_meg_lock_resolves_the_in_file_afresh_and_rewrites_only_the_lock(tmp_path, exp, env, python, links):
     """`setup.sh lock` for each listening env, on a copy of the family with a stand-in for uv: the env's own Python
     and torch wheel index, then the lock under a header that names
@@ -568,16 +570,19 @@ def test_listening_meg_lock_resolves_the_in_file_afresh_and_rewrites_only_the_lo
     log = tmp_path / "uv.log"
     r = bash(f'bash "{repo / "families" / "listening_meg" / "setup.sh"}" lock {exp}', tmp_path,
              PATH=f"{fake}:{os.environ.get('PATH', '/usr/bin:/bin')}", UV_LOG=str(log),
-             PYPI_INDEX="https://pypi.example/simple", **{links: "https://wheels.example/torch"})
+             PYPI_INDEX="https://pypi.example/simple", **{links: "https://wheels.example/torch"},
+             TORCHVISION_CU124_LINKS="https://wheels.example/vision")
     assert r.returncode == 0, r.stderr
     assert r.stdout == ""
     name = f"listening_meg_{env}"
+    # sb2t pins torchvision too, whose +cu124 wheels are on a page of their own
+    vision = "--find-links https://wheels.example/vision " if env == "sb2t" else ""
     calls = log.read_text().splitlines()
     assert any(c.startswith("python install") and c.endswith(python) for c in calls), calls
     install = [c for c in calls if c.startswith("pip install")]
     assert len(install) == 1
     assert ("--index-url https://pypi.example/simple --find-links https://wheels.example/torch "
-            "--index-strategy unsafe-best-match -r ") in install[0]
+            f"{vision}--index-strategy unsafe-best-match -r ") in install[0]
     assert install[0].endswith(f"families/listening_meg/lock/{name}.in")
     lock = (repo / "families" / "listening_meg" / "lock" / f"{name}.txt").read_text().splitlines()
     assert lock[0].startswith(f"# uv pip freeze of envs/{name} (python 3.8.20), ")   # the stand-in's Python
@@ -667,7 +672,8 @@ def test_listening_meg_env_done_needs_its_models_at_the_pinned_revision(tmp_path
     code = MEG.read_text()
     done = code[code.index("env_done() {"):]
     assert 'models_cached "$ENV" || return 1' in done[:done.index("\n}\n")]
-    assert '[[ "$1" == pnpl ]] || echo "$HERE/hf_fetch.py"' in code, "hf_fetch.py is an env input of bm and xl"
+    assert '[[ "$1" == pnpl || "$1" == sb2t ]] || echo "$HERE/hf_fetch.py"' in code, \
+        "hf_fetch.py is an env input of bm and xl (pnpl and E4.12's sb2t fetch no model with it)"
 
 
 # Stand-ins for `setup.sh lock` of semantic_fmri: uv makes a venv holding FAKE_VENV_PY; the system Python 3.10 either

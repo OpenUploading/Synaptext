@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Set up the listening MEG experiments on any Linux machine: the entry `synaptext measure` calls (families/SETUP.md).
 #
-#   bash families/listening_meg/setup.sh env     <experiment> [--check]   E4.1 E4.2 E4.3 E4.10 E4.4 E4.5 E4.6
+#   bash families/listening_meg/setup.sh env     <experiment> [--check]   E4.1 E4.2 E4.3 E4.10 E4.12 E4.4 E4.5 E4.6
 #   bash families/listening_meg/setup.sh data    <dataset>    [--check]   libribrain gwilliams2022 brennan2019
 #   bash families/listening_meg/setup.sh prepare <experiment> [--check]
 #   bash families/listening_meg/setup.sh need    <experiment>
@@ -12,6 +12,9 @@
 #            E4.3, E4.10: envs/listening_meg_xl (Python 3.12, torch +cu126), the MEG-XL clone with its patch series,
 #                        MEG-XL checkpoints and t5-large at pinned revisions (hf_fetch.py, hashes checked) in
 #                        $SYNAPTEXT_ROOT/cache/hf
+#            E4.12:      E4.3's env as above, and envs/listening_meg_sb2t (Python 3.11, torch +cu124) with the
+#                        SimpleB2T clone (used as is; the xl runs import its synthetic-signal generator, the sb2t env
+#                        its isolated decoder); two envs, two markers. Its prepare step is E4.3's
 #            E4.4, E4.5, E4.6: envs/listening_meg_bm (Python 3.8, torch +cu113), the brainmagick clone with its patch
 #                        series (patch 03 is E4.5's controls, off by default), wav2vec 2.0
 #                        (facebook/wav2vec2-large-xlsr-53 at a pinned revision, hf_fetch.py, hashes checked) in
@@ -24,7 +27,7 @@
 #            gwilliams2022 (MEG-MASC, about 107 GB) from OSF, or with MEGMASC_FETCH=ranged through fetch_megmasc.py's
 #            ranged streams and then `synaptext fetch --verify-only`; brennan2019 (2.89 GB) from NEMAR nm000180's S3 and
 #            Deep Blue's CSV from a GitHub copy, each file checked against its sha256. Needs SYNAPTEXT_YES=1.
-#   prepare  E4.3, E4.10: libribrain/serialized/SherlockN links and meg_sensors_information.json (make_sensor_info.py,
+#   prepare  E4.3, E4.10, E4.12: libribrain/serialized/SherlockN links and meg_sensors_information.json (make_sensor_info.py,
 #                        two FIF headers from HF); E4.4, E4.5: the per-project completion files brainmagick's study
 #                        loader checks under gwilliams2022/download/; E4.1, E4.2: nothing.
 #            E4.5 also reads what no step here makes: E4.4's saved evaluations and preprocessing cache, and E4.3's
@@ -54,21 +57,25 @@ REPO="$(cd "$HERE/../.." && pwd)"
 source "$HERE/../lib/workspace.sh"
 
 usage() {
-  bench_die 2 "usage: setup.sh env|prepare <E4.1|E4.2|E4.3|E4.10|E4.4|E4.5|E4.6> [--check] | setup.sh data <libribrain|gwilliams2022|brennan2019> [--check] | setup.sh need|lock <E4.1|E4.2|E4.3|E4.10|E4.4|E4.5|E4.6>"
+  bench_die 2 "usage: setup.sh env|prepare <E4.1|E4.2|E4.3|E4.10|E4.12|E4.4|E4.5|E4.6> [--check] | setup.sh data <libribrain|gwilliams2022|brennan2019> [--check] | setup.sh need|lock <E4.1|E4.2|E4.3|E4.10|E4.12|E4.4|E4.5|E4.6>"
 }
 STEP="${1:-}"; TARGET="${2:-}"; CHECK="${3:-}"
 [[ -z "$CHECK" || ( "$CHECK" == --check && "$STEP" != need && "$STEP" != lock ) ]] || usage
 case "$STEP" in
-  env|prepare|need|lock) case "$TARGET" in E4.1|E4.2|E4.3|E4.10|E4.4|E4.5|E4.6) ;; *) usage ;; esac ;;
+  env|prepare|need|lock) case "$TARGET" in E4.1|E4.2|E4.3|E4.10|E4.12|E4.4|E4.5|E4.6) ;; *) usage ;; esac ;;
   data) case "$TARGET" in libribrain|gwilliams2022|brennan2019) ;; *) usage ;; esac ;;
   *) usage ;;
 esac
 case "$TARGET" in
   E4.1|E4.2) ENV=pnpl ;;
   E4.3|E4.10) ENV=xl ;;
+  # E4.12: MEG-XL on synthetic input (the xl env, the patch series, the SimpleB2T clone for its generator) and
+  # SimpleB2T's isolated decoder (envs/listening_meg_sb2t)
+  E4.12) ENV=xl ;;
   # E4.5's controls are E4.4's brainmagick runs with patch 03's switches; E4.6 runs E4.4's env on Brennan 2019
   E4.4|E4.5|E4.6) ENV=bm ;;
 esac
+ENVS="${ENV:-}"; [[ "$TARGET" != E4.12 ]] || ENVS="xl sb2t"   # the envs `env`, `need` and `--check` cover (none for `data`)
 
 # What each step needs: the steps check these, and `need` reports them (prepare writes only links and small files).
 ENV_TOOLS=(git curl uv sha256sum xargs)
@@ -76,12 +83,13 @@ DATA_TOOLS=(curl)
 ENV_GIB=25   # an env is 6-10 GB, the MEG-XL checkpoints and T5 about 6 GB (all three envs measured 18 GiB, red_yam)
 data_gib() { case "$1" in libribrain) echo 56 ;; gwilliams2022) echo 100 ;; brennan2019) echo 3 ;; esac; }   # 59.7 GB; about 107 GB; 2.89 GB
 datasets_of() { case "$1" in E4.4|E4.5) echo gwilliams2022 ;; E4.6) echo brennan2019 ;; *) echo libribrain ;; esac; }   # pipeline/experiments.toml
-cuda_min() { case "$1" in bm) echo 11.3 ;; *) echo 12.6 ;; esac; }   # torch +cu113 (bm: E4.4, E4.6), +cu126 (pnpl, xl)
+cuda_min() { case "$1" in bm) echo 11.3 ;; sb2t) echo 12.4 ;; *) echo 12.6 ;; esac; }   # torch +cu113 (bm: E4.4, E4.6), +cu124 (sb2t), +cu126 (pnpl, xl)
 
 if [[ "$STEP" == need ]]; then
   ds=$(datasets_of "$TARGET")
-  bench_need_report listening_meg "$TARGET" "listening_meg_$ENV" "$ds" "$(( ENV_GIB + $(data_gib "$ds") ))" \
-    "$(cuda_min "$ENV")" "${ENV_TOOLS[@]}" "${DATA_TOOLS[@]}"
+  read -ra env_list <<< "$ENVS"   # a bash builtin: `need` runs with only the tools it reports on PATH
+  bench_need_report listening_meg "$TARGET" "$(for e in "${env_list[@]}"; do printf 'listening_meg_%s ' "$e"; done)" "$ds" \
+    "$(( ENV_GIB * ${#env_list[@]} + $(data_gib "$ds") ))" "$(cuda_min "$ENV")" "${ENV_TOOLS[@]}" "${DATA_TOOLS[@]}"
   exit 0
 fi
 
@@ -93,6 +101,10 @@ HFC="$SYNAPTEXT_ROOT/cache/hf"                    # what run_megxl.py and run_br
 PY_PNPL=3.10.22
 PY_BM=3.8.20    # brainmagick requirements.txt: "python 3.8 (p3.9 not supported ...)"
 PY_XL=3.12.12   # MEG-XL README: conda create -n megxlenv python=3.12.12
+PY_SB2T=3.11.11 # SimpleB2T README: Python 3.11 (pyproject: >=3.11,<3.13)
+TORCH_CU124_LINKS="${TORCH_CU124_LINKS:-https://download.pytorch.org/whl/cu124/torch/}"   # SimpleB2T pins torch 2.5.1
+# and torchvision 0.20.1 (its MLP head); the +cu124 torchvision wheels are on a page of their own
+TORCHVISION_CU124_LINKS="${TORCHVISION_CU124_LINKS:-https://download.pytorch.org/whl/cu124/torchvision/}"
 MEGXL_HF=pnpl/MEG-XL@79838987b0fea6bd55bb9b4cccbe1e6f59e97362        # meg-xl-med.ckpt, meg-xl-med-v2.ckpt (SPEC B2)
 T5_HF=google-t5/t5-large@150ebc2c4b72291e770f58e6057481c8d2ed331a    # MEG-XL loads it as 't5-large' (layer 12)
 # the hub's main since 2022-03-18; refs/main in the earlier identity runs
@@ -106,6 +118,7 @@ clones_of() {   # env -> clone dirs; their patches, in order, are in patches/ser
     pnpl) echo neural-processing-lab__frozen-pnpl neural-processing-lab__libribrain-experiments ;;
     bm) echo facebookresearch__brainmagick ;;
     xl) echo neural-processing-lab__MEG-XL ;;
+    sb2t) echo neural-processing-lab__SimpleB2T ;;   # used as is (no patch); E4.12's xl runs import its generator
   esac
 }
 # shellcheck source=patch_series.sh
@@ -114,7 +127,7 @@ lock_spec() { grep -v '^\s*#' "$HERE/upstream.lock" | awk -v d="$1" '$2 == d {pr
 env_inputs() {
   local d n
   echo "$HERE/lock/listening_meg_$1.txt" "$HERE/upstream.lock" "$HERE/setup.sh" "$HERE/patch_series.sh" "$HERE/patches/series"
-  [[ "$1" == pnpl ]] || echo "$HERE/hf_fetch.py"   # bm and xl fetch their models with it
+  [[ "$1" == pnpl || "$1" == sb2t ]] || echo "$HERE/hf_fetch.py"   # bm and xl fetch their models with it
   for d in $(clones_of "$1"); do for n in $(series_names "$d"); do echo "$HERE/patches/$n.diff"; done; done
   return 0
 }
@@ -159,13 +172,14 @@ clone() {   # clone-dir: pristine clone at the upstream.lock sha
   bench_log "upstream $1 @ $sha"
 }
 
-build_env() {   # env python-version find-links
-  local name="listening_meg_$1" py p
+build_env() {   # env python-version find-links [more find-links]
+  local name="listening_meg_$1" py p more=()
+  [[ -z "${4:-}" ]] || more=(--find-links "$4")
   py=$(envpy "$1")
   nice -n 10 uv python install --no-bin "$2" >&2 || nice -n 10 uv python install "$2" >&2   # uv < 0.8: no --no-bin
   [[ -x "$py" ]] || uv venv -q --python "$2" "$SYNAPTEXT_ROOT/envs/$name" >&2
-  nice -n 10 uv pip sync -q --python "$py" --index-url "$PYPI_INDEX" --find-links "$3" --index-strategy unsafe-best-match \
-    "$HERE/lock/$name.txt" >&2
+  nice -n 10 uv pip sync -q --python "$py" --index-url "$PYPI_INDEX" --find-links "$3" ${more[@]+"${more[@]}"} \
+    --index-strategy unsafe-best-match "$HERE/lock/$name.txt" >&2
   "$py" -c "import torch; print('$name: torch', torch.__version__, '| cuda', torch.version.cuda, '| cuda available', torch.cuda.is_available(), '| archs', torch.cuda.get_arch_list())" >&2
 }
 
@@ -210,6 +224,14 @@ step_env() {
       d="$UP/neural-processing-lab__MEG-XL"; [[ -d "$UP/_patched/neural-processing-lab__MEG-XL" ]] && d="$UP/_patched/neural-processing-lab__MEG-XL"
       (cd "$d" && WANDB_MODE=disabled CUDA_VISIBLE_DEVICES="" "$(envpy xl)" -c \
         "import brainstorm.evaluate_criss_cross_word_classification as e; print('imports ok: MEG-XL', e.__file__)" >&2) ;;
+    sb2t)
+      # E4.12's independent decoder: SimpleB2T's model, layout and loss, imported from the pristine clone (the package
+      # is not installed; sb2t_train.py puts the clone on sys.path). Its vendor/ files are CC BY-NC 4.0.
+      build_env sb2t "$PY_SB2T" "$TORCH_CU124_LINKS" "$TORCHVISION_CU124_LINKS"
+      (cd "$UP/neural-processing-lab__SimpleB2T" && CUDA_VISIBLE_DEVICES="" "$(envpy sb2t)" -c \
+        "import simpleb2t.models, simpleb2t.synthetic, simpleb2t.vendor.simpleconv, simpleb2t.vendor.loss; print('imports ok: SimpleB2T', simpleb2t.models.__file__)" >&2)
+      (cd "$UP/neural-processing-lab__SimpleB2T" && CUDA_VISIBLE_DEVICES="" "$(envpy xl)" -c \
+        "import simpleb2t.synthetic; print('imports ok in the MEG-XL env: SimpleB2T generator', simpleb2t.synthetic.__file__)" >&2) ;;
   esac
   read -ra inputs <<<"$(env_inputs "$ENV" | xargs)"
   bench_mark_ok "listening_meg/env-$ENV" "${inputs[@]}"
@@ -337,15 +359,23 @@ step_lock() {   # resolve from an empty scratch env (lib/workspace.sh)
             --index-strategy unsafe-best-match ;;
     bm)   bench_resolve_lock listening_meg listening_meg_bm "$PY_BM" --find-links "$TORCH_CU113_LINKS" \
             --index-strategy unsafe-best-match ;;
-    xl)   bench_resolve_lock listening_meg listening_meg_xl "$PY_XL" --find-links "$TORCH_CU126_LINKS" \
-            --index-strategy unsafe-best-match ;;
+    xl)   if [[ "$TARGET" == E4.12 ]]; then   # E4.12 adds only the sb2t env; its xl env is E4.3's
+            bench_resolve_lock listening_meg listening_meg_sb2t "$PY_SB2T" --find-links "$TORCH_CU124_LINKS" \
+              --find-links "$TORCHVISION_CU124_LINKS" --index-strategy unsafe-best-match
+          else
+            bench_resolve_lock listening_meg listening_meg_xl "$PY_XL" --find-links "$TORCH_CU126_LINKS" \
+              --index-strategy unsafe-best-match
+          fi ;;
   esac
 }
 
 # ---- dispatch -------------------------------------------------------------------------------------------------------
 case "$STEP" in
-  env)     if [[ -n "$CHECK" ]]; then env_done; exit; fi
-           env_done && { bench_log "env for $TARGET: done"; exit 0; }; step_env ;;
+  env)     for ENV in $ENVS; do   # one env, or E4.12's two
+             if [[ -n "$CHECK" ]]; then env_done || exit 1; continue; fi
+             if env_done; then bench_log "env listening_meg_$ENV for $TARGET: done"; else step_env; fi
+           done
+           [[ -z "$CHECK" ]] || exit 0 ;;
   data)    if [[ -n "$CHECK" ]]; then data_done "$TARGET"; exit; fi
            data_done "$TARGET" && { bench_log "$TARGET: manifest complete"; exit 0; }; step_data "$TARGET" ;;
   prepare) if [[ -n "$CHECK" ]]; then prepare_done; exit; fi

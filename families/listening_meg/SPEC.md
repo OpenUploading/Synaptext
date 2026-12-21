@@ -403,6 +403,158 @@ weights, the test split and the metric are upstream's, and only the tensor hande
 - Draws: one generator per control and seed (model seed + 1000 for noise, + 3000 for time-shuffled), in the loader's
   fixed order. Records: `results/listening_meg/<method>_input_controls/<run id>.json`. No published target.
 
+### E4.12: timing-cue control for MEG-XL's word retrieval (written 2026-12-16; run 2026-12-16 to 2026-12-21)
+
+Public issue OpenUploading/Synaptext#27, part 3. Written before any E4.12 run; the criteria below are fixed in
+`run_e412.py` and may not change once a seed has trained.
+
+**Question.** E4.3 gives MEG-XL all 50 word windows of a segment at once. Each window is 3 s from 0.5 s before its
+word's onset, and neighbouring onsets are a few hundred milliseconds apart, so neighbouring windows share most of their
+samples, shifted by the onset interval. A model that sees them together can read the word timing from the input
+whatever the brain signal holds, and word timing alone (word length, rate, pauses) can predict which word is which.
+Jayalath & Parker Jones (arXiv 2609.40359, CC BY 4.0; Fig. 1b, synthetic data in Appendix A.2) showed this in another
+joint decoder with a synthetic signal unrelated to the stimulus. E4.12 asks whether E4.3's MEG-XL score rests on the
+same cue. **Until E4.12 has run, E4.3's balanced top-10 carries that caveat** (docs/experiments.md says so in E4.3's row).
+
+**Held fixed from E4.3.** The hashed 80/10/10 split for seeds 42, 43, 44 (the export checks its counts against E4.3's
+record seed by seed and stops on any difference), 100% of the training split, the vocabulary and its 50 most frequent
+words as candidates, the T5-large layer-12 targets, upstream's balanced top-k (`run_megxl.balanced_topk`), MEG-XL's
+config, checkpoint (`meg-xl-med`), early stopping and patch series. Balanced top-1 and balanced top-10 are reported
+separately for every condition and seed (chance 2% and 20%).
+
+**Conditions** (training input / test input; trained and tested on the same kind):
+
+| Condition | Model | Training input | Test input | Runs |
+|---|---|---|---|---|
+| real | MEG-XL (E4.3) | MEG | MEG | E4.3's three 100% seeds, re-scored from their saved test predictions; balanced top-10 must equal E4.3's record exactly |
+| joint | MEG-XL | synthetic, one continuous signal per segment cut at the MEG windows' own sample bounds: windows share samples as in E4.3 | the same, one fixed signal per test segment | 3 seeds, fine-tuned from `meg-xl-med` |
+| isolated | MEG-XL | synthetic, one signal per window, same bounds and lengths, nothing shared | the same, one fixed signal per test window | 3 seeds, fine-tuned from `meg-xl-med` |
+| SimpleB2T | SimpleB2T's isolated CNN + MLP | MEG, one window at a time | MEG, one window at a time | 3 seeds |
+
+- *Synthetic signal*: SimpleB2T's `pulse_stream` (neural-processing-lab/SimpleB2T@51ef953, `simpleb2t/synthetic.py`,
+  MIT), imported from the pinned clone: Gaussian-smoothed random pulses of three widths, 3 Hz in total, pulse times
+  shared across channels, amplitudes per channel, at 50 Hz, with as many channels as the recording's MEG.
+  Patch `megxl_02_synthetic_input.diff` replaces only the raw window MEG-XL's LibriBrain dataset cuts from the H5
+  (`data.synthetic_input=joint|isolated`, off by default). Everything after that is upstream's and is applied as to
+  MEG: the per-window baseline, robust scaling, clipping, and the sensor positions and types. `synthetic_windows.py`
+  holds the windowing and is tested on tiny arrays (`tests/test_listening_meg_e412.py`).
+- *Draws*: a training segment draws a new signal on every access (a torch draw in the DataLoader worker, so
+  `seed_everything(workers=True)` fixes it per seed). A validation or test segment has one fixed signal, from
+  `SeedSequence([4120, recording, segment])`, so it is the same in every epoch, every seed and both runs of a
+  condition.
+- *SimpleB2T*: its model (`ClinicalCNN` around `SimpleConvTimeAgg`, built from `assets/experiment.json`), sensor
+  positions, SigLIP loss, AdamW at its learning rate with weight decay 0, cosine schedule over 30 epochs, batch 128,
+  and early stopping on validation balanced top-1 with patience 10. The loop is the bench's (`sb2t_train.py`): SimpleB2T's
+  own loop reads its own PNPL split and 92-word vocabulary. Its input is E4.3's export (`megxl_e412_export.py`): every
+  word window as MEG-XL receives it, after MEG-XL's processing, cut or zero-padded at the end to 150 samples; E4.3's
+  split; E4.3's targets. It trains on every training window, whatever its word. SimpleB2T's `positions.npy` is
+  assumed to be in the LibriBrain H5 channel order (both are the 306-channel MEGIN layout); this is not verified
+  (open item 4 below).
+- *Per seed and condition*: balanced top-1 and top-10, each with its own label-permutation null (1,000 permutations of
+  the test labels, predictions fixed, generator `[4120, seed, condition]`), and the noise-input score (the trained
+  model given Gaussian noise matched per window and channel; for MEG-XL, upstream's `random_noise_test`).
+- *Model-free check, before any training* (`cue.json`): on the first 200 test segments of seed 42, the fraction of
+  adjacent word pairs sharing at least 25 samples whose onset interval is the lag that maximises the correlation of
+  their shared samples, read from the two processed windows alone. Computed for MEG, joint and isolated input; chance
+  is about 1 in 126.
+
+**Criteria, fixed before the run**, judged separately for balanced top-10 (E4.3's metric) and balanced top-1:
+1. *Timing cue shown in MEG-XL*: mean(joint) - mean(isolated) is at least 2 points (top-10) or 1 point (top-1), every
+   joint seed is above every isolated seed, and every joint seed beats its label-permutation null at p <= 0.01.
+2. *Isolated floor at chance*: mean(isolated) is within 2 points (top-10) or 1 point (top-1) of chance. Otherwise the
+   isolated input carries a cue other than shared samples (for example, window position in the segment, which the
+   model also sees). That is reported as such and is not counted as evidence of the shared-sample cue.
+3. *Share of E4.3 explained*: (joint - isolated) / (real - isolated), reported with no criterion.
+4. *SimpleB2T*: reported beside the real condition, with no criterion. A one-window decoder cannot use the
+   shared-sample cue, so its score above its null is a lower bound on what the MEG holds without that cue, for this
+   model.
+
+**What counts as evidence of a timing cue.** Criterion 1 met for a metric means MEG-XL scores above the isolated floor
+on input that holds no stimulus information beyond the shared-sample timing, so E4.3's score on that metric can rest
+partly on that cue. The record states this, and the results pages flag E4.3's row as carrying a timing cue (a
+change to `pipeline/figure.toml` and the pages, made after the run). If criterion 1 fails for both metrics and
+criterion 2 holds, the cue is not shown at this power. That means not detected at 3 seeds and the 2- and 1-point
+margins, not shown to be absent. A `cue.json` fraction near 1 for joint and near chance for isolated confirms that the
+two inputs differ in the cue as intended. Otherwise the run is reported as not testing the question.
+
+**Not in this design.** No MEG-XL training on time-shuffled or noise input. No other candidate-set size. No 13% level.
+No figure until the run has finished: `pipeline/figure.toml` is unchanged.
+
+**Cost (every figure an estimate).** The basis is E4.3's records on A100 80GB cards.
+- *Epoch time*: a fit of 782 training segments (13%) took 24,452-26,654 s for 16-17 epochs (best epoch 5-6, plus
+  patience 10), about 1,530 s per epoch. Model each epoch as t per training segment plus e per evaluation segment
+  (1,529 validation and test segments). The 13% run and E4.3's 100% resumed attempts (8-9 epochs from epoch 6 in
+  45,475-50,739 s, 6,016 training segments) then give t of about 0.8 s and e of about 0.6 s, so about 5,700 s (1.6 h)
+  per 100% epoch.
+- *Per seed*: a 100% seed stops at best epoch + 10. That is 14-16 epochs if the best epoch is 4-6 as in E4.3, so about
+  22-25 h on one card (about 25 card-hours; about 3.1 node-hours of an 8-card node), per condition and seed. The
+  synthetic inputs may stop earlier (best epoch 1: 11 epochs, about 17 h) or run longer; upstream's epoch cap would
+  allow about 79 h at most.
+- *Memory*: E4.3's 100% peak was 43,494 MiB allocated and 66,810 MiB reserved, so `gpu_mem_mib = 79872` (a whole
+  card) is kept.
+- *Node plan*: one a100x8-lp node (8x A100 80GB). The six MEG-XL trainings (joint and isolated, 3 seeds each) run in
+  parallel on cards 0-5. SimpleB2T's three seeds run one after another on card 6, about 1-3 h each (not measured; the
+  window export is about 70 GB, read from a memmap). Setup comes first: envs, the 59.7 GB LibriBrain fetch, prepare
+  (about 1 h) and the CPU export (about 1 h).
+- *Total*: **about 28 node-hours** without preemption (2 h setup + about 25 h of training + aggregate). Plan for
+  **28-45 node-hours**, since each of E4.3's 100% seeds needed three attempts on low-priority nodes. Six trainings at
+  about 25 card-hours each is about 150 card-hours of the node's 224.
+- *Real condition*: re-scored on CPU, with no GPU time.
+
+**Approval and pre-run checks.** Approved on 2026-12-16 by the repository owner (issue OpenUploading/Synaptext#27):
+one a100x8-lp node, 28-45 node-hours; past 45 the run stops for a new decision.
+1. Licence. SimpleB2T's `simpleb2t/vendor/` (the CNN and the loss) is CC BY-NC 4.0, derived from d'Ascoli et al.
+   (Meta). It is fetched at run time from the pinned clone and never committed, as with brainmagick. E4.12's SimpleB2T
+   results depend on it, so they are a research control only: its records, its rows on every results page (figure
+   labels included) and the vendor path are labelled "CC BY-NC 4.0, non-commercial". The rest of the repository stays
+   Apache-2.0.
+2. The budget above.
+3. `lock/listening_meg_sb2t.txt` is resolved by `azure_e412.sh precheck` and committed before the run. Done: job
+   `great_whale_rlmpsvd1gj` (2026-12-16, 35 packages, torch 2.5.1+cu124, torchvision 0.20.1+cu124), which also built
+   both envs from scratch under the current patch series (MEG-XL: megxl_resume_rope, megxl_02_synthetic_input) and
+   passed their import checks.
+4. SimpleB2T's `positions.npy` channel order against the LibriBrain H5 order: `sb2t_channel_check.py` in the same
+   precheck rebuilds the array from the H5 `channel_names` exactly as SimpleB2T's own test does (MNE "Vectorview-all",
+   x and y scaled to [0, 1]) and compares it element for element. A mismatch stops the run. Done in the same job: two
+   serialised H5 files (Sherlock1 ses-10 run-1, Sherlock2 ses-3 run-1) have the same 306 `channel_names`, and the
+   rebuilt array equals `positions.npy` exactly (0 of 306 rows differ, largest difference 0.0).
+5. Patch 02 sits in the MEG-XL series that E4.3 and E4.10 also apply. It is off unless `data.synthetic_input` is set,
+   but it changes those experiments' env marker inputs.
+
+**What ran (added 2026-12-21).** Run `20261216T115004Z-e412`, from 15e62856, on one a100x8-lp node at a time: job
+`magenta_lime_wflg8cfmpz`, cancelled at the cap of 60 node-hours, and `olden_oregano_1fjwb69v9r` (10.1 h), which
+resumed it on 2026-12-21 under a new cap of 76. Together at most about 70 node-hours. Every MEG-XL seed stopped by its early-stopping
+rule. All six were preempted and resumed from their last checkpoint. As in E4.3, a resume restarts the seed's RNG stream
+from its start, so the training signals after a resume can repeat earlier ones. No test signal changes.
+
+Balanced accuracy among the 50 words, mean of three seeds (SD over seeds, in points):
+
+| Condition | top-10 (chance 20%) | top-1 (chance 2%) |
+|---|---|---|
+| real: MEG-XL on MEG | 61.75% (0.22) | 16.94% (0.08) |
+| joint: synthetic, windows share samples | 63.36% (0.74) | 19.66% (0.48) |
+| isolated: synthetic, nothing shared | 20.03% (0.06) | 2.03% (0.05) |
+| SimpleB2T on MEG, one window at a time (CC BY-NC 4.0, non-commercial) | 49.46% (0.69) | 10.50% (0.47) |
+
+1. *Timing cue*: shown for both metrics. Joint minus isolated is 43.3 points (top-10) and 17.6 points (top-1), every
+   joint seed is above every isolated seed, and every joint seed has p = 0.001 against its null.
+2. *Isolated floor*: at chance for both metrics. These models learned almost nothing: two of the three give every test
+   word the same top-1 answer or nearly so (the score is exactly 2% and its null has almost no spread). So the floor
+   rules out a second cue near the size of the first, not a weak one. In the paper, independent synthetic windows score
+   above chance. The decoder there reads all windows of one sentence together, and here a segment is 50 consecutive
+   words, so a word's place in the input says less about it. That is a possible reason; it was not tested.
+3. *Share explained*: 1.04 (top-10) and 1.18 (top-1). A ratio above 1 is not a share: joint is above real in every
+   seed. The joint models drew new signals during training and trained longer (best epochs 26, 24 and 18, against 4, 4 and
+   5 on MEG), so the difference does not measure what the MEG adds or takes away.
+4. *Model-free check*: the onset interval was read from 100% of pairs in MEG, 99.9% in joint and 0.4% in isolated input,
+   so the two synthetic inputs differ in the cue as intended.
+
+What this says: word timing read from the shared samples is enough to reach E4.3's score at 100% of training, so that
+score does not show that words were decoded from brain activity. What it does not say: what the models trained on MEG
+use (the timing, brain activity, or both), or how MEG-XL scores at 13% of training on this input. SimpleB2T's score on
+the same windows is above its null and its noise input, so the windows hold information about the words that does not
+need the overlap. SimpleB2T was not trained on synthetic windows.
+
 ---------------------------------------------------------------------------------------------------
 
 ## 5. Compute, disk, order, criteria
@@ -442,6 +594,7 @@ Criteria (tolerances are our proposal, set before running, [U]):
 4. d'Ascoli 2025: no public repo (code only in the paper's supplementary zip).
 5. MEG-XL: checkpoint choice (`meg-xl-med` vs `-v2`) and the session filter in the LibriBrain config are unresolved. The 13% fraction is `data.train_pct=0.13` (section B2), which E4.3's 13% run used.
 6. Targets in section 3 marked V-paper came from a summarising fetch tool (ar5iv, arXiv HTML, PMC), not from PDFs read by us; confirm the A-G numbers in the NMI PDF before publishing them as targets.
+7. E4.12 (section 4, "E4.12"): approved on 2026-12-16 (issue OpenUploading/Synaptext#27; 28-45 node-hours; SimpleB2T kept, labelled CC BY-NC 4.0, non-commercial). Run; its results are in that section.
 
 ---------------------------------------------------------------------------------------------------
 
