@@ -1122,7 +1122,7 @@ impl Export<'_> {
             frozen = crate::frozen::add_files(self.repo, &[toml_key.as_str(), manifest_rel.as_str()])?;
         }
         Ok(serde_json::json!({
-            "id": id, "from": self.id, "dataset": self.dataset, "access": access, "written": !self.dry_run,
+            "ok": true, "id": id, "from": self.id, "dataset": self.dataset, "access": access, "written": !self.dry_run,
             "frozen": frozen,
             "path": format!("{DIR}/{id}.toml"), "manifest": manifest_path, "units": m["counts"]["units"],
             "by_role": m["counts"]["by_role"],
@@ -1691,6 +1691,7 @@ per_participant = "bh"
         let (f, ws) = local_setup("on-request", [0, 1, 2]);
         let dry = Export { dry_run: true, ..export(&f, &ws, "zuco1") }.run().unwrap();
         assert_eq!((dry["id"].as_str(), dry["written"].as_bool()), (Some("rd-session@1"), Some(false)));
+        assert_eq!(dry["ok"], true, "the --json document's");
         assert!(!f.paths.repo.join("pipeline/protocols/rd-session@1.toml").exists());
         let v = export(&f, &ws, "zuco1").run().unwrap();
         assert_eq!((v["path"].as_str(), v["units"].as_u64()), (Some("pipeline/protocols/rd-session@1.toml"), Some(3)));

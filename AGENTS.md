@@ -48,9 +48,10 @@ workspace is `~/.synaptext` (datasets, runs, envs) and the `local` resource prof
 ## Commands
 
 Add `--json` to get exactly one JSON document on stdout (messages go to stderr, no prompt is ever shown). Every
-document has `"schema_version"` (2), `"command"` and `"ok"`; on failure it is `{"schema_version", "command",
-"ok": false, "error", "exit_code"}`. Object
-keys are sorted. Full field lists: [crates/bench-cli/README.md](crates/bench-cli/README.md#json-output-and-exit-codes).
+document has `"schema_version"` (2), `"command"` and `"ok"`; on failure, a usage error included, it is
+`{"schema_version", "command", "ok": false, "error", "exit_code"}`. Four commands have no document of their own: `run`,
+`fetch`, `dashboard` and `mcp` do nothing with `--json` and exit 1 with the failure document. Object keys are sorted.
+Full field lists: [crates/bench-cli/README.md](crates/bench-cli/README.md#json-output-and-exit-codes).
 
 | Command | Use it to | JSON document (main fields) |
 |---|---|---|
@@ -86,14 +87,14 @@ keys are sorted. Full field lists: [crates/bench-cli/README.md](crates/bench-cli
 | `synaptext tune new <config> --name N --json`, `synaptext tune run <tunes/N.toml> --gpu N ... [--dry-run] [--allow-failed] --json`, `synaptext tune show <tunes/N.toml> --json` | **Experimental** (docs/stability.md): may change in any release. Search a card's knobs on val (docs/design/dev-layer.md §3.9): a space declared and locked before the first trial, with a `max_trials` budget; each trial a dev run counted in the ledger as it starts; the best chosen on val only, written as `configs/<base>_tuned-<name>.toml` with the card's seeds. Never touches test: train the chosen config, `dev prereg` it, then `test` | `trials`, `result` {`trials`[{trial, knobs, status, mean}], `chosen`, `counts`}, `chosen_config`, `tuning` {`trials`, `configs_on_val` {variant, anchor}} (exit 1 when a trial failed, unless `--allow-failed`) |
 | `synaptext dev prereg <config> --hypothesis TEXT [--direction better\|worse\|different] --json` | Preregister the test comparison before the config's first test use; written once, checked by `synaptext test` and the ledger | `written`, `path`, `preregistration` {sha256, frozen_utc, hypothesis, direction, headline, protocol, compare} (exit 1 after the first test use or for a different statement) |
 | `synaptext submit <run dir or audit record> [--licence CC-BY-4.0\|CC0-1.0] [--out DIR] --json` | Package a tested dev run (with its anchor, comparison, ledger and preregistration) or a `synaptext audit` record as a community submission for `results/submissions/<family>/<slug>/` (docs/submit.md); runs `synaptext compare --split test` itself, and refuses, writing nothing, when controls, the ledger, the anchor or the frozen `[compare]` block are missing, or the licence is not CC-BY-4.0 (the default) or CC0-1.0 | `kind`, `family`, `slug`, `dir`, `tier`, `files` (exit 1 with the reasons when refused) |
-| `synaptext recompute [SUBMISSION...] [--mark] --json` | Recompute each dev submission's comparison from its per-unit scores (default: every one under `results/submissions/`) in the core env, and check the result against its `compare.json`; `--mark` sets a matching one's tier to `recomputed` (docs/submit.md, "Recompute"). Audit submissions are not recomputed | `submissions[{dir, kind, tier, status, differences, n_differences, reasons, marked}]` with `status` `match`, `differs`, `not_applicable` or `error`; `counts` (exit 1 when one differs or cannot be recomputed) |
+| `synaptext recompute [SUBMISSION...] [--mark] --json` | Recompute each dev submission's comparison from its per-unit scores, under the rule of the protocol file in this checkout (default: every one under `results/submissions/`) in the core env, and check the result against its `compare.json`; `--mark` sets a matching one's tier to `recomputed` (docs/submit.md, "Recompute"). Audit submissions are not recomputed | `submissions[{dir, kind, tier, status, differences, n_differences, reasons, marked}]` with `status` `match`, `differs`, `not_applicable` or `error`; `counts` (exit 1 when one differs or cannot be recomputed) |
 | `synaptext dev drift <anchor run> --json` | Check an anchor's test cells against the protocol's measured `[drift]` record | `drift` {state, outside, rows} (exit 1 when a cell is outside the tolerance) |
 
-Two commands print text only (no `--json` document):
+Two more commands, without a `--json` document:
 
 ```bash
 synaptext fetch DATASET --dry-run    # download a dataset with resume and checksums, and write its manifest; --dry-run lists and writes nothing
-synaptext mcp                        # these commands as MCP tools on stdio (crates/bench-cli/MCP.md); --allow-launch adds run, stop and fetch
+synaptext mcp                        # some of these commands as MCP tools on stdio (crates/bench-cli/MCP.md); --allow-launch adds run, stop, fetch and audit
 ```
 
 What stays stable from one release to the next (these commands, their flags, the JSON fields named here, the exit
@@ -122,11 +123,14 @@ its `detail` says what this machine lacks (for a family `setup.sh` step, the scr
 |---|---|
 | 0 | Success. `measure`: the run finished and wrote a record. |
 | 1 | Error: invalid input, a failed step, a refused gate, `check` errors, stale `dashboard --check`. |
-| 2 | Usage error (unknown command or flag). |
+| 2 | Usage error (unknown command or flag, or a missing argument). |
 | 3 | `measure`: this machine cannot run the experiment, or `measure` does not support it yet. `data add` / `data check`: a reader's module is missing. |
 | 4 | `measure`: a download needs confirmation; re-run with `--yes` once the user agreed to the size and licence. |
 | 5 | `compare`: the comparison is invalid (a guard failed, a required control is missing). `audit`: flagged (a required check failed). |
 | 6 | `compare`: inconclusive. `audit`: incomplete (a required check could not run for lack of input). |
+
+A command whose reader closes its output early (`synaptext list | head -1`) stops without a message and exits 141, as
+a shell reports for a closed pipe.
 
 ### Typical sequences
 

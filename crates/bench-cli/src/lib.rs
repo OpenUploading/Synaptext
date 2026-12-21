@@ -41,6 +41,7 @@ mod zoo;
 
 use anyhow::Result;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 #[derive(Parser)]
@@ -58,7 +59,8 @@ struct Cli {
     /// else the snapshot the synaptext wheel installed, copied to <workspace>/home/).
     #[arg(long, global = true)]
     repo: Option<PathBuf>,
-    /// Print one JSON document (exit codes: crates/bench-cli/README.md)
+    /// Print one JSON document on stdout. `run`, `fetch`, `dashboard` and `mcp` have none: with this flag they do
+    /// nothing and exit 1 with an error document (exit codes: crates/bench-cli/README.md)
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
@@ -173,9 +175,10 @@ enum Cmd {
     /// method card, built in or from installed packages and TOML registries, with its provenance; `check` runs their
     /// contract tests.
     Plugins(plugins::PluginsArgs),
-    /// MCP server on stdio: these commands as tools for agents that do not use a shell (crates/bench-cli/MCP.md).
+    /// MCP server on stdio, for agents that do not use a shell: `list`, `check`, `report`, `status`, `doctor`, the
+    /// results index and the dry runs of `run` and `audit` as tools (crates/bench-cli/MCP.md).
     Mcp {
-        /// Also offer the tools that start, stop or download something (run, stop, fetch, background tasks).
+        /// Also offer the tools that start, stop or download something (run, stop, fetch, audit, background tasks).
         #[arg(long)]
         allow_launch: bool,
         /// Time limit in seconds for a tool that runs in the foreground (background tasks have none).
@@ -452,6 +455,7 @@ fn help_layout(cmd: clap::Command) -> clap::Command {
 }
 
 pub fn main() {
+    output::end_quietly_on_a_closed_pipe();
     env::adopt_old_names();
     if let Err(e) = real_main() {
         eprintln!("error: {e:#}");
@@ -459,10 +463,46 @@ pub fn main() {
     }
 }
 
+/// The end of a command line clap did not take. `--help` and `--version` print on stdout and exit 0; a usage error is
+/// clap's message on stderr and exit 2. With `--json` a usage error also gives the error document on stdout.
+fn usage_exit(e: &clap::Error) -> ! {
+    let args: Vec<OsString> = std::env::args_os().skip(1).take_while(|a| a != "--").collect();
+    if !e.use_stderr() || !args.iter().any(|a| a == "--json") {
+        e.exit();
+    }
+    let text = e.render().to_string();
+    let msg = match text.trim_end().strip_prefix("error: ") {
+        Some(m) => m.to_string(),
+        // clap answers a group without its subcommand (`synaptext dev`) with the help page alone
+        None => format!("a subcommand is missing\n\n{}", text.trim_end()),
+    };
+    output::emit(&command_path(&args), Err(output::coded(e.exit_code(), msg)))
+}
+
+/// The `command` of a usage error's document: the subcommands named in `args` ("dev check"), or `synaptext`.
+fn command_path(args: &[OsString]) -> String {
+    let mut cmd = Cli::command();
+    let mut path: Vec<String> = Vec::new();
+    for (i, a) in args.iter().enumerate() {
+        if i > 0 && args[i - 1] == "--repo" {
+            continue;
+        }
+        if let Some(sub) = cmd.find_subcommand(a).cloned() {
+            path.push(sub.get_name().to_string());
+            cmd = sub;
+        }
+    }
+    if path.is_empty() {
+        "synaptext".into()
+    } else {
+        path.join(" ")
+    }
+}
+
 fn real_main() -> Result<()> {
     let name = display_name(std::env::args_os().next().as_deref());
-    let matches = cli_command().name(name).bin_name(name).get_matches();
-    let mut cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
+    let matches = cli_command().name(name).bin_name(name).try_get_matches().unwrap_or_else(|e| usage_exit(&e));
+    let mut cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| usage_exit(&e));
     cli.cmd = renamed(cli.cmd);
     if let Cmd::Audit(mut a) = cli.cmd {
         // `synaptext audit` writes its own document and exit code (docs/audit.md) and needs no resource rules. Its own
@@ -623,6 +663,7 @@ fn json_main(cli: Cli) -> ! {
         Cmd::Tune { cmd: dev::TuneCmd::Show { .. } } => "tune show",
         Cmd::Submit(_) => "submit",
         Cmd::Recompute(_) => "recompute",
+        Cmd::Mcp { .. } => "mcp",
         _ => "synaptext",
     };
     let mut cli = cli;
@@ -650,12 +691,7 @@ fn json_main(cli: Cli) -> ! {
             Cmd::Site { out } => report::site::json(&paths, &cfg, &out),
             Cmd::Submit(a) => submit::cmd(&paths, &a, true),
             Cmd::Recompute(a) => submit::recompute::cmd(&paths, &a, true),
-            _ => {
-                anyhow::bail!(
-                    "--json is supported by list, status, stop, check, report, doctor, setup, measure, method, zoo, protocol, audit, data, \
-                     pipeline, site, dev, train, test, compare, submit and recompute"
-                )
-            }
+            _ => anyhow::bail!("{name} has no JSON document; run it without --json"),
         }
     };
     output::emit(name, run())
@@ -822,6 +858,15 @@ mod tests {
             assert!(help[help.find("Examples:").unwrap()..].contains(ex), "{ex}: {help}");
         }
         assert!(help.contains("--json") && help.contains("--repo") && !help.contains('{'), "{help}");
+    }
+
+    #[test]
+    fn a_usage_error_names_the_subcommands_given() {
+        let path = |a: &[&str]| super::command_path(&a.iter().map(std::ffi::OsString::from).collect::<Vec<_>>());
+        assert_eq!(path(&["list", "--no-such-flag", "--json"]), "list");
+        assert_eq!(path(&["--json", "dev", "check"]), "dev check");
+        assert_eq!(path(&["--repo", "list", "--json", "tune", "run", "x.toml"]), "tune run");
+        assert_eq!(path(&["--json", "no-such-command"]), "synaptext");
     }
 
     /// `reproduce` takes measure's arguments and becomes `measure` (the note on stderr and the exit code are

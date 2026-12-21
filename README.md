@@ -275,9 +275,11 @@ The toolkit reports measured values with their controls; it does not say whether
 
 ## For coding agents
 
-Every command prints one JSON document with `--json` and uses fixed exit codes. [AGENTS.md](AGENTS.md) lists the
-commands, their output and the rules an agent follows, and the skill that packages them; `synaptext mcp` serves the
-same commands as MCP tools ([crates/bench-cli/MCP.md](crates/bench-cli/MCP.md)).
+Every command uses fixed exit codes and, except `run`, `fetch`, `dashboard` and `mcp`, prints one JSON document with
+`--json`. [AGENTS.md](AGENTS.md) lists the commands, their output and the rules an agent follows, and the skill that
+packages them. `synaptext mcp` serves some of them as MCP tools: `list`, `check`, `report`, `status`, `doctor`, the
+results index, `dashboard --check`, `run --dry-run` and `audit --dry-run`, and with `--allow-launch` also `run`,
+`stop`, `fetch` and `audit` ([crates/bench-cli/MCP.md](crates/bench-cli/MCP.md)).
 
 ## Docs
 

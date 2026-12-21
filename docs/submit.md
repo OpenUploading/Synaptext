@@ -111,15 +111,17 @@ submission, which holds no per-unit scores.
 ### Recompute
 
 `synaptext recompute [DIR...]` runs the comparison again for each dev submission (default: every one under
-`results/submissions/`). It uses the code `synaptext compare` runs (`synaptext.compare` in the core env) and reads only the
-submission's own files: `record.json` and `units.jsonl.gz` for the variant, the same two under `anchor/`, and the
-request in `compare.json`.
+`results/submissions/`). It uses the code `synaptext compare` runs (`synaptext.compare` in the core env) on the
+submission's own files: `record.json` and `units.jsonl.gz` for the variant, and the same two under `anchor/`.
+- The rule comes from the protocol file in the checkout, `pipeline/protocols/<id>.toml`, with the id that `compare.json`
+  names. The file's sha256 must be the one `compare.json` names, or the submission is not recomputed. The rest of the
+  stored request's rule is not used. The headline is the one in `resolved.json`, else the protocol's.
 - The comparison first recomputes each (cell, metric, seed) value in each record's summary from the per-unit scores. A
   record whose summary does not follow from its scores makes the comparison invalid.
 - The result is then checked against `compare.json`, value by value, at a relative tolerance of 1e-9. This covers the
-  outcome, the seeds, the units, and every statistic: per metric, the differences in differences, per participant,
-  per cell and the nulls. The wording of the reasons and the arms' directories are not compared, and fields a later
-  version adds are ignored.
+  outcome, the rule, the seeds, the units, and every statistic: per metric, the differences in differences, per
+  participant, per cell and the nulls. A value that `compare.json` lacks is a difference. The wording of the reasons and
+  of the rule's description, and the arms' directories, are not compared.
 
 It needs no labels, predictions or GPU, and it exits 1 when a submission differs or cannot be recomputed.
 `--mark` sets each matching `submitted` entry to `recomputed`, and writes its `submission.toml`, `CHECKLIST.md`

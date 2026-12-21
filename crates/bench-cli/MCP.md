@@ -1,6 +1,6 @@
 # `synaptext mcp`: the bench as an MCP server
 
-`synaptext mcp` serves the commands of the `synaptext` CLI as [Model Context Protocol](https://modelcontextprotocol.io) tools over stdio, for agents that do not use a shell.
+`synaptext mcp` serves some commands of the `synaptext` CLI, listed below, as [Model Context Protocol](https://modelcontextprotocol.io) tools over stdio, for agents that do not use a shell.
 
 Every tool call runs the same `synaptext` binary as a child process, `synaptext --repo <checkout> <subcommand> <args>`, and returns what the command printed and how it ended. There is no second implementation of any command: an agent gets exactly what a shell user gets.
 

@@ -111,7 +111,7 @@ Every run follows these rules.
 
 - **The bench runs the authors' code and never reimplements a method.** Upstream code is pinned as `owner/repo@sha` in `families/<family>/upstream.lock` and cloned into `$SYNAPTEXT_ROOT/upstream/`. Every change to it is a numbered patch in `families/<family>/patches/`.
 - **The bench's own orchestration is in the `synaptext` CLI** (Rust, `crates/bench-cli`): scheduling, gates, stage bookkeeping, fetching and reporting, typed and unit-tested. Python is for the authors' method code, the run modules that call it, and the evaluation helpers in `synaptext/`. Shell scripts stay thin.
-- **Every command works on any machine.** A command needs no knowledge of a particular site, offers `--json`, never prompts when stdin is not a terminal, and exits non-zero on failure. AGENTS.md and `packaging/skills/synaptext/` describe the commands and change with them.
+- **Every command works on any machine.** A command needs no knowledge of a particular site, offers `--json` (all but the four that AGENTS.md names), never prompts when stdin is not a terminal, and exits non-zero on failure. AGENTS.md and `packaging/skills/synaptext/` describe the commands and change with them.
 
 ## 6. What stays out of git
 
