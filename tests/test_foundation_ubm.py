@@ -193,7 +193,7 @@ def fake_unit(d: Path, seed: int, signal: bool = True):
         w = csv.DictWriter(f, fieldnames=list(split[0]))
         w.writeheader()
         w.writerows(split)
-    y = rng.integers(0, N_CLASSES, len(test))
+    y = np.random.default_rng(0).integers(0, N_CLASSES, len(test))  # the labels are the data's: the same in every seed
     onehot = np.eye(N_CLASSES)[y]
     for name in ("main", "noise", "zero"):
         good = signal and name == "main"

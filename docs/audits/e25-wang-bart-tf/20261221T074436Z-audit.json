@@ -1,9 +1,9 @@
 {
  "family": "audit",
  "method": "e25-wang-bart-tf",
- "run_id": "20261211T102815Z-audit",
- "bench_commit": "09ca0f3",
- "written_utc": "2026-12-11T10:28:42Z",
+ "run_id": "20261221T074436Z-audit",
+ "bench_commit": "9e15e66b",
+ "written_utc": "2026-12-21T07:46:22Z",
  "environment": {
   "python": "3.10.12",
   "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
@@ -35,6 +35,8 @@
   "n_perm": 1000,
   "seed": 0,
   "perm_within": "participant",
+  "perm_unit": "text",
+  "n_perm_units": 99,
   "per_group": "participant",
   "distinct_warn": 0.1,
   "same_output_max": 0.5,
@@ -56,7 +58,7 @@
   }
  },
  "chance": {
-  "null_mean": 0.08680006933092281
+  "null_mean": 0.08663078636679546
  },
  "summary": {
   "real": {
@@ -69,13 +71,19 @@
   },
   "null": {
    "kind": "pairing",
+   "unit": "text",
+   "n_units": 99,
    "within": "participant",
+   "joint": true,
+   "arrangements": null,
    "n_perm": 1000,
-   "mean": 0.08680006933092281,
-   "sd": 0.0009356363173719382,
-   "q05": 0.0852376784663557,
-   "q95": 0.08836419812888878,
-   "p": 0.000999000999000999
+   "chance_corrected": true,
+   "mean": 0.08663078636679546,
+   "sd": 0.005170641417800635,
+   "q05": 0.07833352512666154,
+   "q95": 0.09550161054335805,
+   "p": 0.000999000999000999,
+   "p_each_unit_once": null
   },
   "controls": {
    "noise": {
@@ -86,15 +94,18 @@
      "2312": 0.24728871052505852
     },
     "real_minus_control": -0.0031455995687682536,
-    "swap_p": 1.0,
+    "swap_p": 0.965034965034965,
     "file": "/tmp/bench/tmp/audit_e25/tf/noise.csv",
+    "one_run_for_every_seed": false,
     "gap_per_seed": [
      -0.00785597128321433,
      -0.0008400647125258454,
      -0.0007407627105646408
     ],
     "gap_seed_sd": 0.004079603717040235,
-    "beyond_null": true
+    "beyond_null": true,
+    "own_null_mean": 0.08654521697786739,
+    "own_null_p": 0.000999000999000999
    },
    "shuffled_input": {
     "value": 0.2412882172486174,
@@ -104,15 +115,18 @@
      "2312": 0.24612532090900446
     },
     "real_minus_control": 0.0011160541465846385,
-    "swap_p": 0.000999000999000999,
+    "swap_p": 0.03796203796203796,
     "file": "/tmp/bench/tmp/audit_e25/tf/shuffled_input.csv",
+    "one_run_for_every_seed": false,
     "gap_per_seed": [
      0.002624886451876418,
      0.0003006490823879715,
      0.00042262690548941495
     ],
     "gap_seed_sd": 0.001308109644277308,
-    "beyond_null": true
+    "beyond_null": true,
+    "own_null_mean": 0.08725569271487077,
+    "own_null_p": 0.000999000999000999
    },
    "zero": {
     "value": 0.23995088452038338,
@@ -122,15 +136,18 @@
      "2312": 0.246651094055394
     },
     "real_minus_control": 0.002453386874818664,
-    "swap_p": 0.000999000999000999,
+    "swap_p": 0.03596403596403597,
     "file": "/tmp/bench/tmp/audit_e25/tf/zero.csv",
+    "one_run_for_every_seed": false,
     "gap_per_seed": [
      0.005023344548056835,
      0.0024399623172992047,
      -0.00010314624090013158
     ],
     "gap_seed_sd": 0.002563271760148268,
-    "beyond_null": true
+    "beyond_null": true,
+    "own_null_mean": 0.0859735416580032,
+    "own_null_p": 0.000999000999000999
    }
   },
   "text_metrics": {
@@ -172,73 +189,85 @@
   "ZAB": {
    "value": 0.24148839166463457,
    "n": 294,
-   "null_mean": 0.08470190834493432,
+   "n_units": 98,
+   "null_mean": 0.08442683147805857,
    "p": 0.000999000999000999
   },
   "ZDM": {
    "value": 0.23986030962365215,
    "n": 291,
-   "null_mean": 0.08345313719256253,
+   "n_units": 97,
+   "null_mean": 0.0834259525859151,
    "p": 0.000999000999000999
   },
   "ZDN": {
    "value": 0.2435683640696075,
    "n": 288,
-   "null_mean": 0.0862309668011587,
+   "n_units": 96,
+   "null_mean": 0.0862866363882258,
    "p": 0.000999000999000999
   },
   "ZGW": {
    "value": 0.24306308181760258,
    "n": 279,
-   "null_mean": 0.0847171574908777,
+   "n_units": 93,
+   "null_mean": 0.08432109033694879,
    "p": 0.000999000999000999
   },
   "ZJM": {
    "value": 0.2429951094723559,
    "n": 294,
-   "null_mean": 0.08541540381542748,
+   "n_units": 98,
+   "null_mean": 0.08542903070861448,
    "p": 0.000999000999000999
   },
   "ZJN": {
    "value": 0.24182011387256608,
    "n": 267,
-   "null_mean": 0.08638266472388607,
+   "n_units": 89,
+   "null_mean": 0.08650815190845035,
    "p": 0.000999000999000999
   },
   "ZJS": {
    "value": 0.2316077439164755,
    "n": 258,
-   "null_mean": 0.07954507683496476,
+   "n_units": 86,
+   "null_mean": 0.0794715970497638,
    "p": 0.000999000999000999
   },
   "ZKB": {
    "value": 0.24815783695619076,
    "n": 195,
-   "null_mean": 0.09871887148480395,
+   "n_units": 65,
+   "null_mean": 0.09897563490114204,
    "p": 0.000999000999000999
   },
   "ZKH": {
    "value": 0.24462664504988743,
    "n": 255,
-   "null_mean": 0.09017456549393543,
+   "n_units": 85,
+   "null_mean": 0.09006691476239483,
    "p": 0.000999000999000999
   },
   "ZKW": {
    "value": 0.24205932673269978,
    "n": 297,
-   "null_mean": 0.0849024556880301,
+   "n_units": 99,
+   "null_mean": 0.0850654541820212,
    "p": 0.000999000999000999
   },
   "ZMG": {
    "value": 0.2405609475855127,
    "n": 291,
-   "null_mean": 0.08375170412177854,
+   "n_units": 97,
+   "null_mean": 0.08381261001074006,
    "p": 0.000999000999000999
   },
   "ZPH": {
    "value": 0.2507035646614248,
    "n": 195,
-   "null_mean": 0.09869255027900695,
+   "n_units": 65,
+   "null_mean": 0.09858700725829087,
    "p": 0.000999000999000999
   }
  },
@@ -263,7 +292,10 @@
     "shared_values": 3
    }
   },
-  "predicted_ids_not_in_any_test_fold": 0
+  "folds_without_train_rows": 0,
+  "predicted_ids_not_in_any_test_fold": 0,
+  "predicted_ids_not_in_split": 0,
+  "predicted_ids_trained_on": 0
  },
  "checks": [
   {
@@ -278,10 +310,16 @@
    }
   },
   {
+   "id": "sentence_overlap",
+   "status": "skipped",
+   "required": false,
+   "reason": "the split has no y_true column, so target texts shared between train and test were not looked for"
+  },
+  {
    "id": "permutation_null",
    "status": "pass",
    "required": true,
-   "reason": "bleu1 0.2424 vs pairing null mean 0.0868 (q95 0.0884, 1000 permutations within participant); p = 0.000999"
+   "reason": "bleu1 0.2424 vs pairing null mean 0.0866 (q95 0.0955, 1000 permutations of 99 reference texts, the same for every participant); p = 0.000999"
   },
   {
    "id": "per_group",
@@ -290,26 +328,27 @@
    "reason": "12 of 12 participant groups have p < 0.05 on their own",
    "detail": {
     "n_sig": 12,
-    "n_groups": 12
+    "n_groups": 12,
+    "n_too_few": 0
    }
   },
   {
    "id": "control_noise",
    "status": "fail",
    "required": true,
-   "reason": "real 0.2424 vs noise input 0.2455: real does not beat it (paired swap test p = 1); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+   "reason": "real 0.2424 vs noise input 0.2455: real does not beat it (paired swap test p = 0.965); the control itself is beyond its own pairing null (p = 0.000999): the decoder scores without neural signal"
   },
   {
    "id": "control_shuffled_input",
    "status": "pass",
    "required": true,
-   "reason": "real 0.2424 vs another item's input 0.2413: real beats it (paired swap test p = 0.000999); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+   "reason": "real 0.2424 vs another item's input 0.2413: real beats it (paired swap test p = 0.038); the control itself is beyond its own pairing null (p = 0.000999)"
   },
   {
    "id": "control_zero",
    "status": "pass",
    "required": true,
-   "reason": "real 0.2424 vs all-zero input 0.2400: real beats it (paired swap test p = 0.000999); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+   "reason": "real 0.2424 vs all-zero input 0.2400: real beats it (paired swap test p = 0.036); the control itself is beyond its own pairing null (p = 0.000999): the decoder scores without neural signal"
   },
   {
    "id": "same_output",
@@ -384,5 +423,5 @@
   }
  },
  "text_free": true,
- "n2t_version": "0.1.0"
+ "synaptext_version": "0.1.0"
 }

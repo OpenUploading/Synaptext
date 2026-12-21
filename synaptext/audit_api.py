@@ -392,7 +392,7 @@ def _write_table(table, path: Path) -> str:
 
 def audit_files(predictions=None, *, split=None, split_from_folds=False, controls=None, task="classification",
                 metric="balanced_accuracy", held_out_unit=None, groups=None, columns=None, retrieval=None,
-                decoding=None, aggregate=None, perm_within=None, per_group=None, distinct_warn=None,
+                decoding=None, aggregate=None, perm_within=None, perm_unit=None, per_group=None, distinct_warn=None,
                 same_output_max=None, n_perm=1000, seed=0, alpha=0.05, label="predictions", dataset=None, out=None,
                 no_text=False, cli=None, python=None, verbose=False) -> AuditResult:
     """Audit a decoder's predictions: file mode of `synaptext audit` (docs/audit.md). Nothing of the decoder runs.
@@ -408,6 +408,7 @@ def audit_files(predictions=None, *, split=None, split_from_folds=False, control
     to get the same text from an input control (noise, zero, shuffled_input) as from the real input.
     groups: {role: column}, or a list of columns that are their own role; default: the columns named trial,
     participant, session, sentence or story. held_out_unit: as in audit(). columns: renames ({"y_pred": "pred"}).
+    perm_within, perm_unit: what the nulls permute, and within what (docs/audit.md, "What is permuted").
     retrieval: {"candidates": K, "top_k": k}. aggregate: {"per_fold": True, "by": "participant"}.
     no_text=True writes a metrics-only record (`synaptext audit --no-text`): no group value or target text in it.
     """
@@ -432,7 +433,8 @@ def audit_files(predictions=None, *, split=None, split_from_folds=False, control
     ctrl = {name: _write_table(t, inputs / f"control_{_label(name)}.csv") for name, t in (controls or {}).items()}
     spec = {"label": label, "task": task, "metric": metric, "held_out_unit": _held_out(held_out_unit, groups),
             "dataset": dataset, "decoding": decoding, "alpha": float(alpha), "n_perm": int(n_perm), "seed": int(seed),
-            "distinct_warn": distinct_warn, "same_output_max": same_output_max, "perm_within": perm_within, "per_group": per_group,
+            "distinct_warn": distinct_warn, "same_output_max": same_output_max, "perm_within": perm_within,
+            "perm_unit": perm_unit, "per_group": per_group,
             "groups": dict(groups), "columns": dict(columns) if columns else None,
             "retrieval": dict(retrieval) if retrieval else None, "aggregate": dict(aggregate) if aggregate else None,
             "files": files, "controls": ctrl or None, "no_text": True if no_text else None}

@@ -225,6 +225,7 @@ pub fn check_name(id: &str, held: &str) -> String {
         "refit_null" => "Refit null (labels permuted, model refitted)".into(),
         "split_comparison" => "Given folds against folds grouped by the held-out unit".into(),
         "input_controls" => "Input controls".into(),
+        "missing_predictions" => "Rows without a prediction".into(),
         "distinct_outputs" => "Distinct outputs".into(),
         "decoding" => "Decoding mode".into(),
         "same_output" => "Same text with and without the signal".into(),
@@ -261,8 +262,9 @@ pub fn row(rec: &Value, c: &Value) -> [String; 5] {
             (real, format!("null mean {mean} ({q} {qv})"), p(&n["p"]))
         }
         "retrieval_chance" => {
-            let ps = rec["summary"]["binomial_p_per_seed"].as_object();
-            let pmax = ps.and_then(|m| m.values().filter_map(Value::as_f64).reduce(f64::max));
+            // the p the outcome rests on: the largest over the seeds, and over the units when a unit has several rows
+            let ps = ["binomial_p_per_seed", "unit_p_per_seed"].map(|k| rec["summary"][k].as_object());
+            let pmax = ps.into_iter().flatten().flat_map(|m| m.values().filter_map(Value::as_f64)).reduce(f64::max);
             (
                 real,
                 format!("chance {}", f4(&rec["chance"]["nominal"]).unwrap_or_else(dash)),
@@ -613,6 +615,17 @@ keywords:
 version: 0.1.0
 date-released: "2026-12-08"
 "#;
+
+    /// A retrieval row's p is the one the outcome rests on: over the units when a unit has several rows.
+    #[test]
+    fn retrieval_p_is_the_largest_of_the_binomial_and_the_units() {
+        let c = json!({"id": "retrieval_chance", "status": "fail", "reason": "r", "required": true});
+        let mut rec = json!({"chance": {"nominal": 0.25}, "summary": {"real": {"value": 0.5},
+            "binomial_p_per_seed": {"0": 0.001, "1": 0.002}}});
+        assert_eq!(row(&rec, &c)[3], g3(0.002));
+        rec["summary"]["unit_p_per_seed"] = json!({"0": 0.17, "1": 0.09});
+        assert_eq!(row(&rec, &c)[3], g3(0.17));
+    }
 
     #[test]
     fn citation_from_cff_names_the_version_and_commit_of_the_record() {
