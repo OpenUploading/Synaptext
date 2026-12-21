@@ -23,19 +23,38 @@ fn python() -> Option<PathBuf> {
 }
 
 /// Writes the two arms (the variant with a gain on the real cell) and compare.json as `synaptext submit` does: the
-/// request and the result with the arms' directories made relative.
+/// request and the result with the arms' directories made relative. The records and the request name the checkout's
+/// protocol, and the request has its rule, with the brain-specific controls of argv[3].
 const WRITE: &str = r#"
-import json, sys
+import hashlib, json, sys
 from pathlib import Path
 repo, out = Path(sys.argv[1]), Path(sys.argv[2])
 sys.path[:0] = [str(repo), str(repo / "tests")]
 import numpy as np
 import test_compare as T
 from synaptext import compare as C
+try:
+    import tomllib
+except ImportError:  # Python 3.10
+    import tomli as tomllib
+toml = (repo / "pipeline/protocols/zuco1-srnrtsr-disjoint@1.toml").read_bytes()
+p, sha = tomllib.loads(toml.decode()), hashlib.sha256(toml).hexdigest()
+B1, B4 = "bleu1.nltk_corpus_subword@1", "bleu4.torchmetrics_word@1"  # the protocol's metrics T.arm_rows does not write
+metrics = {**T.METRICS, B1: T.METRICS[T.BLEU], B4: {**T.METRICS[T.BLEU], "order": 4}}
+def rows(seed, **k):
+    rs = T.arm_rows(us, np.random.default_rng(seed), **k)
+    for s in (r["scores"] for r in rs):
+        m, h, _, ref = s[T.BLEU]
+        s[B1] = list(s[T.BLEU])
+        s[B4] = [min(m, h - k) for k in range(4)] + [h - k for k in range(4)] + [h, ref]
+    return rs
 us = T.units(0)
-T.write_eval(out, T.arm_rows(us, np.random.default_rng(2), gain={"ar_eeg": 0.05}), "variant")
-T.write_eval(out / "anchor", T.arm_rows(us, np.random.default_rng(1)), "anchor")
-req = T.request(out, out / "anchor")
+T.write_eval(out, rows(2, gain={"ar_eeg": 0.05}), "variant", metrics=metrics, protocol={"sha256": sha})
+T.write_eval(out / "anchor", rows(1), "anchor", metrics=metrics, protocol={"sha256": sha})
+rule = {**p["compare"], "brain_specific": json.loads(sys.argv[3])}
+req = T.request(out, out / "anchor", p["metrics"]["primary"], p["metrics"]["report"], p["metrics"]["headline"], **rule)
+req["protocol"].update(sha256=sha, decoding=p["decoding"], attestation=p["attestation"],
+                       controls={"required": p["controls"]["required"]})
 res = C.compare(req)
 for arm, rel in (("variant", "."), ("against", "anchor")):
     res["arms"][arm]["dir"] = rel
@@ -72,6 +91,40 @@ fn edit(p: &Path, f: impl FnOnce(&mut Value)) {
     std::fs::write(p, serde_json::to_string(&v).unwrap()).unwrap();
 }
 
+/// Writes the submission, compared with the DiD against `brain_specific`; returns its compare.json.
+fn submission(py: &Path, dir: &Path, brain_specific: &str) -> Value {
+    std::fs::create_dir_all(dir).unwrap();
+    let st = Command::new(py)
+        .current_dir(repo())
+        .args(["-c", WRITE])
+        .arg(repo())
+        .arg(dir)
+        .arg(brain_specific)
+        .status()
+        .unwrap();
+    assert!(st.success(), "writing the synthetic arms");
+    std::fs::write(dir.join("submission.toml"), MANIFEST).unwrap();
+    let stored: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("compare.json")).unwrap()).unwrap();
+    assert_eq!(stored["result"]["ok"], json!(true), "{}", stored["result"]);
+    stored
+}
+
+#[test]
+fn a_comparison_under_a_shortened_rule_differs() {
+    let Some(py) = python() else {
+        eprintln!("skipped: no Python (set SYNAPTEXT_PYTHON or SYNAPTEXT_ROOT)");
+        return;
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("results/submissions/reading_eeg/synthetic");
+    submission(&py, &dir, r#"["zero"]"#);
+    let (code, doc) = recompute(&py, &dir);
+    let row = &doc["submissions"][0];
+    assert_eq!((code, row["status"].as_str()), (1, Some("differs")), "{doc}");
+    let at: Vec<&str> = row["differences"].as_array().unwrap().iter().map(|d| d["at"].as_str().unwrap()).collect();
+    assert!(at.contains(&"/rule/brain_specific") && at.contains(&"/did/shuffled"), "{at:?}");
+}
+
 #[test]
 fn a_comparison_recomputed_from_the_per_unit_scores_matches_and_a_changed_one_does_not() {
     let Some(py) = python() else {
@@ -80,12 +133,7 @@ fn a_comparison_recomputed_from_the_per_unit_scores_matches_and_a_changed_one_do
     };
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("results/submissions/reading_eeg/synthetic");
-    std::fs::create_dir_all(&dir).unwrap();
-    let st = Command::new(&py).current_dir(repo()).args(["-c", WRITE]).arg(repo()).arg(&dir).status().unwrap();
-    assert!(st.success(), "writing the synthetic arms");
-    std::fs::write(dir.join("submission.toml"), MANIFEST).unwrap();
-    let stored: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("compare.json")).unwrap()).unwrap();
-    assert_eq!(stored["result"]["ok"], json!(true), "{}", stored["result"]);
+    let stored = submission(&py, &dir, r#"["zero", "shuffled"]"#);
 
     let (code, doc) = recompute(&py, &dir);
     let row = &doc["submissions"][0];

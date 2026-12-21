@@ -1,7 +1,9 @@
 //! Machine-readable output (`--json`) and exit codes.
 //!
 //! With `--json` a command prints exactly one JSON document on stdout and nothing else; every human message goes
-//! to stderr. Every document has `"schema_version"` (`SCHEMA_VERSION`), `"command"` (the subcommand) and `"ok"`.
+//! to stderr. `run`, `fetch`, `dashboard` and `mcp` have no document of their own: with `--json` they do nothing and
+//! give the error document. Every document has `"schema_version"` (`SCHEMA_VERSION`), `"command"` (the subcommand)
+//! and `"ok"`.
 //! On an error the document is `{"schema_version": 2, "command": ..., "ok": false, "error": "<message>",
 //! "exit_code": N}`.
 //!
@@ -11,11 +13,12 @@
 //! |---|---|
 //! | 0 | success (`check`: no errors; `measure`: the run finished and wrote a record) |
 //! | 1 | error: invalid input, a failed step, a refused gate, `check` found errors, `dashboard --check` is stale |
-//! | 2 | usage error (unknown flag or command; printed by the argument parser) |
+//! | 2 | usage error (unknown flag or command; the argument parser's message) |
 //! | 3 | `measure`: this machine cannot run the experiment, or `measure` does not support it yet |
 //! | 4 | `measure`: a download needs confirmation; pass `--yes` (no prompt is shown when stdin is not a terminal) |
 //! | 5 | `compare`: the comparison is invalid |
 //! | 6 | `compare`: inconclusive |
+//! | 141 | the reader of the output closed it (`synaptext list \| head -1`); nothing is printed about it |
 
 use serde_json::{json, Value};
 
@@ -27,6 +30,8 @@ pub const OK: i32 = 0;
 pub const ERROR: i32 = 1;
 pub const CANNOT_RUN_HERE: i32 = 3;
 pub const NEEDS_CONFIRMATION: i32 = 4;
+/// 128 + SIGPIPE: what a shell reports for a program that a closed pipe ended.
+pub const CLOSED_PIPE: i32 = 141;
 
 /// An error with a specific exit code.
 #[derive(Debug)]
@@ -64,9 +69,33 @@ impl Doc {
     }
 }
 
-/// The error document.
+/// The error document. An audit's always has `verdict` (docs/audit.md): null, since no audit ran.
 pub fn error_doc(command: &str, e: &anyhow::Error) -> Value {
-    json!({"command": command, "ok": false, "error": format!("{e:#}"), "exit_code": code_of(e)})
+    let mut doc = json!({"command": command, "ok": false, "error": format!("{e:#}"), "exit_code": code_of(e)});
+    if command == "audit" {
+        doc["verdict"] = Value::Null;
+    }
+    doc
+}
+
+/// `println!` panics when the reader has closed the pipe. This makes that panic end the process quietly with
+/// `CLOSED_PIPE`, wherever the print is; any other panic is reported as before. SIGPIPE stays ignored: its default
+/// action would also end us on a write to a child process that has exited, where the caller reports an error.
+pub fn end_quietly_on_a_closed_pipe() {
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |p| {
+        if p.payload().downcast_ref::<String>().is_some_and(|m| is_closed_pipe(m)) {
+            std::process::exit(CLOSED_PIPE);
+        }
+        report(p);
+    }));
+}
+
+/// Whether a panic message is the standard library's for a print to a closed pipe: "failed printing to stdout: Broken
+/// pipe (os error 32)".
+fn is_closed_pipe(msg: &str) -> bool {
+    let epipe = std::io::Error::from_raw_os_error(libc::EPIPE).to_string();
+    msg.starts_with("failed printing to std") && msg.ends_with(&epipe)
 }
 
 /// The deprecated names this process was called with (docs/stability.md, Deprecation).
@@ -120,6 +149,16 @@ mod tests {
         assert_eq!(code_of(&anyhow::anyhow!("plain")), ERROR);
         let d = error_doc("measure", &coded(NEEDS_CONFIRMATION, "pass --yes"));
         assert_eq!(d, json!({"command": "measure", "ok": false, "error": "pass --yes", "exit_code": 4}));
+        let d = error_doc("audit", &anyhow::anyhow!("x"));
+        assert_eq!(d, json!({"command": "audit", "ok": false, "error": "x", "exit_code": 1, "verdict": null}));
+    }
+
+    #[test]
+    fn only_a_print_to_a_closed_pipe_ends_quietly() {
+        let print = |to: &str, errno| format!("failed printing to {to}: {}", std::io::Error::from_raw_os_error(errno));
+        assert!(is_closed_pipe(&print("stdout", libc::EPIPE)) && is_closed_pipe(&print("stderr", libc::EPIPE)));
+        assert!(!is_closed_pipe(&print("stdout", libc::ENOSPC)), "a full disk is reported");
+        assert!(!is_closed_pipe("index out of bounds"));
     }
 
     #[test]

@@ -163,10 +163,11 @@ Commands that only read the repository (`check`, `list`, `report`) never create 
 | `synaptext protocol new --data <dataset> (--held-out <unit> \| --splitter <plugin>:<name>@<n>) (--test V --val V \| --fractions T,V,T)` | A local protocol from a dataset: roles by the held-out unit (or a plugin's splitter), the template's key kept apart, the audit's leak check, the template's rules (a repository template or a plugin's, `--template`); written to `<workspace>/protocols/local/` ([docs/protocols-local.md](../../docs/protocols-local.md)). The plugin parts it uses are listed in its `plugins`, with their provenance. `synaptext protocol list` and `show local:<id>` include local protocols |
 | `synaptext protocol export local:<id> --dataset <pipeline dataset> [--name N] [--dry-run]` | Share a local protocol: writes `pipeline/protocols/<name>@<v>.toml` and its split manifest (`scope = "shared"`) for a PR; refuses private or changed datasets ([docs/protocols-local.md](../../docs/protocols-local.md) §3). `synaptext check` warns about problems in local protocols |
 | `synaptext plugins list [--kind K]`, `synaptext plugins check [NAME...]` | The plugin registry ([docs/plugins.md](../../docs/plugins.md)): every contribution, built in or from installed packages and TOML registries, with its distribution, version and sha256; `check` runs the contract tests (exit 1 when one fails or a name was refused) |
-| `synaptext mcp [--allow-launch] [--timeout-s S]` | An MCP server on stdio: these commands as tools for agents that do not use a shell. Read-only tools by default; `--allow-launch` also offers the ones that start, stop or download something. Each tool returns the command's JSON document; tools, arguments and limits are in [MCP.md](MCP.md) |
+| `synaptext mcp [--allow-launch] [--timeout-s S]` | An MCP server on stdio, for agents that do not use a shell: some of these commands as tools. Read-only tools by default (`list`, `check`, `report`, `status`, `doctor`, the results index, `dashboard --check`, and the dry runs of `run` and `audit`); `--allow-launch` also offers `run`, `stop`, `fetch` and `audit`. Each tool returns what its command prints; tools, arguments and limits are in [MCP.md](MCP.md) |
 
 `--json` (a global flag) works with `list`, `status`, `check`, `report`, `doctor`, `setup`, `measure`, `method`, `zoo`,
-`protocol`, `data`, `plugins`, `pipeline`, `site`, `dev`, `train`, `test`, `tune`, `compare`, `submit` and `recompute`; see [JSON output and exit codes](#json-output-and-exit-codes). `synaptext audit` takes it before or after the subcommand and
+`protocol`, `data`, `plugins`, `pipeline`, `site`, `dev`, `train`, `test`, `tune`, `compare`, `submit`, `recompute` and
+`stop`; `run`, `fetch`, `dashboard` and `mcp` have no document; see [JSON output and exit codes](#json-output-and-exit-codes). `synaptext audit` takes it before or after the subcommand and
 prints its own document ([docs/audit.md](../../docs/audit.md)); `synaptext audit --example NAME` runs a synthetic example
 from `examples/audit/` and exits 0 when it gives its known result (without NAME it lists them, each with what it
 demonstrates). In model mode a spec whose fit needs GPUs asks for them with `[model] gpus`, and `synaptext audit SPEC --gpu
@@ -206,7 +207,9 @@ by path (`scripts/azure/entry.sh`).
 With `--json`, a command prints exactly one JSON document on stdout and nothing else; progress and warnings go to
 stderr, and no prompt is ever shown. Every document has `"schema_version"` (2), `"command"` and `"ok"`. When a
 command fails, the document is `{"schema_version": 2, "command": "...", "ok": false, "error": "<message>",
-"exit_code": N}`. Object keys are sorted. Version 2 renamed the report rows' `verdict` to `state` and its id
+"exit_code": N}`; a usage error (exit 2) gives it too, with the argument parser's message, which stderr also has. `run`,
+`fetch`, `dashboard` and `mcp` have no document of their own: with `--json` they do nothing and give the error document
+(exit 1). Object keys are sorted. Version 2 renamed the report rows' `verdict` to `state` and its id
 `reproduced` to `within_tolerance`; a document without `schema_version` is version 1. Without
 `--json`, the text output is what it was.
 
@@ -214,11 +217,12 @@ command fails, the document is `{"schema_version": 2, "command": "...", "ok": fa
 |---|---|
 | 0 | Success. `check`: no errors. `measure`: the run finished and wrote a record. |
 | 1 | Error: invalid input, a failed step, a refused gate, `check` found errors, `dashboard --check` is stale. |
-| 2 | Usage error (unknown command or flag), from the argument parser. |
+| 2 | Usage error (unknown command or flag, or a missing argument), from the argument parser. |
 | 3 | `measure`: this machine cannot run the experiment, or `measure` does not support it yet. `data add` / `data check`: a reader's module is missing. |
 | 4 | `measure`: a download needs confirmation; pass `--yes`. |
 | 5 | `compare`: the comparison is invalid (a guard failed, a required control is missing, the runs are not comparable under the protocol). `audit`: flagged (a required check failed). |
 | 6 | `compare`: inconclusive (too few seeds, or a statistic cannot be decided). `audit`: incomplete (a required check could not run for lack of input). |
+| 141 | The reader of the output closed it (`synaptext list \| head -1`). Nothing is printed about it. |
 
 The documents, field by field (values in angle brackets are placeholders):
 
@@ -1090,8 +1094,10 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
   `community.html`), apart from the measured values. JSON:
   `{"kind", "family", "slug", "dir", "tier", "files"}`.
 - **Recompute.** `synaptext recompute [DIR...] [--mark]` runs `synaptext.compare` again on each dev submission's own
-  records and sidecars (staged in a temporary directory) under the request in its `compare.json`. It checks the
-  outcome, seeds, units and statistics against the stored result at a relative tolerance of 1e-9 (`submit/recompute.rs`).
+  records and sidecars (staged in a temporary directory), under the rule of the protocol its `compare.json` names. The
+  rule is read from this checkout's protocol file, whose sha256 must be the one named. It checks the outcome, rule,
+  seeds, units and statistics against the stored result at a relative tolerance of 1e-9 (`submit/recompute.rs`); one
+  that the stored result lacks is a difference.
   `--mark` sets a matching submission's tier to `recomputed`. `scripts/azure/pytest.sh` runs it on every submission.
   JSON: `{"submissions": [{"dir", "kind", "tier", "status", "differences", "n_differences", "reasons", "marked"}],
   "counts"}`; exit 1 when one differs or cannot be recomputed.

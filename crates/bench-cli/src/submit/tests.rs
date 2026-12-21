@@ -139,6 +139,7 @@ fn fixture() -> Fx {
             "cells": {"ar_eeg": {"in_verdict": true, "metrics": {}},
                       "ar_zero": {"in_verdict": false, "in_did": true, "metrics": {"bleu1.torchmetrics_word@1":
                           {"variant": 0.0692, "variant_sd": 0.004, "against": 0.0682, "against_sd": 0.005, "diff": 0.001}}}},
+            "teacher_forced": {}, "nulls": {"variant": null, "against": null},
         },
         "preregistration": {"state": "before_first_test_use", "sha256": doc["sha256"], "hypothesis": "a CTC loss helps",
                             "direction": "better", "headline": "bleu1.torchmetrics_word@1"},
@@ -695,7 +696,8 @@ fn runner(dir: &Path, f: impl Fn(&mut Value)) -> impl Fn(&Value) -> Result<Value
             assert!(d.join("record.json").is_file() && d.join("units.jsonl.gz").is_file(), "{k}: {}", d.display());
             assert_ne!(d, dir.join(sub), "the arms are staged, not read in place");
         }
-        assert_eq!(req["protocol"]["id"], json!(PID), "compare.json's own request");
+        assert_eq!(req["protocol"]["id"], json!(PID), "the protocol compare.json names");
+        assert_eq!(req["protocol"]["compare"]["brain_specific"], json!(["zero", "shuffled"]), "with its rule");
         let mut r = stored.clone();
         f(&mut r);
         Ok(r)
@@ -737,6 +739,71 @@ fn recompute_lists_what_differs_and_never_marks_it() {
     assert_eq!(row["reasons"], json!(["variant: the sidecar does not match its record"]));
     assert_eq!((row["tier"].as_str(), row["marked"].as_bool()), (Some("submitted"), Some(false)));
     assert_eq!(std::fs::read(out.join(SUMS)).unwrap(), before, "nothing written");
+}
+
+#[test]
+fn recompute_takes_the_rule_from_the_checkout_s_protocol() {
+    let (fx, out) = packaged();
+    // a rule with one brain-specific control, under the unchanged protocol id and sha256
+    json_edit(&out, "compare.json", |c| {
+        c["request"]["protocol"]["compare"] = json!({"brain_specific": ["zero"], "n": 10});
+        c["result"]["rule"]["brain_specific"] = json!(["zero"]);
+    });
+    let stored = compare::read_json(&out.join("compare.json")).unwrap()["result"].clone();
+    // the comparison echoes the rule it was asked to apply
+    let run = |req: &Value| {
+        assert_eq!(req["protocol"]["compare"]["n"], json!(10000));
+        assert_eq!(req["protocol"]["headline"], json!("bleu1.torchmetrics_word@1"));
+        let mut r = stored.clone();
+        r["rule"]["brain_specific"] = req["protocol"]["compare"]["brain_specific"].clone();
+        Ok(r)
+    };
+    let row = recompute::one(&fx.root, &out, true, &run).unwrap();
+    assert_eq!((row["status"].as_str(), row["marked"].as_bool()), (Some("differs"), Some(false)), "{row}");
+    assert_eq!(
+        row["differences"],
+        json!([{"at": "/rule/brain_specific", "stored": ["zero"], "recomputed": ["zero", "shuffled"]}])
+    );
+    // the headline is the one the run's resolved config chose
+    json_edit(&out, "resolved.json", |r| r["compare"] = json!({"headline": "wer.jiwer@1"}));
+    let run = |req: &Value| {
+        assert_eq!(req["protocol"]["headline"], json!("wer.jiwer@1"));
+        Ok(stored.clone())
+    };
+    assert_eq!(recompute::one(&fx.root, &out, false, &run).unwrap()["status"], json!("match"));
+}
+
+#[test]
+fn recompute_refuses_a_protocol_whose_sha256_is_not_the_submission_s() {
+    let (fx, out) = packaged();
+    let never = |_: &Value| -> Result<Value> { panic!("nothing is compared") };
+    let file = fx.root.join(crate::protocol::DIR).join(format!("{PID}.toml"));
+    let text = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, format!("{text}# changed\n")).unwrap();
+    let e = format!("{:#}", recompute::one(&fx.root, &out, true, &never).unwrap_err());
+    assert!(e.contains(&format!("{PID}.toml has sha256")) && e.contains("that compare.json names"), "{e}");
+    std::fs::remove_file(&file).unwrap();
+    let e = format!("{:#}", recompute::one(&fx.root, &out, true, &never).unwrap_err());
+    assert!(e.contains(&format!("{PID}.toml")), "{e}");
+}
+
+#[test]
+fn recompute_finds_a_statistic_removed_from_compare_json() {
+    let (fx, out) = packaged();
+    let run = runner(&out, |_| {});
+    let whole = std::fs::read(out.join("compare.json")).unwrap();
+    for k in recompute::HELD {
+        json_edit(&out, "compare.json", |c| {
+            c["result"].as_object_mut().unwrap().remove(k).unwrap();
+        });
+        let row = recompute::one(&fx.root, &out, true, &run).unwrap();
+        assert_eq!((row["status"].as_str(), row["marked"].as_bool()), (Some("differs"), Some(false)), "{k}: {row}");
+        assert_eq!((&row["n_differences"], &row["differences"][0]["at"]), (&json!(1), &json!(format!("/{k}"))));
+        write(&out.join("compare.json"), &whole);
+    }
+    json_edit(&out, "compare.json", |c| c["result"]["metrics"] = json!({}));
+    let row = recompute::one(&fx.root, &out, true, &run).unwrap();
+    assert_eq!((row["status"].as_str(), row["n_differences"].as_u64()), (Some("differs"), Some(2)), "{row}");
 }
 
 #[test]

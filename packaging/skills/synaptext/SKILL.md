@@ -10,7 +10,8 @@ records each measured value with its controls; published values are kept as data
 measured baseline, train it on the user's own data, tune it, compare it against the controls, and take a model toward
 use. Report a model by its measured values with their controls, held-out unit and split; never call a model ready
 for a use, since no record measures that. The `synaptext` command (Rust, `crates/bench-cli`) does
-everything below; every command used here accepts `--json` and then prints exactly one JSON document on stdout.
+everything below; every command used here except `synaptext dashboard` accepts `--json` and then prints exactly one
+JSON document on stdout.
 Read `AGENTS.md` at the repository root for the full command list and the rules.
 
 ## Read the reference numbers (no run needed)

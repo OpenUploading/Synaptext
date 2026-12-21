@@ -26,6 +26,17 @@ stable surface adds its line under "Unreleased".
 - `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
   top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
   examples; every argument has a description.
+- `synaptext recompute` takes the comparison's rule from the checkout's protocol file, not from the submission's
+  `compare.json`, and does not recompute a submission whose protocol sha256 is not that file's (`status` `error`). It also
+  checks the stored `rule`, and a statistic that `compare.json` lacks is a difference (`status` `differs`; docs/submit.md).
+
+### Fixed
+
+- With `--json`, a usage error prints the error document on stdout (`ok` false, `exit_code` 2); the message on stderr and
+  the exit code are unchanged.
+- `synaptext protocol export --json` has `ok`.
+- A command whose reader closes its output (`synaptext list | head -1`) stops without a message and exits 141.
+- The help of `--json` names the commands that have no document: `run`, `fetch`, `dashboard` and `mcp`.
 
 ## [0.1.0] - 2026-12-15
 
