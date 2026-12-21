@@ -42,7 +42,7 @@ def evaluate_before(X, y, folds, groups=None, n_perm=0, seed=0, C=1.0, feats=Rie
 
         null = np.array([score(perm(y)).mean() for _ in range(n_perm)])
         out["null"] = null.tolist()
-        out["p"] = float((1 + (null >= obs.mean()).sum()) / (1 + n_perm))
+        out["p"] = float((1 + (null >= obs.mean() - 1e-12).sum()) / (1 + n_perm))
     return out
 
 

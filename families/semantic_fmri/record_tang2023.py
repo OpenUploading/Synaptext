@@ -91,9 +91,10 @@ def bh(p):
 
 
 def perm_p(observed, null):
-    """One-sided: share of null scores at least as high as the observed one, with the +1 correction."""
+    """One-sided: share of null scores at least as high as the observed one, with the +1 correction (1e-12: a tie counts
+    whatever the rounding)."""
     null = np.asarray(null)
-    return (1 + np.sum(null >= observed, axis=0)) / (1 + null.shape[0])
+    return (1 + np.sum(null >= observed - 1e-12, axis=0)) / (1 + null.shape[0])
 
 
 def summarise(npz_path, reference):

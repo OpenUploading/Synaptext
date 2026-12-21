@@ -27,15 +27,20 @@ What is computed, per variant:
               of C(K - r, N - 1) / C(K, N - 1), K = unique sentences - 1, r = distractors scoring >= the own
               sentence); the literal estimate (M = 1000, seeds 0-6, mean and SD) and a pair-weighted pool (every
               other test pair of a different sentence, M = 20000) are reported beside it. N in 2, 4, 10, 24.
-  null        Permutation null of the output-reference pairing (evaluation rule 2): each generated text is scored
-              against the sentence of another test sample of the same participant (a derangement on text uid,
-              upstream_shim.derange, seeds 1..P), for BLEU1@RAW and 24-way identification; p = (1 + #null >= obs) /
-              (1 + P), over all samples and per participant.
+  null        Permutation null of the output-reference pairing (evaluation rule 2): the sentences of a dataset, the
+              ones its participants read, are exchanged, none kept (sentence_exchange, seeds 1..P), and every output is
+              scored against the sentence its own was exchanged for, for BLEU1@RAW and 24-way identification;
+              p = (1 + #null >= obs) / (1 + P), over all samples and per participant. The exchange is the same for
+              everyone who read a sentence: their outputs are not independent.
+  null_within_task  The same with the sentences exchanged within a (dataset, raw task) group only. The tasks have their
+              own texts (film reviews in SR, biographies in NR and TSR), so an output that tells the task but not the
+              sentence beats the first null and not this one.
   leak        Test sentences that also occur in a training split of another (dataset, task) group (GLIM's split is
               text-disjoint only within a group; the NR/TSR duplicates cross groups): counts, and the metrics on
               the leak-free subset.
   paired      EEG against each control on the same samples: mean per-sample difference of BLEU1@RAW, BLEU1@MTV and
-              24-way win probability, with a one-sided sign-flip permutation p (EEG > control, 10000 draws).
+              24-way win probability, with a one-sided sign-flip permutation p (EEG > control, 10000 draws). The
+              differences of one sentence, over its readers, flip together.
 
 Pure functions (bleu1, nway_exact, nway_mc, ...) use numpy only, so the core env's tests can import this file; torch,
 transformers and torchmetrics are imported where the CLI needs them.
@@ -56,7 +61,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import upstream_shim as U  # noqa: E402  (derange: stdlib only)
+import upstream_shim as U  # noqa: E402  (norm: stdlib only)
 
 VARIANTS = ("eeg", "noise", "zero", "shuffled")
 CONTROLS = ("noise", "zero", "shuffled")
@@ -147,12 +152,34 @@ def perm_p(obs: float, null: np.ndarray) -> float:
     return float((1 + np.sum(null >= obs - 1e-12)) / (1 + len(null)))
 
 
-def signflip_p(d: np.ndarray, draws: int, seed: int = 0) -> float:
-    """One-sided p of mean(d) > 0 under random sign flips of the paired differences."""
+def signflip_p(d: np.ndarray, draws: int, seed: int = 0, unit=None) -> float:
+    """One-sided p of mean(d) > 0 under random sign flips of the paired differences. unit: a label per difference;
+    the differences of one unit are not independent (one sentence, many readers) and flip together."""
     rng = np.random.default_rng(seed)
+    if unit is not None:
+        d = np.bincount(np.unique(unit, return_inverse=True)[1], weights=d)
     obs = d.mean()
     null = (rng.choice([-1.0, 1.0], size=(draws, len(d))) * d).mean(1)
     return float((1 + np.sum(null >= obs - 1e-12)) / (1 + draws))
+
+
+def sentence_exchange(group: list, seed: int) -> np.ndarray:
+    """new[j]: the sentence that takes the place of sentence j, another one of the same group, each used once. A group
+    of one sentence has no other: such sentences join the largest group."""
+    rng = np.random.default_rng(seed)
+    size = Counter(group)
+    big = max(sorted(size), key=lambda g: size[g])
+    label = np.array([g if size[g] > 1 else big for g in group], dtype=object)
+    new = np.empty(len(group), dtype=int)
+    for g in sorted(set(label)):
+        idx = np.flatnonzero(label == g)
+        if len(idx) < 2:
+            raise ValueError("fewer than two sentences: nothing to exchange")
+        p = rng.permutation(len(idx))
+        while (p == np.arange(len(idx))).any():
+            p = rng.permutation(len(idx))
+        new[idx] = idx[p]
+    return new
 
 
 def mean_sd(xs):
@@ -276,34 +303,43 @@ def score_variant(rows: list, metrics: dict, leak: dict, st, device: str) -> dic
     # --- permutation null of the pairing (BLEU1@RAW, 24-way exact), overall and per participant ---
     bm = np.array([[bleu1(g, sent_text[u]) for u in sent_ids] for g in gen])   # BLEU1 of every output vs every sentence
     obs_b, obs_w = bm[np.arange(n), pos], p24
-    null_b, null_w = np.empty(N_PERM), np.empty(N_PERM)
     subj_idx = {}
     for i, s in enumerate(subj):
         subj_idx.setdefault(s, []).append(i)
-    per_null = {s: ([], []) for s in subj_idx}
-    for t in range(N_PERM):
-        donor = np.array(U.derange(uids, subj, seed=t + 1))
-        pb = bm[np.arange(n), pos[donor]]
-        pw = nway_exact(sim, pos[donor], k24)
-        null_b[t], null_w[t] = pb.mean(), pw.mean()
-        for s, idx in subj_idx.items():
-            per_null[s][0].append(pb[idx].mean())
-            per_null[s][1].append(pw[idx].mean())
-    res["null"] = {
-        "n_permutations": N_PERM, "unit": "output-reference pairing, within participant, different sentence",
-        "bleu1_orig": {"observed": float(obs_b.mean()), "null_mean": float(null_b.mean()),
-                       "null_sd": float(null_b.std(ddof=1)), "p": perm_p(obs_b.mean(), null_b)},
-        "nway24_exact": {"observed": float(obs_w.mean()), "null_mean": float(null_w.mean()),
-                         "null_sd": float(null_w.std(ddof=1)), "p": perm_p(obs_w.mean(), null_w)},
-    }
-    per = {}
-    for s, idx in sorted(subj_idx.items()):
-        nb, nw24 = np.array(per_null[s][0]), np.array(per_null[s][1])
-        per[s] = {"n": len(idx), "bleu1_orig": float(obs_b[idx].mean()), "bleu1_orig_p": perm_p(obs_b[idx].mean(), nb),
-                  "nway24_exact": float(obs_w[idx].mean()), "nway24_p": perm_p(obs_w[idx].mean(), nw24)}
-    res["per_participant"] = per
-    res["null"]["n_participants_p05_bleu1_orig"] = sum(v["bleu1_orig_p"] < 0.05 for v in per.values())
-    res["null"]["n_participants_p05_nway24"] = sum(v["nway24_p"] < 0.05 for v in per.values())
+    read_in = {}                                            # where a sentence was read: (dataset, raw task)
+    for r, u in zip(rows, uids):
+        read_in.setdefault(u, (r["Dataset"], r["Raw Task Key"]))
+
+    def pairing_null(group: list, unit: str) -> tuple:
+        """The null of one exchange of the sentences, and each participant's p-values against it."""
+        null_b, null_w, per = np.empty(N_PERM), np.empty(N_PERM), {s: ([], []) for s in subj_idx}
+        for t in range(N_PERM):
+            new = sentence_exchange(group, seed=t + 1)[pos]
+            pb = bm[np.arange(n), new]
+            pw = nway_exact(sim, new, k24)
+            null_b[t], null_w[t] = pb.mean(), pw.mean()
+            for s, idx in subj_idx.items():
+                per[s][0].append(pb[idx].mean())
+                per[s][1].append(pw[idx].mean())
+        ps = {s: (perm_p(obs_b[idx].mean(), np.array(per[s][0])), perm_p(obs_w[idx].mean(), np.array(per[s][1])))
+              for s, idx in sorted(subj_idx.items())}
+        return {
+            "n_permutations": N_PERM, "unit": unit,
+            "bleu1_orig": {"observed": float(obs_b.mean()), "null_mean": float(null_b.mean()),
+                           "null_sd": float(null_b.std(ddof=1)), "p": perm_p(obs_b.mean(), null_b)},
+            "nway24_exact": {"observed": float(obs_w.mean()), "null_mean": float(null_w.mean()),
+                             "null_sd": float(null_w.std(ddof=1)), "p": perm_p(obs_w.mean(), null_w)},
+            "n_participants_p05_bleu1_orig": sum(b < 0.05 for b, _ in ps.values()),
+            "n_participants_p05_nway24": sum(w < 0.05 for _, w in ps.values()),
+        }, ps
+    text = "output-reference pairing: the sentences of a {} exchanged, none kept, the same for every reader"
+    res["null"], ps = pairing_null([read_in[u][0] for u in sent_ids], text.format("dataset"))
+    res["null_within_task"], ps_task = pairing_null(["|".join(read_in[u]) for u in sent_ids],
+                                                    text.format("(dataset, raw task) group"))
+    res["per_participant"] = {
+        s: {"n": len(idx), "bleu1_orig": float(obs_b[idx].mean()), "bleu1_orig_p": ps[s][0],
+            "bleu1_orig_within_task_p": ps_task[s][0], "nway24_exact": float(obs_w[idx].mean()), "nway24_p": ps[s][1],
+            "nway24_within_task_p": ps_task[s][1]} for s, idx in sorted(subj_idx.items())}
 
     # --- leak-free subset ---
     if leak:
@@ -335,10 +371,11 @@ def paired(eeg: dict, ctl: dict) -> dict:
         return out
     a, b = index(eeg["_per_sample"]), index(ctl["_per_sample"])
     common = sorted(set(a) & set(b))
-    out = {"n_matched": len(common)}
+    sentence = [k.rsplit("|", 1)[1] for k, _ in common]
+    out = {"n_matched": len(common), "n_sentences": len(set(sentence)), "p_unit": "sentence: its readers flip together"}
     for m in ("bleu1_orig", "bleu1_mtv", "nway24"):
         d = np.array([eeg["_per_sample"][m][a[c]] - ctl["_per_sample"][m][b[c]] for c in common])
-        out[m] = {"mean_diff": float(d.mean()), "p_eeg_greater": signflip_p(d, N_SIGNFLIP)}
+        out[m] = {"mean_diff": float(d.mean()), "p_eeg_greater": signflip_p(d, N_SIGNFLIP, unit=sentence)}
     return out
 
 

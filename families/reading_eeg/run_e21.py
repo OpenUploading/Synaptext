@@ -141,6 +141,12 @@ def flat(s: dict) -> dict:
     out["perm_null_mean_nway24"] = s["null"]["nway24_exact"]["null_mean"]
     out["n_participants_p05_bleu1_orig"] = s["null"]["n_participants_p05_bleu1_orig"]
     out["n_participants_p05_nway24"] = s["null"]["n_participants_p05_nway24"]
+    task = s.get("null_within_task")
+    if task:
+        for k, m in (("bleu1_orig", "bleu1_orig"), ("nway24", "nway24_exact")):
+            out[f"within_task_perm_p_{k}"] = task[m]["p"]
+            out[f"within_task_perm_null_mean_{k}"] = task[m]["null_mean"]
+            out[f"within_task_n_participants_p05_{k}"] = task[f"n_participants_p05_{k}"]
     if "leak" in s and "leak_free" in s["leak"]:
         out["leak_free_bleu1_mtv"] = s["leak"]["leak_free"]["bleu1_mtv"]
         out["leak_free_bleu1_orig"] = s["leak"]["leak_free"]["bleu1_orig"]
@@ -225,9 +231,10 @@ def main():
                    "expectation over distractor draws from the other unique test sentences (glim_scores.py). All "
                    "fractions."),
         "null": ("chance: retrieval top-1 1/24, top-5 5/24; N-way 1/N; sentiment 1/3, relation 1/9, corpus 1/2. "
-                 "Permutation null of the output-reference pairing (1000 derangements within participant) for "
+                 "Permutation null of the output-reference pairing (1000 exchanges of the sentences of a dataset, "
+                 "none kept, the same for every reader; within_task_*: of a (dataset, raw task) group) for "
                  "bleu1_orig and nway24, overall and per participant; noise / zero / shuffled input on the same "
-                 "checkpoint, paired sign-flip p (EEG > control)"),
+                 "checkpoint, paired sign-flip p (EEG > control), the readers of a sentence flipping together"),
         "device": device, "gpu": gpu, "variants": variants, "raw_dir": str(raw), "wall_secs": wall,
         "invocations": E.invocations(E.record_path(METHOD, run_id, raw, args.smoke), raw, device, gpu, wall),
         "glim_env": glim_versions(raw), "preprocessing": prep,

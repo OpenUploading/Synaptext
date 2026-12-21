@@ -272,7 +272,7 @@ def main():
             row["seeds"][str(seed)] = {
                 "shift_null": {"mean": round(float(null.mean()), 6), "sd": round(float(null.std()), 6),
                                "p95": round(float(np.percentile(null, 95)), 6), "max": round(float(null.max()), 6),
-                               "p": round((1 + int((null >= measured).sum())) / (1 + len(null)), 6), "n": len(null)},
+                               "p": round((1 + int((null >= measured - 1e-12).sum())) / (1 + len(null)), 6), "n": len(null)},
                 "input": {k2: {"mean_r": None if v["mean_r"] is None else round(v["mean_r"], 6),
                                "max_prediction_sd": round(v["max_prediction_sd"], 6)}
                           for k2, v in input_controls(fits, spec, rng).items()},

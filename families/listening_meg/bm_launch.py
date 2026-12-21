@@ -114,7 +114,7 @@ def null(eval_dir, n_perm, seed):
         ranked = topk_hits(probs, vocab, k)
         obs = accuracy(ranked, targets)
         nulls = [accuracy(ranked, targets[torch.randperm(len(targets), generator=gen)]) for _ in range(n_perm)]
-        ge = sum(v >= obs for v in nulls)
+        ge = sum(v >= obs - 1e-12 for v in nulls)
         out[f"top{k}"] = {"observed": obs, "null_mean": sum(nulls) / n_perm, "null_max": max(nulls),
                           "p": (1 + ge) / (1 + n_perm)}
     print(json.dumps(out))

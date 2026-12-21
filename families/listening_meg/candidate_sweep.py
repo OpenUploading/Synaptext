@@ -84,7 +84,7 @@ def permutation_null(probs, rows, cols, target_cols, observed, n_perm, rng, ks=K
             nulls[k].append(s[k])
     return {f"top{k}": {"observed": observed[k], "null_mean": float(np.mean(nulls[k])),
                         "null_max": float(np.max(nulls[k])),
-                        "p": (1 + sum(v >= observed[k] for v in nulls[k])) / (1 + n_perm)} for k in ks}
+                        "p": (1 + sum(v >= observed[k] - 1e-12 for v in nulls[k])) / (1 + n_perm)} for k in ks}
 
 
 def full_set(probs, col, n_perm, rng, ks=KS):

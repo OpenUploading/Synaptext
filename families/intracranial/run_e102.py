@@ -319,7 +319,7 @@ def main():
                                       if x["word"] is not None]),
             "shuffled_pairing": {"null_mean": round(float(null.mean()), 6), "null_sd": round(float(null.std()), 6),
                                  "null_max": round(float(null.max()), 6), "n": PERMUTATIONS,
-                                 "p": round((1 + int((null >= measured).sum())) / (1 + PERMUTATIONS), 6)},
+                                 "p": round((1 + int((null >= measured - 1e-12).sum())) / (1 + PERMUTATIONS), 6)},
             "same_word_other_sample_r": over_days("main", "same_word_other_sample_r"),
             "different_word_r": over_days("main", "different_word_r"),
             "class_mean_r": over_days("main", "class_mean_r"),

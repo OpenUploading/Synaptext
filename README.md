@@ -73,8 +73,8 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
 |---|---|---|---:|---|---:|---|---|---|---|---:|
-| [GLIM · released checkpoint](results/README.md#E2.1) | 24-way sentence match after text generation | nway24 (higher is better) | 0.101 | 0.074 | +0.027 | chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 | sentence | 24 candidate sentences, matched to the generated text | [method](https://arxiv.org/abs/2505.17099) · [20261210T002926Z-e21](results/reading_eeg/glim_e21/20261210T002926Z-e21.json) | 1 |
-| [GLIM · trained from scratch](results/README.md#E2.6) | 24-way sentence match after text generation | nway24 (higher is better) | 0.100 | 0.070 | +0.030 | chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 | sentence | 24 candidate sentences, matched to the generated text | [method](https://arxiv.org/abs/2505.17099) · [20261210T044841Z-e26](results/reading_eeg/glim_e26/20261210T044841Z-e26.json) | 1 |
+| [GLIM · released checkpoint](results/README.md#E2.1) | 24-way sentence match after text generation | nway24 (higher is better) | 0.101 | 0.074 | +0.027 | chance 0.042 · null 0.086 · noise 0.048 · zero 0.044 | sentence | 24 candidate sentences, matched to the generated text | [method](https://arxiv.org/abs/2505.17099) · [20261210T002926Z-e21](results/reading_eeg/glim_e21/20261210T002926Z-e21.json) | 1 |
+| [GLIM · trained from scratch](results/README.md#E2.6) | 24-way sentence match after text generation | nway24 (higher is better) | 0.100 | 0.070 | +0.030 | chance 0.042 · null 0.081 · noise 0.037 · zero 0.047 | sentence | 24 candidate sentences, matched to the generated text | [method](https://arxiv.org/abs/2505.17099) · [20261210T044841Z-e26](results/reading_eeg/glim_e26/20261210T044841Z-e26.json) | 1 |
 
 **EEG · reading · controlled sentence decoding** · primary control: input shuffle
 

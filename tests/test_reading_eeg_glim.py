@@ -77,6 +77,42 @@ def test_permutation_and_signflip_p_values():
     assert S.signflip_p(np.full(50, -0.3), 2000) > 0.99
 
 
+def test_the_readers_of_a_sentence_flip_together():
+    """Twelve readers of six sentences, the difference decided by the sentence alone: evidence of six, not 72."""
+    per_sentence = np.array([0.3, 0.2, 0.1, 0.1, -0.1, -0.2])
+    sentence = np.tile(np.arange(6), 12)
+    d = per_sentence[sentence]
+    alone = S.signflip_p(per_sentence, 4000)
+    assert 0.1 < alone < 0.4 and S.signflip_p(d, 4000, unit=sentence) == alone
+    assert S.signflip_p(d, 4000) < 0.01, "flipped one by one, the readers count twelve times"
+    ps = {"keys": [f"ZuCo1|task1|P{r}|{j}" for r in range(12) for j in range(6)], "bleu1_orig": d.tolist(),
+          "bleu1_mtv": d.tolist(), "nway24": d.tolist()}
+    zero = {**ps, **{m: [0.0] * len(d) for m in ("bleu1_orig", "bleu1_mtv", "nway24")}}
+    got = S.paired({"_per_sample": ps}, {"_per_sample": zero})
+    assert (got["n_matched"], got["n_sentences"]) == (72, 6) and got["bleu1_orig"]["p_eeg_greater"] > 0.1
+
+
+def test_sentences_are_exchanged_within_their_group_and_none_is_kept():
+    group = ["a"] * 5 + ["b"] * 3 + ["c"]  # c has one sentence: it joins the largest group
+    seen = set()
+    for seed in range(40):
+        new = S.sentence_exchange(group, seed)
+        assert sorted(new) == list(range(9)) and not (new == np.arange(9)).any()
+        assert set(new[5:8]) == {5, 6, 7} and set(new[[0, 1, 2, 3, 4, 8]]) == {0, 1, 2, 3, 4, 8}
+        seen.add(tuple(new))
+    assert len(seen) > 20 and (S.sentence_exchange(group, 3) == S.sentence_exchange(group, 3)).all()
+    with pytest.raises(ValueError, match="nothing to exchange"):
+        S.sentence_exchange(["a"], 0)
+
+
+def test_a_null_draw_that_ties_counts_whatever_the_rounding():
+    from families.foundation.run_ubm import p_value as ubm
+    from families.listening_meg.openvocab_scores import p_value as openvocab
+    from families.semantic_fmri.record_tang2023 import perm_p as tang
+    obs, null = 0.1 + 0.2, np.array([0.3, 0.1, 0.1])  # 0.30000000000000004 against 0.3
+    assert ubm(null, obs) == openvocab(obs, null) == float(tang(obs, null)) == S.perm_p(obs, null) == 0.5
+
+
 def test_glim_logged_reads_group_and_batch_retrieval():
     m = {"test/mean_BLEU1@MTV": 0.26, "test/mean_ROUGE1@RAW": 0.12, "test/mean_corpus_cls_acc": 0.9,
          "test/retrieval_acc_top01-<NR>-ZuCo1-ZAB-task1": 0.1, "test/retrieval_acc_top01-<TSR>-ZuCo2-YAC-task3": 0.2,

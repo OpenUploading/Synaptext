@@ -210,7 +210,7 @@ def null(kind: str, refs: list[list[str]], observed: float, vocab: list[str], ot
 
 
 def p_value(observed: float, draws: np.ndarray) -> float:
-    return float((1 + np.sum(np.asarray(draws) >= observed)) / (1 + len(draws)))
+    return float((1 + np.sum(np.asarray(draws) >= observed - 1e-12)) / (1 + len(draws)))
 
 
 # --- what each method was given at test time -------------------------------------------------------------------------
