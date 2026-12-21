@@ -1,6 +1,6 @@
 """Loader for Nieto et al. 2022 inner-speech EEG (OpenNeuro ds003626, derivatives).
 
-Ported from Neural-to-Text-Research silent_speech/leakage_audit/src/data.py; only the data root changed
+Ported from the survey's leakage-audit code (not public), src/data.py; only the data root changed
 (now $SYNAPTEXT_DATA/ds003626/derivatives, override with DS003626).
 
 Each session ships MNE epochs (-0.5 .. 4.0 s, 256 Hz, 128 EEG channels, 0.5-100 Hz band-pass) and a

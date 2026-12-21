@@ -84,7 +84,7 @@ def main():
     rows = compare(FAMILY, METHOD, summary) if subjects == SUBJECTS and args.perm == AUDIT_PERM else []
     path = write_record(FAMILY, METHOD, run_id, {
         "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
-        "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h1.2-balanced-folds/run.py",
+        "port_of": "the survey's leakage-audit code (not public), experiments/h1.2-balanced-folds/run.py",
         "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; OAS covariance -> tangent space -> LogisticRegression(C)",
         "metric": "balanced accuracy, 4 classes, chance 0.25",
         "split_units": {"balanced_*": "trial (5 folds with equal per-class counts, classes trimmed to a multiple of 5, "

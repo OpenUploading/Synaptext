@@ -86,7 +86,7 @@ def main():
     rows = compare(FAMILY, METHOD, summary) if subjects == SUBJECTS else []
     path = write_record(FAMILY, METHOD, run_id, {
         "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
-        "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h7-spectral-origin/run.py",
+        "port_of": "the survey's leakage-audit code (not public), experiments/h7-spectral-origin/run.py",
         "pipeline": "band-pass (FIR, MNE defaults) on full epochs, crop 1.0-3.5 s, resample to 128 Hz except 40-100 Hz "
                     "(256 Hz); OAS covariance -> tangent space -> LogisticRegression(C=1)",
         "bands": {b: band_kwargs(b) for b in BANDS},

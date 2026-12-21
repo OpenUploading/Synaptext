@@ -86,7 +86,7 @@ def main():
     rows = compare(FAMILY, METHOD, summary) if subjects == SUBJECTS else []  # targets are 10-participant means
     path = write_record(FAMILY, METHOD, run_id, {
         "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
-        "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h2-window-leakage/run.py",
+        "port_of": "the survey's leakage-audit code (not public), experiments/h2-window-leakage/run.py",
         "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; 1.0 s sub-windows; OAS covariance -> tangent space -> LogisticRegression(C=1)",
         "metric": "window-level balanced accuracy, 4 classes, chance 0.25; mean of 5 folds, then mean over participants",
         "window_secs": WIN, "steps_secs": steps,

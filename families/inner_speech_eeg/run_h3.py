@@ -110,7 +110,7 @@ def main():
     rows = compare(FAMILY, METHOD, summary) if subjects == SUBJECTS else []  # targets are 10-participant means
     path = write_record(FAMILY, METHOD, run_id, {
         "dataset": "OpenNeuro ds003626 derivatives (Nieto et al. 2022)",
-        "port_of": "Neural-to-Text-Research silent_speech/leakage_audit/experiments/h3-condition-transfer/run.py",
+        "port_of": "the survey's leakage-audit code (not public), experiments/h3-condition-transfer/run.py",
         "pipeline": "1-40 Hz, 1.0-3.5 s, 128 Hz; OAS covariance -> tangent space -> LogisticRegression(C=1); "
                     "EEG = 128 channels, EXG = 8 EOG/EMG channels (*_exg-epo.fif)",
         "metric": "balanced accuracy, 4 classes, chance 0.25; mean over participants",
