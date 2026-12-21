@@ -270,6 +270,13 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
 - Train: `python train.py` (200 epochs by default; wandb logger; 8 GPUs, `devices = [0,1,2,3,4,5,6,7]`).
   Test: `python test.py` loads `checkpoints/glim-zuco-epoch=199-step=49600.ckpt`, `bsz_test=24`, seed 42, bf16-mixed.
   [verified]
+- Domain labels (the paper's "domain prompts"): each sample carries its reading task (`<NR>` or `<TSR>`), dataset and
+  participant. `PromptEmbedder` (`model/modules.py`) turns them into one vector that conditions the EEG encoder. The
+  model's `prompt_dropout_probs` sets which labels it gets: with probability 1.0, a label is replaced with the unknown
+  entry (`<UNK>`) in training and at test. The paper's best model (Table 1, row Ours) is trained with 0, 0.1 and 0.1 for
+  task, dataset and participant, and tested with all three (Section 4.4 and Table 3). The published `train.py` sets
+  `(0.0, 1.0, 1.0)`: the task label only, the variant in Table 3's row Train {t}, Test {t}. [verified in the code at
+  e1f202c and in the paper's LaTeX source]
 - Checkpoint: figshare doi 10.6084/m9.figshare.29115161.v1, one file of 226,695,792 bytes
   (about 227 MB). The licence field was empty in the API. [verified via figshare API]
 - Split (STEP4): per (dataset, task) group, unique texts are shuffled with `np.random.default_rng(42)`
@@ -297,6 +304,12 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
   uid (to map table rows back to sentences), and the input variant (noise = upstream `eval_noise_input`; zero; shuffled
   within participant, `upstream_shim.derange`). `GLIMSampler` drops test samples that do not fill a batch of 24
   distinct texts, so n is reported as tested.
+- **Labels at test** (added after the run): the released checkpoint holds `prompt_dropout_probs = (0.0, 0.1, 0.1)` and
+  `evaluate_prompt_embed = 'src'`, so in every test pass the model gets the reading task, dataset and participant labels
+  of the sample (§2.3, "Domain labels"). Noise, zero and shuffled input replace the EEG only (noise and shuffled also its
+  mask): the labels stay those of the tested sample, also when its EEG comes from another one. So the score of each
+  control includes what the labels alone tell. The same holds for E2.6, whose model gets the task label only. [verified
+  in upstream's `data/datamodule.py`, in `glim_shim.py`, and in the settings the runs saved (`hparams.json`)]
 - **GLIM's own metrics** (targets from GLIM arXiv 2505.17099 v1 Table 1, checked in the paper's LaTeX source): the
   logged `test/mean_*` values; retrieval = the mean over (task, dataset, subject, raw task) groups of the group-level
   top-1/top-5 among the first 24 samples (Table 1 caption: "average across subgroups of 24 sentences"; §4.1). The
@@ -347,6 +360,11 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
     released checkpoint's name (`epoch=199-step=49600`).
   - The record compares the step count the run took with the released one (`training.steps_equal_released`); it does
     not assume they match.
+- **Labels** (added after the run, from the code and the paper): `train.py` as written gives the model the reading task
+  label only, in training and in all four test passes; the dataset and participant labels are the unknown entry (§2.3,
+  "Domain labels"). The `glim-e26-*` targets are the paper's Table 1 row Ours, a model trained and tested with all three
+  labels. This is a known difference between the run and that row, and it is in E2.6's `setup_differences`
+  (`pipeline/experiments.toml`) with the paper's Table 3 values for the task-only variant.
 - **Test, metrics, controls:** the epoch-199 checkpoint goes through E2.1's four test passes and scoring unchanged
   (same targets as E2.1's GLIM Table 1 rows, `glim-e26-*`; the SemKey rows are about the released checkpoint and are
   not E2.6 targets). The record also carries E2.1's measured values beside this run's.
