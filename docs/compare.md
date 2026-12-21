@@ -21,7 +21,7 @@ python -m synaptext.compare < request.json          # or --request request.json
 |---|---|
 | 0 | A verdict: `better`, `better_not_brain_specific`, `worse` or `no_detectable_difference` |
 | 5 | `invalid`: the evidence cannot be trusted. Every case is listed under [Invalid evidence](#invalid-evidence). No statistics are shown. |
-| 6 | `inconclusive`: fewer seeds than `seeds_min` (and, with one seed, no seed SD), a required control cell missing in either run, attestation below the protocol's level, or a smoke run. The numbers are still computed and shown. |
+| 6 | `inconclusive`: fewer seeds than `seeds_min` (and, with one seed, no seed SD), a required control cell missing in either run, attestation below the protocol's level, a smoke run, or too few units (texts, under `compare.unit = "text"`) for any p value below α: five texts can be swapped in 32 ways, and twice 1/32 is above 0.05. The numbers are still computed and shown. |
 | 1 | `{"ok": false, "error": …}`: a refusal (`not comparable: …`: the runs differ in protocol, manifest, label store, scorers, controls, env lock, base tree, split, seed lists or the (unit, seed) pairs of a cell; or the runs do not score a requested metric), a bad request (among others `seeds_min` below 2, or no `brain_specific` control), or an error. |
 
 ## Invalid evidence
@@ -63,14 +63,17 @@ Pairing:
 
 Statistics:
 - **Raw difference.** Per metric (primary and report), Δ = variant − anchor on the real cell.
-  - The test is `synaptext.audit.swap_test`, `compare.n` draws, with one coin per unit: a unit's rows of every seed change arms together.
+  - The test is `synaptext.audit.swap_test`, `compare.n` draws. One coin decides whether a group of rows changes arms, and `compare.unit` says what a group is:
+    - `"sample"`: a unit, with its rows of every seed. In the reading protocols a unit is one sentence read by one person.
+    - `"text"`: a reference text, with the rows of every unit that has it, whoever read it. The split manifest's `text_key_sha256` says which units share a text. What one sentence does to a decoder is one piece of evidence, however many people read it.
+  - `zuco1-srnrtsr-disjoint@2`, `sentences-generation@2` and `words-retrieval@2` use `"text"`. Their first versions use `"sample"` and stay valid. When people read the same sentences, the first versions' p values are too small; under autoregressive decoding the result says so in `note`.
   - The p value is two-sided, twice the smaller of the two one-sided p values from the same draws.
   - Each seed's own p is reported too.
 - **Holm** across the primary metrics (`p_holm`). Report metrics get `p_raw` only.
 - **The outcome rests on the headline only.** A difference counts when the headline's `p_holm` < α **and** |Δ| exceeds both arms' seed SDs (sample SD over seeds). This rule is the same for gains and losses. It needs at least two seeds, so `seeds_min` must be at least 2; with fewer seeds the result is `inconclusive`, never "within the seed spread".
 - **Direction.** Every metric declaration must say `higher_is_better` (a boolean); a missing one is `invalid`, because guessing would flip `better` and `worse` for WER.
 - **Difference-in-differences** per control in `brain_specific`, on the headline: (V_real − V_ctrl) − (A_real − A_ctrl).
-  - A unit's rows of both cells and every seed swap arms together.
+  - The rows of one coin, in both cells and every seed, swap arms together.
   - The p value is one-sided: the variant's gain over the control must be larger than the anchor's.
   - `better` needs every DiD positive with p < α. All of them are required, so there is no further correction.
   - The protocol must name at least one control in `brain_specific`; an empty list is refused, so `better` never comes without a DiD ([design/dev-layer.md](design/dev-layer.md) section 7, item 7).
@@ -95,10 +98,10 @@ The field names follow the result document agreed for the dev layer (`diff`, `di
 ```json
 {"ok": true, "schema": 1, "verdict": "better", "exit_code": 0, "reasons": ["…"], "exploratory": false,
  "split": "test", "test_use": {"config": 1, "project": 3, "against_this_anchor": 3},
- "protocol": {"id": "zuco1-srnrtsr-disjoint@1", "sha256": "…"}, "rule": {"headline": "…", "n": 10000, "alpha": 0.05, "…": "…"},
+ "protocol": {"id": "zuco1-srnrtsr-disjoint@2", "sha256": "…"}, "rule": {"headline": "…", "n": 10000, "alpha": 0.05, "…": "…"},
  "arms": {"variant": {"dir": "…", "run_id": "…", "config": "…", "lineage": "variant", "gpu": "…", "attestation": "ids", "smoke": false},
           "against": {"…": "…"}},
- "scale": "fraction", "seeds": [312, 1312, 2312], "n_units": 1188, "n_participants": 12,
+ "scale": "fraction", "seeds": [312, 1312, 2312], "n_units": 1068, "n_participants": 12, "n_texts": 99,
  "metrics": {"bleu1.torchmetrics_word@1": {"primary": true, "headline": true, "higher_is_better": true, "cell": "ar_eeg",
      "variant": 0.104, "against": 0.089, "diff": 0.015, "diff_better": 0.015,
      "diff_seed_sd": {"variant": 0.008, "against": 0.009}, "exceeds_seed_sd": true,
@@ -121,6 +124,7 @@ The field names follow the result document agreed for the dev layer (`diff`, `di
 - `diff` is variant − anchor in the metric's own direction. `diff_better` is signed so that > 0 means the variant is better, which matters for WER.
 - `diff_seed_sd` holds each arm's seed SD; with one seed both are `null` and `exceeds_seed_sd` is `null`.
 - `cells_in_one_arm_only` appears when the runs' cell sets differ.
+- `n_texts` is the number of reference texts among the units. `note` appears when the protocol counts units that share a text as independent.
 
 ## Not implemented yet
 
@@ -138,6 +142,7 @@ All of these are refused with exit 1:
   - a result that cannot be printed as strict UTF-8 JSON (a non-finite number, a lone surrogate) is an error line, never a partial one;
   - which cells enter the verdict, through the DiD or not at all;
   - Holm, BH and per participant;
+  - `compare.unit = "text"`: twelve readers of six sentences are six coins, and a missing or changed split manifest is refused;
   - the entry point's exit codes;
   - sidecars built from text shaped like the sentence-disjoint EEG-To-Text run's (E2.5), including control cells that match no 4-gram (BLEU-4 = 0);
   - `synaptext.audit.swap_test` being unchanged without `pair`.

@@ -28,8 +28,8 @@ synaptext protocol new --data local:labread --held-out sentence --fractions 80,1
 
    | Template | Task | Held out by | Kept apart (`disjoint_on`) | Headline | Required controls |
    |---|---|---|---|---|---|
-   | `sentences-generation@1` | sentences | any unit | the text | `bleu1.torchmetrics_word@1` | noise, zero, shuffled |
-   | `words-retrieval@1` | words | any unit | the word | `top10_of_50.balanced@1` | noise, shuffled |
+   | `sentences-generation@2` | sentences | any unit | the text | `bleu1.torchmetrics_word@1` | noise, zero, shuffled |
+   | `words-retrieval@2` | words | any unit | the word | `top10_of_50.balanced@1` | noise, shuffled |
    | `speech-detection@1` | speech | participant, session, run, story | the story | `f1_speech.binary@1` | noise, shuffled |
    | `phonemes-classification@1` | phonemes | participant, session, run, story | the story | `f1_micro.phoneme@1` | noise, shuffled |
    | `classes@1` | classes | participant, session, run, trial | nothing more | `bal_acc.macro@1` | shuffled, noise |
@@ -37,10 +37,11 @@ synaptext protocol new --data local:labread --held-out sentence --fractions 80,1
    - **Speech and phonemes** are held out by run or coarser: the method's own dataset class cuts the windows from the runs.
    - **Story-disjointness** applies only when the dataset has a `story` column; when it has none, nothing is dropped and the command says so.
    - **The comparison rule** of every template is the bench's: a swap test with 10,000 draws, alpha 0.05, Holm across metrics, at least 3 seeds, and per-participant results with Benjamini–Hochberg.
+     The sentence and word templates swap every item of a text together (`compare.unit = "text"`, [compare.md](compare.md)): people who read the same sentence are not independent evidence. Their first versions, `sentences-generation@1` and `words-retrieval@1`, swap each item alone; the protocols built from them keep that rule.
 3. **Keeping the key apart.** An item whose key value also occurs in a role ranked before its own is excluded, and listed by id in the manifest with the reason. The ranking is test, then val, then train. So a test sentence is never trained on, and a val sentence never either.
 4. **The leak check** is the audit's own `split_leakage`, run on each pair of roles (train–test, val–test, train–val). It counts shared values of the held-out unit, the key, participant, session, run, the text key and every grouping column. A protocol is refused, and nothing is written, when the held-out unit or the key is shared, or when a role is empty. Other shared values are recorded: participants across roles are expected when sessions are held out.
 
-For example, when several participants read the same sentences, they cannot be held out by participant under `sentences-generation@1`: keeping the text apart would leave train empty, and the command says so.
+For example, when several participants read the same sentences, they cannot be held out by participant under `sentences-generation@2`: keeping the text apart would leave train empty, and the command says so.
 
 ### With a plugin's splitter or template
 
@@ -59,7 +60,7 @@ synaptext protocol new --data local:labread --splitter example:block@1 --templat
 ```toml
 id = "local:labread-sentence@1"
 scope = "local"
-template = "sentences-generation@1"
+template = "sentences-generation@2"
 template_sha256 = "…"
 datasets = ["local:labread"]
 dataset_sha256 = { "local:labread" = "<the dataset's content_sha256>" }
@@ -76,7 +77,7 @@ splitter = "sentence@1"
 # then [roles], [labels] (source = "dataset"), and the template's [metrics], [controls] and [compare]
 ```
 
-The split manifest `splits/<name>@<v>.json` has schema `synaptext.split_manifest/2`. It holds the item index's rows that have a role: id, codes, role, `label_sha256`, `text_key_sha256`, and the grouping columns. It has no text. It also holds the excluded items with their reasons, the counts by role (items, participants, held-out values), the leak check's counts per pair of roles, and, for `--fractions`, the seed and the values in each role.
+The split manifest `splits/<name>@<v>.json` has schema `synaptext.split_manifest/2`. It holds the item index's rows that have a role: id, codes, role, `label_sha256`, `text_key_sha256`, and the grouping columns. It has no text. `text_key` names the key behind `text_key_sha256` ([data.md](data.md#3-the-dataset)): `loose@2` for text, also when the dataset's card names `loose@1`, since the keys are then made again from the label store. A manifest of a text dataset without `text_key` has `loose@1` keys, and stays as it is. It also holds the excluded items with their reasons, the counts by role (items, participants, held-out values), the leak check's counts per pair of roles, and, for `--fractions`, the seed and the values in each role.
 
 - **A protocol is locked.** Asking for the same split again (the same dataset, held-out unit, template and items in each role) points at the protocol that has it and writes nothing. A different split is a new version.
 - **Dry runs.** `--dry-run` builds and checks a split and writes nothing.

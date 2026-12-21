@@ -96,7 +96,7 @@ synaptext dev prereg <config> --hypothesis "..."                 # before the fi
 ```
 
 - **Needs:** a Linux machine with NVIDIA GPUs (one card per seed), the method's env and its data. The zoo's
-  measured cards are `wang_bart` (EEG-To-Text) under the protocol `zuco1-srnrtsr-disjoint@1` (ZuCo 1.0, sentences
+  measured cards are `wang_bart` (EEG-To-Text) under the protocol `zuco1-srnrtsr-disjoint@2` (ZuCo 1.0, sentences
   disjoint across tasks) and `libribrain_speech` under `libribrain-speech-ses12@1` (`synaptext zoo list`). For
   `wang_bart`: ZuCo 1.0 is public on OSF (about 30 GB); from a clone, `bash families/reading_eeg/setup.sh env E2.5` (E2.5 is the sentence-disjoint EEG-To-Text experiment),
   `data zuco1` and `prepare E2.5` set up the env, the data and the view ([families/SETUP.md](../families/SETUP.md)).

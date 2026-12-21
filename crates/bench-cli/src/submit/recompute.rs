@@ -149,7 +149,9 @@ fn request(repo: &Path, dir: &Path, stored: &Value, variant: &Path, against: &Pa
     }
     let resolved = compare::read_json(&dir.join("resolved.json")).unwrap_or_default();
     let headline = resolved["compare"]["headline"].as_str().unwrap_or(&protocol.metrics.headline);
-    Ok(compare::request(variant, against, &protocol, sha, headline, stored["test_use"].clone(), false))
+    let manifest = resolve::manifest_path(repo, &protocol, &path);
+    let test_use = stored["test_use"].clone();
+    Ok(compare::request(variant, against, &protocol, (sha, &manifest), headline, test_use, false))
 }
 
 /// Writes `m` with its checklist and SHA256SUMS; restores the three files when `synaptext check` then fails.

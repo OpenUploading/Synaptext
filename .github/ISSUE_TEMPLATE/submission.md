@@ -12,7 +12,7 @@ labels: ["submission"]
 
 - Directory: <!-- results/submissions/<family>/<slug>/ -->
 - Kind: <!-- dev (a trained variant against its anchor) or audit (a `synaptext audit` record) -->
-- Protocol: <!-- e.g. zuco1-srnrtsr-disjoint@1 -->
+- Protocol: <!-- e.g. zuco1-srnrtsr-disjoint@2 -->
 - What changed from the anchor: <!-- one or two sentences; no data text -->
 
 ## Checks you ran

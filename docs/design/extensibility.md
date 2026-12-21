@@ -97,7 +97,7 @@ reader = "bids-meg@1"                 # the reader plugin and its version
 root = "/lab/meg-bids"               # where the files are; never copied
 files = { manifest = "files.tsv", sha256 = "…", n = 412, bytes = 61203998720 }
 items = { index = "items.tsv", sha256 = "…", n = 184233 }
-labels = { store = "labels.jsonl.gz", sha256 = "…", text_key = "loose@1" }   # text_key: how the leak key is made
+labels = { store = "labels.jsonl.gz", sha256 = "…", text_key = "loose@2" }   # text_key: how the leak key is made
 
 [about]                               # the only part a person writes; synaptext data check requires each field
 title = "Lab MEG, five stories, three listeners"
@@ -151,7 +151,7 @@ One row per item, as a tab-separated file with a header; no text. It is what the
 | `participant`, `session`, `run` | from the layout |
 | `onset_s`, `duration_s` | from the events; fMRI: in seconds of the run |
 | `label_sha256` | sha256 of the label as written |
-| `text_key_sha256` | sha256 of the label's text key (`loose@1`: case, accents, punctuation and spacing ignored, as `split_audit.loose`); for class labels, of the class |
+| `text_key_sha256` | sha256 of the label's text key (`loose@2`: case, punctuation and spacing ignored, in any script; `loose@1`, as `split_audit.loose`, for older indexes); for class labels, of the class |
 | grouping columns | `story`, `sentence`, `trial` and the card's `group_columns`, when the events have them |
 
 `synaptext.split_manifest/1` units (`id`, `participant`, `role`, `label_sha256`, `text_key_sha256`) are this index plus a role, so a protocol manifest built from a dataset is the index with roles (section 3.2). The `/1` id form (`<dataset>/<task>/<slot>/<subject>`) stays valid for the bench's protocols; `/2` accepts both forms.
@@ -172,10 +172,11 @@ It re-hashes the files (or only their sizes and times without `--deep`), validat
 | `reader_available` | a reader whose core-env extra is not installed (exit 3) |
 | `onsets_inside` | an item whose onset or onset + duration falls outside its recording |
 | `labels_present` | an item with an empty label; a label store whose keys differ from the index |
+| `text_key_present` | a word, sentence or story label without a letter or digit |
 | `sampling_consistent` | a run whose header rate differs from `recordings.tsv` or the BIDS sidecar |
 | `meg_sss` | MEG magnetometers of coil type 3022 with `preprocessing = "none"` (raw, not passed through SSS; MEG-XL drops them silently) |
 | `fmri_tr` | a run with no TR, or a TR that differs from its JSON sidecar |
-| `task_shape` | `words`: one token per label; `sentences`: at least two tokens; `classes`: at least two classes, each with 10 items |
+| `task_shape` | `words`: one token per label; `sentences`: at least two tokens in some label, or five characters of a script written without spaces; `classes`: at least two classes, each with 10 items |
 
 Warnings (exit 0, the dataset stays usable): label text repeated across participants (expected for reading and listening; it decides which held-out units are leak-free), one participant only (per-participant statistics then have n = 1).
 

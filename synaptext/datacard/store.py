@@ -177,19 +177,23 @@ def write_dataset(dest, card, tables, replace=False):
         tmp.rename(dest)
 
 
+def read_labels(directory):
+    with gzip.open(Path(directory) / LABELS, "rt", encoding="utf-8") as f:
+        labels = {}
+        for line in f:
+            if line.strip():
+                o = json.loads(line)
+                labels[o["id"]] = o["label"]
+    return labels
+
+
 def read_tables(directory):
     from .readers import read_tsv
     d = Path(directory)
     _, files = read_tsv(d / FILES)
     _, recs = read_tsv(d / RECORDINGS)
     cols, items = read_tsv(d / ITEMS)
-    with gzip.open(d / LABELS, "rt", encoding="utf-8") as f:
-        labels = {}
-        for line in f:
-            if line.strip():
-                o = json.loads(line)
-                labels[o["id"]] = o["label"]
-    return files, recs, cols, items, labels
+    return files, recs, cols, items, read_labels(d)
 
 
 def new_card(name, modality, task, reader, root, key_name, about, summary, events, tables):

@@ -13,6 +13,7 @@ import pytest
 
 from synaptext.datacard import __main__ as M
 from synaptext.datacard import keys as K
+from synaptext.datacard import rules as R
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -55,6 +56,64 @@ def test_loose_is_the_key_of_the_bench_protocol():
         assert K.loose(s) == loose(s), s
 
 
+@pytest.mark.parametrize("s", [
+    "The cat sat on the mat.",
+    "  He said:\t'No, 42 times!'  ",
+    "It\u2019s \u201cfine\u201d \u2013 really\u2014yes\u2026",  # typographic quotes, dashes and ellipsis
+    "don\u00b4t",  # an acute accent typed as an apostrophe
+    "co\u00adoperate\u200b",  # a soft hyphen and a zero-width space
+    "\ufb01ne, \uff21\uff22\uff23 3\u00bd \u00b0C x\u00b2",  # a ligature, full-width letters, a fraction, a superscript
+    "x_y-z.",
+])
+def test_an_english_text_keeps_its_key(s):
+    assert K.loose(s) and K.text_key(s, "loose@2") == K.text_key(s, "loose@1")
+
+
+def test_loose2_keeps_accents_that_loose1_drops():
+    assert (K.loose("Caf\u00e9"), K.loose2("Caf\u00e9")) == ("cafe", "caf\u00e9")
+
+
+@pytest.mark.parametrize("a,b", [
+    ("\u4f60\u597d", "\u518d\u89c1"),  # Chinese: hello, goodbye
+    ("\u4e8c\u3007\u4e8c\u56db", "\u4e8c\u4e8c\u56db"),  # 2024 and 224 in Chinese digits
+    ("\u043f\u0440\u0438\u0432\u0435\u0442", "\u043f\u043e\u043a\u0430"),  # Russian: hello, bye
+    ("\u0915\u093f", "\u0915\u0940"),  # Hindi: one letter under two vowel signs
+    ("\u4f60\u597d OK", "\u518d\u89c1 OK"),  # the Latin part alone is the same
+])
+def test_two_texts_have_two_keys_in_any_script(a, b):
+    assert K.text_key(a, "loose@1") == K.text_key(b, "loose@1")
+    assert K.text_key(a, "loose@2") != K.text_key(b, "loose@2")
+
+
+@pytest.mark.parametrize("a,b", [
+    ("\u0439\u043e\u0434", "\u0438\u0306\u043e\u0434"),  # Russian, composed and decomposed
+    ("caf\u00e9", "CAFE\u0301"),
+    ("\ud55c\uad6d", "\u1112\u1161\u11ab\u1100\u116e\u11a8"),  # Korean syllables and their letters
+    ("\uff83\uff9e\uff70\uff80", "\u30c7\u30fc\u30bf"),  # half-width and full-width Japanese
+    ("\u4f60\u597d\uff0c\u4e16\u754c\uff01", "\u4f60\u597d \u4e16\u754c"),  # punctuation and spacing
+    ("Stra\u00dfe", "STRASSE"),
+    ("\u2764\ufe0f ok", "\u2764 ok"),  # an emoji with and without its variation selector
+])
+def test_one_text_in_two_unicode_forms_has_one_key(a, b):
+    assert a != b and K.loose2(a) and K.text_key(a, "loose@2") == K.text_key(b, "loose@2")
+
+
+@pytest.mark.parametrize("s", ["", "?!", "\u2026 \u2014", "\u3002\uff1f", "\u00b4", "\u2764\ufe0f"])
+def test_a_text_without_a_letter_or_digit_has_the_empty_key(s):
+    assert K.text_key(s, "loose@2") == K.EMPTY
+
+
+def test_a_label_without_a_letter_or_digit_is_refused_and_its_item_named(tmp_path, capsys):
+    src = SYN.minimal(tmp_path / "src")
+    ev = src / "events" / "p01_s1_r1.tsv"
+    ev.write_text(ev.read_text().replace(SYN.sentence(0), "?!", 1))
+    code, doc, out = add(capsys, tmp_path / "ws", src, "a")
+    assert code == 1 and not doc["written"] and "text_key_present" in failing(doc), doc["lines"]
+    rule = next(c for c in doc["checks"] if c["id"] == "text_key_present")
+    assert rule["severity"] == "refuse" and rule["refs"] == ["a/p01/s1/r1/000001"]
+    assert "a/p01/s1/r1/000001" in rule["messages"][0] and "?!" not in out
+
+
 def test_group_values_keep_codes_and_hash_text():
     assert K.group_value("s1") == "s1"
     assert K.group_value("w01 w02 w03").startswith("h:") and len(K.group_value("w01 w02")) == 18
@@ -84,7 +143,7 @@ def test_minimal_add_writes_the_contract(tmp_path, capsys):
     assert len(labels) == 24 and labels[0]["label"] == SYN.sentence(0)
     card = M.S.read_card(d)
     assert (card["id"], card["scope"], card["reader"], card["text_key"]) == \
-        ("local:labread", "local", "minimal@1", "loose@1")
+        ("local:labread", "local", "minimal@1", "loose@2")
     assert card["files"]["n"] == 1 + 1 + 4 + 4 and card["events"]["label_column"] == "label"
     assert card["events"]["group_columns"] == ["story", "sentence"]
     assert {c["id"] for c in doc["checks"]} >= {"files_match", "card_complete", "onsets_inside", "task_shape"}
@@ -138,6 +197,17 @@ def test_each_broken_fixture_is_refused_by_its_rule(tmp_path, capsys, broken, ru
     assert code == 1 and rule in failing(doc), doc["lines"]
     # Messages give counts and references, never a label or a code that is more than a code.
     assert "john" not in out and SYN.sentence(0) not in out
+
+
+@pytest.mark.parametrize("labels, refused", [
+    (["今天天气很好", "我们去公园吧"], False),  # Chinese sentences
+    (["天气", "公园"], True),  # Chinese words
+    (["วันนี้อากาศดี"], False),  # a Thai sentence
+    (["weather", "a"], True), (["a sentence", "word"], False)])
+def test_sentences_written_without_spaces_are_not_single_tokens(labels, refused):
+    rep = R.Report()
+    R._task_shape(rep, "sentences", list(enumerate(labels)))
+    assert ("task_shape" in rep.found) is refused
 
 
 def test_words_with_two_tokens_are_refused(tmp_path, capsys):

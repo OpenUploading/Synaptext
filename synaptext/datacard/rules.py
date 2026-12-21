@@ -7,14 +7,15 @@ import re
 from collections import defaultdict
 
 from . import ACCESS, TEXT_TASKS
+from . import keys as K
 
 CODE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
 MAX_REFS = 5
 EXTRAS = ("nibabel", "h5py")  # optional extras of the core env (pyproject.toml, synaptext setup core --extra)
 ORDER = ("files_match", "tables_match", "rescan_matches", "card_complete", "pseudonymised_codes", "reader_available",
-         "headers_readable", "events_readable", "items_present", "labels_present", "onsets_inside",
-         "sampling_consistent", "tr_consistent", "voxels_consistent", "meg_sss", "task_shape", "events_present",
-         "shared_text_keys", "single_participant")
+         "headers_readable", "events_readable", "items_present", "labels_present", "text_key_present",
+         "onsets_inside", "sampling_consistent", "tr_consistent", "voxels_consistent", "meg_sss", "task_shape",
+         "events_present", "shared_text_keys", "single_participant")
 SEVERITY = {"reader_available": "cannot", "events_present": "warn", "shared_text_keys": "warn",
             "single_participant": "warn"}
 DOC = {
@@ -28,6 +29,7 @@ DOC = {
     "events_readable": "every events file has the columns asked for and a numeric onset on every item row",
     "items_present": "the dataset has at least one item",
     "labels_present": "every item has a label, and the label store has exactly the index's items",
+    "text_key_present": "words, sentences and stories: every label has a letter or digit, so a text key of its own",
     "onsets_inside": "every item starts and ends inside its recording",
     "sampling_consistent": "each header's sampling rate equals the one recordings.tsv or the sidecar declares",
     "tr_consistent": "fMRI: one TR per participant",
@@ -156,6 +158,12 @@ def check_items(rep, task, recs, items, labels):
     if set(labels) != set(ids):
         rep.add("labels_present", f"the label store has {len(set(labels) - set(ids))} ids the index lacks and lacks "
                                   f"{len(set(ids) - set(labels))} of its ids")
+    if task in TEXT_TASKS:
+        rep.run("text_key_present")
+        bare = [i for i in ids if labels.get(i, "") and not K.loose2(labels[i])]
+        if bare:
+            rep.add("text_key_present", f"{len(bare)} items have a label without a letter or digit ({_first(bare)}); "
+                                        "leave them out of the events files", bare)
     dur = {(r["participant"], r["session"], r["run"]): _f(r.get("duration_s")) for r in recs}
     outside = []
     for it in items:
@@ -176,6 +184,20 @@ def check_items(rep, task, recs, items, labels):
         rep.add("single_participant", "one participant only")
 
 
+def _first(ids):
+    return ", ".join(ids[:MAX_REFS]) + (" ..." if len(ids) > MAX_REFS else "")
+
+
+# Thai, Lao, Burmese, Khmer, kana and Han: a sentence in them has no spaces.
+_UNSPACED = re.compile("[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
+                       "\U00020000-\U0003ffff]")
+
+
+def _is_phrase(label):
+    """More than one token, or more than four characters of a script written without spaces (few words are longer)."""
+    return len(label.split()) > 1 or len(_UNSPACED.findall(label)) > 4
+
+
 def _task_shape(rep, task, labelled):
     labelled = [(i, lab) for i, lab in labelled if lab]
     if not labelled:
@@ -183,7 +205,7 @@ def _task_shape(rep, task, labelled):
     multi = [i for i, lab in labelled if len(lab.split()) > 1]
     if task == "words" and multi:
         rep.add("task_shape", f"{len(multi)} items of a words dataset have more than one token", multi)
-    if task == "sentences" and len(multi) == 0:
+    if task == "sentences" and not any(_is_phrase(lab) for _, lab in labelled):
         rep.add("task_shape", "every label of a sentences dataset is a single token (a words dataset?)")
     if task in ("phonemes", "classes", "speech"):
         counts = defaultdict(int)

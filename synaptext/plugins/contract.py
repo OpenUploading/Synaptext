@@ -157,8 +157,8 @@ def template(path, reg=None):
         p.append("controls.required is empty")
     if not cmp.get("brain_specific") or set(cmp["brain_specific"]) - set(c.get("required", [])):
         p.append("compare.brain_specific must be a non-empty subset of controls.required")
-    rule = {"unit": "sample", "test": "swap", "correction": "holm", "per_participant": "bh"}
-    p += [f"compare.{k} is {cmp.get(k)!r}, not {v!r}" for k, v in rule.items() if cmp.get(k) != v]
+    rule = {"unit": ("sample", "text"), "test": ("swap",), "correction": ("holm",), "per_participant": ("bh",)}
+    p += [f"compare.{k} is {cmp.get(k)!r}, not {' or '.join(map(repr, v))}" for k, v in rule.items() if cmp.get(k) not in v]
     if not (cmp.get("n", 0) >= 1000 and 0 < cmp.get("alpha", 0) < 1 and cmp.get("seeds_min", 0) >= 2):
         p.append("compare needs n >= 1000, 0 < alpha < 1 and seeds_min >= 2")
     return p

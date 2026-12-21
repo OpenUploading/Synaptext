@@ -2,12 +2,12 @@
 //! dirs, builds the request from the locked protocol and the project's test-use ledger, runs
 //! `python -m synaptext.compare` in the core env, and shows its result. For an anchor evaluated on test, it adds the
 //! drift rows: the anchor's cells against our measured record of the protocol's `[drift]` experiment (E2.5 for
-//! `zuco1-srnrtsr-disjoint@1`), each within or outside the tolerance.
+//! `zuco1-srnrtsr-disjoint`), each within or outside the tolerance.
 
 use super::ledger;
 use super::prereg;
 use super::project::Project;
-use super::resolve::load_protocol_at;
+use super::resolve::{load_protocol_at, manifest_path};
 use crate::output;
 use crate::paths::Paths;
 use crate::protocol::Protocol;
@@ -60,7 +60,7 @@ pub fn request(
     variant: &Path,
     against: &Path,
     p: &Protocol,
-    protocol_sha: &str,
+    (protocol_sha, manifest): (&str, &Path),
     headline: &str,
     test_use: Value,
     exploratory: bool,
@@ -72,6 +72,7 @@ pub fn request(
         "paired": true,
         "protocol": {
             "id": p.id, "sha256": protocol_sha,
+            "manifest": {"path": manifest.display().to_string(), "sha256": p.split.sha256},
             "metrics": {"primary": p.metrics.primary, "report": p.metrics.report},
             "headline": headline, "decoding": p.decoding, "input": p.real_input(), "attestation": p.attestation,
             "controls": {"required": p.controls.required},
@@ -315,7 +316,7 @@ pub fn cmd(paths: &Paths, a: &Args) -> Result<(output::Doc, String)> {
         bail!("{}: not a dev record (kind {})", variant.display(), rec["kind"]);
     }
     let pid = rec["protocol"]["id"].as_str().context("the record names no protocol.id")?;
-    let (protocol, protocol_sha, _) = load_protocol_at(paths, pid)?;
+    let (protocol, protocol_sha, protocol_file) = load_protocol_at(paths, pid)?;
     if rec["protocol"]["sha256"].as_str() != Some(protocol_sha.as_str()) {
         bail!(
             "pipeline/protocols/{pid}.toml has changed since the run (sha256 {protocol_sha}, the run's {}); a locked protocol \
@@ -343,8 +344,9 @@ pub fn cmd(paths: &Paths, a: &Args) -> Result<(output::Doc, String)> {
     let tuned = resolved.as_ref().and_then(|r| r["tune"]["name"].as_str().map(String::from));
     let tuning = ledger::tuning(&entries, tuned.as_deref());
     let headline = resolved_headline.unwrap_or_else(|| protocol.metrics.headline.clone());
-    let req =
-        request(&variant, &against, &protocol, &protocol_sha, &headline, test_use, a.exploratory || a.split == "val");
+    let manifest = manifest_path(&paths.repo, &protocol, &protocol_file);
+    let exploratory = a.exploratory || a.split == "val";
+    let req = request(&variant, &against, &protocol, (&protocol_sha, &manifest), &headline, test_use, exploratory);
     let prereg = match &state {
         Some(s) if rec["lineage"]["kind"] == json!("variant") => prereg::status(s, &entries, &config, &headline)?,
         _ => json!({"state": "none"}),
@@ -486,6 +488,9 @@ fn render(doc: &Value, variant: &Path, against: &Path, drift: &Value, prereg: &V
     for r in doc["reasons"].as_array().into_iter().flatten() {
         s += &format!("                 {}\n", r.as_str().unwrap_or_default());
     }
+    if let Some(n) = doc["note"].as_str() {
+        s += &format!("note             {n}\n");
+    }
     s
 }
 
@@ -496,7 +501,7 @@ mod tests {
 
     fn protocol() -> Protocol {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        load_protocol(&repo, "zuco1-srnrtsr-disjoint@1").unwrap().0
+        load_protocol(&repo, "zuco1-srnrtsr-disjoint@2").unwrap().0
     }
 
     #[test]
@@ -506,12 +511,14 @@ mod tests {
             Path::new("/v/val"),
             Path::new("/a/val"),
             &p,
-            "s",
+            ("s", Path::new("/m.json")),
             "bleu1.torchmetrics_word@1",
             json!({"config": 0, "project": 0, "against_this_anchor": 0}),
             true,
         );
         assert_eq!(r["paired"], true);
+        assert_eq!(r["protocol"]["compare"]["unit"], "text");
+        assert_eq!(r["protocol"]["manifest"], json!({"path": "/m.json", "sha256": p.split.sha256}));
         assert_eq!(r["protocol"]["compare"]["brain_specific"], json!(["zero", "shuffled"]));
         assert_eq!(r["protocol"]["controls"]["required"], json!(["zero", "shuffled"]));
         assert_eq!(
@@ -647,7 +654,7 @@ mod tests {
         let d = drift_rows(&repo, &p, "wang_bart", "reading_eeg", &a);
         assert_eq!(
             d,
-            json!({"state": "unreferenced", "reason": "protocol zuco1-srnrtsr-disjoint@1 names no [drift] record"})
+            json!({"state": "unreferenced", "reason": "protocol zuco1-srnrtsr-disjoint@2 names no [drift] record"})
         );
         assert!(render_drift(&d).starts_with("anchor drift: unreferenced"));
     }

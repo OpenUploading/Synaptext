@@ -2,6 +2,7 @@
 
 Datasets come from examples/datacard/make_synthetic.py; the BIDS MEG ones need MNE (a core-env dependency).
 """
+import gzip
 import importlib.util
 import json
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 
 from synaptext.datacard import TASKS
 from synaptext.datacard import __main__ as M
+from synaptext.datacard import keys as K
 from synaptext.datacard import protocols as P
 from synaptext.datacard import store as S
 
@@ -44,7 +46,8 @@ def new(capsys, ws, *argv):
 
 def test_every_template_is_complete():
     names = sorted(p.stem for p in P.templates_dir(REPO).glob("*.toml"))
-    assert names == sorted(P.DEFAULT_TEMPLATE.values())
+    newest = {n.rsplit("@", 1)[0]: n for n in sorted(names, key=lambda n: int(n.rsplit("@", 1)[1]))}
+    assert sorted(newest.values()) == sorted(P.DEFAULT_TEMPLATE.values()), "the default is the newest version"
     assert set(P.DEFAULT_TEMPLATE) == set(TASKS) - {"stories"}  # stories-semantic@1 comes with the fMRI reader
     for n in names:
         t, _ = P.load_template(REPO, n)
@@ -59,7 +62,7 @@ def test_every_template_is_complete():
 def test_sentences_held_out_by_sentence(reading, capsys):
     code, doc = new(capsys, reading, "--data", "local:rd", "--held-out", "sentence", "--fractions", "50,25,25")
     assert code == 0 and doc["written"], doc["lines"]
-    assert (doc["id"], doc["template"], doc["disjoint_on"]) == ("local:rd-sentence@1", "sentences-generation@1",
+    assert (doc["id"], doc["template"], doc["disjoint_on"]) == ("local:rd-sentence@1", "sentences-generation@2",
                                                                 "text")
     c = doc["counts"]
     assert c["units"] == 36 and sum(c["by_role"].values()) == 36 and all(c["by_role"].values())
@@ -132,7 +135,7 @@ def test_words_never_cross_roles(tmp_path, capsys):
                     "--item-column", "trial_type", "--item-value", "word", *ABOUT)
     assert code == 0, doc["lines"]
     code, doc = new(capsys, ws, "--data", "m", "--held-out", "trial", "--fractions", "60,20,20", "--seed", "1")
-    assert code == 0 and doc["template"] == "words-retrieval@1" and doc["disjoint_on"] == "text", doc["lines"]
+    assert code == 0 and doc["template"] == "words-retrieval@2" and doc["disjoint_on"] == "text", doc["lines"]
     man = json.loads(Path(doc["manifest"]).read_text())
     roles_of = {}
     for u in man["units"]:
@@ -140,6 +143,97 @@ def test_words_never_cross_roles(tmp_path, capsys):
     assert all(len(r) == 1 for r in roles_of.values())
     assert sum(doc["counts"]["excluded"].values()) == len(man["excluded"]) > 0
     assert all(x["reason"].startswith("its text is in ") for x in man["excluded"])
+
+
+# ----------------------------------------------------------------------------- the text key and its versions
+HAN = dict(zip((f"w{i:02d}" for i in range(13)),
+               "\u6625\u590f\u79cb\u51ac\u4e1c\u897f\u5357\u5317\u98ce\u82b1\u96ea\u6708\u5c71"))
+
+
+@pytest.fixture
+def chinese(tmp_path, capsys):
+    """Three readers of twelve sentences of Chinese characters, without a `sentence` column: a sentence is its text."""
+    src = SYN.minimal(tmp_path / "src", participants=("p01", "p02", "p03"))
+    for ev in sorted((src / "events").glob("*.tsv")):
+        rows = [r.split("\t")[:4] for r in ev.read_text(encoding="utf-8").splitlines()]
+        for r in rows[1:]:
+            r[2] = " ".join(HAN[w] for w in r[2].split())
+        ev.write_text("\n".join("\t".join(r) for r in rows) + "\n", encoding="utf-8")
+    ws = tmp_path / "ws"
+    code, doc = run(capsys, "add", src, "--workspace", ws, "--modality", "eeg", "--task", "sentences", "--name", "rd",
+                    *ABOUT)
+    assert code == 0, doc["lines"]
+    return ws
+
+
+def under_loose1(ws, relabel=None):
+    """Makes `rd` the dataset an older synaptext wrote: loose@1 keys in the index, and loose@1 in the card. `relabel`
+    ({item id: label}) also changes labels in its store."""
+    d = S.datasets_dir(ws) / "rd"
+    card = S.read_card(d)
+    _, _, cols, items, labels = S.read_tables(d)
+    if relabel:
+        labels.update(relabel)
+        rows = "".join(json.dumps({"id": i, "label": lab}) + "\n" for i, lab in sorted(labels.items()))
+        (d / "labels.jsonl.gz").write_bytes(gzip.compress(rows.encode("utf-8")))
+        card["labels"]["sha256"] = S.sha256_file(d / "labels.jsonl.gz")
+    for it in items:
+        it["text_key_sha256"] = K.text_key(labels[it["id"]], "loose@1")
+    (d / "items.tsv").write_bytes(S.tsv_bytes(cols, items))
+    card["items"]["sha256"] = S.sha256_file(d / "items.tsv")
+    card["text_key"] = "loose@1"
+    card["content_sha256"] = S.content_sha256(card)
+    (d / "dataset.toml").write_text(S.card_toml(card), encoding="utf-8")
+    return items
+
+
+def text_keys(doc):
+    man = json.loads(Path(doc["manifest"]).read_text())
+    assert man["text_key"] == "loose@2"
+    return {u["text_key_sha256"] for u in man["units"]}
+
+
+def test_sentences_in_chinese_are_twelve_texts(chinese, capsys):
+    assert S.read_card(S.datasets_dir(chinese) / "rd")["text_key"] == "loose@2"
+    code, doc = new(capsys, chinese, "--data", "rd", "--held-out", "sentence", "--fractions", "50,25,25")
+    assert code == 0 and doc["written"], doc["lines"]
+    assert doc["counts"]["units"] == 36 and doc["counts"]["excluded"] == {}
+    assert len(text_keys(doc)) == 12
+
+
+def test_a_dataset_under_loose1_gives_a_protocol_under_loose2(chinese, capsys):
+    assert {it["text_key_sha256"] for it in under_loose1(chinese)} == {K.EMPTY}
+    code, doc = new(capsys, chinese, "--data", "rd", "--held-out", "sentence", "--fractions", "50,25,25")
+    assert code == 0 and doc["counts"]["units"] == 36 and len(text_keys(doc)) == 12, doc["lines"]
+    # its own index stays under the key its card names: reading the files again gives the same table
+    code, doc = run(capsys, "check", "rd", "--workspace", chinese, "--deep")
+    assert code == 0 and "rescan_matches" in {c["id"] for c in doc["checks"]}, doc["lines"]
+
+
+def test_an_english_dataset_has_one_protocol_under_either_key(reading, capsys):
+    args = ("--data", "rd", "--held-out", "sentence", "--fractions", "50,25,25")
+    code, first = new(capsys, reading, *args)
+    assert code == 0 and first["written"], first["lines"]
+    before = (S.datasets_dir(reading) / "rd" / "items.tsv").read_bytes()
+    under_loose1(reading)
+    assert (S.datasets_dir(reading) / "rd" / "items.tsv").read_bytes() == before
+    code, again = new(capsys, reading, *args)
+    assert code == 0 and again["existing"] and again["id"] == first["id"], again["lines"]
+
+
+def test_a_text_without_a_key_makes_no_protocol(reading, capsys):
+    under_loose1(reading, {"rd/p02/s1/r1/000003": "?!"})
+    code, doc = new(capsys, reading, "--data", "rd", "--held-out", "sentence", "--fractions", "50,25,25")
+    assert code == 1 and "rd/p02/s1/r1/000003" in doc["error"] and "letter or digit" in doc["error"], doc
+    assert not P.protocols_dir(reading).exists()
+
+
+def test_a_key_this_version_does_not_know_is_refused(reading, capsys):
+    p = S.datasets_dir(reading) / "rd" / "dataset.toml"
+    p.write_text(p.read_text().replace('text_key = "loose@2"', 'text_key = "loose@9"'))
+    for code, doc in (new(capsys, reading, "--data", "rd", "--held-out", "sentence", "--fractions", "50,25,25"),
+                      run(capsys, "check", "rd", "--workspace", reading)):
+        assert code == 1 and "loose@9" in doc["error"] and "loose@1, loose@2, label@1" in doc["error"], doc
 
 
 # ----------------------------------------------------------------------------- plugin templates and splitters

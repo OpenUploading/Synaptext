@@ -46,7 +46,7 @@ RESOLVED_SCHEMA = "synaptext.dev_resolved/1"
 SPEC_SCHEMA = "synaptext.dev_spec/1"
 HERE = Path(__file__).resolve().parent
 # The native task name a protocol fixes (--task_name is a protected key: the protocol sets it, never a config)
-PROTOCOL_TASKS = {"zuco1-srnrtsr-disjoint@1": "task1_task2_task3"}
+PROTOCOL_TASKS = {f"zuco1-srnrtsr-disjoint@{v}": "task1_task2_task3" for v in (1, 2)}
 KNOBS = ("model_name", "epochs_step1", "epochs", "lr1", "lr2", "batch")
 MODES = (("tf", True), ("ar", False))
 ROLES = ("val", "test")

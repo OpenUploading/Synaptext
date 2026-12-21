@@ -106,6 +106,16 @@ pub fn load_protocol_at(paths: &Paths, id: &str) -> Result<(Protocol, String, Pa
     Ok((protocol, sha256_hex(&bytes), p))
 }
 
+/// The split manifest a protocol names: relative to a local protocol's file (<workspace>/protocols/local/), for a
+/// checkout protocol to the checkout's pipeline/.
+pub fn manifest_path(repo: &Path, protocol: &Protocol, file: &Path) -> PathBuf {
+    if protocol.scope() == "local" {
+        file.parent().unwrap_or(Path::new(".")).join(&protocol.split.manifest)
+    } else {
+        repo.join(crate::protocol::BASE).join(&protocol.split.manifest)
+    }
+}
+
 /// The modality, task and content_sha256 of a local dataset (`<workspace>/datasets/local/<name>/dataset.toml`).
 pub fn local_dataset(workspace: &Path, dataset: &str) -> Result<(String, String, String)> {
     let name = dataset.strip_prefix("local:").unwrap_or(dataset);
@@ -281,13 +291,7 @@ pub fn resolve_with(paths: &Paths, loaded: &Loaded, arm: Arm, workspace: bool, s
         );
     }
     let (protocol, protocol_sha, protocol_file) = load_protocol_at(paths, &c.protocol)?;
-    // a local protocol's manifest path is relative to its file (<workspace>/protocols/local/), a checkout protocol's
-    // to the checkout's pipeline/
-    let manifest = if is_local {
-        protocol_file.parent().unwrap_or(Path::new(".")).join(&protocol.split.manifest)
-    } else {
-        repo.join(crate::protocol::BASE).join(&protocol.split.manifest)
-    };
+    let manifest = manifest_path(repo, &protocol, &protocol_file);
     match file_sha(&manifest) {
         Ok(s) if s == protocol.split.sha256 => {}
         Ok(s) => problems

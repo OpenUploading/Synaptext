@@ -8,13 +8,13 @@
 - the required controls and their null;
 - the comparison rule.
 
-The default template for each task is the one whose `tasks` lists it. A template changes only as a new version (`@2`), by pull request. The protocols built from `@1` keep `@1`.
+The default template for each task is the newest version of the one whose `tasks` lists it. A template changes only as a new version (`@2`), by pull request. The protocols built from `@1` keep `@1`.
 
 `disjoint_on`:
 
 | Value | Meaning |
 |---|---|
-| `text` | the item's text key (`text_key_sha256`: `loose@1` of a word or sentence) |
+| `text` | the item's text key (`text_key_sha256`: `loose@2` of a word or sentence, docs/data.md) |
 | `story` | the `story` grouping column, when the dataset has one; when it has none, nothing is dropped and `synaptext protocol new` says so |
 | `none` | nothing beyond the held-out unit; classes repeat by design |
 
