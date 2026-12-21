@@ -50,10 +50,10 @@ def _rec_dicts(recs):
     return rows
 
 
-def _build(name, task, sc):
+def _build(name, key_name, sc):
     groups = sc.options["group_columns"]
     rec_rows = _rec_dicts(sc.recordings)
-    item_rows = S.item_rows(name, sc.items, groups, lambda lab: K.text_key(lab, task), K.sha256_text)
+    item_rows = S.item_rows(name, sc.items, groups, lambda lab: K.text_key(lab, key_name), K.sha256_text)
     labels = {it.id(name): it.label for it in sc.items}
     return rec_rows, item_rows, labels, groups
 
@@ -82,7 +82,7 @@ def cmd_add(a):
     about = {"title": a.title or a.name, "licence": a.licence or "", "access": a.access or "",
              "consent_note": a.consent_note or "", "source": a.source or "", "citation": a.citation or ""}
     RU.check_card(rep, about)
-    rec_rows, item_rows, labels, groups = _build(a.name, a.task, sc)
+    rec_rows, item_rows, labels, groups = _build(a.name, K.text_key_name(a.task), sc)
     RU.check_recordings(rep, a.modality, rec_rows)
     RU.check_items(rep, a.task, rec_rows, item_rows, labels)
     code = rep.exit_code()
@@ -125,6 +125,9 @@ def cmd_check(a):
         d, card = _load(a.workspace, a.dataset)
     except FileNotFoundError as e:
         return _error(doc, str(e))
+    if card.get("text_key") not in K.KEYS:
+        return _error(doc, f"{doc['dataset']}: its text_key {card.get('text_key')!r} is not one of "
+                           f"{', '.join(K.KEYS)}")
     rep = RU.Report()
     rep.run("tables_match")
     for key, fname in (("files", FILES), ("recordings", RECORDINGS), ("items", ITEMS), ("labels", LABELS)):
@@ -150,7 +153,7 @@ def cmd_check(a):
         except R.LayoutError as e:
             rep.add("rescan_matches", f"the files no longer read: {e}")
         else:
-            rec_rows, item_rows, new_labels, groups = _build(card["name"], task, sc)
+            rec_rows, item_rows, new_labels, groups = _build(card["name"], card["text_key"], sc)
             pairs = ((RECORDINGS, S.tsv_bytes(S.RECORDING_COLUMNS, rec_rows), card["recordings"]["sha256"]),
                      (ITEMS, S.tsv_bytes(S.ITEM_COLUMNS + tuple(groups), item_rows), card["items"]["sha256"]),
                      (LABELS, S.labels_bytes(card["name"], sc.items), card["labels"]["sha256"]))

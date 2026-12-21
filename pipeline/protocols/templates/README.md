@@ -14,7 +14,7 @@ The default template for each task is the one whose `tasks` lists it. A template
 
 | Value | Meaning |
 |---|---|
-| `text` | the item's text key (`text_key_sha256`: `loose@1` of a word or sentence) |
+| `text` | the item's text key (`text_key_sha256`: `loose@2` of a word or sentence, docs/data.md) |
 | `story` | the `story` grouping column, when the dataset has one; when it has none, nothing is dropped and `synaptext protocol new` says so |
 | `none` | nothing beyond the held-out unit; classes repeat by design |
 

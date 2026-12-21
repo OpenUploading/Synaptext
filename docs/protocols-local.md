@@ -76,7 +76,7 @@ splitter = "sentence@1"
 # then [roles], [labels] (source = "dataset"), and the template's [metrics], [controls] and [compare]
 ```
 
-The split manifest `splits/<name>@<v>.json` has schema `synaptext.split_manifest/2`. It holds the item index's rows that have a role: id, codes, role, `label_sha256`, `text_key_sha256`, and the grouping columns. It has no text. It also holds the excluded items with their reasons, the counts by role (items, participants, held-out values), the leak check's counts per pair of roles, and, for `--fractions`, the seed and the values in each role.
+The split manifest `splits/<name>@<v>.json` has schema `synaptext.split_manifest/2`. It holds the item index's rows that have a role: id, codes, role, `label_sha256`, `text_key_sha256`, and the grouping columns. It has no text. `text_key` names the key behind `text_key_sha256` ([data.md](data.md#3-the-dataset)): `loose@2` for text, also when the dataset's card names `loose@1`, since the keys are then made again from the label store. A manifest of a text dataset without `text_key` has `loose@1` keys, and stays as it is. It also holds the excluded items with their reasons, the counts by role (items, participants, held-out values), the leak check's counts per pair of roles, and, for `--fractions`, the seed and the values in each role.
 
 - **A protocol is locked.** Asking for the same split again (the same dataset, held-out unit, template and items in each role) points at the protocol that has it and writes nothing. A different split is a new version.
 - **Dry runs.** `--dry-run` builds and checks a split and writes nothing.

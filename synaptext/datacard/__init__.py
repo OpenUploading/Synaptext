@@ -10,7 +10,7 @@ SCHEMA = "synaptext.dataset/1"
 MODALITIES = ("eeg", "meg", "ieeg", "ecog", "fmri", "emg")
 TASKS = ("words", "sentences", "phonemes", "speech", "classes", "stories")
 ACCESS = ("public", "on-request", "private")
-# Tasks whose labels are text, so the leak key ignores case, accents, punctuation and spacing (loose@1); for the
+# Tasks whose labels are text, so the leak key ignores case, punctuation and spacing (loose@2, keys.py); for the
 # others the label is a class and the key is the label as written (label@1).
 TEXT_TASKS = ("words", "sentences", "stories")
 

@@ -11,6 +11,8 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from . import LABELS
+from . import keys as K
 from . import store as S
 
 SPLITTERS = ("participant", "session", "run", "story", "sentence", "trial")
@@ -141,6 +143,27 @@ def key_values(items, key):
     return [it["text_key_sha256"] if key == "text" else it[key] for it in items]
 
 
+def current_keys(ddir, card, items):
+    """The index's items with the text key of a new protocol. A dataset added under an older key (its card's
+    `text_key`) keeps its index; the protocol's keys are made again from its label store."""
+    name = K.text_key_name(card["task"])
+    if card.get("text_key") != name:
+        if card.get("text_key") not in K.KEYS:
+            raise ProtocolError(f"{card['id']}: its text_key {card.get('text_key')!r} is not one of "
+                                f"{', '.join(K.KEYS)}")
+        if S.sha256_file(ddir / LABELS) != card["labels"]["sha256"]:
+            raise ProtocolError(f"{card['id']}: {LABELS} differs from its card; run synaptext data check "
+                                f"{card['name']}")
+        labels = S.read_labels(ddir)
+        items = [{**it, "text_key_sha256": K.text_key(labels[it["id"]], name)} for it in items]
+    empty = [it["id"] for it in items if it["text_key_sha256"] == K.EMPTY]
+    if empty:
+        raise ProtocolError(f"{len(empty)} items have a label without a letter or digit, so no text key: "
+                            f"{', '.join(empty[:5])}{' ...' if len(empty) > 5 else ''}; leave them out of the events "
+                            "files and add the dataset again (synaptext data add --replace)")
+    return items
+
+
 def make_disjoint(items, roles, key):
     """Items whose key value also occurs in a role ranked before theirs (test, then val, then train) are excluded."""
     if key is None:
@@ -256,6 +279,7 @@ def build(repo, workspace, dataset, held=None, test=(), val=(), fractions=None, 
         raise ProtocolError(f"template {tname} allows --held-out {', '.join(tpl['held_out'])}, not {held}")
     from .readers import read_tsv
     cols, items = read_tsv(ddir / "items.tsv")
+    items = current_keys(ddir, card, items)
     groups = [c for c in cols if c not in S.ITEM_COLUMNS]
     has = set(groups)
     if sp is not None and held not in has:
@@ -307,8 +331,8 @@ def build(repo, workspace, dataset, held=None, test=(), val=(), fractions=None, 
     ver = version or _next_version(pdir, pname)
     pid = f"local:{pname}@{ver}"
     manifest = {"schema": MANIFEST_SCHEMA, "protocol": pid, "dataset": f"local:{dname}",
-                "dataset_sha256": card["content_sha256"], "roles": {r: r for r in ROLES},
-                "splitter": split_by, "seed": seed if fractions or sp else None,
+                "dataset_sha256": card["content_sha256"], "text_key": K.text_key_name(task),
+                "roles": {r: r for r in ROLES}, "splitter": split_by, "seed": seed if fractions or sp else None,
                 "assignment": {"test": sorted(v for v, r in by_value.items() if r == "test"),
                                "val": sorted(v for v, r in by_value.items() if r == "val")} if held in
                 ("participant", "session", "run", "story") or sp else None,

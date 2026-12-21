@@ -78,7 +78,8 @@ synaptext data add /lab/meg-bids --modality meg --task words --name labmeg \
 | `items.tsv` | The item index, one row per item: `id` (`<name>/<participant>/<session>/<run>/<6-digit index>`), `participant`, `session`, `run`, `onset_s`, `duration_s`, `label_sha256`, `text_key_sha256`, then the grouping columns. No text |
 | `labels.jsonl.gz` | `{"id", "label"}` per item: the only file with label text |
 
-- **The text key** is the leak key that protocols keep apart. For words, sentences and stories it is `loose@1`: the sha256 of the label with case, accents, punctuation and spacing ignored, the key of the bench's own text-disjoint protocol. For phonemes, speech and classes it is `label@1`: the sha256 of the class as written.
+- **The text key** is the leak key that protocols keep apart. For words, sentences and stories it is `loose@2`: the sha256 of the label's letters, marks and digits, in any script, after Unicode NFKC and case folding; punctuation, spacing and symbols are ignored. For phonemes, speech and classes it is `label@1`: the sha256 of the class as written.
+- **`loose@1`, the older key,** keeps only the letters a–z and digits, with accents dropped. It is the key of the bench's own text-disjoint protocol, whose manifest does not change, and of datasets whose card names it. An English text has the same key under both, also with curly quotes, long dashes or an ellipsis. A text with accented letters does not: `loose@2` keeps `café` apart from `cafe`. `synaptext data check` reads a dataset under the key its card names; `synaptext protocol new` always uses `loose@2`.
 - **The same files give the same bytes.** There are no times in the card, and gzip writes no timestamp. So `content_sha256`, over the four tables and `[events]`, names the data, not the moment it was added; editing `[about]` leaves it unchanged.
 
 `synaptext data list --json` lists the datasets; `synaptext data show local:labmeg --json` gives one card.
@@ -101,12 +102,13 @@ To try it without recordings of your own, `synaptext data example eeg-classes DI
 | `events_readable` | refuse | an events file lacks a column asked for, or an item row has no numeric onset |
 | `items_present` | refuse | the dataset has no items |
 | `labels_present` | refuse | an item's label is empty; the label store and the index differ |
+| `text_key_present` | refuse | a label of a words, sentences or stories dataset has no letter or digit (`?!`), so it has no text key; the message names the items |
 | `onsets_inside` | refuse | an item starts before 0 or ends after its recording |
 | `sampling_consistent` | refuse | a header's sampling rate differs from the one `recordings.tsv` or the sidecar declares (fMRI: its TR from `RepetitionTime` or `tr_s`) |
 | `tr_consistent` | refuse | (fMRI) a participant's runs have more than one TR |
 | `voxels_consistent` | refuse | (fMRI) a participant's runs have more than one voxel count (one grid, or one mask for derivatives) |
 | `meg_sss` | refuse | an MEG recording has coil-type-3022 magnetometers and no SSS (pass it through MaxFilter or `mne.preprocessing.maxwell_filter`, or give `--preprocessing` if that was done) |
-| `task_shape` | refuse | `words`: a label has more than one token; `sentences`: every label is a single token; `phonemes`, `classes`: fewer than two classes, or a class with fewer than 10 items; `speech`: fewer than two classes |
+| `task_shape` | refuse | `words`: a label has more than one token; `sentences`: every label is a single token (in a script written without spaces, such as Chinese, Japanese or Thai: none is longer than four characters); `phonemes`, `classes`: fewer than two classes, or a class with fewer than 10 items; `speech`: fewer than two classes |
 | `events_present` | warn | a recording has no events file |
 | `shared_text_keys` | warn | label keys occur for more than one participant (expected for reading and listening; it decides which held-out units are leak-free) |
 | `single_participant` | warn | one participant only (per-participant statistics then have n = 1) |
