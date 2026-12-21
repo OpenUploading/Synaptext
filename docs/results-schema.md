@@ -33,7 +33,7 @@ hold lists: `runs` and `setup_differences` (below).
 | `n` | The sample the published value covers, as targets.csv states it |
 | `published` | The published value, or our own earlier value for `own_prior`. The CSV keeps it as written in targets.csv |
 | `computed_from` | Set when the source does not print `published` and the bench computed it from values the source does print: those values and the arithmetic, e.g. `51.22 − 17.41`. Every page that shows the value says "computed by the bench". Empty or null otherwise |
-| `measured` | The measured value from the run record shown; empty or null when there is none |
+| `measured` | The measured value from the run record shown; empty or null when there is none. Where the record's comparison row holds one seed and its summary the mean over every seed (`<metric>_all_seeds_mean`, or `<metric>_all_seeds` for a difference; E1.6), it is the mean, and `gap` is taken from it |
 | `gap` | measured − published, in `gap_unit` |
 | `gap_unit` | `points` (100 × the difference, for 0–1 metrics) or `count` |
 | `tolerance` | The bound on \|gap\| of the criterion, in `gap_unit`; empty or null for a `range` criterion |

@@ -19,6 +19,10 @@ BibTeX for the survey and for every entry below: [`references.bib`](references.b
 - Défossez, A., Caucheteux, C., Rapin, J., Kabeli, O. & King, J.-R. Decoding speech perception from non-invasive brain recordings. *Nature Machine Intelligence* **5**, 1097–1107 (2023). [doi:10.1038/s42256-023-00714-5](https://doi.org/10.1038/s42256-023-00714-5) · [arXiv:2208.12266](https://arxiv.org/abs/2208.12266).
 - Jayalath, D. & Parker Jones, O. MEG-XL: Data-Efficient Brain-to-Text via Long-Context Pre-Training. In *Proceedings of the 43rd International Conference on Machine Learning* **306**, 50968–50985 (2026). [arXiv:2602.02494](https://arxiv.org/abs/2602.02494).
 - Özdogan, M. et al. LibriBrain: Over 50 Hours of Within-Subject MEG to Improve Speech Decoding Methods at Scale. In *Advances in Neural Information Processing Systems 38 (NeurIPS 2025), Datasets and Benchmarks Track*, 17016–17053 (2025). [doi:10.52202/085713-0511](https://doi.org/10.52202/085713-0511) · [arXiv:2506.02098](https://arxiv.org/abs/2506.02098). The targets come from arXiv v1.
+- Yang, Y. et al. NeuSpeech: Decode Neural signal as Speech. *arXiv preprint* (2024). [arXiv:2403.01748](https://arxiv.org/abs/2403.01748).
+- Yang, Y. et al. MAD: Multi-Alignment MEG-to-Text Decoding. *arXiv preprint* (2024). [arXiv:2406.01512](https://arxiv.org/abs/2406.01512).
+- Banville, H. et al. Universal Brain Model: a unified architecture to scale with human brain activity (2026). Paper and code: [facebookresearch/universal-brain](https://github.com/facebookresearch/universal-brain).
+- Angrick, M. et al. Online speech synthesis using a chronically implanted brain–computer interface in an individual with ALS. *Scientific Reports* **14**, 9617 (2024). [doi:10.1038/s41598-024-60277-2](https://doi.org/10.1038/s41598-024-60277-2). Data: OSF 49rt7.
 
 ## Models re-run in the inner-speech leakage audit
 
@@ -33,6 +37,7 @@ BibTeX for the survey and for every entry below: [`references.bib`](references.b
 - LeBel, A. et al. A natural language fMRI dataset for voxelwise encoding models. *Scientific Data* **10**, 555 (2023). [doi:10.1038/s41597-023-02437-z](https://doi.org/10.1038/s41597-023-02437-z). Data: OpenNeuro ds003020; the test responses are OpenNeuro ds004510.
 - Gwilliams, L. et al. Introducing MEG-MASC a high-quality magneto-encephalography dataset for evaluating natural speech processing. *Scientific Data* **10**, 862 (2023). [doi:10.1038/s41597-023-02752-5](https://doi.org/10.1038/s41597-023-02752-5) · [arXiv:2208.11488](https://arxiv.org/abs/2208.11488). Data: OSF ag3kj, h2tzn, u5327.
 - Brennan, J. R. & Hale, J. T. Hierarchical structure guides rapid linguistic predictions during naturalistic listening. *PLOS ONE* **14**, e0207741 (2019). [doi:10.1371/journal.pone.0207741](https://doi.org/10.1371/journal.pone.0207741). Data: Deep Blue Data, [doi:10.7302/Z29C6VNH](https://doi.org/10.7302/Z29C6VNH) (used by the Brennan EEG segment-retrieval experiment, E4.6).
+- Verwoert, M. et al. Dataset of Speech Production in intracranial Electroencephalography. *Scientific Data* **9**, 434 (2022). [doi:10.1038/s41597-022-01542-9](https://doi.org/10.1038/s41597-022-01542-9). Data: OSF nrgx6; the linear reconstruction we run is the paper's own.
 
 ## Planned or blocked comparisons
 

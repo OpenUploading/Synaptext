@@ -82,6 +82,8 @@ struct PanelSpec {
     method_url: Option<String>,
     /// What the model is given at test time besides the neural signal (candidates, a reference prefix, word count).
     test_time: Option<String>,
+    /// What the controls run so far leave untested, as one or more sentences, shown wherever the controls are read.
+    caveat: Option<String>,
     #[serde(default)]
     row: Vec<RowSpec>,
 }
@@ -110,6 +112,10 @@ struct RowSpec {
     paradigm: Option<Paradigm>,
     primary: Option<PrimarySpec>,
     test_time: Option<String>,
+    /// This row's caveat (overrides the panel's).
+    caveat: Option<String>,
+    /// Why the row has no value for its primary control, when the reason is not that the control was never run.
+    no_primary: Option<String>,
     record: Option<String>,
     tag: Option<String>,
     /// The row's values come from a re-score of its record's saved outputs, committed under docs/audits/: `measured`,
@@ -487,6 +493,10 @@ pub struct Row {
     /// The method's paper or protocol, and what the model is given at test time besides the neural signal.
     pub method_url: Option<String>,
     pub test_time: Option<String>,
+    /// What the controls run so far leave untested (`caveat` in pipeline/figure.toml), in full sentences.
+    pub caveat: Option<String>,
+    /// Why the primary control has no value here (`no_primary` in pipeline/figure.toml); None: it was not run.
+    pub no_primary: Option<String>,
     pub measured: f64,
     pub spread: Option<f64>,
     pub controls: Vec<(Kind, f64)>,
@@ -930,6 +940,12 @@ fn panel(
                 what()
             );
         };
+        let caveat = rs.caveat.as_ref().or(ps.caveat.as_ref()).map(|c| c.trim().to_string());
+        if let Some(c) = &caveat {
+            if !c.ends_with('.') || c.contains('\n') {
+                bail!("{}: a `caveat` is one line of full sentences, ending in a full stop", what());
+            }
+        }
         let (dir, tag) = match &rs.record {
             Some(d) => (d.as_str(), rs.tag.as_deref()),
             None => (ps.record.as_str(), ps.tag.as_deref()),
@@ -1047,6 +1063,8 @@ fn panel(
             primary: primary.map(|p| (p.ty, p.kind)),
             method_url: ps.method_url.clone(),
             test_time: rs.test_time.clone().or_else(|| ps.test_time.clone()),
+            caveat,
+            no_primary: rs.no_primary.clone(),
             measured,
             spread,
             controls,
@@ -1280,10 +1298,10 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
     let explain = format!(
         "Every row shares one axis, {}, with higher better. The dot is our measured value. The ring is the best \
                    score we got with the brain signal removed or scrambled, the strongest of the controls we ran on the \
-                   same split (chance, a permutation null, a random test reference as the prediction, or the model \
-                   given noise, zero or shuffled input). \
-                   The number at the right is the dot minus the ring, and \"vs\" names that control: the further the \
-                   dot is to the right of the ring, the more the decoder draws on the brain signal.",
+                   same split (chance, a permutation null, a prediction made without the recording, or the model \
+                   given noise, zero, shuffled or another recording's input or trained on noise). \
+                   The number at the right is the dot minus the ring, and \"vs\" names that control. The rows use \
+                   different metrics, so their differences do not compare with each other.",
         axis_words(headline_axis(fig).0)
     );
     let mut head = String::new();
@@ -1420,11 +1438,7 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
          run, with its run records, is in results/README.md"
     );
     if !fig.elsewhere.is_empty() {
-        let _ = write!(
-            more,
-            ", including {} that neither figure draws",
-            plural(fig.elsewhere.len(), "more experiment", "more experiments")
-        );
+        more.push_str(", including those that neither figure draws");
     }
     more.push('.');
     notes.push(more);
@@ -1443,8 +1457,8 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
         "{title}: {}, grouped by family, each on one shared axis from {} where higher is better. For each, the \
          filled dot is our measured value and the ring is the strongest of the controls we ran on the same split, the \
          best score with the brain signal removed or scrambled: the one with the highest value among them, chance \
-         included (chance, a permutation null, a random test reference as the prediction, or the same model given \
-         noise, zero or shuffled input, as each experiment ran them). A line joins the two, and the number at the right \
+         included (chance, a permutation null, a prediction made without the recording, or the model given noise, zero, \
+         shuffled or another recording's input or trained on noise, as each experiment ran them). A line joins the two, and the number at the right \
          is the measured value minus that control, with the control's kind. Every measured quantity with all its \
          controls is in the detail figure, {DETAIL_LIGHT}.",
         plural(drawn, "experiment", "experiments"),
@@ -2091,6 +2105,8 @@ mod tests {
             primary: None,
             method_url: None,
             test_time: None,
+            caveat: None,
+            no_primary: None,
             measured,
             spread,
             controls: controls.to_vec(),
@@ -2240,10 +2256,7 @@ mod tests {
             "{text}"
         );
         assert!(text.contains(&format!("is in the detail figure, {DETAIL_LIGHT}.")), "{text}");
-        assert!(
-            text.contains("is in results/README.md, including 1 more experiment that neither figure draws."),
-            "{text}"
-        );
+        assert!(text.contains("is in results/README.md, including those that neither figure draws."), "{text}");
         // Display names only: no experiment id is visible, and nothing published.
         for id in ["E2.5", "E4.4", "E4.5", "E5.2"] {
             assert!(!text.contains(id), "{id} in {text}");
@@ -2277,7 +2290,7 @@ mod tests {
         let body = |s: &str| s.lines().filter(|l| !l.starts_with("<style>")).collect::<Vec<_>>().join("\n");
         assert_eq!(body(&s), body(&dark));
         assert_eq!(s, svg(&compact(), Theme::Light));
-        // 16 experiments in 5 families fit in about 450–550 px at 880 wide.
+        // 16 experiments in 5 families fit in about 450–580 px at 880 wide.
         let mut f = compact();
         let one = f.families[0].panels[0].clone();
         f.families = (0..5)
@@ -2289,7 +2302,7 @@ mod tests {
             .collect();
         let big = svg(&f, Theme::Light);
         let h: f64 = big[big.find("height=\"").unwrap() + 8..].split('"').next().unwrap().parse().unwrap();
-        assert!((440.0..=560.0).contains(&h), "height {h}");
+        assert!((440.0..=580.0).contains(&h), "height {h}");
     }
 
     #[test]
@@ -2874,7 +2887,7 @@ measured = "/summary/ar"
         let f = fixture("", &[]);
         let repo = &f.paths.repo;
         write(repo, "fam/m", "20261201T000000Z-m.json", r#"{"summary": {"tf": 0.24, "ar": 0.09, "sh": 0.20}}"#);
-        let spec = |primary: &str| {
+        let spec_with = |primary: &str, caveat: &str| {
             format!(
                 r#"
 [[panel]]
@@ -2885,6 +2898,7 @@ paradigm = "reading"
 primary = {primary}
 method_url = "https://arxiv.org/abs/2112.02690"
 test_time = "the reference prefix (teacher forcing)"
+caveat = "{caveat}"
 record = "fam/m"
 held_out = "sentence"
 [[panel.row]]
@@ -2899,6 +2913,7 @@ task = "open_vocabulary_sentence_decoding"
 paradigm = "listening"
 primary = {{ type = "noise_input", kind = "noise" }}
 test_time = "none (no reference prefix)"
+caveat = "The row's own."
 metric = "bleu1"
 direction = "higher"
 measured = "/summary/ar"
@@ -2906,6 +2921,7 @@ controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
 "#
             )
         };
+        let spec = |primary: &str| spec_with(primary, "No control tests the timing.");
         let load = |s: String| {
             std::fs::write(repo.join(SPEC), s).unwrap();
             Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default())
@@ -2925,6 +2941,13 @@ controls = [{{ kind = "shuffled", at = "/summary/sh" }}]
         assert_eq!((ar.primary, ar.primary_value()), (Some((ControlType::NoiseInput, Kind::Noise)), None));
         assert_eq!(controls_text_except(ar, Some(Kind::Noise)), controls_text(ar));
         assert_eq!(ar.test_time.as_deref(), Some("none (no reference prefix)"));
+        // The panel's caveat, unless the row has its own; one that is not a full sentence is an error.
+        assert_eq!(tf.caveat.as_deref(), Some("No control tests the timing."));
+        assert_eq!(ar.caveat.as_deref(), Some("The row's own."));
+        for bad in ["", "no full stop"] {
+            let e = load(spec_with(r#"{ type = "input_shuffle", kind = "shuffled" }"#, bad)).unwrap_err();
+            assert!(format!("{e:#}").contains("a `caveat` is one line of full sentences"), "{bad:?}: {e:#}");
+        }
         // A lower-is-better difference keeps its sign: below the control is negative.
         assert_eq!(signed(0.656 - 0.738), "\u{2212}0.082");
         for (bad, why) in [

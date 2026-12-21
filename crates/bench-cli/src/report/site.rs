@@ -272,7 +272,7 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
     let commit = git(repo, &["rev-parse", "HEAD"]);
     let date = git(repo, &["show", "-s", "--format=%cs", "HEAD"]);
     let (audit, main_rows): (Vec<&IRow>, Vec<&IRow>) = rows.iter().partition(|r| r.kind == OWN_PRIOR);
-    let ctx = Ctx { cfg, page: &page, runs: &runs, recs: &recs };
+    let ctx = Ctx { cfg, page: &page, runs: &runs, recs: &recs, fig: fig.as_ref() };
 
     let mut fill: BTreeMap<&str, String> = BTreeMap::new();
     fill.insert("meta", meta_line(&main_rows, &only, &audit, &ctx, commit.as_deref(), date.as_deref()));
@@ -387,9 +387,15 @@ struct Ctx<'a> {
     page: &'a Page,
     runs: &'a BTreeMap<String, Vec<Run>>,
     recs: &'a BTreeMap<String, (PathBuf, Value)>,
+    /// The README figure, whose panels hold the controls run on each experiment's split.
+    fig: Option<&'a figure::Figure>,
 }
 
 impl Ctx<'_> {
+    /// The experiment's panel in the README figure; None when it has none, or none that has run.
+    fn panel(&self, id: &str) -> Option<&figure::Panel> {
+        self.fig?.families.iter().flat_map(|f| &f.panels).find(|p| p.experiment == id && !p.rows.is_empty())
+    }
     fn family_name(&self, id: &str) -> String {
         self.page.families.iter().find(|f| f.id == id).map(|f| f.name.clone()).unwrap_or_else(|| id.to_string())
     }
@@ -471,8 +477,12 @@ fn meta_line(
         let m = rows.iter().filter(|r| r.measured.is_some()).count();
         let idle = rows.len() - m;
         let m = m + only.iter().map(|p| p.rows.len()).sum::<usize>();
-        let exps: BTreeSet<&str> =
-            rows.iter().map(|r| r.experiment_id()).chain(only.iter().map(|p| p.experiment.as_str())).collect();
+        let exps: BTreeSet<&str> = rows
+            .iter()
+            .filter(|r| r.measured.is_some())
+            .map(|r| r.experiment_id())
+            .chain(only.iter().map(|p| p.experiment.as_str()))
+            .collect();
         let panel_runs = only.iter().flat_map(|p| p.rows.iter().map(|r| format!("{}/{}", r.record, r.run_id)));
         let runs: BTreeSet<String> = ctx.run_keys(rows).into_iter().chain(panel_runs).collect();
         format!(
@@ -698,7 +708,47 @@ fn group_html(s: &mut String, g: &Group, ctx: &Ctx) {
     for r in &g.rows {
         row_html(s, r, ctx, sc);
     }
-    s.push_str("</tbody></table></div></details>");
+    s.push_str("</tbody></table></div>");
+    if let Some(p) = ctx.panel(&g.id) {
+        controls_html(s, &p.rows, true);
+    }
+    s.push_str("</details>");
+}
+
+/// Under an experiment's table: the controls we ran on the same split, one line per quantity of the README figure
+/// (`list`; an experiment measured only has them in its table), and what they leave open (`caveat` in
+/// pipeline/figure.toml). A list, not a table: the page's filters count the rows of the tables in an experiment.
+fn controls_html(s: &mut String, rows: &[figure::Row], list: bool) {
+    let mut items = String::new();
+    for r in rows.iter().filter(|_| list) {
+        let controls: Vec<String> = [figure::controls_text(r), r.above_null_text().unwrap_or_default()]
+            .into_iter()
+            .filter(|t| !t.is_empty())
+            .collect();
+        if !controls.is_empty() {
+            let _ = write!(
+                items,
+                "<li>{} (<code>{}</code>): {}; {}</li>",
+                esc(&r.label),
+                esc(&r.metric),
+                esc(&figure::measured_text(r)),
+                esc(&controls.join("; "))
+            );
+        }
+    }
+    let mut seen = BTreeSet::new();
+    let caveats: Vec<&str> = rows.iter().filter_map(|r| r.caveat.as_deref()).filter(|c| seen.insert(*c)).collect();
+    if items.is_empty() && caveats.is_empty() {
+        return;
+    }
+    s.push_str("<div class=\"controls\">");
+    if !items.is_empty() {
+        let _ = write!(s, "<p><b>Our controls on the same split</b></p><ul>{items}</ul>");
+    }
+    for c in caveats {
+        let _ = write!(s, "<p>What these controls leave open: {}</p>", esc(c));
+    }
+    s.push_str("</div>");
 }
 
 /// An experiment measured only (no published value): its quantities as the README figure draws them from its run
@@ -767,7 +817,9 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
             esc(&href),
         );
     }
-    s.push_str("</tbody></table></div></details>");
+    s.push_str("</tbody></table></div>");
+    controls_html(s, &p.rows, false);
+    s.push_str("</details>");
 }
 
 fn row_html(s: &mut String, r: &IRow, ctx: &Ctx, sc: (f64, f64)) {
@@ -1544,7 +1596,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             repo.join(figure::SPEC),
-            "[[panel]]\nexperiment = \"E9.1\"\ntask = \"keystroke_classification\"\nrecord = \"found/u\"\nheld_out = \"sentence\"\n[[panel.row]]\n\
+            "[[panel]]\nexperiment = \"E9.1\"\ntask = \"keystroke_classification\"\ncaveat = \"No control tests the key timing.\"\nrecord = \"found/u\"\nheld_out = \"sentence\"\n[[panel.row]]\n\
              label = \"probe · sentence held out\"\nmetric = \"balanced accuracy\"\ndirection = \"higher\"\n\
              measured = \"/summary/acc/mean\"\nspread = \"/summary/acc/sd\"\ncontrols = [\
              { kind = \"chance\", value = 0.0344828, note = \"29 keys\" }, { kind = \"null\", at = \"/summary/null\" }, \
@@ -1575,6 +1627,8 @@ mod tests {
             "probe · sentence held out<br><small>chance 0.034 · null 0.064 · shuffled-label 0.037</small>",
             "0.0869 <small>± 0.0051</small>",
             "data-family=\"found\"",
+            // Its controls are in its table; what they leave open is under it.
+            "</table></div><div class=\"controls\"><p>What these controls leave open: No control tests the key timing.</p></div>",
             "href=\"https://example.org/repo/blob/main/results/found/u/20261205T000000Z-u.json\">record</a>",
         ] {
             assert!(sec.contains(want), "{want}: {sec}");
@@ -1584,6 +1638,46 @@ mod tests {
         std::fs::remove_file(repo.join(figure::SPEC)).unwrap();
         build(repo, &f.cfg, &out).unwrap();
         assert!(!std::fs::read_to_string(out.join("index.html")).unwrap().contains("UBM name</b>"));
+    }
+
+    /// An experiment with rows of its own shows its controls and what they leave open under its table, from the figure's
+    /// panel, in a list (the filters count table rows); one without a panel shows neither.
+    #[test]
+    fn an_experiments_controls_are_listed_under_its_table() {
+        let f = checkout();
+        let repo = &f.paths.repo;
+        std::fs::write(
+            plan::path(repo),
+            "## Phase 2: Reading\n\n| ID | Experiment | Status |\n|---|---|---|\n| E2.10 | Decoder | ✅ |\n",
+        )
+        .unwrap();
+        std::fs::write(
+            repo.join(figure::SPEC),
+            "[[panel]]\nexperiment = \"E2.10\"\ntask = \"word_retrieval\"\ncaveat = \"No control tests the word timing.\"\n\
+             record = \"read/m2\"\nheld_out = \"sentence\"\n[[panel.row]]\nlabel = \"top-1 of 50\"\nmetric = \"bleu1\"\n\
+             direction = \"higher\"\nmeasured = \"/summary/tf_eeg/bleu1_nltk_bpe\"\n\
+             spread = \"/summary/tf_eeg/bleu1_nltk_bpe_seed_sd\"\n\
+             controls = [{ kind = \"chance\", value = 0.02, note = \"50 words\" }]\n",
+        )
+        .unwrap();
+        let out = repo.join("../out");
+        build(repo, &f.cfg, &out).unwrap();
+        let html = std::fs::read_to_string(out.join("index.html")).unwrap();
+        let group = |id: &str| {
+            let s = &html[html.find(&format!("id=\"exp-{id}\"")).unwrap_or_else(|| panic!("{id}: {html}"))..];
+            s[..s.find("</details>").unwrap()].to_string()
+        };
+        let g = group("E2.10");
+        assert!(
+            g.contains(
+                "</table></div><div class=\"controls\"><p><b>Our controls on the same split</b></p><ul>\
+                 <li>top-1 of 50 (<code>bleu1</code>): 0.300 ± 0.010; chance 0.020</li></ul>\
+                 <p>What these controls leave open: No control tests the word timing.</p></div>"
+            ),
+            "{g}"
+        );
+        assert!(!group("E1").contains("class=\"controls\""), "{html}");
+        assert_measured_only(&out, &[]);
     }
 
     #[test]

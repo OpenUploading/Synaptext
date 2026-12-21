@@ -324,7 +324,7 @@ are fixed below, before any run (docs/protocol.md section 4).
   job. S1: E5.2's models were fitted on CPU on the shared server before the GPU-only rule and are not on Azure ML, so the E5.6 job fits S1's word-rate, perceived
   and imagined models on the GPU (patch 0006); S1's E5.6 decodes therefore do not use E5.2's models, and its record says so.
 
-### 9c. Bench choices (fixed before the run)
+### 9c. Bench choices
 
 1. **Scans.** Imagined: all 10. Movies: laluna, partlycloudy, presto, the three with a reference (sintel is not
    decoded). Multi-speaker: both.

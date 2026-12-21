@@ -365,6 +365,19 @@ fn gap_of(rep: &mut Report, t: &Target, unit: Unit, r: &Record, c: &ComparisonRo
     })
 }
 
+/// The mean over every training seed of a row whose `measured` is one seed (E1.6: the audit trained one seed, so the
+/// comparison row holds seed 0's value): the record's `summary/<condition>/<metric>_all_seeds_mean`, or
+/// `<metric>_all_seeds` for a difference, to four decimals as comparison rows hold them. The pages show it beside the seeds' SD, never one seed's value as if it were
+/// the mean.
+fn all_seeds_mean(r: &Record, t: &Target) -> Option<f64> {
+    let cond = r.summary.as_ref()?.get(&t.condition)?;
+    ["_all_seeds_mean", "_all_seeds"]
+        .iter()
+        .find_map(|s| cond.get(format!("{}{s}", t.metric_key))?.as_f64())
+        .filter(|x| x.is_finite())
+        .map(|x| (x * 1e4).round() / 1e4)
+}
+
 /// The gap of an older run's row against the current target, without notes: as `gap_of`, None where it gives
 /// none or the row is stale.
 fn run_gap(t: &Target, unit: Unit, c: &ComparisonRow) -> Option<f64> {
@@ -422,8 +435,8 @@ fn run_of(t: &Target, unit: Unit, r: &Record, c: &ComparisonRow) -> Run {
         date: run_id_date(&run_id).or_else(|| r.written_utc.clone()),
         run_id,
         commit: r.bench_commit.clone(),
-        measured: c.measured,
-        gap: run_gap(t, unit, c),
+        measured: all_seeds_mean(r, t).or(c.measured),
+        gap: all_seeds_mean(r, t).map(|m| gap_from(t, unit, m)).or_else(|| run_gap(t, unit, c)),
     }
 }
 
@@ -533,6 +546,9 @@ pub fn build(repo: &Path, experiments: &[Experiment], targets: &[Target]) -> Res
         let (criterion, setting) = effective_criterion(t, unit, exp).unzip();
 
         let (gap, stale) = match chosen {
+            Some((r, _)) if all_seeds_mean(r, t).is_some() => {
+                (all_seeds_mean(r, t).map(|m| gap_from(t, unit, m)), false)
+            }
             Some((r, c)) => match gap_of(&mut rep, t, unit, r, c) {
                 Ok(g) => (g, false),
                 Err(()) => (None, true),
@@ -540,7 +556,7 @@ pub fn build(repo: &Path, experiments: &[Experiment], targets: &[Target]) -> Res
             None => (None, false),
         };
         let row = chosen.map(|(_, c)| c);
-        let measured = row.and_then(|r| r.measured);
+        let measured = chosen.and_then(|(r, c)| all_seeds_mean(r, t).or(c.measured));
         let state = if stale {
             TargetState::Stale
         } else {
@@ -996,6 +1012,35 @@ pub(crate) mod tests {
         assert!((rep.rows[0].seed_sd.unwrap() - 0.22).abs() < 1e-9, "{:?}", rep.rows[0].seed_sd);
         assert_eq!(rep.rows[1].seed_sd, None, "a summary on another scale is not read");
         assert_eq!(rep.rows[2].seed_sd, Some(0.5), "the comparison row's own SD comes first");
+    }
+
+    /// E1.6's comparison rows hold the audit's seed only; its summary has the mean over every seed, which is the value
+    /// beside the seeds' SD, for the row and for its run.
+    #[test]
+    fn a_row_of_one_seed_shows_the_mean_over_every_seed() {
+        let t = tempfile::tempdir().unwrap();
+        let repo = t.path();
+        write(
+            repo,
+            "fam",
+            "m1",
+            "20261208T000000Z-x.json",
+            r#"{"run_id":"20261208T000000Z-x","n_participants":10,
+                "summary":{"inner":{"loso":0.2288,"loso_seed_sd":0.0123,"loso_all_seeds_mean":0.2489563492063492,
+                                    "gap":-0.0345,"gap_all_seeds":-0.014357142857142874}},
+                "comparison":[{"target_id":"a","published":0.24,"measured":0.2288,"gap_points":-1.12,"seed_sd_points":1.23},
+                              {"target_id":"g","published":-0.024,"measured":-0.0345,"gap_points":-1.05}]}"#,
+        );
+        let mut g = target("g", "fam", "m1", -0.024);
+        g.metric_key = "gap".into();
+        let ts = [target("a", "fam", "m1", 0.24), g];
+        let rep = build(repo, &[exp("E1", "fam", &["m1"], Some(3.0))], &ts).unwrap();
+        for (row, mean, gap) in [(&rep.rows[0], 0.249, 0.9), (&rep.rows[1], -0.0144, 0.96)] {
+            assert_eq!((row.measured, row.runs[0].measured), (Some(mean), Some(mean)));
+            assert!((row.gap.unwrap() - gap).abs() < 1e-9, "{:?}", row.gap);
+            assert_eq!(row.gap, row.runs[0].gap);
+        }
+        assert_eq!(rep.rows[0].seed_sd, Some(1.23));
     }
 
     /// E4.13's record and E4.14's first (20261216T153156Z-mad) keep each seed's value under `per_seed` and write no

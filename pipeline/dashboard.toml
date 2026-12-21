@@ -40,12 +40,12 @@ data = "Nieto et al. 2022"
 [[family]]
 id = "intracranial"
 name = "Intracranial · ECoG / sEEG"
-data = "Verwoert et al. 2022"
+data = "Verwoert et al. 2022; Angrick et al. 2024"
 
 [[family]]
 id = "foundation"
 name = "Foundation models"
-data = "NeuralBench-EEG typing (DECOMEG)"
+data = "NeuralBench-EEG typing (DECOMEG) and speech (Brennan & Hale 2019)"
 
 # What each experiment runs, as the site's group headers show it: the method and its paper. An experiment that is
 # not listed is shown by the short form of its title in pipeline/experiments.toml.

@@ -173,7 +173,11 @@ archived listings and file-set pages]:
    03ce981edb57), and the proc files of all 31 recordings E4.6 uses are byte-identical to their v1 members, so none
    is excluded for it. Record: `data_check.proc_v1`, `excluded_recordings`, `deviations`.
 
-#### Re-evaluation of E4.6's saved models (open)
+#### Re-evaluation of E4.6's saved models
+
+*Since then:* the input controls ran with the recovered order, and their record is
+`results/listening_meg/brainmagick_brennan_input_controls/20261214T054254Z-input-controls.json`. The text below is the
+state before that run.
 
 The saved models of record `20261210T230736Z-all`, evaluated again on their real test input on another node (job
 `frosty_yam_7fy8hl4d1p`), give lower values than the record on all three seeds, on the same 5885 test samples
@@ -585,7 +589,7 @@ For every method, on its own test references:
 
 Beam + fill's own random baseline (upstream's `random` column, one draw) is kept in the record as given.
 
-### 7. Criteria (fixed before the run)
+### 7. Criteria
 
 - **Signal**: a method is *separated* from a control when its mean corpus BLEU-1 over the three seeds exceeds the
   control's mean by more than max(2 x seed SD, 0.01) (docs/research.md), separately for random sentence, random words

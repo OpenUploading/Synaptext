@@ -284,11 +284,12 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page, published: Option<&super
             let _ = write!(
                 s,
                 "Each row is one experiment's headline value (the dot) against the strongest of the controls we ran \
-                 on the same split (the ring): the highest of chance, a permutation null, a random test reference as \
-                 the prediction, or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or \
-                 scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of \
-                 the ring, the more the decoder draws on the brain signal. All rows share one axis, {}, higher is \
-                 better.",
+                 on the same split (the ring): the highest of chance, a permutation null, a prediction made without \
+                 the recording (a constant, a random test reference), and the model given noise, zero, shuffled or \
+                 another recording's input or trained on noise, so the ring is the best score with the brain signal \
+                 removed or scrambled. The number at the right is the dot minus the ring. The rows use different \
+                 metrics, so their differences do not compare with each other. All rows share one axis, {}, higher \
+                 is better.",
                 figure::axis_words(figure::headline_axis(f).0)
             );
             for p in f.families.iter().flat_map(|x| &x.panels) {
@@ -381,7 +382,13 @@ fn grouped_tables(s: &mut String, f: &figure::Figure) {
                     );
                     (v, figure::signed(r.measured - x))
                 }
-                (Some((t, k)), None) => (format!("N/A: no {} run ({}) for this row", t.text(), k.word()), "N/A".into()),
+                (Some((t, k)), None) => {
+                    let why = match &r.no_primary {
+                        Some(why) => cell(why),
+                        None => format!("no {} run ({}) for this row", t.text(), k.word()),
+                    };
+                    (format!("N/A: {why}"), "N/A".into())
+                }
                 (None, _) => (NONE.to_string(), NONE.to_string()),
             };
             let primary_kind = r.primary.map(|(_, k)| k);
@@ -619,10 +626,11 @@ mod tests {
             control we ran on the same split, with the difference; every control is in the detail figure and the \
             table below.\" src=\"docs/figures/results.svg\">\n</picture>\n\n\
             Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the \
-            same split (the ring): the highest of chance, a permutation null, a random test reference as the prediction, \
-            or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at \
-            the right is the dot minus the ring: the further the dot is to the right of the ring, the more the \
-            decoder draws on the brain signal. All rows share one axis, 0 to 1, higher is better.\n\n\
+            same split (the ring): the highest of chance, a permutation null, a prediction made without the recording \
+            (a constant, a random test reference), and the model given noise, zero, shuffled or another recording's \
+            input or trained on noise, so the ring is the best score with the brain signal removed or scrambled. The \
+            number at the right is the dot minus the ring. The rows use different metrics, so their differences do \
+            not compare with each other. All rows share one axis, 0 to 1, higher is better.\n\n\
             Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
             <details>\n<summary>The same values as tables, by signal, paradigm and task</summary>\n\n\
             **controlled sentence decoding**\n\n\

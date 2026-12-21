@@ -392,7 +392,8 @@ fn sd(r: &Row) -> Option<f64> {
 /// run count quantities, not experiments (the README figure's footer counts experiments not yet run).
 fn counts(rows: &[&Row]) -> String {
     let m = rows.iter().filter(|r| r.measured.is_some()).count();
-    let exps: BTreeSet<&str> = rows.iter().map(|r| r.experiment.as_deref().unwrap_or(NONE)).collect();
+    let exps: BTreeSet<&str> =
+        rows.iter().filter(|r| r.measured.is_some()).map(|r| r.experiment.as_deref().unwrap_or(NONE)).collect();
     let runs: BTreeSet<String> = rows.iter().flat_map(|r| run_keys(r)).collect();
     let s = |k: usize| if k == 1 { "" } else { "s" };
     format!(
@@ -502,16 +503,24 @@ pub fn render(
     if !main_rows.is_empty() {
         let _ = writeln!(s, "- **Measured:** {}.", counts(&main_rows));
     }
-    if !only.is_empty() {
-        let runs: BTreeSet<(&str, &str)> =
-            only.iter().flat_map(|p| &p.rows).map(|r| (r.record.as_str(), r.run_id.as_str())).collect();
+    if !only.is_empty() || !named_only.is_empty() {
+        // The figure's measured-only experiments, and those whose quantities pipeline/dashboard.toml names (E5.5).
+        let named: Vec<&Shown> = named_only.iter().flat_map(|id| extra.get(*id).into_iter().flatten()).collect();
+        let runs: BTreeSet<&str> = only
+            .iter()
+            .flat_map(|p| &p.rows)
+            .map(|r| r.run_id.as_str())
+            .chain(named.iter().map(|q| q.run.as_str()))
+            .collect();
+        let (exps, quantities) =
+            (only.len() + named_only.len(), only.iter().map(|p| p.rows.len()).sum::<usize>() + named.len());
         let _ = writeln!(
             s,
             "- **Measured, no published value:** {} experiment{}, {} quantit{}; {} run{}.",
-            only.len(),
-            if only.len() == 1 { "" } else { "s" },
-            only.iter().map(|p| p.rows.len()).sum::<usize>(),
-            if only.iter().map(|p| p.rows.len()).sum::<usize>() == 1 { "y" } else { "ies" },
+            exps,
+            if exps == 1 { "" } else { "s" },
+            quantities,
+            if quantities == 1 { "y" } else { "ies" },
             runs.len(),
             if runs.len() == 1 { "" } else { "s" }
         );
@@ -599,7 +608,8 @@ pub fn render(
     if !idle.is_empty() {
         s.push_str("\n## Not in the tables above\n\n| experiment | what it runs | state |\n|---|---|---|\n");
         for e in idle {
-            let state = if ran.contains(&e.id) {
+            // `done` without a record that names it: a run whose record is a smoke test's (E4.10).
+            let state = if ran.contains(&e.id) || e.status == "done" {
                 "run; its values are in its run records"
             } else if e.status == "ready" {
                 "ready to run"
@@ -665,6 +675,7 @@ fn measured_only_experiment(
     let _ = writeln!(s, "{}.\n", facts.join(" · "));
     null_line(s, null);
     controls_table(s, &p.rows);
+    caveats(s, &p.rows);
 }
 
 /// "How the null is built: …" (`null` in pipeline/dashboard.toml).
@@ -701,6 +712,14 @@ fn named_only_experiment(
     let _ = writeln!(s, "{}.\n", facts.join(" · "));
     null_line(s, null);
     quantities_table(s, shown);
+}
+
+/// Each distinct `caveat` of the rows (pipeline/figure.toml), once, under their controls.
+fn caveats(s: &mut String, rows: &[figure::Row]) {
+    let mut seen = BTreeSet::new();
+    for c in rows.iter().filter_map(|r| r.caveat.as_deref()).filter(|c| seen.insert(*c)) {
+        let _ = writeln!(s, "\nWhat these controls leave open: {c}");
+    }
 }
 
 /// One row per figure row (pipeline/figure.toml): the quantity, its measured value and spread, and every control we
@@ -834,6 +853,7 @@ fn experiment(
     if let Some(p) = more.panel {
         s.push_str("\nOur controls on the same split, as the README figure and the detail figure draw them:\n\n");
         controls_table(s, &p.rows);
+        caveats(s, &p.rows);
     }
     // The experiment's setup notes (`setup_differences`), without those that cite the paper's numbers.
     let mut seen = BTreeSet::new();
@@ -873,6 +893,8 @@ pub(super) mod tests {
             primary: None,
             method_url: None,
             test_time: None,
+            caveat: None,
+            no_primary: None,
             measured: 0.6,
             spread: Some(0.01),
             controls: vec![(Kind::TimeShifted, -0.04)],
@@ -889,6 +911,14 @@ pub(super) mod tests {
         let line = s.lines().nth(2).unwrap();
         assert!(line.contains("| time-shifted -0.040 · noise: no output (0 samples) |"), "{line}");
         assert!(!line.contains("noise 0"), "{line}");
+
+        // A caveat two rows share is written once; rows without one write nothing.
+        let mut s = String::new();
+        super::caveats(&mut s, std::slice::from_ref(&r));
+        assert_eq!(s, "");
+        let with = Row { caveat: Some("No control tests the word timing.".into()), ..r };
+        super::caveats(&mut s, &[with.clone(), with]);
+        assert_eq!(s, "\nWhat these controls leave open: No control tests the word timing.\n");
     }
 
     #[test]

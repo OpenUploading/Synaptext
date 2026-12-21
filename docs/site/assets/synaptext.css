@@ -117,7 +117,14 @@ details.refs ul { padding-left: 18px; font-size: 13.5px; }
 details.refs li { margin-bottom: 4px; }
 ul.plain { padding-left: 18px; }
 
+.controls { font-size: 13px; margin: 0 0 14px; max-width: 820px; }
+.controls p { margin: 0 0 4px; }
+.controls ul { margin: 0 0 6px; padding-left: 18px; }
 @media (max-width: 760px) {
+  /* the measured value stays on the screen: the strip goes, long metric names wrap */
+  table.rows .mk { display: none; }
+  table.rows th, table.rows td { padding-left: 4px; padding-right: 4px; white-space: normal; }
+  table.rows td code { display: inline-block; min-width: 9ch; overflow-wrap: anywhere; }
   details.exp > summary { grid-template-columns: 52px 1fr 80px; }
   details.exp > summary .n:nth-of-type(n+2) { display: none; }
   .charts { grid-template-columns: 1fr; }

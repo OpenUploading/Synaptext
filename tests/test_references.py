@@ -1,6 +1,6 @@
 """The references are written three times: docs/references.bib, docs/references.md with README.md's Citing section,
 and the results site's citing section (docs/site/index.html). These tests keep the three in step: the same survey
-BibTeX, and one list entry per BibTeX entry, found by its DOI or arXiv id."""
+BibTeX, and one list entry per BibTeX entry, found by its DOI or arXiv id, or by its URL when it has neither."""
 import html
 import re
 from pathlib import Path
@@ -12,7 +12,7 @@ SURVEY = "yang2026brain"
 
 
 def _entries():
-    """(key, ids, text) per BibTeX entry; ids are the DOI and the arXiv id, whichever the entry has."""
+    """(key, ids, text) per BibTeX entry; ids are the DOI and the arXiv id, whichever the entry has, or its URL without either."""
     bib = (REPO / "docs/references.bib").read_text(encoding="utf-8")
     out = []
     for m in re.finditer(r"^@\w+\{([^,]+),\n.*?^\}\n", bib, re.S | re.M):
@@ -23,6 +23,9 @@ def _entries():
         # arXiv's own DOI (10.48550/arXiv.<id>) is shown as the arXiv link.
         if doi and not doi.group(1).startswith("10.48550/"):
             ids.append(doi.group(1))
+        url = re.search(r"^\s*url\s*=\s*\{([^}]*)\}", body, re.M)
+        if not ids and url:
+            ids = [url.group(1)]
         out.append((m.group(1), ids, body))
     return out
 

@@ -5,7 +5,7 @@
 #     scripts/azure/submit.sh e53-s2 families/semantic_fmri/azure_e54_e55.sh
 # Format: crates/bench-cli/README.md, `synaptext pipeline`. Stage names are the markers in $SYNAPTEXT_RUNS/_azure/.
 #
-# Per subject and seed k (1, 2, 3), seed 0's rule with seed k, fixed before the runs:
+# Per subject and seed k (1, 2, 3), seed 0's rule with seed k:
 #   shuffle     the TRs permuted by numpy default_rng(k).permutation(291)
 #   substitute  default_rng(k) uniform among the 63 candidate stories that seed 0 recorded, the same for S2 and S3:
 #               k=1 lifeanddeathontheoregontrail, k=2 thefreedomridersandme, k=3 thecurse

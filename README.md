@@ -7,8 +7,8 @@
 [![Results licence: CC BY 4.0](https://img.shields.io/badge/results-CC%20BY%204.0-lightgrey)](LICENSES/CC-BY-4.0.txt)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25258291.svg)](https://doi.org/10.5281/zenodo.25258291)
 
-Published brain-to-text decoding methods (EEG, MEG, fMRI), re-run with the authors' code on the paper's own data and
-split, each measured value kept with its run record and the controls run for it: stricter held-out units, permutation
+Published brain-to-text decoding methods (EEG, MEG, fMRI), re-run with the authors' code on the public data the paper used
+and its split (a different split or fewer recordings is listed with the result), each measured value kept with its run record and the controls run for it: stricter held-out units, permutation
 nulls, and noise, zero or shuffled input, which some experiments do not have yet ([docs/research.md](docs/research.md)
 lists them).
 `synaptext`, the command-line tool that produced the values, measures them on your machine, audits your own decoder
@@ -25,7 +25,7 @@ with the same controls, and lets you build on the baselines. It accompanies the 
   <img alt="One headline measured value per experiment, grouped by family, each against the strongest control we ran on the same split, with the difference; every control is in the detail figure and the table below." src="docs/figures/results.svg">
 </picture>
 
-Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, a random test reference as the prediction, or the same model given noise, zero or shuffled input, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring: the further the dot is to the right of the ring, the more the decoder draws on the brain signal. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
+Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, a prediction made without the recording (a constant, a random test reference), and the model given noise, zero, shuffled or another recording's input or trained on noise, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring. The rows use different metrics, so their differences do not compare with each other. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
 
 Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
 
@@ -67,7 +67,7 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 |---|---|---|---:|---|---:|---|---|---|---|---:|
 | [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · sentence held out | balanced accuracy (higher is better) | 0.087 ± 0.0051 | 0.064 | +0.023 | chance 0.034 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | sentence | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
 | [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | linear probe · sentence held out | balanced accuracy (higher is better) | 0.086 ± 0.0017 | 0.066 | +0.021 | chance 0.034 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | sentence | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
-| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · participant held out | balanced accuracy (higher is better) | 0.046 | 0.037 | +0.008 | chance 0.034 | participant | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
+| [Universal Brain Model (Meta) · EEG typing, Base](results/README.md#E9.1) | AP-FT · participant held out | balanced accuracy (higher is better) | 0.046 | 0.037 | +0.008 | chance 0.037 · within-sentence null 0.037 · noise 0.037 · zero 0.037 | participant | 29 keys | [method](https://github.com/facebookresearch/universal-brain) · [20261211T061206Z-ubm](results/foundation/ubm_base_eeg_typing/20261211T061206Z-ubm.json) | 1 |
 
 **EEG · reading · sentence retrieval** · primary control: input shuffle
 
@@ -101,7 +101,7 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 |---|---|---|---:|---|---:|---|---|---|---|---:|
 | [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · story's last part held out | retrieval AUC (higher is better) | 0.574 ± 0.021 | 0.506 | +0.068 | chance 0.500 · null 0.500 · within-sentence null 0.507 · zero 0.500 · shuffled-label 0.497 | story position | 481 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
 | [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | linear probe · story's last part held out | retrieval AUC (higher is better) | 0.512 ± 0.0001 | 0.501 | +0.011 | chance 0.500 · null 0.500 · within-sentence null 0.501 · zero 0.500 | story position | 481 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
-| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · participant held out | retrieval AUC (higher is better) | 0.543 | N/A: no noise input run (noise) for this row | N/A | chance 0.500 · null 0.500 · within-sentence null 0.539 | participant | 481 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
+| [Universal Brain Model (Meta) · EEG speech, Base](results/README.md#E9.3) | AP-FT · participant held out | retrieval AUC (higher is better) | 0.543 | 0.509 | +0.033 | chance 0.500 · null 0.500 · within-sentence null 0.539 · zero 0.500 | participant | 2,129 candidate words | [method](https://github.com/facebookresearch/universal-brain) · [20261211T152417Z-ubm](results/foundation/ubm_base_eeg_speech/20261211T152417Z-ubm.json) | 1 |
 
 **EEG · listening · audio retrieval** · primary control: noise input
 
@@ -125,8 +125,8 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
 |---|---|---|---:|---|---:|---|---|---|---|---:|
-| [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | 0.200 | +0.418 | chance 0.200 · null 0.200 | segment | 50 candidate words | [method](https://arxiv.org/abs/2602.02494v2) · [20261208T233757Z-megxl](results/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl.json) | 1 |
-| [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | 0.199 | +0.361 | chance 0.200 · null 0.200 | segment | 50 candidate words | [method](https://arxiv.org/abs/2602.02494v2) · [20261211T015429Z-megxl](results/listening_meg/megxl_word_retrieval/20261211T015429Z-megxl.json) | 1 |
+| [MEG-XL · word retrieval](results/README.md#E4.3) | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.617 ± 0.0022 | 0.200 | +0.418 | chance 0.200 · null 0.200 | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2602.02494v2) · [20261208T233757Z-megxl](results/listening_meg/megxl_word_retrieval/20261208T233757Z-megxl.json) | 1 |
+| [MEG-XL · word retrieval](results/README.md#E4.3) | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 (higher is better) | 0.560 ± 0.013 | 0.199 | +0.361 | chance 0.200 · null 0.200 | segment | 50 candidate words; the segment's 50 overlapping word windows, read together | [method](https://arxiv.org/abs/2602.02494v2) · [20261211T015429Z-megxl](results/listening_meg/megxl_word_retrieval/20261211T015429Z-megxl.json) | 1 |
 
 **MEG · listening · audio retrieval** · primary control: noise input
 
@@ -147,7 +147,7 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 |---|---|---|---:|---|---:|---|---|---|---|---:|
 | [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore | bertscore (higher is better) | 0.807 | 0.790 | +0.017 | — | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261204T132941Z-tang2023-s1](results/semantic_fmri/tang2023_decoder_s1/20261204T132941Z-tang2023-s1.json) | 1 |
 | [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · WER | wer (lower is better) | 0.934 | 0.966 | −0.032 | — | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261204T132941Z-tang2023-s1](results/semantic_fmri/tang2023_decoder_s1/20261204T132941Z-tang2023-s1.json) | 1 |
-| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore · models refit on the GPU | bertscore (higher is better) | 0.805 | N/A: no LM + timing run (null) for this row | N/A | shuffled 0.791 · substitute 0.790 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261211T174158Z-controls-s1](results/semantic_fmri/tang2023_controls/20261211T174158Z-controls-s1.json) | 1 |
+| [Semantic decoder · subject S1](results/README.md#E5.2) | S1 · BERTScore · models refit on the GPU | bertscore (higher is better) | 0.805 | N/A: 200 null sequences were scored (z = 12.69), but the record keeps z and not their mean | N/A | shuffled 0.791 · substitute 0.790 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261211T174158Z-controls-s1](results/semantic_fmri/tang2023_controls/20261211T174158Z-controls-s1.json) | 1 |
 | [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S2 · BERTScore | bertscore (higher is better) | 0.809 | 0.790 | +0.018 | shuffled 0.793 · substitute 0.791 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261209T050232Z-tang2023-s2](results/semantic_fmri/tang2023_decoder_s2/20261209T050232Z-tang2023-s2.json) | 1 |
 | [Semantic decoder · subjects S2 and S3](results/README.md#E5.3) | S3 · BERTScore | bertscore (higher is better) | 0.811 | 0.790 | +0.021 | shuffled 0.794 · substitute 0.791 | story | none beyond the language model | [method](https://doi.org/10.1038/s41593-023-01304-9) · [20261209T021409Z-tang2023-s3](results/semantic_fmri/tang2023_decoder_s3/20261209T021409Z-tang2023-s3.json) | 1 |
 

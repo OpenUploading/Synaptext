@@ -56,6 +56,10 @@
 # `random_sentence`; random words `random_words`). A row without that control shows N/A and names the missing run. A row
 # may override it. method_url: the method's paper or protocol (an https:// address or a path in this repository).
 # test_time: what the model is given at test time besides the neural signal (candidates, a reference prefix).
+# caveat (panel field, a row may override it): what the controls run so far cannot show, in one line of full
+# sentences. results/README.md shows it under the experiment's controls and docs/research.md in its Open column.
+# no_primary (row field): why the row has no value for its primary control, when the reason is not that the control was
+# never run (E5.2's refitted S1: the nulls were scored, the record keeps z only). It replaces the table's "no ... run".
 # rescore = { file, run } (row field): the row's values come from a re-score of its record's saved outputs with no
 # retraining, a JSON file under docs/audits/; `measured`, `spread` and every control's `at` point into it, `run` points
 # to the run id it re-scored, which must be the run the row reads, and its controls name no other record.
@@ -426,7 +430,8 @@ modality = "meg"
 paradigm = "listening"
 primary = { type = "noise_input", kind = "noise" }
 method_url = "https://arxiv.org/abs/2602.02494v2"
-test_time = "50 candidate words"
+test_time = "50 candidate words; the segment's 50 overlapping word windows, read together"
+caveat = "Each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began. No control here tests how much of the score comes from that timing."
 record = "listening_meg/megxl_word_retrieval"
 held_out = "segment"
 
@@ -520,7 +525,7 @@ controls = [
 
 # Open-vocabulary decoding on the MAD story split of MEG-MASC (families/listening_meg/SPEC.md, "Open-vocabulary
 # decoding on the MAD story split"). The bench scores each method's saved test texts with one tokenizer and corpus
-# BLEU-1, and runs three controls on the same references, all fixed before the run (SPEC section 6): a random test
+# BLEU-1, and runs three controls on the same references (SPEC section 6): a random test
 # reference (a sentence or a window's text) and random words in place of each prediction, 1,000 draws each, and the trained model given noise input.
 # The primary is the random test reference. These panels were added after both runs were scored, so it was chosen
 # then: it is the highest of the three controls in both runs, the one the difference is smallest against.
@@ -601,6 +606,7 @@ controls = [{ kind = "null", at = "/S1/wer/null_mean" }]
 # the control job decoded S1 unaltered on those models too, and this row is that decode with its two controls.
 [[panel.row]]
 label = "S1 · BERTScore · models refit on the GPU"
+no_primary = "200 null sequences were scored (z = 12.69), but the record keeps z and not their mean"
 metric = "bertscore"
 direction = "higher"
 record = "semantic_fmri/tang2023_controls"
@@ -693,9 +699,14 @@ metric = "balanced accuracy"
 direction = "higher"
 measured = "/summary/lpft_no-agg_attentive/participant_heldout"
 held_out = "participant"
+# Two of the 29 keys never occur in the held-out participants' test set, so a constant prediction scores 1/27 there (the
+# zero input's value).
 controls = [
-  { kind = "chance", value = 0.0344828, note = "29 keys" },
-  { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean" },
+  { kind = "chance", value = 0.0370370, note = "27 of the 29 keys occur in this test set" },
+  { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean", note = "pairing null within participant" },
+  { kind = "null_sentence", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/pairing_null_sentence/mean" },
+  { kind = "noise", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/controls/noise" },
+  { kind = "zero", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/controls/zero" },
 ]
 
 [[panel]]
@@ -744,10 +755,13 @@ metric = "retrieval AUC"
 direction = "higher"
 measured = "/summary/lpft_no-agg_attentive/participant_heldout"
 held_out = "participant"
+test_time = "2,129 candidate words"
 controls = [
   { kind = "chance", value = 0.5, note = "random ranking" },
-  { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean" },
+  { kind = "null", at = "/summary/lpft_no-agg_attentive/participant_heldout_pairing_null_mean", note = "pairing null within participant" },
   { kind = "null_sentence", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/pairing_null_sentence/mean" },
+  { kind = "noise", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/controls/noise" },
+  { kind = "zero", at = "/per_unit/lpft_no-agg_attentive:participant_heldout:33/controls/zero" },
 ]
 
 # --- Intracranial ECoG / sEEG -----------------------------------------------------------------------------------
@@ -794,6 +808,8 @@ paradigm = "attempted_speech"
 primary = { type = "pairing_shuffle", kind = "null" }
 method_url = "families/intracranial/SPEC.md"
 test_time = "none"
+# /summary/by_seed/*/class_mean_r (0.702, 0.735, 0.670): told the spoken word, so a reference and not a control.
+caveat = "Told which word was spoken, the mean spectrogram of that word's other samples scores 0.702, more than the measured 0.601, so this score alone does not show detail beyond which word it was."
 record = "intracranial/angrick_delayed_synthesis"
 held_out = "closed-loop session"
 
