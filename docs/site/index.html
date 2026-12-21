@@ -17,7 +17,7 @@
 <main>
 <section id="intro">
   <h1>Published brain-to-text decoders, run on the data their papers used</h1>
-  <p class="lede">We run published brain-to-text and brain-to-speech decoders with the authors' code on the public datasets their papers used, and measure each one with our own controls: noise, zeros and shuffled pairs in place of the brain signal, permutation nulls, and stricter held-out units. Our patches to the authors' code are listed with each run.</p>
+  <p class="lede">We run published brain-to-text and brain-to-speech decoders with the authors' code on the public datasets their papers used, and measure them with our own controls: noise, zeros and shuffled pairs in place of the brain signal, permutation nulls, and stricter held-out units. Some experiments do not have every control yet; each lists the ones it has. Our patches to the authors' code are listed with each run.</p>
   <p class="meta"><!-- synaptext:meta --></p>
   <p class="links"><a href="#measured">Browse results</a><a href="#method">How a value is measured</a><a href="#quickstart">Quick start</a><a href="#build">Build on it</a><a href="#cite">Download data</a></p>
 </section>
@@ -87,7 +87,7 @@
   <ol>
     <li>Pin the authors' code at a commit. Our patches are listed, with hashes, in each record.</li>
     <li>Fetch the paper's public data from its host and verify the files' checksums.</li>
-    <li>Run <code>synaptext measure</code> on the paper's split, and the same model with our controls: noise or shuffled input, permutation nulls, a stricter held-out unit.</li>
+    <li>Run <code>synaptext measure</code> on the paper's split (a different one is named in the setup notes), and the same model with our controls: noise or shuffled input, permutation nulls, a stricter held-out unit.</li>
     <li>Write one run record per run: the measured values, the seeds and their spread, the held-out unit and n, the hardware and the wall time.</li>
     <li>Build this page from the records with <code>synaptext site</code>.</li>
   </ol>
@@ -151,6 +151,10 @@
           <li>Défossez, A., Caucheteux, C., Rapin, J., Kabeli, O. &amp; King, J.-R. Decoding speech perception from non-invasive brain recordings. <i>Nature Machine Intelligence</i> <b>5</b>, 1097–1107 (2023). <a href="https://doi.org/10.1038/s42256-023-00714-5">doi:10.1038/s42256-023-00714-5</a> · <a href="https://arxiv.org/abs/2208.12266">arXiv:2208.12266</a>.</li>
           <li>Jayalath, D. &amp; Parker Jones, O. MEG-XL: Data-Efficient Brain-to-Text via Long-Context Pre-Training. In <i>Proceedings of the 43rd International Conference on Machine Learning</i> <b>306</b>, 50968–50985 (2026). <a href="https://arxiv.org/abs/2602.02494">arXiv:2602.02494</a>.</li>
           <li>Özdogan, M. et al. LibriBrain: Over 50 Hours of Within-Subject MEG to Improve Speech Decoding Methods at Scale. In <i>Advances in Neural Information Processing Systems 38 (NeurIPS 2025), Datasets and Benchmarks Track</i>, 17016–17053 (2025). <a href="https://doi.org/10.52202/085713-0511">doi:10.52202/085713-0511</a> · <a href="https://arxiv.org/abs/2506.02098">arXiv:2506.02098</a>.</li>
+          <li>Yang, Y. et al. NeuSpeech: Decode Neural signal as Speech. <i>arXiv preprint</i> (2024). <a href="https://arxiv.org/abs/2403.01748">arXiv:2403.01748</a>.</li>
+          <li>Yang, Y. et al. MAD: Multi-Alignment MEG-to-Text Decoding. <i>arXiv preprint</i> (2024). <a href="https://arxiv.org/abs/2406.01512">arXiv:2406.01512</a>.</li>
+          <li>Banville, H. et al. Universal Brain Model: a unified architecture to scale with human brain activity (2026). Paper and code: <a href="https://github.com/facebookresearch/universal-brain">facebookresearch/universal-brain</a>.</li>
+          <li>Angrick, M. et al. Online speech synthesis using a chronically implanted brain–computer interface in an individual with ALS. <i>Scientific Reports</i> <b>14</b>, 9617 (2024). <a href="https://doi.org/10.1038/s41598-024-60277-2">doi:10.1038/s41598-024-60277-2</a>. Data: OSF 49rt7.</li>
         </ul>
         <h4>Models in the inner-speech leakage audit</h4>
         <ul class="refs">
@@ -165,6 +169,7 @@
           <li>LeBel, A. et al. A natural language fMRI dataset for voxelwise encoding models. <i>Scientific Data</i> <b>10</b>, 555 (2023). <a href="https://doi.org/10.1038/s41597-023-02437-z">doi:10.1038/s41597-023-02437-z</a>. Data: OpenNeuro ds003020; the test responses are OpenNeuro ds004510.</li>
           <li>Gwilliams, L. et al. Introducing MEG-MASC a high-quality magneto-encephalography dataset for evaluating natural speech processing. <i>Scientific Data</i> <b>10</b>, 862 (2023). <a href="https://doi.org/10.1038/s41597-023-02752-5">doi:10.1038/s41597-023-02752-5</a> · <a href="https://arxiv.org/abs/2208.11488">arXiv:2208.11488</a>. Data: OSF ag3kj, h2tzn, u5327.</li>
           <li>Brennan, J. R. &amp; Hale, J. T. Hierarchical structure guides rapid linguistic predictions during naturalistic listening. <i>PLOS ONE</i> <b>14</b>, e0207741 (2019). <a href="https://doi.org/10.1371/journal.pone.0207741">doi:10.1371/journal.pone.0207741</a>. Data: Deep Blue Data, <a href="https://doi.org/10.7302/Z29C6VNH">doi:10.7302/Z29C6VNH</a> (E4.6).</li>
+          <li>Verwoert, M. et al. Dataset of Speech Production in intracranial Electroencephalography. <i>Scientific Data</i> <b>9</b>, 434 (2022). <a href="https://doi.org/10.1038/s41597-022-01542-9">doi:10.1038/s41597-022-01542-9</a>. Data: OSF nrgx6; the linear reconstruction we run is the paper's own.</li>
         </ul>
         <h4>Planned or blocked methods and datasets</h4>
         <ul class="refs">

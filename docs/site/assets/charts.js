@@ -291,8 +291,9 @@ const CHARTS = {
       .map((k) => ({ k, r: c.site.records[k] })).filter((x) => x.r.cells?.shuffle_z);
     const M = [['wer', 'WER'], ['bleu1', 'BLEU-1'], ['meteor', 'METEOR'], ['bertscore', 'BERTScore']];
     const out = [];
-    for (const subj of ['S2', 'S3']) {
+    for (const subj of ['S1', 'S2', 'S3']) {
       const mine = recs.filter((x) => x.r.cells.shuffle_z[subj]);
+      if (!mine.length) continue;
       const seed0 = mine.find((x) => !/-seed\d+$/.test(x.r.run_id));
       const later = mine.filter((x) => /-seed\d+$/.test(x.r.run_id));
       for (const [m, label] of M) {

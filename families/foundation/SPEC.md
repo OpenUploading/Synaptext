@@ -1,6 +1,6 @@
 # Run specification: family `foundation` (foundation encoders across devices)
 
-Written 2026-12-11, before any run. Nothing was trained, no weights and no dataset were downloaded. Facts come from
+Written 2026-12-11, before the runs; E9.1 and E9.3 have run since, and their records are under `results/foundation/`. For this text nothing was trained, and no weights and no dataset were downloaded. Facts come from
 Meta's own pages and files: the universal-brain repository and the paper PDF in it, the Hugging Face API and model
 cards, PyPI, the neuroai repository (NeuralBench, NeuralFetch) and its documentation, and the published wheels
 (`universal-brain` 0.1.1, `neuralbench` 0.5.0, `neuralfetch` 0.5.0, `neuralset` 0.5.0), read as code.
@@ -143,9 +143,9 @@ its language-model stage is not in the released code.
 
 | ID | What | Checkpoint | Data | Published value | Status |
 |---|---|---|---|---|---|
-| E9.1 | NeuralBench-EEG `typing` on DECOMEG EEG, AP-FT and frozen linear probe, 3 seeds each | Base v0.1 | DECOMEG `EEG/` (12.79 GB) | none for Base: measured only | planned (this PR wires it) |
+| E9.1 | NeuralBench-EEG `typing` on DECOMEG EEG, AP-FT and frozen linear probe, 3 seeds each | Base v0.1 | DECOMEG `EEG/` (12.79 GB) | none for Base: measured only | run |
 | E9.2 | the same, with Large | Large (not released) | same | 10.17 (AP-FT), balanced accuracy %, Figure S3. The LP value 9.631 is in the leaderboard data only, in no figure or table, and is not registered | planned, waits for the release |
-| E9.3 | NeuralBench-EEG `speech` on Brennan 2019, AP-FT and frozen linear probe, 3 seeds each | Base v0.1 | NEMAR nm000180 (31 of the loader's 33 recordings) and its electrode file | none for Base: measured only | planned (wired: `pipeline/pipelines/ubm_e93.toml`) |
+| E9.3 | NeuralBench-EEG `speech` on Brennan 2019, AP-FT and frozen linear probe, 3 seeds each | Base v0.1 | NEMAR nm000180 (31 of the loader's 33 recordings) and its electrode file | none for Base: measured only | run (`pipeline/pipelines/ubm_e93.toml`) |
 | E9.4 | NeuralBench-fMRI `speech` and `word` on LeBel 2023 | Base v0.1 | ds003020 fMRIPrep derivatives | none for Base | blocked (loader not released) |
 
 ### E9.1 in detail
@@ -170,7 +170,7 @@ its language-model stage is not in the released code.
   sentences of the five people recorded on both devices) removed [V, `neuralbench_holdout.py`]. Whether the v0.1
   weights' "cleared for release" studies include DECOMEG is not stated [U]. Either way the test sentences were not in
   pretraining, by Meta's code; the bench cannot check what the weights saw.
-- **Criteria** (the bench's, set before the run): no published value for Base, so no tolerance. Each seed must beat its
+- **Criteria** (the bench's): no published value for Base, so no tolerance. Each seed must beat its
   pairing null (p < 0.05); the noise-input and shuffled-label controls are reported against the dummy's 3.448%.
 
 ### E9.3 in detail
@@ -208,7 +208,7 @@ its language-model stage is not in the released code.
   and the retrieval set (the mean target of each test stimulus): neuraltrain's cosine with the candidates normalized,
   ranks with ties averaged.
 - **Pretraining overlap**: whether Brennan 2019 is among the v0.1 weights' pretraining studies is not stated [U].
-- **Criteria** (set before the run): no published value for Base, so no tolerance. Each seed must beat its pairing
+- **Criteria**: no published value for Base, so no tolerance. Each seed must beat its pairing
   null within participant (p < 0.05); the noise, zero and shuffled-target controls are reported against chance 0.5.
 
 ## 7. Controls (docs/protocol.md §3)

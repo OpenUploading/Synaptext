@@ -3,8 +3,9 @@
 //!
 //! One row per quantity of the README figure (`pipeline/figure.toml`, read from the records): our measured value,
 //! the controls we ran on the same split that it is separated from and those it is not, and a statement of what is
-//! still open, built from those two lists only. Our measured values and controls only (docs/protocol.md §1): no
-//! published value, gap or tolerance, and no judgement of a paper. The rule is a screen, written on the page: a
+//! still open, built from those two lists and the row's `caveat`. Our measured values and controls only
+//! (docs/protocol.md §1): no published value, gap or tolerance, and no judgement of a paper. The rule is a screen,
+//! written on the page: a
 //! value is separated from a control when it is better by more than its margin, twice the seed SD, and at least
 //! 0.01 on the metric's 0–1 scale. The records keep the tests themselves (permutation p-values). A docs/research.md
 //! without the markers is left alone; `synaptext dashboard --check` fails when the table is stale.
@@ -39,10 +40,29 @@ fn better_by(r: &Row, control: f64) -> f64 {
 /// Controls with their values.
 type Controls = Vec<(Kind, f64)>;
 
-/// The controls a row is separated from, and those it is not, in the row's order.
+/// Whether as many participants above their own permutation null (p < 0.05, each) would often be seen with no signal
+/// in any of them: the chance of at least `k` of `n` at 5% each is itself 5% or more (1 of 10: 40%). None when the
+/// record has no per-participant tests.
+fn participants_as_by_chance(r: &Row) -> Option<bool> {
+    let (k, n) = r.above_null?;
+    let (mut below, mut term) = (0.0, 0.95f64.powi(n as i32));
+    for i in 0..k {
+        below += term;
+        term *= (n - i) as f64 / (i + 1) as f64 * (0.05 / 0.95);
+    }
+    Some(1.0 - below >= 0.05)
+}
+
+/// The controls a row is separated from, and those it is not, in the row's order. Chance and the permutation null
+/// also need the participants' own tests, where the record has them: a mean a little above chance with 1 of 10
+/// participants above their null is not separated from it.
 pub fn split(r: &Row) -> (Controls, Controls) {
     let m = margin(r);
-    r.controls.iter().copied().partition(|(_, c)| better_by(r, *c) > m)
+    let few = participants_as_by_chance(r) == Some(true);
+    r.controls
+        .iter()
+        .copied()
+        .partition(|(k, c)| better_by(r, *c) > m && !(few && matches!(k, Kind::Chance | Kind::Null)))
 }
 
 /// A control on the input or the labels (the same model given other input or labels), rather than a statistical
@@ -82,7 +102,8 @@ fn values(cs: &[(Kind, f64)]) -> String {
     cs.iter().map(|(k, x)| format!("{} {}", k.word(), figure::value(*x))).collect::<Vec<_>>().join(" · ")
 }
 
-/// What the row leaves open, from its two lists only, then the controls that gave no output to score.
+/// What the row leaves open: from its two lists, then the controls that gave no output to score, then the row's own
+/// caveat, which says what the controls run so far cannot show.
 pub fn open(r: &Row) -> String {
     let silent: String = r
         .no_output
@@ -93,7 +114,8 @@ pub fn open(r: &Row) -> String {
     if r.controls.is_empty() && !silent.is_empty() {
         return format!("No control gave a value to compare with.{silent}");
     }
-    format!("{}{silent}", open_by_value(r))
+    let caveat = r.caveat.as_ref().map(|c| format!(" {c}")).unwrap_or_default();
+    format!("{}{silent}{caveat}", open_by_value(r))
 }
 
 fn open_by_value(r: &Row) -> String {
@@ -106,7 +128,7 @@ fn open_by_value(r: &Row) -> String {
         return format!("Not yet separated from {}{tail}.", its_controls(&not));
     }
     if r.controls.iter().any(|(k, _)| on_input(*k)) {
-        "Separated from every control run on this split.".into()
+        "Separated from every control listed here.".into()
     } else {
         format!("Separated from {}; no noise, zero or shuffled input has been run for it yet.", its_controls(&sep))
     }
@@ -242,7 +264,8 @@ pub fn block(fig: Option<&Figure>) -> String {
         s,
         "A value is *separated* from a control when it is better than the control by more than its margin: twice its \
          seed SD, and at least {MIN_MARGIN} on the metric's 0–1 scale (a single run has no SD, so its margin is \
-         {MIN_MARGIN}). This is a screen, not a test; the records hold the tests. A quantity's *reference* is its \
+         {MIN_MARGIN}). Where the record tests each participant, chance and the permutation null also need more \
+         participants above their own null than no signal would often give (3 of 10 at p < 0.05). This is a screen, not a test; the records hold the tests. A quantity's *reference* is its \
          permutation null when it has one, else chance (and a constant prediction where one was run): the lines \
          below say how many quantities of each experiment are separated from theirs, so an experiment without input \
          controls is not read as one without signal.\n"
@@ -305,6 +328,8 @@ mod tests {
             primary: None,
             method_url: None,
             test_time: None,
+            caveat: None,
+            no_primary: None,
             measured,
             spread,
             controls: controls.to_vec(),
@@ -334,6 +359,25 @@ mod tests {
         assert_eq!(open(&r), "Not yet separated from its chance control.");
     }
 
+    /// 1 of 10 participants above their own null is what no signal gives 40% of the time, so the mean's 0.013 above
+    /// chance does not separate the row; 7 of 10 do. A control on the input is not judged by those tests.
+    #[test]
+    fn chance_and_the_null_also_need_the_participants_own_tests() {
+        let mut r =
+            row(Direction::Higher, 0.263, None, &[(Kind::Chance, 0.25), (Kind::Null, 0.25), (Kind::Noise, 0.24)]);
+        assert_eq!(split(&r).1, vec![], "no per-participant tests: the margin alone");
+        for (above, separated) in
+            [((0, 10), false), ((1, 10), false), ((2, 10), false), ((3, 10), true), ((7, 10), true)]
+        {
+            r.above_null = Some(above);
+            let (sep, not) = split(&r);
+            assert_eq!(not.is_empty(), separated, "{above:?}");
+            assert!(sep.contains(&(Kind::Noise, 0.24)), "{above:?}");
+        }
+        r.above_null = Some((1, 10));
+        assert_eq!(open(&r), "Not yet separated from its chance and null controls; separated from its noise control.");
+    }
+
     /// A control that gave no output is named in the Open cell, never read as a control not yet run; a time-shifted
     /// input counts as a control on the input.
     #[test]
@@ -344,9 +388,13 @@ mod tests {
         assert_eq!(open(&r), "No control gave a value to compare with. Its noise control gave no output (0 samples).");
         let mut r = row(Direction::Higher, 0.6, Some(0.01), &[(Kind::TimeShifted, -0.04)]);
         r.no_output = vec![silent];
+        assert_eq!(open(&r), "Separated from every control listed here. Its noise control gave no output (0 samples).");
+        // A caveat ends the cell, whatever the controls say, and does not change where the row stands.
+        r.caveat = Some("No control tests the word timing.".into());
         assert_eq!(
             open(&r),
-            "Separated from every control run on this split. Its noise control gave no output (0 samples)."
+            "Separated from every control listed here. Its noise control gave no output (0 samples). No control \
+             tests the word timing."
         );
         assert_eq!(standing([&r]), Standing::Separated);
     }
@@ -363,7 +411,7 @@ mod tests {
         let r = row(Direction::Lower, 0.97, None, &[(Kind::Null, 0.966), (Kind::Shuffled, 0.99)]);
         assert_eq!(open(&r), "Not yet separated from its null control; separated from its shuffled control.");
         let r = row(Direction::Higher, 0.9, Some(0.003), &[(Kind::Chance, 0.77), (Kind::Shuffled, 0.5)]);
-        assert_eq!(open(&r), "Separated from every control run on this split.");
+        assert_eq!(open(&r), "Separated from every control listed here.");
         assert_eq!(open(&row(Direction::Higher, 0.5, None, &[])), "No control has been run for this quantity yet.");
     }
 
@@ -450,10 +498,7 @@ mod tests {
             ),
             "{b}"
         );
-        assert!(
-            b.contains("| 0.377 ± 0.0045 | noise 0.300 | — | Separated from every control run on this split. |"),
-            "{b}"
-        );
+        assert!(b.contains("| 0.377 ± 0.0045 | noise 0.300 | — | Separated from every control listed here. |"), "{b}");
     }
 
     #[test]

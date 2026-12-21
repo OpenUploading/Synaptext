@@ -32,7 +32,7 @@ from. They are not compared with our values. Synaptext has since run two of the 
 the same story split (E4.13, E4.14); their measured values are on the results pages like every other. No other page
 shows the published values, and the rule above holds for everything else.
 
-**Counting.** A results page counts only what was run: "{e} experiments, {q} quantities: {m} measured, {i} not yet run", with the number of runs; measured and not yet run count quantities. The README figure's footer counts experiments not yet run, by family. Survey audit values are listed apart from the bench's own runs.
+**Counting.** A results page counts only what was run: "{e} experiments, {q} quantities: {m} measured, {i} not yet run", with the number of runs; e counts the experiments with a measured quantity, and measured and not yet run count quantities. The README figure's footer counts experiments not yet run, by family. Survey audit values are listed apart from the bench's own runs.
 
 **Results text holds numbers.** It gives no causes, does not rank methods, and hides no measured row.
 
@@ -78,7 +78,7 @@ Every run follows these rules.
 
 1. **State the held-out unit.** Every number is labelled with its held-out unit (trial, session, participant, sentence, story or day) and n. Where the split differs from the paper's, both are reported.
 2. **Compare with the permutation null, not nominal chance.** With no signal, cross-validation over random trials scores below nominal chance: in the survey's leakage audit, the inner-speech trial-CV permutation null is 22.5% where nominal chance is 25%. A permutation test is run wherever one is possible, and significance is reported per participant.
-3. **Group window splits by trial.** When sub-windows of one trial fall in both the training and the test set, they can give accuracy above 90% with no signal (the survey's leakage audit).
+3. **Group window splits by trial.** When sub-windows of one trial fall in both the training and the test set, they can give accuracy above 90% on recordings where grouping by trial gives chance (97.8% against 23.3% for 4 classes, in the survey's leakage audit).
 4. **Run the peripheral channels as a control.** When an EEG dataset records EOG or EMG, the peripheral channels alone are run as a control (in the survey's leakage audit, pronounced-speech accuracy is 87.4% on the peripheral channels and 32.1% on the EEG).
 5. **Control generation tasks for shortcuts:** noise or all-zero input, shuffled pairing of brain signal and text, splits with no sentence or story in both training and test, and autoregressive decoding without teacher forcing.
 6. **State the candidate-set size for retrieval,** and the chance level it gives.

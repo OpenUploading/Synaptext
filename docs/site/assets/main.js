@@ -67,6 +67,9 @@ const pinLink = (u) => {
   return m ? el('a', { href: `https://github.com/${m[1]}/tree/${m[2]}` }, el('code', {}, u)) : el('code', {}, u);
 };
 
+// Text with `code` in backticks (setup notes, written in Markdown) as nodes.
+const withCode = (t) => t.split(/`([^`]+)`/).map((x, i) => (i % 2 ? el('code', {}, x) : x));
+
 let site = null;
 const drawer = $('#drawer');
 let lastFocus = null;
@@ -111,7 +114,7 @@ function openDrawer(id, push = true) {
   const inRecord = r.setup_notes_in_record
     ? el('small', {}, `${r.setup_notes_in_record} more ${r.setup_notes_in_record === 1 ? 'note compares' : 'notes compare'} the setup with the paper's; ${r.setup_notes_in_record === 1 ? 'it is' : 'they are'} in results/index.json.`)
     : null;
-  item('Setup notes', r.setup_notes?.length ? el('ul', {}, r.setup_notes.map((x) => el('li', {}, x))) : null, inRecord);
+  item('Setup notes', r.setup_notes?.length ? el('ul', {}, r.setup_notes.map((x) => el('li', {}, withCode(x)))) : null, inRecord);
   body.append(dl);
 
   body.append(el('h3', {}, `Runs (${r.runs.length})`));

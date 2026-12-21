@@ -99,7 +99,7 @@ setup_differences = [
 ]
 tolerance_points = 0.5
 status = "done"
-finding = "Pronounced 32.1% > visualized 28.7% > inner 26.3% with a session held out, but a classifier trained on pronounced speech does not transfer to inner speech (26.1%, chance 25%) or back (26.1%). The 8 EXG channels alone decode pronounced speech at 87.4%."
+finding = "Pronounced 32.1% > visualized 28.7% > inner 26.3% with a session held out. A classifier trained on pronounced speech scores 26.1% on inner speech, and one trained on inner speech 26.1% on pronounced (chance 25%; no permutation test was run). The 8 EXG channels alone decode pronounced speech at 87.4%."
 
 [[experiment]]
 id = "E1.6"
@@ -128,7 +128,7 @@ setup_differences = [
 ]
 tolerance_points = 1.0
 status = "done"
-finding = "Session held out: EEGNet 22.9% (inner) and 31.8% (pronounced); Riemannian 26.3% and 32.1%. 5 seeds per participant."
+finding = "Session held out: EEGNet 24.9% (inner) and 32.1% (pronounced), means over 5 seeds per participant; Riemannian 26.3% and 32.1%. The audit's seed alone: 22.9% and 31.8%."
 
 [[experiment]]
 id = "E1.7"
@@ -203,7 +203,7 @@ setup_differences = [
 ]
 tolerance_points = 2.0
 status = "done"
-finding = "Speech-class F1 90.13 +/- 0.28 over 3 seeds on the held-out session Sherlock1 ses-12 (2,832 windows). On the same windows, an always-speech prediction scores F1 86.9, because 76.8% of windows are speech. Balanced accuracy 72.3; macro-F1 74.8, against 49.6 for frequency-matched random labels. Circular-shift null mean 80.0, p = 0.001 for each seed. Trained again on an Azure node with the same split and seeds: 90.04 +/- 0.09 (seeds 89.99 / 90.14 / 89.99). That run's saved models given other input at test time: Gaussian noise 87.92, time-shuffled 87.79, so real minus noise is 2.12 points against a seed SD of 0.09 points; always-speech scores 86.90 and the circular-shift null 80.15 (seeds 80.74 / 79.75 / 79.95). Zero input differs by seed: 86.90 / 86.90 / 0.00; seeds 0 and 1 predict speech for every window (micro-F1 76.84, the share of speech windows) and seed 2 for none (micro-F1 23.16)."
+finding = "Speech-class F1 90.13 +/- 0.28 over 3 seeds on the held-out session Sherlock1 ses-12 (2,832 windows). On the same windows, an always-speech prediction scores F1 86.9, because 76.8% of windows are speech. Balanced accuracy 72.3; macro-F1 74.8, against 49.6 for frequency-matched random labels. Circular-shift null mean 80.3, p = 0.001 for each seed. Trained again on an Azure node with the same split and seeds: 90.04 +/- 0.09 (seeds 89.99 / 90.14 / 89.99). That run's saved models given other input at test time: Gaussian noise 87.92, time-shuffled 87.79, so real minus noise is 2.12 points against a seed SD of 0.09 points; always-speech scores 86.90 and the circular-shift null 80.15 (seeds 80.74 / 79.75 / 79.95). Zero input differs by seed: 86.90 / 86.90 / 0.00; seeds 0 and 1 predict speech for every window (micro-F1 76.84, the share of speech windows) and seed 2 for none (micro-F1 23.16)."
 
 # E4.2 trains its 3 seeds in parallel (--jobs 3 = procs): upstream's training step is CPU-bound in the main process
 # (per-class metrics logged every batch, about 31 min per epoch; SPEC B1 note 8), so one process per seed cuts the
@@ -265,6 +265,7 @@ setup_differences = [
     "pretrained `meg-xl-med.ckpt` (HF pnpl/MEG-XL@7983898; the paper does not say whether it used meg-xl-med or -v2)",
     "the config's sessions ses-1..10 of every task, 70 of our 91 recordings (the paper names none)",
     "`data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)",
+    "each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; no control tests how much of the score comes from that timing",
     "seeds 42, 43, 44",
     "patch `megxl_resume_rope.diff`, which acts only on resume",
     "at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was",
@@ -315,7 +316,7 @@ finding = "Training peak of E4.3's smoke run (1% of the training split, 1 epoch,
 # run. env = core: the orchestrator needs Python >= 3.10 (bench helpers) and starts envs/listening_meg_bm (Python 3.8,
 # brainmagick) through bm_launch.py. cores: 1 trainer + 5 DataLoader workers (clip_conv config). gpu_mem_mib: in the
 # E4.4 job's 10-minute nvidia-smi samples the cards peaked at 17,533 / 18,021 / 17,017 MiB (one seed each, allocator
-# capped at 16,384 MiB); 18,021 rounded up to 18 GiB. The criterion fixed before the run is one-sided (mean top-1 >=
+# capped at 16,384 MiB); 18,021 rounded up to 18 GiB. The criterion is one-sided (mean top-1 >=
 # 38.3%); synaptext report applies |gap| <= 3 points.
 [[experiment]]
 id = "E4.4"
@@ -452,7 +453,7 @@ setup_differences = [
 ]
 seed_values = "/real/upstream_own_metrics/bleu-1"   # its record predates seed_sd_points (docs/results-schema.md)
 status = "done"
-finding = "Corpus BLEU-1 (the bench's scorer) 0.0742 (seeds 0.0853 / 0.0737 / 0.0635, SD 0.0109) on 5,632 test sequences of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0750 (1,000 draws), random words 0.0175 (1,000 draws), the trained model given noise input 0.0097. By the rule fixed before the run (more than max(2 x seed SD, 0.01) above the control), it separates from random words and noise input, not from a random test reference. Upstream's own BLEU-1 (torchmetrics): 0.0647 (seeds 0.0745 / 0.0646 / 0.0549, SD 0.0098). Each seed trained once, without a checkpoint resume."
+finding = "Corpus BLEU-1 (the bench's scorer) 0.0742 (seeds 0.0853 / 0.0737 / 0.0635, SD 0.0109) on 5,632 test sequences of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0750 (1,000 draws), random words 0.0175 (1,000 draws), the trained model given noise input 0.0097. By the separation rule of docs/research.md (more than max(2 x seed SD, 0.01) above the control), it separates from random words and noise input, not from a random test reference. Upstream's own BLEU-1 (torchmetrics): 0.0647 (seeds 0.0745 / 0.0646 / 0.0549, SD 0.0098). Each seed trained once, without a checkpoint resume."
 
 [[experiment]]
 id = "E4.14"
@@ -483,7 +484,7 @@ setup_differences = [
 ]
 seed_values = "/real/upstream_own_metrics/bleu-1"   # the record of run 20261216T153156Z-mad predates seed_sd_points (docs/results-schema.md)
 status = "done"
-finding = "Run 20261218T124207Z-mad: corpus BLEU-1 (the bench's scorer) 0.0533 (seeds 0.0532 / 0.0557 / 0.0511, SD 0.0023) on 31,409 fixed 3 s test windows of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0659 (1,000 draws), random words 0.0110 (1,000 draws), the trained model given noise input 0.0516 (seeds 0.0600 / 0.0308 / 0.0642: two seeds score higher on noise than on the MEG). By the rule fixed before the run (more than max(2 x seed SD, 0.01) above the control), it separates from random words only, not from a random test reference or noise input. Upstream's own BLEU-1 (torchmetrics): 0.0408 (seeds 0.0405 / 0.0432 / 0.0387, SD 0.0023). The first run, 20261216T153156Z-mad (0.0538, SD 0.0016), was resumed without its model weights (setup differences); its record stays in results/."
+finding = "Run 20261218T124207Z-mad: corpus BLEU-1 (the bench's scorer) 0.0533 (seeds 0.0532 / 0.0557 / 0.0511, SD 0.0023) on 31,409 fixed 3 s test windows of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0659 (1,000 draws), random words 0.0110 (1,000 draws), the trained model given noise input 0.0516 (seeds 0.0600 / 0.0308 / 0.0642: two seeds score higher on noise than on the MEG). By the separation rule of docs/research.md (more than max(2 x seed SD, 0.01) above the control), it separates from random words only, not from a random test reference or noise input. Upstream's own BLEU-1 (torchmetrics): 0.0408 (seeds 0.0405 / 0.0432 / 0.0387, SD 0.0023). The first run, 20261216T153156Z-mad (0.0538, SD 0.0016), was resumed without its model weights (setup differences); its record stays in results/."
 
 [[experiment]]
 id = "E4.15"
@@ -514,7 +515,7 @@ status = "planned"
 # GPU: run_tang2023.py -> run_models.sh / run_decode.sh -> run_gpu.sh. Patch 0006 fits the ridge models in float64
 # torch, and nothing fits, decodes or evaluates on CPU (a maintainer decision of 2026-12-04;
 # families/semantic_fmri/SPEC.md 2b).
-# The tolerances are the bench's, fixed before the run:2 points (0.02) for WER, BLEU-1, METEOR and the null means,
+# The tolerances are the bench's: 2 points (0.02) for WER, BLEU-1, METEOR and the null means,
 # from tolerance_points below; 1 point (0.01) for BERTScore, set on the BERTScore rows of pipeline/published/targets.csv, and
 # record_tang2023.py checks the same. Table 1 prints WER as an error rate; the repo's WER
 # class returns 1 - WER.
@@ -622,7 +623,7 @@ module = "families.semantic_fmri.run_controls"
 procs = 1
 gpus = 1
 gpu_mem_mib = 4096                            # measured peaks: see the note above E5.3
-criterion = "measured_only"   # no published value: the criterion is a control (z < 2, fixed before the run), checked in the records
+criterion = "measured_only"   # no published value: the criterion is a control (z < 2), checked in the records
 datasets = ["tang2023"]
 methods = ["tang2023_controls"]
 setup_differences = [
@@ -659,7 +660,7 @@ methods = ["tang2023_secondary"]
 setup_differences = [
     "patch 0005: perceived_movie decoding uses the speech-ROI word-rate model (upstream's ROI test compares against `perceived_movies`, so upstream's movie decoding takes the auditory ROI)",
     "otherwise patches 0001–0006 as E5.3",
-    "other differences: none stated yet (not run)",
+    "S1's word-rate and perceived-speech models refitted on the GPU in its own job; S2 and S3 with E5.3's models",
 ]
 status = "done"
 finding = "BERTScore against 200 nulls per scan; share of 20 s windows at BH q < 0.05 within each scan, pooled over the subject's scans. Imagined speech (10 scans, 410 windows): S1 34.2%, S2 43.7%, S3 31.0%; identification among five transcripts (chance 2 of 10): S1 5, S2 5, S3 4 of 10. Movies (3 clips, 829 windows): S1 16.3%, S2 34.0%, S3 29.1%. Multi-speaker (315 windows a cell), attended story: female S1 44.4%, S2 54.3%, S3 65.1%; male 54.9%, 73.0%, 79.7%; unattended story 0.0% for every subject and speaker. Imagined decodes against the other four transcripts: S1 0.9%, S2 0.0%, S3 1.1%."
@@ -694,7 +695,7 @@ setup_differences = [
     "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added",
 ]
 # Published values: GLIM arXiv 2505.17099 v1 Table 1 (rows Ours and Ours (N_in)) and SemKey arXiv 2603.03312v3 (Table 2
-# original-reference BLEU-1, Table 1 24-way). The tolerances are the bench's, fixed before the run: BLEU
+# original-reference BLEU-1, Table 1 24-way). The tolerances are the bench's: BLEU
 # and ROUGE rows set their own tolerance_points 1.0; accuracies use the 2 below.
 tolerance_points = 2.0
 status = "done"
@@ -755,7 +756,7 @@ setup_differences = [
     "training rows SR 3,609 / NR 2,645 / NRv2 4,456 (paper Table 2: 3,391 / 2,406 / 4,456)",
 ]
 # Published values: Wang & Ji arXiv 2112.02690 Table 3, SR v1.0 + NR v1.0 + NR v2.0, teacher-forced BLEU-1 40.1
-# (wang-e23-tf-bleu1) and BLEU-4 6.8 (wang-e23-tf-bleu4). The tolerances are the bench's, fixed before the run: 2 points
+# (wang-e23-tf-bleu1) and BLEU-4 6.8 (wang-e23-tf-bleu4). The tolerances are the bench's: 2 points
 # for BLEU-1, 1 point for BLEU-4 (that row sets tolerance_points 1.0). The runner checks both.
 tolerance_points = 2.0
 status = "done"
@@ -823,7 +824,7 @@ setup_differences = [
 # trains one model per split, and its difference is E2.2's teacher-forced BLEU-1 minus E2.5's. Yin et al.'s 51.22
 # equals the teacher-forced column of their Appendix E Table 6 (inferred, not stated for Table 3). The record also
 # reports the autoregressive difference, which has no published value.
-# The criterion is the bench's, fixed before the run: our difference has the same sign as 33.81 and at least half its
+# The criterion is the bench's: our difference has the same sign as 33.81 and at least half its
 # size. Declared as the relative criterion: same sign, and |gap| <= 0.5 x 33.81 points, where the gap is (our
 # difference - 33.81). It was once written as tolerance_points = 16.9.
 criterion = "relative"
@@ -857,7 +858,7 @@ setup_differences = [
     "tested and scored as E2.1",
 ]
 # Published values: GLIM arXiv 2505.17099 v1 Table 1, rows Ours and Ours (N_in), as E2.1. The tolerances are the
-# bench's, fixed before the run as for E2.1: BLEU and ROUGE rows set their own tolerance_points 1.0; accuracies use the
+# bench's, as for E2.1: BLEU and ROUGE rows set their own tolerance_points 1.0; accuracies use the
 # 2 below.
 tolerance_points = 2.0
 status = "done"
@@ -971,7 +972,7 @@ setup_differences = [
     "pinned environment Python 3.10.22, numpy 1.23.5, scipy 1.9.3, pynwb 2.8.3 (upstream gives no versions)",
 ]
 status = "done"
-finding = "Pearson r of the reconstructed and the original 23-bin log-mel spectrogram, 10 participants, 10 contiguous folds within each: mean 0.694 (SD 0.115 across participants, range 0.520 to 0.862). The method is deterministic, so it ran once; the controls ran with 3 seeds. Refitted shift null: mean 0.290 in each seed (1,000 shifts per seed and participant), every participant above it (p = 0.001). Noise input 0.003, 0.000 and -0.001; time-shuffled input 0.000, -0.003 and 0.001; zero input gives a constant prediction (r undefined). Over 995 word segments, matched words 0.677, each reconstruction against another word's spectrogram 0.441, 0.445 and 0.446."
+finding = "Pearson r of the reconstructed and the original 23-bin log-mel spectrogram, 10 participants, 10 contiguous folds within each: mean 0.694 (SD 0.115 across participants, range 0.520 to 0.862). The method is deterministic, so it ran once; the controls ran with 3 seeds. Refitted shift null: mean 0.291, 0.291 and 0.290 by seed (1,000 shifts per seed and participant), every participant above it (p = 0.001). Noise input 0.003, 0.000 and -0.001; time-shuffled input 0.000, -0.003 and 0.001; zero input gives a constant prediction (r undefined). Over 995 word segments, matched words 0.677, each reconstruction against another word's spectrogram 0.441, 0.445 and 0.446."
 
 # E10.2 (families/intracranial/SPEC.md §2): the authors' models trained again (replicate.sh stages 3-4), each online
 # session replayed through their decoder (stages 5, 7, 8), scored by the bench (angrick_replay.py). The published value is

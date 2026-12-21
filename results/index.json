@@ -3261,11 +3261,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": 0.15,
+      "gap": 0.964,
       "gap_unit": "points",
       "held_out_unit": "trial",
       "kind": "own_prior",
-      "measured": 0.2409,
+      "measured": 0.249,
       "method": "eegnet_h4",
       "metric": "trial_cv",
       "n": "10 participants",
@@ -3276,8 +3276,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": 0.15,
-          "measured": 0.2409,
+          "gap": 0.964,
+          "measured": 0.249,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -3330,11 +3330,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": -1.05,
+      "gap": 0.969,
       "gap_unit": "points",
       "held_out_unit": "session",
       "kind": "own_prior",
-      "measured": 0.2288,
+      "measured": 0.249,
       "method": "eegnet_h4",
       "metric": "session_holdout",
       "n": "10 participants",
@@ -3345,8 +3345,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": -1.05,
-          "measured": 0.2288,
+          "gap": 0.969,
+          "measured": 0.249,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -3360,7 +3360,7 @@
         "2 CPU threads per job"
       ],
       "source": "same file",
-      "state": "outside_tolerance",
+      "state": "within_tolerance",
       "target_id": "nieto-h4-inner-session",
       "tolerance": 1.0,
       "tolerance_source": {
@@ -3399,11 +3399,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": 8.08,
+      "gap": 8.74,
       "gap_unit": "points",
       "held_out_unit": "trial",
       "kind": "own_prior",
-      "measured": 0.3758,
+      "measured": 0.3824,
       "method": "eegnet_h4",
       "metric": "trial_cv",
       "n": "10 participants",
@@ -3414,8 +3414,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": 8.08,
-          "measured": 0.3758,
+          "gap": 8.74,
+          "measured": 0.3824,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -3468,11 +3468,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": 2.85,
+      "gap": 3.082,
       "gap_unit": "points",
       "held_out_unit": "session",
       "kind": "own_prior",
-      "measured": 0.3183,
+      "measured": 0.3207,
       "method": "eegnet_h4",
       "metric": "session_holdout",
       "n": "10 participants",
@@ -3483,8 +3483,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": 2.85,
-          "measured": 0.3183,
+          "gap": 3.082,
+          "measured": 0.3207,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -3537,11 +3537,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": 0.15,
+      "gap": 0.96,
       "gap_unit": "points",
       "held_out_unit": "trial",
       "kind": "own_prior",
-      "measured": 0.0184,
+      "measured": 0.0265,
       "method": "eegnet_h4",
       "metric": "gap_trial_cv",
       "n": "10 participants",
@@ -3552,8 +3552,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": 0.15,
-          "measured": 0.0184,
+          "gap": 0.96,
+          "measured": 0.0265,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -3606,11 +3606,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": -1.05,
+      "gap": 0.96,
       "gap_unit": "points",
       "held_out_unit": "session",
       "kind": "own_prior",
-      "measured": -0.0345,
+      "measured": -0.0144,
       "method": "eegnet_h4",
       "metric": "gap_session_holdout",
       "n": "10 participants",
@@ -3621,8 +3621,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": -1.05,
-          "measured": -0.0345,
+          "gap": 0.96,
+          "measured": -0.0144,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -3636,7 +3636,7 @@
         "2 CPU threads per job"
       ],
       "source": "h4_summary.json minus h1-split-unit/results/h1_summary.json",
-      "state": "outside_tolerance",
+      "state": "within_tolerance",
       "target_id": "nieto-h4-inner-gap-session",
       "tolerance": 1.0,
       "tolerance_source": {
@@ -3675,11 +3675,11 @@
       "experiment": "E1.6",
       "experiment_name": "EEGNet vs Riemannian classifier",
       "family": "inner_speech_eeg",
-      "gap": 2.84,
+      "gap": 3.08,
       "gap_unit": "points",
       "held_out_unit": "session",
       "kind": "own_prior",
-      "measured": -0.0031,
+      "measured": -0.0007,
       "method": "eegnet_h4",
       "metric": "gap_session_holdout",
       "n": "10 participants",
@@ -3690,8 +3690,8 @@
         {
           "commit": "cfec086",
           "date": "2026-12-04T02:37:26Z",
-          "gap": 2.84,
-          "measured": -0.0031,
+          "gap": 3.08,
+          "measured": -0.0007,
           "run_id": "20261204T023726Z-h4"
         }
       ],
@@ -8983,6 +8983,7 @@
         "pretrained `meg-xl-med.ckpt` (HF pnpl/MEG-XL@7983898; the paper does not say whether it used meg-xl-med or -v2)",
         "the config's sessions ses-1..10 of every task, 70 of our 91 recordings (the paper names none)",
         "`data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)",
+        "each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; no control tests how much of the score comes from that timing",
         "seeds 42, 43, 44",
         "patch `megxl_resume_rope.diff`, which acts only on resume",
         "at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was",
@@ -9056,6 +9057,7 @@
         "pretrained `meg-xl-med.ckpt` (HF pnpl/MEG-XL@7983898; the paper does not say whether it used meg-xl-med or -v2)",
         "the config's sessions ses-1..10 of every task, 70 of our 91 recordings (the paper names none)",
         "`data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)",
+        "each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; no control tests how much of the score comes from that timing",
         "seeds 42, 43, 44",
         "patch `megxl_resume_rope.diff`, which acts only on resume",
         "at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was",
@@ -11956,10 +11958,10 @@
         "no_comparison_row": 0,
         "no_tolerance": 0,
         "not_run": 0,
-        "outside_tolerance": 5,
+        "outside_tolerance": 3,
         "stale": 0,
         "total": 98,
-        "within_tolerance": 93
+        "within_tolerance": 95
       },
       "published": {
         "no_comparison_row": 0,
@@ -11974,9 +11976,9 @@
     "no_comparison_row": 0,
     "no_tolerance": 0,
     "not_run": 1,
-    "outside_tolerance": 22,
+    "outside_tolerance": 20,
     "stale": 0,
     "total": 189,
-    "within_tolerance": 166
+    "within_tolerance": 168
   }
 }

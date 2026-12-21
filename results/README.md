@@ -6,8 +6,8 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 17 experiments, 91 quantities: 90 measured, 1 not yet run; 21 runs.
-- **Measured, no published value:** 3 experiments, 8 quantities; 3 runs.
+- **Measured:** 16 experiments, 91 quantities: 90 measured, 1 not yet run; 21 runs.
+- **Measured, no published value:** 4 experiments, 44 quantities; 6 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
 ## Reading · EEG → text
@@ -307,9 +307,12 @@ Our controls on the same split, as the README figure and the detail figure draw 
 | word retrieval | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.6175 | 0.0022 | chance 0.200 · null 0.200 · noise 0.200 | 1 |
 | word retrieval | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.5600 | 0.0126 | chance 0.200 · null 0.200 · noise 0.199 | 1 |
 
+What these controls leave open: Each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began. No control here tests how much of the score comes from that timing.
+
 Setup:
 
 - `data.train_pct=1.0` and `0.13` (YAML default 0.25); the 13% level runs with `--train-pct 0.13` (on Azure ML, `E43_EXTRA`)
+- each segment's 50 word windows go to the model together, and neighbouring windows overlap, so the samples they share also show when each word began; no control tests how much of the score comes from that timing
 - seeds 42, 43, 44
 - patch `megxl_resume_rope.diff`, which acts only on resume
 - at 100%, seeds 42, 43 and 44 were each preempted and resumed; at 13% no seed was
@@ -562,7 +565,7 @@ How the null is built: 200 fresh word sequences from the same language model at 
 
 ## Intracranial · ECoG / sEEG
 
-Data: Verwoert et al. 2022.
+Data: Verwoert et al. 2022; Angrick et al. 2024.
 
 <a id="E10.1"></a>
 
@@ -591,6 +594,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | speech reconstruction | 3 closed-loop sessions · every sample | mel80_r | closed-loop session | 0.6011 | 0.0097 | null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | 1 |
 
+What these controls leave open: Told which word was spoken, the mean spectrogram of that word's other samples scores 0.702, more than the measured 0.601, so this score alone does not show detail beyond which word it was.
+
 Setup:
 
 - the models are trained again, once per seed (0, 1, 2; upstream sets no seed); the participant heard the authors' own models in the closed-loop sessions
@@ -604,7 +609,7 @@ Setup:
 
 ## Foundation models
 
-Data: NeuralBench-EEG typing (DECOMEG).
+Data: NeuralBench-EEG typing (DECOMEG) and speech (Brennan & Hale 2019).
 
 <a id="E9.1"></a>
 
@@ -618,7 +623,7 @@ How the null is built: the test labels permuted among the saved predictions, 1,0
 |---|---|---|---|---:|---:|---|---:|
 | keystroke classification | AP-FT · sentence held out | balanced accuracy | sentence | 0.0869 | 0.0051 | chance 0.034 · null 0.064 · within-sentence null 0.064 · noise 0.037 · zero 0.034 · shuffled-label 0.037 | 1 |
 | keystroke classification | linear probe · sentence held out | balanced accuracy | sentence | 0.0865 | 0.0017 | chance 0.034 · null 0.066 · within-sentence null 0.067 · noise 0.035 · zero 0.034 | 1 |
-| keystroke classification | AP-FT · participant held out | balanced accuracy | participant | 0.0456 | — | chance 0.034 · null 0.037 | 1 |
+| keystroke classification | AP-FT · participant held out | balanced accuracy | participant | 0.0456 | — | chance 0.037 · null 0.037 · within-sentence null 0.037 · noise 0.037 · zero 0.037 | 1 |
 
 <a id="E9.2"></a>
 
@@ -646,7 +651,7 @@ How the null is built: the test labels permuted among the saved predictions, 1,0
 |---|---|---|---|---:|---:|---|---:|
 | word retrieval | AP-FT · story's last part held out | retrieval AUC | story position | 0.5736 | 0.0211 | chance 0.500 · null 0.500 · within-sentence null 0.507 · noise 0.506 · zero 0.500 · shuffled-label 0.497 | 1 |
 | word retrieval | linear probe · story's last part held out | retrieval AUC | story position | 0.5118 | 0.0001 | chance 0.500 · null 0.500 · within-sentence null 0.501 · noise 0.501 · zero 0.500 | 1 |
-| word retrieval | AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · within-sentence null 0.539 | 1 |
+| word retrieval | AP-FT · participant held out | retrieval AUC | participant | 0.5428 | — | chance 0.500 · null 0.500 · within-sentence null 0.539 · noise 0.509 · zero 0.500 | 1 |
 
 ## Inner-speech leakage audit (ours)
 
@@ -801,13 +806,13 @@ Method: H4 EEGNet vs Riemannian under trial-CV and session held-out · Data: Nie
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| inner | trial_cv | trial | 10 participants | 0.2409 | 0.0056 | 1 | 20261204T023726Z-h4 |
-| inner | session_holdout | session | 10 participants | 0.2288 | 0.0123 | 1 | 20261204T023726Z-h4 |
-| pronounced | trial_cv | trial | 10 participants | 0.3758 | 0.0192 | 1 | 20261204T023726Z-h4 |
-| pronounced | session_holdout | session | 10 participants | 0.3183 | 0.0195 | 1 | 20261204T023726Z-h4 |
-| inner | gap_trial_cv | trial | 10 participants | 0.0184 | 0.0056 | 1 | 20261204T023726Z-h4 |
-| inner | gap_session_holdout | session | 10 participants | -0.0345 | 0.0123 | 1 | 20261204T023726Z-h4 |
-| pronounced | gap_session_holdout | session | 10 participants | -0.0031 | 0.0195 | 1 | 20261204T023726Z-h4 |
+| inner | trial_cv | trial | 10 participants | 0.249 | 0.0056 | 1 | 20261204T023726Z-h4 |
+| inner | session_holdout | session | 10 participants | 0.249 | 0.0123 | 1 | 20261204T023726Z-h4 |
+| pronounced | trial_cv | trial | 10 participants | 0.3824 | 0.0192 | 1 | 20261204T023726Z-h4 |
+| pronounced | session_holdout | session | 10 participants | 0.3207 | 0.0195 | 1 | 20261204T023726Z-h4 |
+| inner | gap_trial_cv | trial | 10 participants | 0.0265 | 0.0056 | 1 | 20261204T023726Z-h4 |
+| inner | gap_session_holdout | session | 10 participants | -0.0144 | 0.0123 | 1 | 20261204T023726Z-h4 |
+| pronounced | gap_session_holdout | session | 10 participants | -0.0007 | 0.0195 | 1 | 20261204T023726Z-h4 |
 
 Setup:
 
@@ -882,7 +887,7 @@ Setup:
 | experiment | what it runs | state |
 |---|---|---|
 | Controls: shuffled pairing, held-out participants, set size <sub>E4.5</sub> | Controls of E4.4 brainmagick and of E4.3 MEG-XL | run; its values are in its run records |
-| MEG-XL · memory probe <sub>E4.10</sub> | MEG-XL memory probe | not yet run |
+| MEG-XL · memory probe <sub>E4.10</sub> | MEG-XL memory probe | run; its values are in its run records |
 | Beam + fill · MEG-MASC held-out story <sub>E4.15</sub> | Beam + fill open-vocabulary decoding on MEG-MASC | not yet run |
 | Time-point significance <sub>E5.4</sub> | Tang 2023 time-point significance | run; its values are in its run records |
 | Imagined speech, movies, multiple speakers <sub>E5.6</sub> | Tang 2023 secondary experiments | run; its values are in its run records |
