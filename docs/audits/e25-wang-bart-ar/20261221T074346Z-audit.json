@@ -1,9 +1,9 @@
 {
  "family": "audit",
  "method": "e25-wang-bart-ar",
- "run_id": "20261211T102752Z-audit",
- "bench_commit": "09ca0f3",
- "written_utc": "2026-12-11T10:28:15Z",
+ "run_id": "20261221T074346Z-audit",
+ "bench_commit": "9e15e66b",
+ "written_utc": "2026-12-21T07:44:36Z",
  "environment": {
   "python": "3.10.12",
   "platform": "Linux-5.15.0-1102-azure-x86_64-with-glibc2.35",
@@ -35,6 +35,8 @@
   "n_perm": 1000,
   "seed": 0,
   "perm_within": "participant",
+  "perm_unit": "text",
+  "n_perm_units": 99,
   "per_group": "participant",
   "distinct_warn": 0.1,
   "same_output_max": 0.5,
@@ -56,7 +58,7 @@
   }
  },
  "chance": {
-  "null_mean": 0.08777286332177338
+  "null_mean": 0.08767915537216102
  },
  "summary": {
   "real": {
@@ -69,13 +71,19 @@
   },
   "null": {
    "kind": "pairing",
+   "unit": "text",
+   "n_units": 99,
    "within": "participant",
+   "joint": true,
+   "arrangements": null,
    "n_perm": 1000,
-   "mean": 0.08777286332177338,
-   "sd": 0.00023786623054825374,
-   "q05": 0.08739135086333837,
-   "q95": 0.08818891046038868,
-   "p": 0.000999000999000999
+   "chance_corrected": true,
+   "mean": 0.08767915537216102,
+   "sd": 0.0003400533511269704,
+   "q05": 0.08712773497146317,
+   "q95": 0.08822281317438208,
+   "p": 0.001998001998001998,
+   "p_each_unit_once": null
   },
   "controls": {
    "noise": {
@@ -88,13 +96,16 @@
     "real_minus_control": -0.006119674126583319,
     "swap_p": 1.0,
     "file": "/tmp/bench/tmp/audit_e25/ar/noise.csv",
+    "one_run_for_every_seed": false,
     "gap_per_seed": [
      -0.016235315345354676,
      -0.002051188547181726,
      -7.251848721352705e-05
     ],
     "gap_seed_sd": 0.008816089368406683,
-    "beyond_null": true
+    "beyond_null": false,
+    "own_null_mean": 0.09473655499835738,
+    "own_null_p": 0.38161838161838163
    },
    "shuffled_input": {
     "value": 0.08739821560942816,
@@ -104,8 +115,9 @@
      "2312": 0.09776841448189764
     },
     "real_minus_control": 0.0013146822011355364,
-    "swap_p": 0.00999000999000999,
+    "swap_p": 0.028971028971028972,
     "file": "/tmp/bench/tmp/audit_e25/ar/shuffled_input.csv",
+    "one_run_for_every_seed": false,
     "gap_per_seed": [
      0.0010537354687415457,
      0.002890311134665133,
@@ -124,6 +136,7 @@
     "real_minus_control": 0.007221226634924527,
     "swap_p": 0.000999000999000999,
     "file": "/tmp/bench/tmp/audit_e25/ar/zero.csv",
+    "one_run_for_every_seed": false,
     "gap_per_seed": [
      0.026045764528298196,
      -0.0043820846235245875,
@@ -172,74 +185,86 @@
   "ZAB": {
    "value": 0.08662762831300773,
    "n": 294,
-   "null_mean": 0.08696094608225365,
-   "p": 0.6813186813186813
+   "n_units": 98,
+   "null_mean": 0.08691348727111917,
+   "p": 0.6673326673326674
   },
   "ZDM": {
    "value": 0.09253131059618049,
    "n": 291,
-   "null_mean": 0.09061653419550827,
-   "p": 0.01898101898101898
+   "n_units": 97,
+   "null_mean": 0.0906085998395105,
+   "p": 0.02097902097902098
   },
   "ZDN": {
    "value": 0.08302469201172408,
    "n": 288,
-   "null_mean": 0.08259549930543827,
-   "p": 0.3176823176823177
+   "n_units": 96,
+   "null_mean": 0.08255890986428858,
+   "p": 0.28771228771228774
   },
   "ZGW": {
    "value": 0.09517817245321486,
    "n": 279,
-   "null_mean": 0.0926000694427278,
-   "p": 0.005994005994005994
+   "n_units": 93,
+   "null_mean": 0.0925513278123293,
+   "p": 0.002997002997002997
   },
   "ZJM": {
    "value": 0.08564037221055514,
    "n": 294,
-   "null_mean": 0.08549702201759869,
-   "p": 0.44755244755244755
+   "n_units": 98,
+   "null_mean": 0.08549424579655167,
+   "p": 0.44455544455544455
   },
   "ZJN": {
    "value": 0.09491842074231026,
    "n": 267,
-   "null_mean": 0.09167012709084815,
+   "n_units": 89,
+   "null_mean": 0.09167531379771618,
    "p": 0.000999000999000999
   },
   "ZJS": {
    "value": 0.08123711361711085,
    "n": 258,
-   "null_mean": 0.08238006712918518,
-   "p": 0.961038961038961
+   "n_units": 86,
+   "null_mean": 0.08240311724717096,
+   "p": 0.994005994005994
   },
   "ZKB": {
    "value": 0.07856448353542424,
    "n": 195,
-   "null_mean": 0.07965041426941734,
-   "p": 0.9210789210789211
+   "n_units": 65,
+   "null_mean": 0.07962258989172526,
+   "p": 0.9090909090909091
   },
   "ZKH": {
    "value": 0.08823581865447977,
    "n": 255,
-   "null_mean": 0.08810014528985531,
-   "p": 0.45854145854145856
+   "n_units": 85,
+   "null_mean": 0.0881088378539712,
+   "p": 0.43956043956043955
   },
   "ZKW": {
    "value": 0.09697313230135705,
    "n": 297,
-   "null_mean": 0.0941338366572078,
-   "p": 0.000999000999000999
+   "n_units": 99,
+   "null_mean": 0.09415071691792662,
+   "p": 0.001998001998001998
   },
   "ZMG": {
    "value": 0.08928608593721891,
    "n": 291,
-   "null_mean": 0.08811414547436663,
-   "p": 0.08091908091908091
+   "n_units": 97,
+   "null_mean": 0.08812666388840908,
+   "p": 0.0899100899100899
   },
   "ZPH": {
    "value": 0.08979275516588098,
    "n": 195,
-   "null_mean": 0.08898541972672165,
-   "p": 0.22377622377622378
+   "n_units": 65,
+   "null_mean": 0.08894002773073456,
+   "p": 0.21678321678321677
   }
  },
  "split_leakage": {
@@ -263,7 +288,10 @@
     "shared_values": 3
    }
   },
-  "predicted_ids_not_in_any_test_fold": 0
+  "folds_without_train_rows": 0,
+  "predicted_ids_not_in_any_test_fold": 0,
+  "predicted_ids_not_in_split": 0,
+  "predicted_ids_trained_on": 0
  },
  "checks": [
   {
@@ -278,10 +306,16 @@
    }
   },
   {
+   "id": "sentence_overlap",
+   "status": "skipped",
+   "required": false,
+   "reason": "the split has no y_true column, so target texts shared between train and test were not looked for"
+  },
+  {
    "id": "permutation_null",
    "status": "pass",
    "required": true,
-   "reason": "bleu1 0.0887 vs pairing null mean 0.0878 (q95 0.0882, 1000 permutations within participant); p = 0.000999"
+   "reason": "bleu1 0.0887 vs pairing null mean 0.0877 (q95 0.0882, 1000 permutations of 99 reference texts, the same for every participant); p = 0.002"
   },
   {
    "id": "per_group",
@@ -290,20 +324,21 @@
    "reason": "4 of 12 participant groups have p < 0.05 on their own",
    "detail": {
     "n_sig": 4,
-    "n_groups": 12
+    "n_groups": 12,
+    "n_too_few": 0
    }
   },
   {
    "id": "control_noise",
    "status": "fail",
    "required": true,
-   "reason": "real 0.0887 vs noise input 0.0948: real does not beat it (paired swap test p = 1); the control itself is beyond the null's 95% range: the decoder scores without neural signal"
+   "reason": "real 0.0887 vs noise input 0.0948: real does not beat it (paired swap test p = 1)"
   },
   {
    "id": "control_shuffled_input",
    "status": "pass",
    "required": true,
-   "reason": "real 0.0887 vs another item's input 0.0874: real beats it (paired swap test p = 0.00999)"
+   "reason": "real 0.0887 vs another item's input 0.0874: real beats it (paired swap test p = 0.029)"
   },
   {
    "id": "control_zero",
@@ -384,5 +419,5 @@
   }
  },
  "text_free": true,
- "n2t_version": "0.1.0"
+ "synaptext_version": "0.1.0"
 }

@@ -25,9 +25,28 @@ stable surface adds its line under "Unreleased".
   `wang_bart` and for new local protocols; the first versions stay valid. The result document has `n_texts`, and `note`
   when a protocol counts people who read the same text as independent (docs/compare.md).
 - A protocol version may name the split manifest of an earlier version of the same protocol.
+- `perm_unit` in an audit spec, and `perm_unit=` in `audit_files()`: which rows the permutation null and the paired tests
+  move as one. `perm_within = "none"` permutes over all participants (docs/audit.md, "What is permuted").
+- An audit record's `thresholds` have `perm_unit` and `n_perm_units`; `summary.null` has `unit`, `n_units`, `joint` and
+  `arrangements`.
 
 ### Changed
 
+- `synaptext audit` permutes and swaps whole units: all windows of a trial, all readers of a sentence, and all seeds of an
+  item together. Audits with one row per unit and one seed give the numbers they gave; the others give larger p-values.
+- `synaptext audit` gives `incomplete` where it gave an outcome without a basis: a split that does not list the predicted
+  items or has no training rows, a control on which `fit_predict` raised, and too few units for any p-value below
+  alpha. A prediction on a training item of the split is flagged.
+- `synaptext audit` scores each draw of a null against its own chance level when units differ in rows or participants
+  lack some of them, and when the score is a mean over folds, so that naming the commonest label is no evidence
+  (`summary.null.chance_corrected`). With trials of different length it also tests the score with each trial counted once
+  (`summary.null.p_each_unit_once`); with trials that cross the held-out unit or the true candidate it tests both; the
+  larger p counts. A trial with several labels moves them together.
+- `synaptext audit` refuses input it read wrongly: ranks that are not whole or lie beyond the candidates, rows with too few
+  or too many cells, empty labels or groups (in the split file too), labels written in two ways (`1` and `1.0`), a
+  different `y_true` for one id in two seeds, two-dimensional output of `fit_predict`, and `n_perm` or `n_refit` too
+  small for alpha.
+- Two audits with one label in the same second write two records (`<run_id>-2`).
 - `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
   top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
   examples; every argument has a description.

@@ -129,7 +129,11 @@ pub struct Spec {
     same_output_max: Option<f64>,
     /// Metrics-only record: no group value or target text in it (`--no-text` sets it too).
     no_text: Option<bool>,
+    /// The role labels are permuted within, or "none".
     perm_within: Option<String>,
+    /// The unit whose rows are permuted and swapped together: a role, or "item". Default: chosen from the data
+    /// (synaptext/audit.py `units_of`).
+    perm_unit: Option<String>,
     per_group: Option<String>,
     #[serde(default)]
     columns: Columns,
@@ -180,6 +184,9 @@ pub fn load(path: &Path) -> Result<Spec> {
     toml::from_str(&text).with_context(|| format!("{} is not a valid audit spec (docs/audit.md)", path.display()))
 }
 
+/// The byte-order mark Excel writes before a UTF-8 file; synaptext/audit.py reads past it too.
+const BOM: char = '\u{feff}';
+
 /// Header (column names) of a CSV/TSV file, or the keys of the first object of a JSON Lines file.
 pub fn header(path: &Path) -> Result<BTreeSet<String>> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
@@ -187,8 +194,8 @@ pub fn header(path: &Path) -> Result<BTreeSet<String>> {
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         let first =
             text.lines().find(|l| !l.trim().is_empty()).with_context(|| format!("{}: no rows", path.display()))?;
-        let v: Value =
-            serde_json::from_str(first).with_context(|| format!("{}: first line is not JSON", path.display()))?;
+        let v: Value = serde_json::from_str(first.trim_start_matches(BOM))
+            .with_context(|| format!("{}: first line is not JSON", path.display()))?;
         let obj = v.as_object().with_context(|| format!("{}: first line is not a JSON object", path.display()))?;
         return Ok(obj.keys().cloned().collect());
     }
@@ -197,7 +204,8 @@ pub fn header(path: &Path) -> Result<BTreeSet<String>> {
         .delimiter(delim)
         .from_path(path)
         .with_context(|| format!("reading {}", path.display()))?;
-    Ok(r.headers().with_context(|| format!("{}: no header row", path.display()))?.iter().map(str::to_string).collect())
+    let h = r.headers().with_context(|| format!("{}: no header row", path.display()))?;
+    Ok(h.iter().map(|c| c.trim_start_matches(BOM).to_string()).collect())
 }
 
 impl Spec {
@@ -256,7 +264,11 @@ impl Spec {
                 None => self.groups.contains_key("participant").then(|| "participant".to_string()),
             }
         };
-        let perm_within = default_role(&self.perm_within, "perm_within", &mut errs);
+        let none = self.perm_within.as_deref() == Some("none") && !self.groups.contains_key("none");
+        let perm_within = if none { None } else { default_role(&self.perm_within, "perm_within", &mut errs) };
+        if let Some(u) = self.perm_unit.as_deref().filter(|u| *u != "item" && !self.groups.contains_key(*u)) {
+            errs.push(format!("perm_unit {u:?} is neither 'item' nor a role under [groups]"));
+        }
         let per_group =
             if task == Task::Retrieval { None } else { default_role(&self.per_group, "per_group", &mut errs) };
         let alpha = ov.alpha.or(self.alpha).unwrap_or(0.05);
@@ -266,6 +278,8 @@ impl Spec {
         let n_perm = ov.n_perm.or(self.n_perm).unwrap_or(1000);
         if n_perm == 0 || n_perm > MAX_PERM {
             errs.push(format!("n_perm {n_perm}: must be 1..={MAX_PERM}"));
+        } else {
+            errs.extend(too_few_draws("n_perm", n_perm, alpha));
         }
         let seed = ov.seed.or(self.seed).unwrap_or(0);
         let distinct_warn = ov.distinct_warn.or(self.distinct_warn).unwrap_or(0.10);
@@ -368,6 +382,7 @@ impl Spec {
         }
         out.insert("no_text".into(), json!(ov.no_text || self.no_text == Some(true)));
         out.insert("perm_within".into(), json!(perm_within));
+        out.insert("perm_unit".into(), json!(self.perm_unit));
         out.insert("per_group".into(), json!(per_group));
         out.insert("aggregate".into(), json!({"per_fold": per_fold, "by": agg_by}));
         out.insert("columns".into(), cols.clone());
@@ -395,7 +410,8 @@ impl Spec {
                 };
                 let mut pred_cols = vec![colname("id")];
                 pred_cols.extend(value_cols.iter().cloned());
-                for r in [&perm_within, &per_group, &agg_by].into_iter().flatten() {
+                let perm_unit = self.perm_unit.clone().filter(|u| u != "item");
+                for r in [&perm_within, &perm_unit, &per_group, &agg_by].into_iter().flatten() {
                     pred_cols.extend(group_col(r));
                 }
                 if per_fold || f.split_from_folds {
@@ -495,6 +511,8 @@ impl Spec {
                 let n_refit = ov.n_refit.or(m.n_refit).unwrap_or(100);
                 if n_refit > 10_000 {
                     errs.push("model.n_refit: at most 10000".into());
+                } else if n_refit > 0 {
+                    errs.extend(too_few_draws("model.n_refit", n_refit, alpha));
                 }
                 if let Some(w) = &m.fit_within {
                     if !self.groups.contains_key(w) {
@@ -526,6 +544,13 @@ impl Spec {
         }
         Ok(Value::Object(out))
     }
+}
+
+/// The smallest p-value `n` random draws can give is 1 / (n + 1): with too few, no decoder could pass.
+fn too_few_draws(key: &str, n: u32, alpha: f64) -> Option<String> {
+    ((f64::from(n) + 1.0) * alpha <= 1.0).then(|| {
+        format!("{key} {n}: the smallest p-value it can give is 1/{}, not below alpha {alpha}", u64::from(n) + 1)
+    })
 }
 
 fn report(errs: Vec<String>) -> String {
@@ -584,11 +609,49 @@ noise = "n.csv"
         assert_eq!(v["no_text"], false);
         let no_text = Overrides { no_text: true, ..Default::default() };
         assert_eq!(s.normalise(d.path(), &no_text).unwrap()["no_text"], true, "--no-text");
-        let ov = Overrides { n_perm: Some(7), seed: Some(3), alpha: Some(0.01), ..Default::default() };
+        let ov = Overrides { n_perm: Some(199), seed: Some(3), alpha: Some(0.01), ..Default::default() };
         let v = s.normalise(d.path(), &ov).unwrap();
-        assert_eq!((v["n_perm"].as_u64(), v["seed"].as_u64(), v["alpha"].as_f64()), (Some(7), Some(3), Some(0.01)));
+        assert_eq!((v["n_perm"].as_u64(), v["seed"].as_u64(), v["alpha"].as_f64()), (Some(199), Some(3), Some(0.01)));
         let ov = Overrides { n_refit: Some(5), ..Default::default() };
         assert!(format!("{:#}", s.normalise(d.path(), &ov).unwrap_err()).contains("--n-refit applies to model mode"));
+    }
+
+    /// What is permuted, and with how many draws: a unit that is no role, and a number of draws whose smallest p-value
+    /// is not below alpha, are errors before anything runs.
+    #[test]
+    fn the_permutation_keys_are_checked() {
+        let d = dir_with(&[("p.csv", PRED), ("d.npz", "x")]);
+        let head = "label = 'x'\ntask = 'classification'\nmetric = 'balanced_accuracy'\nheld_out_unit = 'trial'\n";
+        let groups = "[groups]\ntrial = 'trial'\nparticipant = 'subject'\n";
+        let files = "[files]\npredictions = 'p.csv'\n";
+        let norm = |keys: &str, rest: &str, ov: &Overrides| {
+            spec(&format!("{head}{keys}{groups}{rest}")).normalise(d.path(), ov).map_err(|e| format!("{e:#}"))
+        };
+        let v = norm("", files, &Overrides::default()).unwrap();
+        assert_eq!((&v["perm_unit"], &v["perm_within"]), (&Value::Null, &json!("participant")));
+        let v = norm("perm_unit = 'trial'\nperm_within = 'none'\n", files, &Overrides::default()).unwrap();
+        assert_eq!((&v["perm_unit"], &v["perm_within"]), (&json!("trial"), &Value::Null));
+        assert_eq!(norm("perm_unit = 'item'\n", files, &Overrides::default()).unwrap()["perm_unit"], "item");
+        let e = norm("perm_unit = 'block'\n", files, &Overrides::default()).unwrap_err();
+        assert!(e.contains("perm_unit \"block\" is neither 'item' nor a role"), "{e}");
+        // 1 / (19 + 1) is not below 0.05, so no decoder could pass; 1 / (20 + 1) is
+        let draws = |n| Overrides { n_perm: Some(n), ..Default::default() };
+        let e = norm("", files, &draws(19)).unwrap_err();
+        assert!(e.contains("n_perm 19: the smallest p-value it can give is 1/20, not below alpha 0.05"), "{e}");
+        assert!(norm("", files, &draws(20)).is_ok());
+        let model = "[model]\nentry = 'synaptext.audit_models:logreg'\ndata = 'd.npz'\n";
+        let refits = |n| Overrides { n_refit: Some(n), ..Default::default() };
+        assert!(norm("", model, &refits(5)).unwrap_err().contains("model.n_refit 5: the smallest p-value"));
+        assert!(norm("", model, &refits(0)).is_ok(), "0 skips the refit null");
+    }
+
+    /// A UTF-8 file with a byte-order mark, as Excel saves CSV: its first column is found under its own name.
+    #[test]
+    fn a_byte_order_mark_is_not_part_of_the_first_column() {
+        let d = dir_with(&[("p.csv", "\u{feff}id,y\n1,a\n"), ("p.jsonl", "\u{feff}{\"id\": 1, \"y\": 2}\n")]);
+        for f in ["p.csv", "p.jsonl"] {
+            assert_eq!(header(&d.path().join(f)).unwrap(), BTreeSet::from(["id".to_string(), "y".to_string()]), "{f}");
+        }
     }
 
     #[test]

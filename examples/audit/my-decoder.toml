@@ -16,7 +16,7 @@ held_out_unit = "trial"           # never in both train and test of a fold: a ro
 dataset = "your dataset, its release and version"   # free text, copied into the record
 
 [groups]                          # role = the column that holds it in data/preds.csv and data/split.csv
-trial = "trial"                   # the trial each row (a window, an epoch) comes from
+trial = "trial"                   # the trial each row (a window, an epoch) comes from; its rows are tested as one
 participant = "participant"
 
 [files]

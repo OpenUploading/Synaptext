@@ -11,8 +11,9 @@ What runs, all on the same folds:
   shuffled_input   trained on real data; each test item is given another test item's input from the same fold (a
                    derangement: no item keeps its own). Opt-in ([model] controls); a fold with one test item cannot
                    be shuffled, and the control is then skipped
-  refit null       labels permuted over all items (within perm_within groups), then the whole CV refitted and scored
-                   on the permuted labels: the null of the leakage audit's H1.1 (synaptext/protocols.py evaluate)
+  refit null       labels permuted between whole units (audit.units_of: a trial's windows keep one label) within the
+                   perm_within groups, then the whole CV refitted and scored on the permuted labels: the null of the
+                   leakage audit's H1.1 (synaptext/protocols.py evaluate)
   grouped          when the user gives their own folds: the real data again on folds grouped by the held-out unit, so
                    the record shows how much the user's split inflates the score (H2)
 
@@ -46,7 +47,7 @@ from pathlib import Path
 import numpy as np
 
 from .audit import (AuditError, Aggregation, Metric, _natural, _pvalue, _rng, _summary, _text, _value, audit_spec_files,
-                    sha256)
+                    chance_corrected, each_unit_once, few_ways, sha256, too_few, units_of)
 
 CONTROLS = ("noise", "zero", "peripheral_only")  # the default set; shuffled_input is opt-in
 SPLIT_POINTS = 2.0  # the user's split scoring this many points above grouped folds is warned about
@@ -215,8 +216,11 @@ def run_cv(call, X, y, folds, seed, control=None, peripheral=None, labels=None):
         elif control == "shuffled_input":
             Xte = Xte[derangement(len(te), _rng(seed, 13, k))]
         out = np.asarray(call(Xtr, y[tr], Xte, seed))
-        if out.shape[:1] != (len(te),):
-            raise AuditError(f"fit_predict returned {out.shape[:1]} predictions for {len(te)} test rows (fold {k})")
+        if out.shape != (len(te),):
+            raise AuditError(f"fit_predict returned an array of shape {out.shape} for {len(te)} test rows (fold {k}): it must "
+                             "return one label per row, not probabilities or one-hot rows")
+        if out.dtype.kind == "f" and y.dtype.kind in "iu" and np.isfinite(out).all() and (out == np.rint(out)).all():
+            out = out.astype(np.int64)  # 1.0 is the label 1: labels are compared as text
         pred[te] = [_text(v) for v in out]
         fold_of[te] = labels[k] if labels else str(k)
     return pred, fold_of
@@ -231,16 +235,6 @@ def derangement(n, rng):
     out = np.empty(n, dtype=int)
     out[order] = np.roll(order, -1)
     return out
-
-
-def _permute(y, within, rng):
-    yp = y.copy()
-    if within is None:
-        return yp[rng.permutation(len(y))]
-    for g in np.unique(within):
-        m = np.where(within == g)[0]
-        yp[m] = y[rng.permutation(m)]
-    return yp
 
 
 def _write(path, header, cols):
@@ -320,8 +314,9 @@ def audit_model(fit_predict, X, y, groups, spec, raw_dir, folds_given=None, entr
         try:
             cp, _ = run_cv(call, X, y, folds, seed, control=c, peripheral=peripheral, labels=labels)
         except Exception as e:  # e.g. a covariance decoder cannot take all-zero input
-            extra_checks.append({"id": f"control_{c}", "status": "skipped", "required": False,
-                                 "reason": f"fit_predict raised on this control: {type(e).__name__}: {e}"})
+            extra_checks.append({"id": f"control_{c}", "status": "skipped", "required": True,
+                                 "reason": f"fit_predict raised on this control: {type(e).__name__}: {e}. If the decoder "
+                                           f"cannot take such input, leave {c} out of [model] controls"})
             continue
         fits += len(folds)
         ctrl_files[c] = _write(raw / "controls" / f"{c}.csv", ["id", "y_pred"], [ids, cp])
@@ -347,33 +342,52 @@ def audit_model(fit_predict, X, y, groups, spec, raw_dir, folds_given=None, entr
 
         def per_group(t, pp):
             return {gv: _value(metric, t[mk], pp[mk], one_seed[mk], c)[0] for gv, (mk, c) in parts.items()}
-        return score, per_group
+        return score, per_group, cells
 
-    score, per_group_score = scorer(fold_of)
+    score, per_group_score, cells = scorer(fold_of)
     real_value = score(ys, pred)
     refit = None
-    if n_refit:
-        print(f"[audit] refit null, {n_refit} permutations x {len(folds)} folds", flush=True)
-        within = groups.get(spec.get("perm_within")) if spec.get("perm_within") else None
-        rng, vals, gvals = _rng(seed, 12), [], []
-        for i in range(n_refit):
-            yp = _permute(y, within, rng)
-            pp, _ = run_cv(call, X, yp, folds, seed + 1 + i, labels=labels)
-            ypt = np.array([_text(v) for v in yp], dtype=object)
-            vals.append(score(ypt, pp))
-            gvals.append(per_group_score(ypt, pp))
-        fits += n_refit * len(folds)
-        pv = _pvalue(vals, real_value, metric)
-        refit = {"kind": "refit", "within": spec.get("perm_within"), "n_perm": n_refit, **_summary(vals), "p": pv,
-                 "values": vals}
+    within = groups.get(spec.get("perm_within")) if spec.get("perm_within") else None
+    units = units_of(spec, groups, ys, ids, within)
+    unit = min(units, key=lambda u: u.arrangements())
+    ways = unit.arrangements()
+    if n_refit and too_few(ways, float(spec["alpha"])):
+        extra_checks.append({"id": "refit_null", "status": "skipped", "required": True,
+                             "reason": few_ways(unit, spec.get("perm_within"), ways, float(spec["alpha"]))})
+    elif n_refit:
+        rng, nulls = _rng(seed, 12), []
+        for u in units:
+            print(f"[audit] refit null, {n_refit} permutations of {u.words()} x {len(folds)} folds", flush=True)
+            vals, gvals = [], []
+            once = each_unit_once(metric, u, one_seed)
+            # the overall score, the one with each unit counted once (else the same), then the score of each group
+            both = chance_corrected(lambda a, b: np.array([score(a, b), (once or score)(a, b),
+                                                           *per_group_score(a, b).values()]), u, rng, ys, pred, cells)
+            vals_once = []
+            for i in range(n_refit):
+                yp = y[u.draw(rng)]
+                pp, _ = run_cv(call, X, yp, folds, seed + 1 + i, labels=labels)
+                ypt = np.array([_text(v) for v in yp], dtype=object)
+                v, v_once, *g = both(ypt, pp).tolist()
+                vals.append(v)
+                vals_once.append(v_once)
+                gvals.append(g)
+            p_once = _pvalue(vals_once, once(ys, pred), metric) if once else None
+            nulls.append((max(_pvalue(vals, real_value, metric), p_once or 0), vals, gvals, u, p_once))
+        fits += len(units) * n_refit * len(folds)
+        pv, vals, gvals, unit, p_once = max(nulls, key=lambda x: x[0])
+        note = "" if p_once is None else f" (with each {unit.role} counted once: {p_once:.3g}; the larger p counts)"
+        refit = {"kind": "refit", "unit": unit.role, "n_units": unit.n, "within": spec.get("perm_within"),
+                 "n_perm": n_refit, "chance_corrected": not unit.settled(cells), **_summary(vals), "p": pv,
+                 "p_each_unit_once": p_once, "values": vals}
         if gvals and gvals[0]:
             real_g = per_group_score(ys, pred)
-            refit["per_group"] = {g: {"value": real_g[g], "mean": float(np.mean([d[g] for d in gvals])),
-                                      "p": _pvalue([d[g] for d in gvals], real_g[g], metric)} for g in gvals[0]}
+            refit["per_group"] = {g: {"value": v, "mean": float(np.mean(null)), "p": _pvalue(null, v, metric)}
+                                  for (g, v), null in zip(real_g.items(), zip(*gvals))}
         extra_checks.append({"id": "refit_null", "status": "pass" if pv < float(spec["alpha"]) else "fail",
                              "required": True,
                              "reason": f"{metric.name} {real_value:.4f} vs refit null mean {np.mean(vals):.4f} "
-                                       f"({n_refit} refits on permuted labels); p = {pv:.3g}"})
+                                       f"({n_refit} refits on permuted labels); p = {pv:.3g}{note}"})
 
     comparison = None
     if given is not None:

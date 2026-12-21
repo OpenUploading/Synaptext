@@ -61,7 +61,7 @@ def test_controls_change_only_the_input_they_should():
     got.clear()
     M.run_cv(spy, X, y, folds, 0, control="peripheral_only", peripheral=[4, 5])
     assert all(tr.shape[1] == 2 and np.array_equal(tr, X[f[0]][:, [4, 5]]) for (tr, _), f in zip(got, folds))
-    with pytest.raises(A.AuditError, match="predictions for"):
+    with pytest.raises(A.AuditError, match="one label per row"):
         M.run_cv(lambda a, b, c, seed: [0], X, y, folds, 0)
 
 
@@ -94,7 +94,7 @@ def test_model_mode_runs_shuffled_input_when_asked(tmp_path):
     X[:, 0] += 2 * y[:, None]  # the class is in the input: the real input beats another item's
     s = A.with_defaults({"label": "s", "task": "classification", "metric": "accuracy", "held_out_unit": "trial",
                          "n_perm": 99, "groups": {"trial": "trial"},
-                         "model": {"controls": ["shuffled_input"], "n_refit": 5, "n_folds": 4}})
+                         "model": {"controls": ["shuffled_input"], "n_refit": 20, "n_folds": 4}})
     rec = M.audit_model(M.logreg, X, y, {"trial": np.arange(n)}, s, tmp_path / "raw")
     c = next(c for c in rec["checks"] if c["id"] == "control_shuffled_input")
     assert c["status"] == "pass" and "another item's input" in c["reason"], c
@@ -170,9 +170,10 @@ def test_examples_reach_their_expected_verdicts(examples, name, tmp_path):
     if name == "planted_leak":  # the noise control scores like the real input, beyond the permutation null
         noise = rec["summary"]["controls"]["noise"]
         assert noise["beyond_null"] and abs(noise["real_minus_control"]) < 0.05
-        assert "beyond the null" in next(c["reason"] for c in rec["checks"] if c["id"] == "control_noise")
+        assert "beyond its own pairing null" in next(c["reason"] for c in rec["checks"] if c["id"] == "control_noise")
     if rec["mode"] == "model":
-        assert rec["thresholds"]["n_refit"] == rec["model"]["refit_null"]["n_perm"]
+        refit = rec["model"]["refit_null"]
+        assert rec["thresholds"]["n_refit"] == refit["n_perm"] and refit["p"] >= (refit["p_each_unit_once"] or 0)
 
 
 # ----------------------------------------------------------------------------- within-group fits, feature cache

@@ -55,9 +55,9 @@ $ synaptext audit --example planted_leak
 audit example-planted-leak (files mode, classification): FLAGGED
   balanced_accuracy 0.8333 on 240 test items, held-out unit trial
   FAIL  split_leakage     237 of 240 test rows share their trial with the training set of the same fold (5 of 5 folds)
-  ok    permutation_null  balanced_accuracy 0.8333 vs pairing null mean 0.2507 (q95 0.3000, 1000 permutations within participant); p = 0.000999
+  ok    permutation_null  balanced_accuracy 0.8333 vs pairing null mean 0.2506 (q95 0.3250, 1000 permutations of 80 trials within participant); p = 0.000999
   ok    per_group         2 of 2 participant groups have p < 0.05 on their own
-  FAIL  control_noise     real 0.8333 vs noise input 0.8333: real does not beat it (paired swap test p = 0.606); the control itself is beyond the null's 95% range: the decoder scores without neural signal
+  FAIL  control_noise     real 0.8333 vs noise input 0.8333: real does not beat it (paired swap test p = 0.594); the control itself is beyond its own pairing null (p = 0.000999): the decoder scores without neural signal
   record: ~/.synaptext/audit/example-planted-leak/<run_id>.json
 example planted_leak: flagged (split_leakage, control_noise), the result it was built to give
 
@@ -65,7 +65,7 @@ $ synaptext audit --example honest
 audit example-honest (model mode, classification): PASS
   balanced_accuracy 1.0000 on 160 test items, held-out unit trial
   ok    split_leakage            no trial is in both train and test of a fold (5 folds)
-  ok    permutation_null         balanced_accuracy 1.0000 vs pairing null mean 0.5000 (q95 0.5625, 1000 permutations within participant); p = 0.000999
+  ok    permutation_null         balanced_accuracy 1.0000 vs pairing null mean 0.5000 (q95 0.5625, 1000 permutations of 160 trials within participant); p = 0.000999
   ok    per_group                2 of 2 participant groups have p < 0.05 on their own
   ok    control_noise            real 1.0000 vs noise input 0.5000: real beats it (paired swap test p = 0.000999)
   ok    control_zero             real 1.0000 vs all-zero input 0.5000: real beats it (paired swap test p = 0.000999)
@@ -106,7 +106,8 @@ seed = 0                        # optional; --seed
 distinct_warn = 0.10            # generation only, optional, default 0.10; --distinct-warn
 same_output_max = 0.5           # generation only, optional, default 0.5: see "Generated text"
 no_text = false                 # optional; true or --no-text: a metrics-only record (see "Output")
-perm_within = "participant"     # optional; default "participant" if that role exists, else none (global)
+perm_within = "participant"     # optional; default "participant" if that role exists; "none" permutes over all of them
+perm_unit = "trial"             # optional: the rows that move as one: a role, or "item"; default: see "What is permuted"
 per_group = "participant"       # optional; default "participant" if that role exists
 
 [groups]                        # role = column name in the files (file mode) or array name in the .npz (model mode)
@@ -145,8 +146,8 @@ lm_only = "preds_lm.csv"        # the language model alone (evaluation rule 7)
 peripheral_only = "preds_eog.csv"  # trained and tested on EOG/EMG channels alone (rule 4)
 ```
 
-- **Predictions:** one row per test item, with `id`, `y_true` and `y_pred`. Optional columns are `fold`, `seed` (several seeds of the same items) and the grouping columns. Labels are compared as text: `1` and `"1"` are the same label, `1` and `1.0` are not. For retrieval, give `rank` (the 1-based rank of the true candidate) instead of `y_pred`, and add `[retrieval] candidates = K` and `top_k = k`.
-- **Split:** `id`, `fold`, `role` (`train` or `test`) and the grouping columns, for every item in every fold. Without a split, the leakage check cannot run and the verdict is `incomplete`. `split_from_folds` derives the split from the predictions' `fold` column. Use it only when the folds cover every item: an item that was only ever used for training is invisible to it.
+- **Predictions:** one row per test item, with `id`, `y_true` and `y_pred`. Optional columns are `fold`, `seed` (several seeds of the same items) and the grouping columns. Labels are compared as text: `1` and `"1"` are the same label, `1` and `1.0` are not. Predictions that share no label with `y_true` are an error, not a score of zero. A classification row without a prediction counts as wrong, and `missing_predictions` counts such rows. For retrieval, give `rank` (the 1-based rank of the true candidate, a whole number) instead of `y_pred`, and add `[retrieval] candidates = K` and `top_k = k`; `y_true` is then optional and names the true candidate. Files are UTF-8, and every row has the header's number of cells.
+- **Split:** `id`, `fold`, `role` (`train` or `test`) and the grouping columns, for every item in every fold. Without a split, the leakage check cannot run and the audit is `incomplete`. `split_from_folds` derives the split from the predictions' `fold` column. Use it only when the folds cover every item: an item that was only ever used for training is invisible to it. When seeds have folds of their own, each seed's folds are checked.
 - **Controls** are matched to the predictions by `(seed, id)`. A control file without a `seed` column is used for every seed.
 
 [`examples/audit/my-decoder.toml`](../examples/audit/my-decoder.toml) is a commented file-mode spec to copy: a
@@ -202,7 +203,7 @@ gpus = 1                              # optional: GPUs fit_predict needs (defaul
 gpu_mem_mib = 16000                   # optional, with gpus: expected peak per card in MiB
 ```
 
-The contract is `fit_predict(X_train, y_train, X_test, *, seed) -> one prediction per test row`. The `seed` keyword is passed only if the function accepts it. The function never sees test labels, so teacher forcing cannot happen through this interface.
+The contract is `fit_predict(X_train, y_train, X_test, *, seed) -> one prediction per test row`: a label, not a row of probabilities. The `seed` keyword is passed only if the function accepts it. A control on which the function raises leaves the outcome `incomplete`; if the decoder cannot take such input, leave that control out of `controls`. The function never sees test labels, so teacher forcing cannot happen through this interface.
 
 **GPUs.** By default fit_predict sees no GPU (`CUDA_VISIBLE_DEVICES` is empty), as a CPU job of `synaptext run` does. The built-in reference decoders (`logreg`, `riemann_lr`) are small linear fits and need none. A spec whose fit needs cards asks for them with `[model] gpus` (and `gpu_mem_mib`, its expected peak per card), and the command names them: `synaptext audit spec.toml --gpu 3`. Each card then passes the same gates as `synaptext run`'s, from the machine's profile (`pipeline/bench.toml` on a bench site, the local profile elsewhere): it is approved, no running bench job holds it, and it is idle or not full (`gpu.share`: enough free memory for `gpu_mem_mib` plus headroom, utilization under the limit). The gates print on stderr; one that fails refuses the audit before anything runs. A taken card is noted in the profile's reservations file and noted again when the audit ends. fit_predict sees only the granted cards (`CUDA_VISIBLE_DEVICES`, in nvidia-smi's order) and `SYNAPTEXT_GPU_MEM_MIB`, which `synaptext.gpu.cap_memory()` reads to cap the process on a shared card. The audit runs in the foreground and is not a registered job: `synaptext status` does not list it.
 
@@ -214,7 +215,7 @@ What runs, all on the same folds:
 | noise | the data | Gaussian noise with the training rows' per-feature mean and SD |
 | zero | the data | zeros of the same shape |
 | peripheral_only | the named channels only | the named channels only |
-| refit null (`n_refit` times) | labels permuted over all items (within `perm_within`), the whole cross-validation refitted | the same permuted labels: the null of the survey's leakage audit |
+| refit null (`n_refit` times) | labels permuted (see "What is permuted"), the whole cross-validation refitted | the same permuted labels: the null of the survey's leakage audit |
 | grouped (only with `user_folds`) | the data, on folds grouped by `held_out_unit` | — : shows how much your split inflates the score |
 
 Folds are your own (`user_folds`) if you give them; otherwise they are grouped by the held-out unit. Classification uses `StratifiedGroupKFoldFixed` from `synaptext/protocols.py`. When the unit is `item`, the folds are stratified trial folds. Generation deals the groups into folds at random. When there are fewer groups than folds, each group is its own fold. The run writes the predictions, the split and each control as files under `<out>/audit/<label>/<run_id>/`, then audits them.
@@ -230,22 +231,50 @@ The built-in reference decoders let you audit a dataset that is not ours:
 
 | Check | Pass when | Required |
 |---|---|---|
-| `split_leakage` | no test item shares its held-out unit with that fold's training set (overlap in the other grouping columns is listed, not failed) | yes |
-| `sentence_overlap` | generation: no target text is in both train and test of a fold (rule 5); otherwise `warn` | advisory |
-| `permutation_null` | the score beats re-pairing `y_true` with `y_pred` at random (`n_perm` times, within `perm_within`), p < alpha. The record shows nominal chance next to the null mean, and notes a gap of more than 2 points | yes (not retrieval) |
+| `split_leakage` | no test item shares its held-out unit with that fold's training set (overlap in the other grouping columns is listed, not failed), and no predicted item is a training item of the split. A predicted item the split does not list, or a fold without training rows, leaves it unchecked (`skipped`) | yes |
+| `sentence_overlap` | generation: no target text is in both train and test of a fold (rule 5); otherwise `warn` (`skipped` when the split has no `y_true`) | advisory |
+| `permutation_null` | the score beats re-pairing `y_true` with `y_pred` at random (`n_perm` times; see "What is permuted"), p < alpha. The record shows nominal chance next to the null mean, and notes a gap of more than 2 points | yes (not retrieval) |
 | `refit_null` | model mode: the score beats `n_refit` refits on permuted labels, p < alpha | yes |
 | `per_group` | at least one participant is significant on their own; the count is reported | advisory |
-| `control_<name>` | the real predictions beat the control (noise, zero, shuffled_input, shuffled_train, lm_only, peripheral_only, or any name): paired swap test, p < alpha. Each draw swaps each item's real and control prediction with probability 1/2 and recomputes the metric difference, so the test works for corpus metrics (WER, BLEU, balanced accuracy). A control above the null's 95% range is called out: the decoder scores without neural signal | yes |
+| `control_<name>` | the real predictions beat the control (noise, zero, shuffled_input, shuffled_train, lm_only, peripheral_only, or any name): paired swap test, p < alpha. Each draw swaps each unit's real and control predictions with probability 1/2 and recomputes the metric difference, so the test works for corpus metrics (WER, BLEU, balanced accuracy). A control that beats its own pairing null is called out; for noise, zero and lm_only, the decoder then scores without neural signal | yes |
 | `input_controls` | generation: a noise or zero control is present (rule 5) | yes |
 | `distinct_outputs` | generation: at least 10% of predictions per seed are distinct (E2.3 found 1 to 4 distinct outputs) | advisory |
 | `decoding` | generation: `autoregressive` declared. `teacher_forcing` fails, stated as "scored with teacher forcing; the reference text is an input" (E2.2/E2.3); undeclared is a warning | yes for `teacher_forcing`, else advisory |
 | `same_output` | generation: for each input control (noise, zero, shuffled_input), at most `same_output_max` of the items get the same text as from the real input | yes |
-| `retrieval_chance` | retrieval: top-k hits beat top_k / candidates, one-sided binomial p < alpha (rule 6) | yes |
+| `retrieval_chance` | retrieval: top-k hits beat top_k / candidates, one-sided binomial p < alpha (rule 6); when a unit has several rows, a t-test over the units has to give p < alpha too. `skipped` when a hit in every row could not give p < alpha, or when chance is above 1/2 and the result depends on whether units are hits or misses as a whole | yes |
+| `missing_predictions` | classification: only there when rows have no prediction, with their number | advisory |
 | `split_comparison` | model mode with `user_folds`: your split's score is within 2 points of grouped folds | advisory |
 
 `split_leakage` and `sentence_overlap` count per fold, then sum over folds. In each fold, a test row counts when its value (held-out unit, other grouping column or target text) is among that fold's training rows. A row that is a test row in several folds counts once in each of them. The check also gives the folds with an overlap, the number of shared values and up to three of them (`examples`, left out by `--no-text`).
 
 The verdict is `pass` when every required check passes, `flagged` when a required check fails, and `incomplete` when a required check could not run for lack of input. The check's reason says what is missing.
+
+### What is permuted
+
+Rows are often not independent. The windows of one trial, the readers of one sentence and the seeds of one test set tend to be right or wrong together, so a test that treats every row as its own observation finds significance in a decoder at chance. The nulls and the paired tests therefore move whole units: every row of a unit, in every seed, takes its new label together, and swaps its real and control predictions together.
+
+| Task | The unit, unless `perm_unit` names one |
+|---|---|
+| classification | the held-out unit, when each has one label, and the `trial`, when that role is given; else the item |
+| generation | the reference text, case, spacing and punctuation aside: everyone who read a sentence |
+| retrieval | the true candidate, when the predictions have `y_true`, and the `trial`, when that role is given; else the item |
+
+- **Two units.** When one lies inside the other (each trial has one candidate), the larger one is the unit. When they cross (every trial has the same 50 words), each test is made with both, and the larger p counts.
+- **Within a participant.** Labels are exchanged between the units of one `perm_within` group, the participant by default. When participants share units (they read the same sentences), one exchange is made for all of them.
+- **A trial with several labels** takes all its labels from one other trial that has as many, and they change places in it together, by one step around their order. So a decoder that is right or wrong on whole trials gains nothing from a trial's many windows.
+- **Units that are not alike.** When trials differ in length, or some participants did not read some sentences, an exchange makes some labels more common than they are in `y_true`, and that alone changes the score of a decoder that always gives the commonest one. The same happens when the score is a mean over folds and the folds hold the classes in different shares. Each draw is then scored against its own chance level: the mean score of its labels against the outputs shuffled within each participant and seed. `summary.null.chance_corrected` says whether this was done.
+- **Units with different numbers of rows** (classification). When a few long trials carry one label, the score rests on these few. The pairing null, also per group, and the refit null are then tested a second time, on the pooled score with each unit counted once, and the larger p counts (`p_each_unit_once`). The refit null's p-values per group are made with the score alone.
+- **Ids.** A `trial` is told apart by its participant and session, because trials are often numbered anew in each. Number trials uniquely within them, also across runs and blocks. Any other id that occurs twice is one unit, unless its labels differ between participants.
+
+The reason of `permutation_null` states what moved, for example `1000 permutations of 80 trials within participant`, and the record has it in `thresholds` (`perm_unit`, `n_perm_units`; for two units, both names and the smaller number).
+
+If several rows come from one recording, give its column as `trial` under `[groups]`, or name the role in `perm_unit`: the audit cannot see it otherwise. The paired test keeps the trained models fixed, so it says nothing about the spread between trainings; the record has the gap of each seed and its SD.
+
+With few units, a permutation test may be unable to give p < alpha: four trials can be swapped in 16 ways, so p is at least 1/16, and labels that are the same in every trial of a participant cannot move at all. The check is then `skipped` and says so.
+
+The pairing null is still too lenient when a few rows carry much of the score. Two cases are known: a short fold or session with mostly one label, in a mean over folds or sessions, and generated text in which one reference text makes up much of the test set. In simulations of such designs, 11 to 22% of decoders at chance passed at alpha 0.05. Check the pooled score as well, or use a test set in which the texts repeat about equally often.
+
+A number of draws whose smallest p-value, 1 / (`n_perm` + 1), is not below alpha is an error in the spec.
 
 ### Which score: pooled or averaged
 
@@ -274,11 +303,13 @@ So the pairing null cannot stand in for a refit null, and a score below nominal 
 Metrics are corpus-level within each scored set (all predictions of a seed, or one fold, see above). Generated text is scored with `synaptext/unit_stats.py`, the definition this bench's reading-EEG scorers and `synaptext compare` use, so an audit's numbers and our records' are computed the same way: per-item statistics, summed over the scored set.
 - `bleu1`–`bleu4`: corpus BLEU on whitespace tokens with uniform weights and no smoothing (torchmetrics `BLEUScore`).
 - `wer`: total word edit distance over total reference words (jiwer); `cer`: the same on characters, spaces included.
-- `rouge1_f`: the mean ROUGE-1 F of the items (torchmetrics `rouge_score`, lower-cased, punctuation removed, no stemming).
+- `rouge1_f`: the mean ROUGE-1 F of the items (torchmetrics `rouge_score`, lower-cased, punctuation removed, no stemming). Its tokenizer keeps the letters a-z and digits only, so it is refused when most reference texts have none.
+
+BLEU and WER split text at spaces. For text written without them, such as Chinese or Japanese, use `cer`, or put spaces between the words first.
 
 None of them needs a package beyond numpy. `tests/test_compare_parity.py` holds them to torchmetrics and jiwer.
 
-`balanced_accuracy` is the mean recall over the classes present in `y_true`. P-values are (1 + #null at least as good) / (1 + n). For WER and CER, lower is better, and every comparison accounts for that.
+`balanced_accuracy` is the mean recall over the classes present in `y_true`. P-values are (1 + #null at least as good) / (1 + n), ties included. For WER and CER, lower is better, and every comparison accounts for that.
 
 ### Generated text
 
@@ -327,7 +358,7 @@ With `--json`, stdout carries exactly one JSON document and messages go to stder
 
 On an error the document is `{"command": "audit", "ok": false, "error": "...", "exit_code": 1, "verdict": null}`. Every document has `verdict`; it is null when no audit ran, as with `--dry-run`. Like every `--json` document, it also has `"schema_version": 2`. No prompt is ever shown.
 
-The record (`<out>/audit/<label>/<run_id>.json`) has the run-record envelope (`family` = "audit", `method` = label, `run_id`, `bench_commit`, `host`, `written_utc`, `environment`) plus `kind`, `audit_schema`, `mode`, `task`, `metric`, `higher_is_better`, `dataset`, `alpha`, `n_perm`, `seed`, `aggregate` (how the scores were averaged, see above), `thresholds` (every value the outcome depends on: alpha, n_perm, seed, perm_within, per_group, distinct_warn, same_output_max, n_refit, and the 2-point null-vs-chance and split-comparison notes), `held_out_unit`, `split_units`, `inputs` (paths and sha256), `n`, `chance` (nominal and pairing-null mean; in model mode also `refit_null_mean`), `summary` (real, null, and one entry per control: value, difference, swap p, seed SD; generation also `text_metrics`), `per_group`, `split_leakage`, `checks`, `verdict`. Model mode adds `model` (entry, folds, `fit_within`, fits, the refit null with per-group means, the split comparison, the data's sha256) and `raw_dir`. Audit records never go into this repository's `results/`: they are not our measured values, and `synaptext report` and `synaptext dashboard` do not read them.
+The record (`<out>/audit/<label>/<run_id>.json`) has the run-record envelope (`family` = "audit", `method` = label, `run_id`, `bench_commit`, `host`, `written_utc`, `environment`) plus `kind`, `audit_schema`, `mode`, `task`, `metric`, `higher_is_better`, `dataset`, `alpha`, `n_perm`, `seed`, `aggregate` (how the scores were averaged, see above), `thresholds` (every value the outcome depends on: alpha, n_perm, seed, perm_within, perm_unit and the number of its units, per_group, distinct_warn, same_output_max, n_refit, and the 2-point null-vs-chance and split-comparison notes), `held_out_unit`, `split_units`, `inputs` (paths and sha256), `n`, `chance` (nominal and pairing-null mean; in model mode also `refit_null_mean`), `summary` (real, null, and one entry per control: value, difference, swap p, seed SD; generation also `text_metrics`), `per_group`, `split_leakage`, `checks`, `verdict`. Model mode adds `model` (entry, folds, `fit_within`, fits, the refit null with per-group means, the split comparison, the data's sha256) and `raw_dir`. Audit records never go into this repository's `results/`: they are not our measured values, and `synaptext report` and `synaptext dashboard` do not read them.
 
 `<out>` is `--out`, else the workspace: `$SYNAPTEXT_ROOT` when it is set, else `~/.synaptext` (the toolkit's default).
 
@@ -370,22 +401,27 @@ The first audit of a released method's outputs is in [`docs/audits/`](audits/). 
 **How it ran.**
 - The pipeline `audit_e25` ([`pipeline/pipelines/audit_e25.toml`](../pipeline/pipelines/audit_e25.toml)) ran it on one GPU node of the project's cluster.
 - It matched each decoded line to its test unit: the upstream loader's order, each reference line a prefix of its unit's label, and the shuffled pass's pairs in the same order. All 24 files matched all 1068 units.
-- It then ran `synaptext audit --no-text`: metric `bleu1`, pooled over the predictions of each seed, `n_perm = 1000`, alpha 0.05, permutations within participant.
+- It then ran `synaptext audit --no-text`: metric `bleu1`, pooled over the predictions of each seed, `n_perm = 1000`, alpha 0.05. The unit of the nulls and the paired tests is the reference text ("What is permuted", above): 99 sentences, each moved once for all its readers and seeds.
 - The inputs never left the node. The records passed `synaptext.text_free` there before they were printed into the job log, and `tests/test_text_free.py` holds the committed records and exports to the same check.
 - The BLEU-1 values in the records match E2.5's own record for the same files to four digits.
 
 | Check | Autoregressive | Teacher forcing |
 |---|---|---|
 | `split_leakage` (sentence) | `fail`: 27 of 1068 test rows have a sentence that is also a training unit's label (3 sentences) | `fail`: the same 27 rows |
-| `permutation_null` | `pass`: 0.0887 against a null mean of 0.0878 (q95 0.0882), p = 0.001 | `pass`: 0.2424 against 0.0868 (q95 0.0884), p = 0.001 |
+| `sentence_overlap` (advisory) | `skipped`: the split file holds no texts; `split_leakage` compares the sentences by their hash | `skipped`, the same |
+| `permutation_null` | `pass`: 0.0887 against a null mean of 0.0877 (q95 0.0882), p = 0.002 | `pass`: 0.2424 against 0.0866 (q95 0.0955), p = 0.001 |
 | `per_group` | `pass`: 4 of 12 participants with p < 0.05 | `pass`: 12 of 12 |
-| `control_noise` | `fail`: noise input 0.0948, paired swap p = 1 | `fail`: noise input 0.2455, p = 1 |
-| `control_shuffled_input` | `pass`: 0.0874, p = 0.010 | `pass`: 0.2413, p = 0.001 |
-| `control_zero` | `pass`: 0.0815, p = 0.001 | `pass`: 0.2400, p = 0.001 |
+| `control_noise` | `fail`: noise input 0.0948, paired swap p = 1 | `fail`: noise input 0.2455, p = 0.965 |
+| `control_shuffled_input` | `pass`: 0.0874, p = 0.029 | `pass`: 0.2413, p = 0.038 |
+| `control_zero` | `pass`: 0.0815, p = 0.001 | `pass`: 0.2400, p = 0.036 |
 | `same_output` (at most 50%) | `fail`: same text as with the real input for 1883 (noise), 2058 (zero) and 2070 (shuffled) of 3204 rows | `pass`: 887, 1251 and 1496 of 3204 |
 | `distinct_outputs` (advisory) | `warn`: 1 to 13 distinct texts per seed for 1068 items | `pass`: 157 to 674 |
 | `decoding` | `pass` | `fail`: teacher forcing |
 | Outcome | flagged | flagged |
+
+This is the audit of 2026-12-21. An earlier one, of 2026-12-11, read the same outputs and moved each row on its own, so a sentence counted once for each of its up to 12 readers. Every score is the same in both, and so is the outcome of every check that both have. These p-values changed: for the autoregressive outputs, the permutation null (0.001 to 0.002) and shuffled input (0.010 to 0.029); with teacher forcing, shuffled input (0.001 to 0.038), zero input (0.001 to 0.036) and noise input (1 to 0.965).
+
+The autoregressive outputs match their own sentences a little better than random pairing gives, by 0.001 BLEU-1. That is no sign of decoding from EEG: noise input scores higher (0.0948), and most outputs are the same text with and without the recording.
 
 Each record's `summary.text_metrics` also gives BLEU-2 to BLEU-4, ROUGE-1 F and WER for the real input and each control.
 
@@ -416,7 +452,7 @@ BLEU-1 is the mean over 3 seeds ± seed SD. Each change is the mean ± SD of the
 Real input stays below noise input in every row set, in both modes. Notes: [`families/reading_eeg/SPEC.md`](../families/reading_eeg/SPEC.md) §4.1.
 
 The files, under `docs/audits/<label>/`, are not in `results/`:
-- the records: `e25-wang-bart-ar/20261211T102752Z-audit.json` and `e25-wang-bart-tf/20261211T102815Z-audit.json`;
+- the records: `e25-wang-bart-ar/20261221T074346Z-audit.json` and `e25-wang-bart-tf/20261221T074436Z-audit.json`;
 - next to each record, its `synaptext audit --record … --export markdown`.
 
 To run it again, run the pipeline `audit_e25` on a machine that holds E2.5's outputs and the ZuCo 1.0 data.

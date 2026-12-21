@@ -99,17 +99,22 @@ result
 audit kfold-windows (model mode, classification): FLAGGED
   balanced_accuracy 0.9875 on 240 test items, held-out unit trial
   FAIL  split_leakage     236 of 240 test rows share their trial with the training set of the same fold (5 of 5 folds)
-  ok    permutation_null  balanced_accuracy 0.9875 vs pairing null mean 0.5014 (q95 0.5542, 1000 permutations); p = 0.000999
+  ok    permutation_null  balanced_accuracy 0.9875 vs pairing null mean 0.4988 (q95 0.6042, 1000 permutations of 60 trials); p = 0.000999
   ok    control_noise     real 0.9875 vs noise input 0.4875: real beats it (paired swap test p = 0.000999)
   ok    control_zero      real 0.9875 vs all-zero input 0.5167: real beats it (paired swap test p = 0.000999)
-  ok    refit_null        balanced_accuracy 0.9875 vs refit null mean 0.4970 (50 refits on permuted labels); p = 0.0196
+  ok    refit_null        balanced_accuracy 0.9875 vs refit null mean 0.8727 (50 refits on permuted labels); p = 0.0196
   warn  split_comparison  the user's split gives 0.9875, folds grouped by trial give 0.9417 (+4.58 points) (advisory)
   record: audits/audit/kfold-windows/<run_id>.json
 ```
 
 The audit ran your decoder on your folds, under noise and all-zero input, on 50 label permutations, and on folds
 grouped by trial. `split_leakage` fails: test rows share their trial with the training set. `split_comparison`, an
-advisory warning, shows what the shared trials add to the score. The result is plain Python:
+advisory warning, shows what the shared trials add to the score.
+
+`refit_null` shows the leak too. Its labels are permuted by trial, so they say nothing about the signal. The mean score
+is still 0.87 and not 0.5, because the decoder finds a test window's label in the training windows of the same trial.
+
+The result is plain Python:
 
 ```python
 result.outcome, result.failed
@@ -132,10 +137,10 @@ grouped
 audit grouped-by-trial (model mode, classification): PASS
   balanced_accuracy 0.9417 on 240 test items, held-out unit trial
   ok    split_leakage     no trial is in both train and test of a fold (5 folds)
-  ok    permutation_null  balanced_accuracy 0.9417 vs pairing null mean 0.5013 (q95 0.5583, 1000 permutations); p = 0.000999
+  ok    permutation_null  balanced_accuracy 0.9417 vs pairing null mean 0.4992 (q95 0.6000, 1000 permutations of 60 trials); p = 0.000999
   ok    control_noise     real 0.9417 vs noise input 0.5292: real beats it (paired swap test p = 0.000999)
   ok    control_zero      real 0.9417 vs all-zero input 0.5000: real beats it (paired swap test p = 0.000999)
-  ok    refit_null        balanced_accuracy 0.9417 vs refit null mean 0.4931 (50 refits on permuted labels); p = 0.0196
+  ok    refit_null        balanced_accuracy 0.9417 vs refit null mean 0.4928 (50 refits on permuted labels); p = 0.0196
   record: audits/audit/grouped-by-trial/<run_id>.json
 ```
 
@@ -164,7 +169,7 @@ audit_files(pd.DataFrame(rows), split_from_folds=True, label="my-own-cv", out="a
 audit my-own-cv (files mode, classification): PASS
   balanced_accuracy 0.9417 on 240 test items, held-out unit trial
   ok    split_leakage     no trial is in both train and test of a fold (5 folds)
-  ok    permutation_null  balanced_accuracy 0.9417 vs pairing null mean 0.4989 (q95 0.5583, 1000 permutations); p = 0.000999
+  ok    permutation_null  balanced_accuracy 0.9417 vs pairing null mean 0.4981 (q95 0.5917, 1000 permutations of 60 trials); p = 0.000999
   record: audits/audit/my-own-cv/<run_id>.json
 ```
 
@@ -224,7 +229,7 @@ print(result.to_latex())   # the table, the paragraph, and the BibTeX entry in %
 
 `audit_files(predictions, ...)` takes `split`, `split_from_folds`, `controls` (`{name: table}`), `groups`
 (`{role: column}`, or a list of columns; default: the columns named trial, participant, session, sentence or story),
-`columns` (renames), `retrieval`, `aggregate`, `decoding`, `perm_within`, `per_group`, `distinct_warn`,
+`columns` (renames), `retrieval`, `aggregate`, `decoding`, `perm_within`, `perm_unit`, `per_group`, `distinct_warn`,
 `same_output_max`, `no_text` (a metrics-only record, [docs/audit.md](audit.md#metrics-only-records)), and the same `task`, `metric`, `held_out_unit`, `n_perm`, `seed`, `alpha`, `label`, `out` and `cli`.
 A table is a pandas DataFrame, a path (CSV, TSV, JSON Lines), a mapping of columns or a list of row dicts. The file
 formats are those of [docs/audit.md](audit.md#file-mode).
