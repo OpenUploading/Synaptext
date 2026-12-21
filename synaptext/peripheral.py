@@ -1,7 +1,7 @@
 """Peripheral-channel (EOG/EMG) controls for EEG (evaluation rule 4, docs/protocol.md §3).
 
-regress_out is ported unchanged in behaviour from Neural-to-Text-Research
-silent_speech/leakage_audit/experiments/h6-peripheral-leakage/run.py (H6b/H6c).
+regress_out is ported unchanged in behaviour from the survey's leakage-audit code (not public),
+experiments/h6-peripheral-leakage/run.py (H6b/H6c).
 """
 import numpy as np
 

@@ -1,6 +1,6 @@
 """Compact EEGNet-style CNN (Lawhern et al. 2018 architecture family) for H4.
 
-Ported from Neural-to-Text-Research silent_speech/leakage_audit/src/eegnet.py. Architecture, optimiser,
+Ported from the survey's leakage-audit code (not public), src/eegnet.py. Architecture, optimiser,
 early stopping and the order of random draws are unchanged. The changes: the device is an argument (the audit
 picked MPS when available, else CPU), CPU threads are capped and CPU kernels deterministic, GPU memory is capped
 per process, and fit_predict also returns per-fold info (epochs run, best epoch, best validation accuracy).

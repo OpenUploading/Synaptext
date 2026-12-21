@@ -1,6 +1,6 @@
 """Split protocols, Riemannian pipeline and permutation tests.
 
-Ported unchanged in behaviour from Neural-to-Text-Research silent_speech/leakage_audit/src/protocols.py.
+Ported unchanged in behaviour from the survey's leakage-audit code (not public), src/protocols.py.
 The feature stage (OAS covariance -> tangent space) is label-free, so for permutation tests it is fitted
 once per train/test split and only the classifier is refitted on permuted labels: exact for this
 pipeline and ~100x faster than refitting everything.
