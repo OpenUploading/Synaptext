@@ -1,0 +1,27 @@
+# Sentences decoded word by word (as E2.5 under zuco1-srnrtsr-disjoint@2): the text never crosses roles.
+# The people who read a sentence are tested together: one coin per text in the comparison's tests (version 1: one per item).
+id = "sentences-generation@2"
+tasks = ["sentences"]
+held_out = ["participant", "session", "run", "story", "sentence", "trial"]
+disjoint_on = "text"
+decoding = "autoregressive"
+attestation = "ids"
+
+[metrics]
+headline = "bleu1.torchmetrics_word@1"
+primary = ["bleu1.torchmetrics_word@1"]
+report = ["bleu4.torchmetrics_word@1", "rouge1_f.rouge@1", "wer.jiwer@1"]
+
+[controls]
+required = ["noise", "zero", "shuffled"]
+null = { kind = "pairing_derangement", within = "participant", n = 1000 }
+
+[compare]
+unit = "text"
+test = "swap"
+n = 10000
+alpha = 0.05
+correction = "holm"
+seeds_min = 3
+brain_specific = ["noise", "zero", "shuffled"]
+per_participant = "bh"

@@ -8,7 +8,7 @@
 - the required controls and their null;
 - the comparison rule.
 
-The default template for each task is the one whose `tasks` lists it. A template changes only as a new version (`@2`), by pull request. The protocols built from `@1` keep `@1`.
+The default template for each task is the newest version of the one whose `tasks` lists it. A template changes only as a new version (`@2`), by pull request. The protocols built from `@1` keep `@1`.
 
 `disjoint_on`:
 

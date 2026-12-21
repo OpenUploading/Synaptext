@@ -11,9 +11,12 @@
 "protocols/templates/classes@1.toml" = "6b234d4aa69d631a3b6cef2c18b7b5028fd31978d67a43b398c055551581197e"
 "protocols/templates/phonemes-classification@1.toml" = "e89bc1ae5e527859daf083a31d97432494b4a0a21346d127ffe1712ecffc89fc"
 "protocols/templates/sentences-generation@1.toml" = "28c0ee10ff7f9f146d8b7844edc19e4662b6ff7587761ccfb698a0298036e45e"
+"protocols/templates/sentences-generation@2.toml" = "a0609328f280de64d24ec502a2987559d01d1d8c1ed8277d8a7a4439ef032133"
 "protocols/templates/speech-detection@1.toml" = "485564338b076170eeed19683e710b8daef74ef3b2881a9cd3caea9ca47a5d82"
 "protocols/templates/words-retrieval@1.toml" = "f1677e3b6297c7c8321bc1f07a8043fa759fa0a092c412bffc38b0e4873eec4d"
+"protocols/templates/words-retrieval@2.toml" = "030e04687a8a8bdc4d702cc31a65c605f17bea68e38d067ef05bd844c7437f5f"
 "protocols/zuco1-srnrtsr-disjoint@1.toml" = "8e87db64327918981878ed1be37db118e63d361a5af363300e3136dc510e8a20"
+"protocols/zuco1-srnrtsr-disjoint@2.toml" = "35731c57e73037481b1239fbf11b1c43e050a89f0be036ab1114163502f5bf5c"
 
 [cards.libribrain_speech]
 1 = "478b3db6bcb58d9d56cd7bc809c44bdef2b500a7e85ef027065946fa12093916"

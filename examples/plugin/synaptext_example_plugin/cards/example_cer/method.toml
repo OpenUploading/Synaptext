@@ -25,8 +25,8 @@ zero = "zero@1"
 shuffled = "derange_within_participant@1"
 
 [protocols]
-allowed = ["zuco1-srnrtsr-disjoint@1"]
-default = "zuco1-srnrtsr-disjoint@1"
+allowed = ["zuco1-srnrtsr-disjoint@2"]
+default = "zuco1-srnrtsr-disjoint@2"
 
 [resources]
 gpus_per_seed = 1

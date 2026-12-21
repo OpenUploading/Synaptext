@@ -16,7 +16,7 @@ from . import keys as K
 from . import store as S
 
 SPLITTERS = ("participant", "session", "run", "story", "sentence", "trial")
-DEFAULT_TEMPLATE = {"sentences": "sentences-generation@1", "words": "words-retrieval@1",
+DEFAULT_TEMPLATE = {"sentences": "sentences-generation@2", "words": "words-retrieval@2",
                     "speech": "speech-detection@1", "phonemes": "phonemes-classification@1", "classes": "classes@1"}
 ROLES = ("train", "val", "test")
 RANK = {"test": 0, "val": 1, "train": 2}  # a key shared between roles stays in the first of these, leaves the others

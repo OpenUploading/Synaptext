@@ -1067,8 +1067,8 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
     config carries its sha256), `after_first_test_use`, or `none`. It also reports `headline_matches`.
   - A comparison without a preregistration is reported as such; its outcome is unchanged.
 - **Compare** calls `python -m synaptext.compare` (core env) with the locked rule of the protocol: the paired swap
-  test per unit, Holm over the primary metrics, the outcome on the headline metric, the difference-in-differences
-  against each brain-specific control (zero and shuffled input for `zuco1-srnrtsr-disjoint@1`; a DiD passes only above
+  test per unit or per reference text (`compare.unit`), Holm over the primary metrics, the outcome on the headline metric, the difference-in-differences
+  against each brain-specific control (zero and shuffled input for `zuco1-srnrtsr-disjoint@2`; a DiD passes only above
   both arms' seed SDs of real − control), and the per-participant
   counts with a row per participant. Val comparisons are exploratory. For an anchor evaluated on test, it adds the
   drift rows (also `synaptext dev drift <anchor run>`).

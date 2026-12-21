@@ -63,7 +63,7 @@ this machine lacks in its `detail`.
 ## Develop a variant against its anchor
 
 The dev layer (docs/design/dev-layer.md) compares a changed version of a measured method with its anchor (the card's
-measurement recipe), same protocol, seeds and machine. Wired today: `wang_bart` under `zuco1-srnrtsr-disjoint@1`;
+measurement recipe), same protocol, seeds and machine. Wired today: `wang_bart` under `zuco1-srnrtsr-disjoint@2`;
 `libribrain_speech` (LibriBrain speech detection, knobs as YAML keys, seeds 0-9) under
 `libribrain-speech-ses12@1`, and on local protocols of MEG speech datasets (its card's `[data]`).
 

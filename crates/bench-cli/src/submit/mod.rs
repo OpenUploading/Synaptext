@@ -442,12 +442,7 @@ fn gather_dev(paths: &Paths, a: &SubmitArgs) -> Result<DevInputs> {
     )
     .context("synaptext compare --split test")?;
     let anchor_dir = PathBuf::from(doc.value["against"].as_str().unwrap_or_default());
-    let mut cmp = json!({
-        "request": doc.value["request"], "result": doc.value["result"], "preregistration": doc.value["preregistration"],
-        "tuning": doc.value["tuning"],
-    });
-    relativise(&mut cmp, doc.value["variant"].as_str().unwrap_or_default(), ".");
-    relativise(&mut cmp, &anchor_dir.display().to_string(), "anchor");
+    let cmp = shared_comparison(&paths.repo, &doc.value);
     let fork_dir = fork_src(&record);
     let mut fork_remote = a.fork_url.clone();
     let mut patch = None;
@@ -500,6 +495,23 @@ fn gather_dev(paths: &Paths, a: &SubmitArgs) -> Result<DevInputs> {
         fork_remote,
         patch,
     })
+}
+
+/// The parts of `synaptext compare`'s document a submission holds, without this machine's paths: the arms' directories
+/// become `.` and `anchor`, and the split manifest is named from the checkout's root.
+fn shared_comparison(repo: &Path, doc: &Value) -> Value {
+    let mut cmp = json!({
+        "request": doc["request"], "result": doc["result"], "preregistration": doc["preregistration"],
+        "tuning": doc["tuning"],
+    });
+    relativise(&mut cmp, doc["variant"].as_str().unwrap_or_default(), ".");
+    relativise(&mut cmp, doc["against"].as_str().unwrap_or_default(), "anchor");
+    if let Some(p) = cmp.pointer_mut("/request/protocol/manifest/path") {
+        let path = PathBuf::from(p.as_str().unwrap_or_default());
+        let name = || PathBuf::from(path.file_name().unwrap_or_default());
+        *p = json!(path.strip_prefix(repo).map(Path::to_path_buf).unwrap_or_else(|_| name()).display().to_string());
+    }
+    cmp
 }
 
 /// Replaces every string equal to `from` (a local directory) with `to`.

@@ -1,0 +1,73 @@
+# Protocol zuco1-srnrtsr-disjoint@2 (docs/design/dev-layer.md 3.4): zuco1-srnrtsr-disjoint@1 with one change, the unit of
+# the comparison's tests. Twelve people read the same sentences, so @1's coin per sentence and participant counts one
+# sentence up to twelve times and gives p-values that are too small; @2 tosses one coin per sentence, for everyone who
+# read it (compare.unit = "text"). The split manifest is @1's file: the same units, roles and labels.
+# Everything here is locked: a config that sets a protocol key is refused, and a change is a new version (@3), made
+# by PR before any result under it is seen. `synaptext check` validates this file, its split manifest and the method
+# cards that allow it.
+id = "zuco1-srnrtsr-disjoint@2"
+datasets = ["zuco1"]
+view = "zuco/derived/wang_disjoint"            # make_disjoint_split.py over Wang's pickles, as E2.5 built it
+held_out_unit = "sentence, disjoint across SR, NR and TSR (103 cross-task duplicates and 19 within-task repeats dropped)"
+decoding = "autoregressive"                    # the cells a verdict is on; teacher-forced cells are shown only
+attestation = "ids"                            # a run must attest the unit ids its loader built
+
+# make_disjoint_split.py made E2.5's split disjoint by canonical sentence (the text most participants have at a
+# slot). ZKB's task3-TSR labels at these slots are other slots' sentences (the labels of slots 293-334, which hold
+# val and test sentences), so by each unit's own label the view shares 32 texts between roles. Each unit is set to
+# None in the view, so the loader skips it and every slot keeps its position: the upstream dividers (268/301/335)
+# and the test units do not move. units.py refuses the manifest if a text, or a difflib >= 0.9 match, is still in
+# two roles. Decided on 2026-12-10, for version 1. Two other ZKB val labels that are not their slots' canonical
+# sentences but match nothing in another role are kept (zoo/wang_bart/method.toml, [protocols]).
+[exclude]
+reason = "ZKB's task3-TSR labels at train slots 257-267 and val slots 268-271 and 274-290 are the sentences of other slots (293-334, val and test): 11 train and 21 val units whose label is another role's text"
+units = [
+  "zuco1/task3-TSR/0257/ZKB", "zuco1/task3-TSR/0258/ZKB", "zuco1/task3-TSR/0259/ZKB", "zuco1/task3-TSR/0260/ZKB",
+  "zuco1/task3-TSR/0261/ZKB", "zuco1/task3-TSR/0262/ZKB", "zuco1/task3-TSR/0263/ZKB", "zuco1/task3-TSR/0264/ZKB",
+  "zuco1/task3-TSR/0265/ZKB", "zuco1/task3-TSR/0266/ZKB", "zuco1/task3-TSR/0267/ZKB",                              # train
+  "zuco1/task3-TSR/0268/ZKB", "zuco1/task3-TSR/0269/ZKB", "zuco1/task3-TSR/0270/ZKB", "zuco1/task3-TSR/0271/ZKB",
+  "zuco1/task3-TSR/0274/ZKB", "zuco1/task3-TSR/0275/ZKB", "zuco1/task3-TSR/0276/ZKB", "zuco1/task3-TSR/0277/ZKB",
+  "zuco1/task3-TSR/0278/ZKB", "zuco1/task3-TSR/0279/ZKB", "zuco1/task3-TSR/0280/ZKB", "zuco1/task3-TSR/0281/ZKB",
+  "zuco1/task3-TSR/0282/ZKB", "zuco1/task3-TSR/0283/ZKB", "zuco1/task3-TSR/0284/ZKB", "zuco1/task3-TSR/0285/ZKB",
+  "zuco1/task3-TSR/0286/ZKB", "zuco1/task3-TSR/0287/ZKB", "zuco1/task3-TSR/0288/ZKB", "zuco1/task3-TSR/0289/ZKB",
+  "zuco1/task3-TSR/0290/ZKB",                                                                                        # val
+]
+
+[split]
+manifest = "protocols/splits/zuco1-srnrtsr-disjoint@1.json"   # version 1's: families/reading_eeg/dev/units.py, from E2.5's view less [exclude]
+sha256 = "b0f135aea2a52d6eaf0bdd7346825f74c5194aeada6d62f6e495a84e6d9c680b"
+
+[roles]                                        # protocol role = the upstream loader's phase
+train = "train"
+val = "dev"
+test = "test"
+
+[labels]
+source = "view"                                # the label store is built from the view; targets never come from a run
+key = "id"                                     # the manifest's unit id
+text = "content"                               # the subject's sentence at the slot, unmodified (its sha256 is in the manifest)
+
+[metrics]
+headline = "bleu1.torchmetrics_word@1"         # word level, so comparable across tokenizers; E2.5's Wang `bleu1`
+primary = ["bleu1.torchmetrics_word@1"]
+report = ["bleu1.nltk_corpus_subword@1", "bleu4.torchmetrics_word@1", "rouge1_f.rouge@1", "wer.jiwer@1"]
+
+[controls]
+required = ["zero", "shuffled"]                # E2.5's controls; the noise cell is produced and shown
+null = { kind = "pairing_derangement", within = "participant", n = 1000 }
+
+[compare]
+unit = "text"                                  # one coin per sentence (the manifest's text_key_sha256), all its readers and seeds
+test = "swap"                                  # corpus metrics: swap the arms per unit, recompute the corpus metric
+n = 10000
+alpha = 0.05
+correction = "holm"
+seeds_min = 3
+brain_specific = ["zero", "shuffled"]
+per_participant = "bh"
+
+[drift]                                        # an anchor must stay within this of E2.5's record, on the same 1068 test units
+experiment = "E2.5"
+tolerance_points = 2.0                         # E2.2's experiment tolerance
+metric = { "bleu1.torchmetrics_word@1" = "bleu1" }
+cells = { wang_bart = "wang_{input}_{decoding}" }   # e.g. wang_eeg_ar, wang_zero_ar in the E2.5 record

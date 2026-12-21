@@ -20,12 +20,19 @@ stable surface adds its line under "Unreleased".
   (the B2T'24 language models) completes (crates/bench-cli/README.md).
 - The wheel installs the `synaptext` Python package into site-packages, so `import synaptext` works in the environment
   it is installed in, and `synaptext.__version__` is the wheel's version (docs/audit-python.md).
+- `compare.unit = "text"` in a protocol: the comparison's swap tests toss one coin per reference text, for everyone who
+  read it. `zuco1-srnrtsr-disjoint@2`, `sentences-generation@2` and `words-retrieval@2` use it. They are the defaults for
+  `wang_bart` and for new local protocols; the first versions stay valid. The result document has `n_texts`, and `note`
+  when a protocol counts people who read the same text as independent (docs/compare.md).
+- A protocol version may name the split manifest of an earlier version of the same protocol.
 
 ### Changed
 
 - `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
   top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
   examples; every argument has a description.
+- `synaptext compare` gives `inconclusive` (exit 6), not `no_detectable_difference`, when there are too few units or texts
+  for any p-value of the headline below alpha.
 - `synaptext recompute` takes the comparison's rule from the checkout's protocol file, not from the submission's
   `compare.json`, and does not recompute a submission whose protocol sha256 is not that file's (`status` `error`). It also
   checks the stored `rule`, and a statistic that `compare.json` lacks is a difference (`status` `differs`; docs/submit.md).

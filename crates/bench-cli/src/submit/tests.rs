@@ -742,6 +742,26 @@ fn recompute_lists_what_differs_and_never_marks_it() {
 }
 
 #[test]
+fn a_submitted_comparison_holds_no_path_of_this_machine() {
+    let repo = Path::new("/home/me/Synaptext");
+    let doc = |manifest: &str| {
+        json!({
+            "variant": "/home/me/p/run/test", "against": "/home/me/p/anchor/test", "preregistration": {"state": "none"},
+            "tuning": null, "drift": {"record": "/home/me/x"},
+            "request": {"variant": "/home/me/p/run/test", "against": "/home/me/p/anchor/test",
+                        "protocol": {"id": PID, "manifest": {"path": manifest, "sha256": "ab"}}},
+            "result": {"arms": {"variant": {"dir": "/home/me/p/run/test"}, "against": {"dir": "/home/me/p/anchor/test"}}},
+        })
+    };
+    let cmp = shared_comparison(repo, &doc("/home/me/Synaptext/pipeline/protocols/splits/a@1.json"));
+    assert_eq!(cmp["request"]["protocol"]["manifest"]["path"], json!("pipeline/protocols/splits/a@1.json"));
+    assert_eq!((&cmp["request"]["variant"], &cmp["result"]["arms"]["against"]["dir"]), (&json!("."), &json!("anchor")));
+    assert!(!cmp.to_string().contains("/home/me"), "{cmp}");
+    let elsewhere = shared_comparison(repo, &doc("/home/me/other/a@1.json"));
+    assert_eq!(elsewhere["request"]["protocol"]["manifest"]["path"], json!("a@1.json"));
+}
+
+#[test]
 fn recompute_takes_the_rule_from_the_checkout_s_protocol() {
     let (fx, out) = packaged();
     // a rule with one brain-specific control, under the unchanged protocol id and sha256

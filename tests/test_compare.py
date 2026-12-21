@@ -997,6 +997,88 @@ def test_swap_test_pair_swaps_a_units_rows_together():
     assert 0.4 < p < 0.6  # about half the draws swap all rows and give -obs
 
 
+# ----------------------------------------------------------------------------- compare.unit = "text"
+READERS = [f"P{k:02d}" for k in range(12)]
+GAIN = [3, 2, 1, 1, -1, -2]  # matched words of ten the variant adds on each of six sentences, whoever read it
+
+
+def manifest(tmp, text_of):
+    p = tmp / "split.json"
+    p.write_text(json.dumps({"units": [{"id": i, "participant": i.split("/")[-1], "role": "test",
+                                        "text_key_sha256": t} for i, t in text_of.items()]}))
+    return {"path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+
+
+def twelve_readers(tmp, unit, texts=None, **cmp_over):
+    """Twelve people read the same six sentences, and the sentence alone decides how the arms differ."""
+    def rows(gain):
+        return [{"id": f"zuco1/task1-SR/{j:04d}/{p}", "participant": p, "seed": s, "cell": c,
+                 "scores": {BLEU: [4 + (gain[j] if c == "ar_eeg" else 0), 10, 10, 10], WER: [6, 10], ROUGE: [0.4]}}
+                for c in ("ar_eeg", "ar_zero", "ar_shuffled") for s in SEEDS for j in range(6) for p in READERS]
+    va = write_eval(tmp / "v" / "test", rows(GAIN), "variant")
+    an = write_eval(tmp / "a" / "test", rows([0] * 6), "anchor")
+    r = request(va, an, unit=unit, **cmp_over)
+    ids = [f"zuco1/task1-SR/{j:04d}/{p}" for j in range(6) for p in READERS]
+    r["protocol"]["manifest"] = manifest(tmp, {i: i.split("/")[2] if texts is None else texts(i) for i in ids})
+    return r
+
+
+def test_the_readers_of_a_sentence_swap_together_under_text(tmp_path):
+    by_unit = C.compare(twelve_readers(tmp_path / "s", "sample"))
+    by_text = C.compare(twelve_readers(tmp_path / "t", "text"))
+    assert by_unit["verdict"] == "better" and by_unit["metrics"][BLEU]["p_raw"] < 0.02, "72 coins for six sentences"
+    assert by_text["verdict"] == "no_detectable_difference", by_text["reasons"]
+    # 17 of the 64 ways to swap six sentences give at least the observed difference
+    assert by_text["metrics"][BLEU]["p_one_sided"]["better"] == pytest.approx(17 / 64, abs=0.08)
+    assert by_text["did"]["zero"]["p"] == pytest.approx(17 / 64, abs=0.08) and not by_text["did"]["zero"]["passes"]
+    for d in (by_unit, by_text):
+        assert (d["n_units"], d["n_texts"], d["n_participants"]) == (72, 6, 12)
+        assert d["metrics"][BLEU]["diff"] == pytest.approx(sum(GAIN) / 60)
+    assert (by_unit["rule"]["unit"], by_text["rule"]["unit"]) == ("sample", "text")
+    assert "one coin per unit," in by_unit["rule"]["description"]
+    assert "one coin per reference text," in by_text["rule"]["description"]
+    assert "72 units hold 6 reference texts" in by_unit["note"] and "note" not in by_text
+
+
+def test_too_few_texts_for_any_p_below_alpha_is_inconclusive(tmp_path):
+    five = C.compare(twelve_readers(tmp_path, "text", texts=lambda i: str(int(i.split("/")[2]) % 5)))
+    assert (five["verdict"], five["exit_code"], five["n_texts"]) == ("inconclusive", 6, 5), five["reasons"]
+    assert five["reasons"] == ["5 reference texts: their arms can be swapped in only 32 ways, so no p value of the "
+                               "headline below 0.05 is possible"]
+    assert five["metrics"][BLEU]["p_raw"] >= 0.0625 - 0.02, "computed and shown all the same"
+
+
+def test_texts_that_occur_once_give_the_same_result_under_both_units(tmp_path):
+    by_unit = C.compare(twelve_readers(tmp_path, "sample", texts=lambda i: i))
+    by_text = C.compare(twelve_readers(tmp_path, "text", texts=lambda i: i))
+    assert "note" not in by_unit and by_unit["n_texts"] == 72
+    assert all(by_unit[k] == by_text[k] for k in ("verdict", "metrics", "did", "per_participant", "cells"))
+
+
+def test_the_text_unit_needs_the_split_manifest_the_protocol_names(tmp_path):
+    r = twelve_readers(tmp_path, "text")
+    named = r["protocol"].pop("manifest")
+    with pytest.raises(C.CompareError, match="needs protocol.manifest"):
+        C.compare(r)
+    r["protocol"]["manifest"] = {**named, "sha256": "0" * 64}
+    with pytest.raises(C.CompareError, match="the protocol states 0000"):
+        C.compare(r)
+    r["protocol"]["manifest"] = {**named, "path": str(tmp_path / "none.json")}
+    with pytest.raises(C.CompareError, match="none.json cannot be read"):
+        C.compare(r)
+    r["protocol"]["manifest"] = manifest(tmp_path, {"zuco1/task1-SR/0000/P00": "0000"})
+    with pytest.raises(C.CompareError, match="does not list 71 of the runs' units"):
+        C.compare(r)
+    r["protocol"]["compare"]["unit"] = "sample"  # one coin per unit: the texts are only counted, when they are known
+    d = C.compare(r)
+    assert d["verdict"] == "better" and "n_texts" not in d and "note" not in d
+    r["protocol"]["manifest"] = "split.json"
+    with pytest.raises(C.CompareError, match="an object with the strings path and sha256"):
+        C.compare(r)
+    with pytest.raises(C.CompareError, match="'reader' is not one of"):
+        C.compare(twelve_readers(tmp_path, "reader"))
+
+
 # ----------------------------------------------------------------------------- plugin metrics (docs/plugins.md §3)
 LAB = "lab:wer.lab@1"
 

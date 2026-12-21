@@ -46,7 +46,8 @@ def new(capsys, ws, *argv):
 
 def test_every_template_is_complete():
     names = sorted(p.stem for p in P.templates_dir(REPO).glob("*.toml"))
-    assert names == sorted(P.DEFAULT_TEMPLATE.values())
+    newest = {n.rsplit("@", 1)[0]: n for n in sorted(names, key=lambda n: int(n.rsplit("@", 1)[1]))}
+    assert sorted(newest.values()) == sorted(P.DEFAULT_TEMPLATE.values()), "the default is the newest version"
     assert set(P.DEFAULT_TEMPLATE) == set(TASKS) - {"stories"}  # stories-semantic@1 comes with the fMRI reader
     for n in names:
         t, _ = P.load_template(REPO, n)
@@ -61,7 +62,7 @@ def test_every_template_is_complete():
 def test_sentences_held_out_by_sentence(reading, capsys):
     code, doc = new(capsys, reading, "--data", "local:rd", "--held-out", "sentence", "--fractions", "50,25,25")
     assert code == 0 and doc["written"], doc["lines"]
-    assert (doc["id"], doc["template"], doc["disjoint_on"]) == ("local:rd-sentence@1", "sentences-generation@1",
+    assert (doc["id"], doc["template"], doc["disjoint_on"]) == ("local:rd-sentence@1", "sentences-generation@2",
                                                                 "text")
     c = doc["counts"]
     assert c["units"] == 36 and sum(c["by_role"].values()) == 36 and all(c["by_role"].values())
@@ -134,7 +135,7 @@ def test_words_never_cross_roles(tmp_path, capsys):
                     "--item-column", "trial_type", "--item-value", "word", *ABOUT)
     assert code == 0, doc["lines"]
     code, doc = new(capsys, ws, "--data", "m", "--held-out", "trial", "--fractions", "60,20,20", "--seed", "1")
-    assert code == 0 and doc["template"] == "words-retrieval@1" and doc["disjoint_on"] == "text", doc["lines"]
+    assert code == 0 and doc["template"] == "words-retrieval@2" and doc["disjoint_on"] == "text", doc["lines"]
     man = json.loads(Path(doc["manifest"]).read_text())
     roles_of = {}
     for u in man["units"]:

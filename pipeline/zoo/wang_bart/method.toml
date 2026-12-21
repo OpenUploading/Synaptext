@@ -53,13 +53,15 @@ zero = "zero@1"                # all-zero EEG (apply_variant "zero")
 shuffled = "derange_within_participant@1"   # another sentence's EEG of the same participant, fixed seed (derange)
 
 [protocols]
-# zuco1-srnrtsr-disjoint@1 keeps two val units whose labels are not their slots' canonical sentences:
+# zuco1-srnrtsr-disjoint (both versions) keeps two val units whose labels are not their slots' canonical sentences:
 # zuco1/task3-TSR/0272/ZKB and zuco1/task3-TSR/0273/ZKB (difflib ratios 0.255 and 0.2 to the canonical sentence; the
 # manifest's `not_canonical`). Neither label, nor a difflib >= 0.9 match of it, is in another role: no cross-role
 # match. The protocol excludes only units whose label is another role's text, so these two are kept
 # (decided 2026-12-10).
-allowed = ["zuco1-srnrtsr-disjoint@1"]   # zuco1-srnrtsr-paper@1 (the original split) comes in a later release
-default = "zuco1-srnrtsr-disjoint@1"
+# @2 tests a comparison by sentence, @1 by sentence and participant (its p-values are too small). zuco1-srnrtsr-paper@1
+# (the original split) comes in a later release.
+allowed = ["zuco1-srnrtsr-disjoint@2", "zuco1-srnrtsr-disjoint@1"]
+default = "zuco1-srnrtsr-disjoint@2"
 
 [resources]
 gpus_per_seed = 1

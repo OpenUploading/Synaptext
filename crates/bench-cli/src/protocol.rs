@@ -550,7 +550,7 @@ impl Protocol {
             p.push(format!("compare.n {} must be at least 1000", cmp.n));
         }
         for (field, got, allowed) in [
-            ("unit", &cmp.unit, &["sample"][..]),
+            ("unit", &cmp.unit, &["sample", "text"][..]),
             ("test", &cmp.test, &["swap"][..]),
             ("correction", &cmp.correction, &["holm"][..]),
             ("per_participant", &cmp.per_participant, &["bh"][..]),
@@ -567,8 +567,8 @@ impl Protocol {
             Some(stem) if self.scope() == "local" => (format!("splits/{stem}.json"), repo.to_path_buf()),
             _ => (format!("{MANIFEST_DIR}/{}.json", self.id), repo.join(BASE)),
         };
-        if self.split.manifest != want {
-            return vec![format!("split.manifest {:?} must be {want:?}", self.split.manifest)];
+        if self.split.manifest != want && self.earlier_manifest().is_none() {
+            return vec![format!("split.manifest {:?} must be {want:?} or an earlier version's", self.split.manifest)];
         }
         let bytes =
             match given.map(<[u8]>::to_vec).map(Ok).unwrap_or_else(|| std::fs::read(base.join(&self.split.manifest))) {
@@ -597,6 +597,17 @@ impl Protocol {
     }
 }
 
+impl Protocol {
+    /// The version whose split manifest this one names, when that is an earlier version of the same protocol: a new
+    /// version that keeps the split points at the file there is instead of copying it. None for its own manifest.
+    pub fn earlier_manifest(&self) -> Option<&str> {
+        let id = self.split.manifest.strip_prefix(MANIFEST_DIR)?.strip_prefix('/')?.strip_suffix(".json")?;
+        let ((name, v), (own, own_v)) = (id.rsplit_once('@')?, self.id.rsplit_once('@')?);
+        let earlier = v.parse::<u32>().ok()? < own_v.parse::<u32>().ok()?;
+        (versioned(id) && name == own && earlier).then_some(id)
+    }
+}
+
 impl Manifest {
     /// What `synaptext check` can verify without the data:
     /// - the header against the protocol (schema, protocol, dataset, roles);
@@ -614,8 +625,9 @@ impl Manifest {
         if crate::legacy::current(&self.schema) != MANIFEST_SCHEMA {
             p.push(format!("schema {:?} is not {MANIFEST_SCHEMA:?}", self.schema));
         }
-        if self.protocol != protocol.id {
-            p.push(format!("protocol {:?} is not {:?}", self.protocol, protocol.id));
+        let of = protocol.earlier_manifest().unwrap_or(&protocol.id);
+        if self.protocol != of {
+            p.push(format!("protocol {:?} is not {of:?}", self.protocol));
         }
         if !protocol.datasets.contains(&self.dataset) {
             p.push(format!("dataset {:?} is not one of the protocol's datasets", self.dataset));
@@ -1349,6 +1361,31 @@ cells = { wang_bart = "wang_{input}_{decoding}" }
     }
 
     #[test]
+    fn a_new_version_may_keep_the_split_manifest_of_an_earlier_one() {
+        let f = setup();
+        let sha = sha256_hex(&std::fs::read(f.paths.repo.join(SPLITS_DIR).join(format!("{ID}.json"))).unwrap());
+        let body = PROTOCOL.replace("\"SHA\"", &format!("{sha:?}")).replace("unit = \"sample\"", "unit = \"text\"");
+        let write_as = |id: &str, body: &str| {
+            let text = body.replacen(&format!("id = \"{ID}\""), &format!("id = \"{id}\""), 1);
+            std::fs::write(f.paths.repo.join(DIR).join(format!("{id}.toml")), &text).unwrap();
+            toml::from_str::<Protocol>(&text).unwrap()
+        };
+        let v2 = write_as("zuco1-srnrtsr-disjoint@2", &body);
+        assert_eq!((v2.earlier_manifest(), v2.compare.unit.as_str()), (Some(ID), "text"));
+        assert_eq!(problems(&f), Vec::<String>::new());
+        assert_eq!(toml::from_str::<Protocol>(PROTOCOL).unwrap().earlier_manifest(), None, "its own");
+
+        // another protocol's manifest, or a later version's, is refused
+        std::fs::remove_file(f.paths.repo.join(DIR).join("zuco1-srnrtsr-disjoint@2.toml")).unwrap();
+        for (id, manifest) in [("zuco1-other@2", ID), ("zuco1-srnrtsr-disjoint@3", "zuco1-srnrtsr-disjoint@4")] {
+            let p = write_as(id, &body.replace(&format!("splits/{ID}.json"), &format!("splits/{manifest}.json")));
+            assert_eq!(p.earlier_manifest(), None);
+            assert!(problems(&f).iter().any(|m| m.contains("or an earlier version's")), "{id}: {:?}", problems(&f));
+            std::fs::remove_file(f.paths.repo.join(DIR).join(format!("{id}.toml"))).unwrap();
+        }
+    }
+
+    #[test]
     fn each_protocol_rule_fails_alone() {
         let cases: &[(&str, &str, &str)] = &[
             ("brain_specific = [\"zero\", \"shuffled\"]", "brain_specific = []", "compare.brain_specific is empty"),
@@ -1367,6 +1404,7 @@ cells = { wang_bart = "wang_{input}_{decoding}" }
             ("source = \"view\"", "source = \"variant\"", "labels.source"),
             ("alpha = 0.05", "alpha = 1.5", "between 0 and 1"),
             ("test = \"swap\"", "test = \"t\"", "compare.test \"t\""),
+            ("unit = \"sample\"", "unit = \"reader\"", "compare.unit \"reader\""),
             ("required = [\"zero\", \"shuffled\"]", "required = []", "controls.required is empty"),
             ("held_out_unit = \"sentence, disjoint across tasks\"", "held_out_unit = \"\"", "held_out_unit is empty"),
             ("text = \"content\"", "text = \" \"", "labels.text is empty"),

@@ -14,12 +14,13 @@ protocol's `input` names another, e.g. `meg`) or a control.
 
 Statistics, on the protocol's real cell (`ar_eeg` under autoregressive decoding, `cls_meg` for a MEG classifier):
   - per metric, the seed-averaged difference variant - anchor, seeds paired, tested by synaptext.audit.swap_test with one
-    coin per unit (the unit's rows of every seed swap arms together); two-sided p, from the two one-sided p values
-    of the same draws. Each seed's own p is reported too;
+    coin per unit (the unit's rows of every seed swap arms together) or, under `compare.unit = "text"`, one coin per
+    reference text (the split manifest's text_key_sha256: every unit of the text, whoever read it, swaps together);
+    two-sided p, from the two one-sided p values of the same draws. Each seed's own p is reported too;
   - Holm across the primary metrics; the verdict reads the preregistered headline metric only, and needs |diff|
     above both arms' seed SDs (the E2.x criterion) in either direction (so at least two seeds);
   - per control in `brain_specific`, the difference-in-differences (V_real - V_ctrl) - (A_real - A_ctrl), arms
-    swapped jointly per unit on the real and the control cell; one-sided p (the variant's gain over the control is
+    swapped jointly per coin on the real and the control cell; one-sided p (the variant's gain over the control is
     larger). `better` needs every one positive with p < alpha (all of them, so no further correction), and the
     protocol must name at least one such control;
   - per participant, the headline's two-sided p with Benjamini-Hochberg across participants, reported as k of n.
@@ -51,6 +52,7 @@ VERDICT_EXIT = {"better": 0, "better_not_brain_specific": 0, "worse": 0, "no_det
 ATTESTATION_LEVELS = ("none", "counts", "ids")
 CONSISTENCY_TOL = 1e-9
 REAL_INPUT = "eeg"  # the real cell's input when the protocol names none (the M1a protocols)
+SWAP_UNITS = {"sample": "unit", "text": "reference text"}  # compare.unit -> what one coin swaps
 DECODING_PREFIX = {"autoregressive": "ar", "classify": "cls", "teacher_forced": "tf"}
 TEACHER_FORCED_PREFIX = "tf_"
 # the result document's statistics, dropped again when they cannot be completed
@@ -391,16 +393,16 @@ class _Sums:
 
 class Paired:
     """The rows both arms share for some cells, aligned: row i of the variant and row n + i of the anchor are the same
-    (cell, seed, unit)."""
+    (cell, seed, unit). `coin` labels the rows that swap arms together: the unit, or its reference text when `text`
+    (unit -> text key) is given."""
 
-    def __init__(self, va, an, cells, participant=None):
+    def __init__(self, va, an, cells, text=None):
         keys = sorted((c, s, i) for c in cells for s, i in va.keys(c))
-        if participant is not None:
-            keys = [k for k in keys if va.participant[k[2]] == participant]
         self.keys, self.va, self.an, self.n = keys, va, an, len(keys)
         self.cell = np.array([k[0] for k in keys], dtype=object)
         self.seed = np.array([k[1] for k in keys])
         self.unit = np.array([k[2] for k in keys], dtype=object)
+        self.coin = self.unit if text is None else np.array([text[i] for i in self.unit], dtype=object)
         self.iv, self.ia = np.arange(self.n), np.arange(self.n, 2 * self.n)
 
     def metric(self, name, did=None):
@@ -418,9 +420,9 @@ class Paired:
 def _two_sided(m, pr, mask, n_perm, rng_seed, salt):
     """Seed-averaged difference (better-oriented) and its two-sided swap p over the rows in mask, with the one-sided
     p values of the same draws (the second call replays the first's coins with the arms exchanged)."""
-    iv, ia, seed, unit = pr.iv[mask], pr.ia[mask], pr.seed[mask], pr.unit[mask]
-    obs, p_better = swap_test(m, iv, iv, ia, seed, n_perm, _rng(rng_seed, *salt), pair=unit)
-    _, p_worse = swap_test(m, iv, ia, iv, seed, n_perm, _rng(rng_seed, *salt), pair=unit)
+    iv, ia, seed, coin = pr.iv[mask], pr.ia[mask], pr.seed[mask], pr.coin[mask]
+    obs, p_better = swap_test(m, iv, iv, ia, seed, n_perm, _rng(rng_seed, *salt), pair=coin)
+    _, p_worse = swap_test(m, iv, ia, iv, seed, n_perm, _rng(rng_seed, *salt), pair=coin)
     return obs, min(1.0, 2 * min(p_better, p_worse)), p_better, p_worse
 
 
@@ -446,9 +448,18 @@ def _request(req):
     if headline not in primary:
         raise CompareError(f"protocol.headline {headline!r} must be one of the primary metrics {primary}")
     cmp = dict(proto.get("compare") or {})
-    for k, want in (("test", "swap"), ("correction", "holm"), ("per_participant", "bh"), ("unit", "sample")):
+    for k, want in (("test", "swap"), ("correction", "holm"), ("per_participant", "bh")):
         if cmp.get(k, want) != want:
             raise CompareError(f"compare.{k} = {cmp[k]!r} is not implemented (M1a: {want!r})")
+    unit, manifest = cmp.get("unit", "sample"), proto.get("manifest")
+    if unit not in SWAP_UNITS:
+        raise CompareError(f"compare.unit = {unit!r} is not one of {tuple(SWAP_UNITS)}")
+    if manifest is not None and not (isinstance(manifest, dict)
+                                     and all(isinstance(manifest.get(k), str) for k in ("path", "sha256"))):
+        raise CompareError(f"protocol.manifest must be an object with the strings path and sha256, got {manifest!r}")
+    if unit == "text" and manifest is None:
+        raise CompareError("compare.unit = 'text' needs protocol.manifest (path, sha256): the split manifest says which "
+                           "units share a reference text")
     n, alpha, smin = cmp.get("n", 10000), cmp.get("alpha", 0.05), cmp.get("seeds_min", 3)
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise CompareError(f"compare.n must be a positive integer, got {n!r}")
@@ -477,10 +488,33 @@ def _request(req):
         raise CompareError(f"rng_seed must be a non-negative integer, got {rng_seed!r}")
     return {"primary": primary, "report": [m for m in report if m not in primary], "headline": headline, "n": n,
             "alpha": float(alpha), "seeds_min": smin, "prefix": DECODING_PREFIX[decoding], "decoding": decoding,
-            "input": real_input,
+            "input": real_input, "unit": unit, "manifest": manifest,
             "required": list(_get(proto, ("controls", "required")) or []),
             "brain_specific": list(brain), "attestation": level,
             "id": proto.get("id"), "sha256": proto.get("sha256"), "rng_seed": rng_seed}
+
+
+def _text_keys(manifest, ids):
+    """Unit id -> the key of its reference text (text_key_sha256), from the split manifest the protocol names; every
+    unit of `ids` must be in it."""
+    p = Path(manifest["path"])
+    try:
+        got = _sha256(p)
+        if got != manifest["sha256"]:
+            raise CompareError(f"the split manifest {p} has sha256 {got}, the protocol states {manifest['sha256']}")
+        units = _get(_loads(p.read_text(encoding="utf-8")), ("units",))
+    except (OSError, ValueError) as e:
+        raise CompareError(f"the split manifest {p} cannot be read: {e}") from None
+    if not isinstance(units, list) or not all(
+            isinstance(u, dict) and isinstance(u.get("id"), str) and isinstance(u.get("text_key_sha256"), str)
+            for u in units):
+        raise CompareError(f"the split manifest {p} has no list of units with id and text_key_sha256")
+    keys = {u["id"]: u["text_key_sha256"] for u in units}
+    lacking = sorted(set(ids) - set(keys))
+    if lacking:
+        raise CompareError(f"the split manifest {p.name} does not list {len(lacking)} of the runs' units (first: "
+                           f"{lacking[0]})")
+    return keys
 
 
 def _comparable(rule, va, an):
@@ -564,6 +598,23 @@ def compare(req):
     doc["seeds"] = va.seeds
     doc["n_units"] = len({i for s, i in va.keys(real)})
     doc["n_participants"] = len({va.participant[i] for s, i in va.keys(real)})
+    text = None  # unit -> its reference text, when one coin swaps a text
+    if rule["manifest"] is not None:
+        try:
+            keys = _text_keys(rule["manifest"], {i for c in shared for _, i in va.keys(c)})
+        except CompareError as e:
+            if rule["unit"] == "text":
+                raise
+            log(f"the units' texts are not counted: {e}")
+        else:
+            doc["n_texts"] = len({keys[i] for _, i in va.keys(real)})
+            if rule["unit"] == "text":
+                text = keys
+            elif rule["decoding"] == "autoregressive" and doc["n_texts"] < doc["n_units"]:
+                doc["note"] = (f"the {doc['n_units']} units hold {doc['n_texts']} reference texts, and this protocol "
+                               "counts every unit as independent: its p values are too small when several people read "
+                               "the same text. A protocol with compare.unit = \"text\" swaps each text once, for "
+                               "everyone who read it.")
 
     reasons = []
     if len(va.seeds) < rule["seeds_min"]:
@@ -586,9 +637,14 @@ def compare(req):
         doc["cells_in_one_arm_only"] = only
 
     try:  # metrics over subsets of units; a metric undefined on one (all references empty) is invalid
-        pr = Paired(va, an, [real])
+        pr = Paired(va, an, [real], text)
         all_rows = np.ones(pr.n, dtype=bool)
         log(f"{doc['n_units']} units x {len(va.seeds)} seeds; swap tests with {rule['n']} draws")
+        coins = len(set(pr.coin.tolist()))
+        # the smallest two-sided p of so many coins, times Holm's factor for the smallest of the primary metrics
+        if 2 * len(rule["primary"]) * 0.5 ** coins >= rule["alpha"]:
+            reasons.append(f"{coins} {SWAP_UNITS[rule['unit']]}{'' if coins == 1 else 's'}: their arms can be swapped in "
+                           f"only {2 ** coins} ways, so no p value of the headline below {rule['alpha']:g} is possible")
 
         # raw difference per metric
         metrics = {}
@@ -629,10 +685,10 @@ def compare(req):
                 if c not in rule["required"]:
                     reasons.append(f"brain-specific control {c}: no {ctrl} cell in both runs")
                 continue
-            pair = Paired(va, an, [real, ctrl])
+            pair = Paired(va, an, [real, ctrl], text)
             m = pair.metric(rule["headline"], did=(real, ctrl))
             obs, p = swap_test(m, pair.iv, pair.iv, pair.ia, pair.seed, rule["n"], _rng(rule["rng_seed"], 3, k),
-                               pair=pair.unit)
+                               pair=pair.coin)
             pv, pa = pair.per_seed(m, "variant"), pair.per_seed(m, "against")
             gv, ga = float(np.mean(pv)), float(np.mean(pa))
             # The swap test holds each seed's model fixed, so it does not count the spread between trainings: a DiD
@@ -731,14 +787,15 @@ def _finish(doc, verdict, reasons):
 
 def _rule_doc(rule):
     return {"headline": rule["headline"], "primary": rule["primary"], "report": rule["report"],
-            "decoding": rule["decoding"], "input": rule["input"], "unit": "sample", "test": "swap", "n": rule["n"], "alpha": rule["alpha"],
+            "decoding": rule["decoding"], "input": rule["input"], "unit": rule["unit"], "test": "swap",
+            "n": rule["n"], "alpha": rule["alpha"],
             "correction": "holm", "per_participant": "bh", "seeds_min": rule["seeds_min"],
             "required_controls": rule["required"], "brain_specific": rule["brain_specific"],
             "attestation": rule["attestation"],
-            "description": ("seed-averaged difference, seeds paired; swap test, one coin per unit, two-sided; Holm "
-                            "across the primary metrics; verdict on the headline only, |diff| above both arms' seed "
-                            "SDs; DiD per brain-specific control, one-sided, |DiD| above both arms' seed SDs, every one "
-                            "needed for better; BH across participants")}
+            "description": (f"seed-averaged difference, seeds paired; swap test, one coin per {SWAP_UNITS[rule['unit']]}, "
+                            "two-sided; Holm across the primary metrics; verdict on the headline only, |diff| above both "
+                            "arms' seed SDs; DiD per brain-specific control, one-sided, |DiD| above both arms' seed SDs, "
+                            "every one needed for better; BH across participants")}
 
 
 def main(argv=None):

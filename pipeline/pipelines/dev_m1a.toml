@@ -1,5 +1,5 @@
 # Dev layer M1a on a fresh machine (docs/design/dev-layer.md section 6): `wang_bart` under
-# `zuco1-srnrtsr-disjoint@1`, the whole M1 sequence once. Started by families/reading_eeg/azure_m1a.sh after the node
+# `zuco1-srnrtsr-disjoint@2`, the whole M1 sequence once. Started by families/reading_eeg/azure_m1a.sh after the node
 # setup. The variant is the starter config of `synaptext dev new --fork` with its delta empty: the fork's code is the
 # measured tree, so the comparison checks the loop end to end. The anchor is checked against E2.5's Wang cells by
 # `synaptext compare --split test` (the drift rows, 2.0 points).
@@ -29,53 +29,53 @@ command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "new
 name = "m1a-check-anchor"
 needs = ["m1a-new"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check", "--anchor",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml"]
 
 [[stage]]
 name = "m1a-check-variant"
 needs = ["m1a-new"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "dev", "check",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml"]
 
 [[stage]]
 name = "m1a-train-anchor"
 needs = ["m1a-check-anchor"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--anchor", "--run-id", "{run_id:RA}",
            "--gpu", "0", "--gpu", "1", "--gpu", "2",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml"]
 
 [[stage]]
 name = "m1a-train-variant"
 needs = ["m1a-check-variant"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "train", "--run-id", "{run_id:RV}",
            "--gpu", "3", "--gpu", "4", "--gpu", "5",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml"]
 
 [[stage]]
 name = "m1a-compare-val"
 needs = ["m1a-train-anchor", "m1a-train-variant"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "val",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/records/wang_bart_zuco1-srnrtsr-disjoint-1/{run_id:RV}"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/records/wang_bart_zuco1-srnrtsr-disjoint-2/{run_id:RV}"]
 
 [[stage]]
 name = "m1a-test-anchor"
 needs = ["m1a-train-anchor"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--anchor", "--run", "{run_id:RA}",
            "--gpu", "0", "--gpu", "1", "--gpu", "2",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml"]
 
 [[stage]]
 name = "m1a-test-variant"
 needs = ["m1a-train-variant"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "test", "--run", "{run_id:RV}",
            "--gpu", "3", "--gpu", "4", "--gpu", "5",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml"]
 
 [[stage]]
 name = "m1a-compare-test"
 needs = ["m1a-test-anchor", "m1a-test-variant"]
 command = ["{env:SYNAPTEXT_ROOT}/bin/synaptext", "--repo", "{repo}", "--json", "compare", "--split", "test",
-           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/records/wang_bart_zuco1-srnrtsr-disjoint-1/{run_id:RV}"]
+           "{env:SYNAPTEXT_RUNS}/_dev_projects/m1a/records/wang_bart_zuco1-srnrtsr-disjoint-2/{run_id:RV}"]
 
 # The dev records never go to results/, so entry.sh does not print them: this stage prints their record.json and
 # resolved.json files (no sidecars, no raw outputs) into the job log as one checksummed tar.gz in base64.

@@ -56,7 +56,7 @@ def test_every_built_in_contribution_keeps_its_contract():
     assert reg.problems == []
     names = set(reg.contributions)
     assert {"bleu1.torchmetrics_word@1", "wer.jiwer@1", "f1_speech.binary@1", "session@1", "sentence@1",
-            "sentences-generation@1", "wang_bart"} <= names
+            "sentences-generation@1", "sentences-generation@2", "wang_bart"} <= names
     for c in reg.contributions.values():
         assert c.source == "builtin" and c.plugin == ""
         assert C.check(c, reg) == [], c.name

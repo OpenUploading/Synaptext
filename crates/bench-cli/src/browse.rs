@@ -1220,6 +1220,8 @@ mod tests {
         let v = protocol_show(&repo, &cfg, "zuco1-srnrtsr-disjoint@1").unwrap();
         assert_eq!(v["manifest"]["by_role"]["test"], 1068);
         assert!(v["cards"].as_array().unwrap().iter().any(|c| c == "wang_bart"));
+        let v2 = protocol_show(&repo, &cfg, "zuco1-srnrtsr-disjoint@2").unwrap();
+        assert_eq!((&v2["manifest"]["by_role"], &v2["compare"]["unit"]), (&v["manifest"]["by_role"], &json!("text")));
     }
 
     #[test]
