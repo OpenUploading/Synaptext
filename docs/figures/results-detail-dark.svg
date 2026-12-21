@@ -140,7 +140,7 @@
 <text class="e" x="16" y="424">GLIM · released checkpoint<tspan class="tg" dx="6">E2.1</tspan></text>
 <text class="d" x="16" y="438">ZuCo 1.0 + ZuCo 2.0 · held out: sentence · 30 participants · 1 run</text>
 <g class="row">
-<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 · shuffled 0.074 · record 20261210T002926Z-e21</title>
+<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · chance 0.042 · null 0.086 · noise 0.048 · zero 0.044 · shuffled 0.074 · record 20261210T002926Z-e21</title>
 <text class="r" x="16" y="454.5">24-way sentence match after text g…</text>
 <text class="ax" x="16" y="465.5">nway24 · higher is better</text>
 <line class="base" x1="254" y1="451" x2="524" y2="451"/>
@@ -150,13 +150,13 @@
 <text class="ax" x="248" y="454" text-anchor="end">0</text>
 <text class="ax" x="530" y="454">1</text>
 <line class="ch" x1="265.3" y1="444.5" x2="265.3" y2="457.5"/>
-<polygon class="k" points="268,446.8 272.2,451 268,455.2 263.8,451"/>
+<polygon class="k" points="277.2,446.8 281.4,451 277.2,455.2 273,451"/>
 <polygon class="k" points="266.8,446.8 271,454.4 262.6,454.4"/>
 <rect class="k" x="262.5" y="447.6" width="6.8" height="6.8"/>
 <path class="k" d="M270.6 447.5L277.6 454.5M270.6 454.5L277.6 447.5"/>
 <circle class="m measured" cx="281.4" cy="451" r="4.2"/>
 <text class="v" x="550" y="454.5">0.101</text>
-<text class="ax" x="550" y="465.5">chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 ·</text>
+<text class="ax" x="550" y="465.5">chance 0.042 · null 0.086 · noise 0.048 · zero 0.044 ·</text>
 <text class="ax" x="550" y="476.5">shuffled 0.074</text>
 </g>
 <g class="row">
@@ -330,7 +330,7 @@
 <text class="e" x="16" y="970">GLIM · trained from scratch<tspan class="tg" dx="6">E2.6</tspan></text>
 <text class="d" x="16" y="984">ZuCo 1.0 + ZuCo 2.0 · held out: sentence · 30 participants · 1 run</text>
 <g class="row">
-<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 · shuffled 0.070 · record 20261210T044841Z-e26</title>
+<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · chance 0.042 · null 0.081 · noise 0.037 · zero 0.047 · shuffled 0.070 · record 20261210T044841Z-e26</title>
 <text class="r" x="16" y="1000.5">24-way sentence match after text g…</text>
 <text class="ax" x="16" y="1011.5">nway24 · higher is better</text>
 <line class="base" x1="254" y1="997" x2="524" y2="997"/>
@@ -340,13 +340,13 @@
 <text class="ax" x="248" y="1000" text-anchor="end">0</text>
 <text class="ax" x="530" y="1000">1</text>
 <line class="ch" x1="265.3" y1="990.5" x2="265.3" y2="1003.5"/>
-<polygon class="k" points="267.4,992.8 271.6,997 267.4,1001.2 263.2,997"/>
+<polygon class="k" points="275.8,992.8 280,997 275.8,1001.2 271.6,997"/>
 <polygon class="k" points="264,992.8 268.2,1000.4 259.8,1000.4"/>
 <rect class="k" x="263.2" y="993.6" width="6.8" height="6.8"/>
 <path class="k" d="M269.4 993.5L276.4 1000.5M269.4 1000.5L276.4 993.5"/>
 <circle class="m measured" cx="281" cy="997" r="4.2"/>
 <text class="v" x="550" y="1000.5">0.100</text>
-<text class="ax" x="550" y="1011.5">chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 ·</text>
+<text class="ax" x="550" y="1011.5">chance 0.042 · null 0.081 · noise 0.037 · zero 0.047 ·</text>
 <text class="ax" x="550" y="1022.5">shuffled 0.070</text>
 </g>
 <g class="row">

@@ -383,7 +383,7 @@ def circular_nulls(R, raw, split, seeds):
         p = np.array([p["pred"] for p in preds])
         obs, null = circular_null(y, p, f1_class(1), NULL_N, np.random.default_rng([NULL_SEED, s]))
         out[str(s)] = {"observed": obs, "mean": float(null.mean()), "sd": float(null.std()),
-                       "p": float((1 + np.sum(null >= obs)) / (1 + NULL_N))}
+                       "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + NULL_N))}
     return {"kind": "circular_shift", "n": NULL_N, "min_shift": "10% of the windows", "seeds": out}
 
 

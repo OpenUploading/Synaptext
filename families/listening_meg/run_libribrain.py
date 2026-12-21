@@ -166,11 +166,11 @@ def summarise_seed(task: str, res: dict, rng, n_perm: int) -> dict:
          "label_counts_test": np.bincount(y).tolist(),
          f"{name}_constant": constant_baseline(task, y),
          "circular_null": {"metric": name, "n": n_perm, "mean": float(null.mean()), "sd": float(null.std()),
-                           "p": float((1 + np.sum(null >= obs)) / (1 + n_perm))}}
+                           "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + n_perm))}}
     if task == "phoneme":
         obs_m, null_m = circular_null(y, p, f1_macro_fn(int(max(y.max(), p.max())) + 1), n_perm, rng)
         s["circular_null_macro"] = {"n": n_perm, "mean": float(null_m.mean()), "sd": float(null_m.std()),
-                                    "p": float((1 + np.sum(null_m >= obs_m)) / (1 + n_perm))}
+                                    "p": float((1 + np.sum(null_m >= obs_m - 1e-12)) / (1 + n_perm))}
     return s
 
 

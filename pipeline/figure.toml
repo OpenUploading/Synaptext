@@ -162,7 +162,7 @@ direction = "higher"
 measured = "/summary/eeg/nway24"
 controls = [
   { kind = "chance", value = 0.041667, note = "1 of 24 sentences" },
-  { kind = "null", at = "/summary/eeg/perm_null_mean_nway24" },
+  { kind = "null", at = "/summary/eeg/within_task_perm_null_mean_nway24", note = "pairing null within a dataset and task" },
   { kind = "noise", at = "/summary/noise/nway24" },
   { kind = "zero", at = "/summary/zero/nway24" },
   { kind = "shuffled", at = "/summary/shuffled/nway24" },
@@ -345,7 +345,7 @@ direction = "higher"
 measured = "/summary/eeg/nway24"
 controls = [
   { kind = "chance", value = 0.041667, note = "1 of 24 sentences" },
-  { kind = "null", at = "/summary/eeg/perm_null_mean_nway24" },
+  { kind = "null", at = "/summary/eeg/within_task_perm_null_mean_nway24", note = "pairing null within a dataset and task" },
   { kind = "noise", at = "/summary/noise/nway24" },
   { kind = "zero", at = "/summary/zero/nway24" },
   { kind = "shuffled", at = "/summary/shuffled/nway24" },

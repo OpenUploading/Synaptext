@@ -699,7 +699,7 @@ setup_differences = [
 # and ROUGE rows set their own tolerance_points 1.0; accuracies use the 2 below.
 tolerance_points = 2.0
 status = "done"
-finding = "BLEU1@MTV 26.46 with EEG and 18.02 with noise input. SemKey original-reference BLEU-1 7.87 and 24-way identification 10.13. With EEG from another sentence of the same participant: 24-way 7.44. Chance: 4.17. 2208 test pairs, 30 participants, sentence held out. EEG input scores above noise, zero and shuffled-EEG input and the pairing null (p < 0.001)."
+finding = "BLEU1@MTV 26.46 with EEG and 18.02 with noise input. SemKey original-reference BLEU-1 7.87 and 24-way identification 10.13. With EEG from another sentence of the same participant: 24-way 7.44. Chance: 4.17. 2208 test pairs of 182 sentences, 30 participants, sentence held out. EEG input scores above noise, zero and shuffled-EEG input (sign-flip by sentence, p < 0.001). It also scores above both pairing nulls. With the sentences of a dataset exchanged, the 24-way null mean is 5.09 (p = 0.001). With sentences exchanged within one task only, it is 8.59 (p = 0.007): the generated text tells the task, and that alone lifts the score above chance."
 
 [[experiment]]
 id = "E2.2"
@@ -862,7 +862,7 @@ setup_differences = [
 # 2 below.
 tolerance_points = 2.0
 status = "done"
-finding = "Trained from scratch with GLIM's train.py as written (8 GPUs, 200 epochs; 49,600 optimizer steps, the count in the released checkpoint's name), then tested as E2.1 on 2208 test pairs, 30 participants, sentence held out: BLEU1@MTV 20.54 (the released checkpoint in E2.1: 26.46), BLEU2@MTV 5.99, retrieval ACC-1 7.20, ACC-5 31.00, corpus accuracy 52.40; with noise input, BLEU1@MTV 13.62 and corpus accuracy 69.29. EEG input scores above noise, zero and shuffled-EEG input on BLEU1@MTV, BLEU1@RAW and 24-way identification (paired sign-flip p < 0.001), and above the within-participant pairing null (p = 0.001; 18 of 30 participants at p < 0.05 for BLEU1@RAW, 19 for 24-way, uncorrected for multiple comparisons). Noise input scores above EEG on ROUGE1@RAW (12.54 against 10.88), sentiment accuracy (42.45 against 38.85) and corpus accuracy (69.29 against 52.40)."
+finding = "Trained from scratch with GLIM's train.py as written (8 GPUs, 200 epochs; 49,600 optimizer steps, the count in the released checkpoint's name), then tested as E2.1 on 2208 test pairs of 182 sentences, 30 participants, sentence held out: BLEU1@MTV 20.54 (the released checkpoint in E2.1: 26.46), BLEU2@MTV 5.99, retrieval ACC-1 7.20, ACC-5 31.00, corpus accuracy 52.40; with noise input, BLEU1@MTV 13.62 and corpus accuracy 69.29. EEG input scores above noise, zero and shuffled-EEG input on BLEU1@MTV, BLEU1@RAW and 24-way identification (sign-flip by sentence: p = 0.011 for BLEU1@RAW against noise, p < 0.001 for the others). It also scores above both pairing nulls. With the sentences of a dataset exchanged, p = 0.001 for BLEU1@RAW and 24-way, and 22 and 18 of 30 participants are at p < 0.05, uncorrected for multiple comparisons. With sentences exchanged within one task only, p is 0.001 and 0.002, 16 and 9 of 30, and the 24-way null mean is 8.07, above chance (4.17): the generated text tells the task. Noise input scores above EEG on ROUGE1@RAW (12.54 against 10.88), sentiment accuracy (42.45 against 38.85) and corpus accuracy (69.29 against 52.40)."
 
 # Phase 9: foundation encoders through NeuralBench (families/foundation/SPEC.md). The run module runs in the core
 # env and starts NeuralBench in envs/foundation_ubm (Python 3.12, universal-brain 0.1.1, neuralbench 0.5.0), one

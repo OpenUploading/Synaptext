@@ -314,7 +314,7 @@ def permutation_null(pred, labels, vocab_emb, n, rng) -> dict:
     obs = balanced_topk(p, y, vocab_emb)
     null = np.array([balanced_topk(p, rng.permutation(y), vocab_emb) for _ in range(n)])
     return {"observed": obs, "n": n, "mean": float(null.mean()), "sd": float(null.std()),
-            "max": float(null.max()), "p": float((1 + np.sum(null >= obs)) / (1 + n))}
+            "max": float(null.max()), "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + n))}
 
 
 def summarise_run(out: Path, rng, n_perm: int) -> dict:

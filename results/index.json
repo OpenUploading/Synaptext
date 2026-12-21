@@ -9512,7 +9512,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9529,9 +9529,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9552,7 +9553,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.42,
           "measured": 0.2646,
@@ -9577,7 +9578,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9594,9 +9595,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9617,7 +9619,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.12,
           "measured": 0.1068,
@@ -9642,7 +9644,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9659,9 +9661,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9682,7 +9685,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.13,
           "measured": 0.124,
@@ -9707,7 +9710,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9724,9 +9727,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9747,7 +9751,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -1.02,
           "measured": 0.0713,
@@ -9772,7 +9776,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9789,9 +9793,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9812,7 +9817,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 1.13,
           "measured": 0.3623,
@@ -9837,7 +9842,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9854,9 +9859,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9877,7 +9883,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.0,
           "measured": 0.4269,
@@ -9902,7 +9908,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9919,9 +9925,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -9942,7 +9949,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.72,
           "measured": 0.3173,
@@ -9967,7 +9974,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9984,9 +9991,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10007,7 +10015,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.04,
           "measured": 0.9352,
@@ -10032,7 +10040,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10049,9 +10057,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10072,7 +10081,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.22,
           "measured": 0.1802,
@@ -10097,7 +10106,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10114,9 +10123,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10137,7 +10147,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.12,
           "measured": 0.0439,
@@ -10162,7 +10172,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10179,9 +10189,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10202,7 +10213,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.13,
           "measured": 0.1098,
@@ -10227,7 +10238,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10244,9 +10255,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10267,7 +10279,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.0,
           "measured": 0.0367,
@@ -10292,7 +10304,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10309,9 +10321,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10332,7 +10345,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.2,
           "measured": 0.209,
@@ -10357,7 +10370,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10374,9 +10387,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10397,7 +10411,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.48,
           "measured": 0.3525,
@@ -10422,7 +10436,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10439,9 +10453,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10462,7 +10477,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.61,
           "measured": 0.151,
@@ -10487,7 +10502,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10504,9 +10519,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10527,7 +10543,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.14,
           "measured": 0.6259,
@@ -10552,7 +10568,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10569,9 +10585,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10592,7 +10609,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.03,
           "measured": 0.0787,
@@ -10617,7 +10634,7 @@
       }
     },
     {
-      "commit": "e9c0b25",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10634,9 +10651,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 1 card granted (index 0); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 1 card granted (index 0); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10657,7 +10675,7 @@
       "run_id": "20261210T002926Z-e21",
       "runs": [
         {
-          "commit": "e9c0b25",
+          "commit": "a0f7d275",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.61,
           "measured": 0.1013,
@@ -10682,7 +10700,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10706,9 +10724,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10729,7 +10748,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -5.5,
           "measured": 0.2054,
@@ -10754,7 +10773,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10778,9 +10797,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10801,7 +10821,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -4.57,
           "measured": 0.0599,
@@ -10826,7 +10846,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10850,9 +10870,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10873,7 +10894,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -1.39,
           "measured": 0.1088,
@@ -10898,7 +10919,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10922,9 +10943,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -10945,7 +10967,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -0.95,
           "measured": 0.072,
@@ -10970,7 +10992,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10994,9 +11016,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11017,7 +11040,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -4.1,
           "measured": 0.31,
@@ -11042,7 +11065,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11066,9 +11089,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11089,7 +11113,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -3.84,
           "measured": 0.3885,
@@ -11114,7 +11138,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11138,9 +11162,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11161,7 +11186,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -6.33,
           "measured": 0.2612,
@@ -11186,7 +11211,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11210,9 +11235,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11233,7 +11259,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -41.08,
           "measured": 0.524,
@@ -11258,7 +11284,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11282,9 +11308,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11305,7 +11332,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -4.62,
           "measured": 0.1362,
@@ -11330,7 +11357,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11354,9 +11381,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11377,7 +11405,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": -2.16,
           "measured": 0.0235,
@@ -11402,7 +11430,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11426,9 +11454,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11449,7 +11478,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": 1.43,
           "measured": 0.1254,
@@ -11474,7 +11503,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11498,9 +11527,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11521,7 +11551,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": 0.57,
           "measured": 0.0424,
@@ -11546,7 +11576,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11570,9 +11600,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11593,7 +11624,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": 0.77,
           "measured": 0.2147,
@@ -11618,7 +11649,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11642,9 +11673,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11665,7 +11697,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": 6.72,
           "measured": 0.4245,
@@ -11690,7 +11722,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11714,9 +11746,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11737,7 +11770,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": 5.41,
           "measured": 0.199,
@@ -11762,7 +11795,7 @@
       }
     },
     {
-      "commit": "806b983",
+      "commit": "a0f7d275",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11786,9 +11819,10 @@
         "cuda": [],
         "driver": [],
         "kinds": [
+          "cpu",
           "cuda"
         ],
-        "text": "CUDA; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
+        "text": "CUDA, some steps on CPU; card model not recorded; 8 cards granted (indices 0, 1, 2, 3, 4, 5, 6, 7); torch 2.3.1",
         "torch": [
           "2.3.1"
         ]
@@ -11809,7 +11843,7 @@
       "run_id": "20261210T044841Z-e26",
       "runs": [
         {
-          "commit": "806b983",
+          "commit": "a0f7d275",
           "date": "2026-12-10T04:48:41Z",
           "gap": 6.56,
           "measured": 0.6929,

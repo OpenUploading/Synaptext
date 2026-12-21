@@ -47,7 +47,7 @@ Our controls on the same split, as the README figure and the detail figure draw 
 
 | task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---|---:|---:|---|---:|
-| sentence retrieval | 24-way sentence match after text generation | nway24 | sentence | 0.1013 | — | chance 0.042 · null 0.052 · noise 0.048 · zero 0.044 · shuffled 0.074 | 1 |
+| sentence retrieval | 24-way sentence match after text generation | nway24 | sentence | 0.1013 | — | chance 0.042 · null 0.086 · noise 0.048 · zero 0.044 · shuffled 0.074 | 1 |
 | open-vocabulary sentence decoding | BLEU-1 (MTV) | bleu1_mtv | sentence | 0.2646 | — | noise 0.180 · zero 0.171 · shuffled 0.231 | 1 |
 
 Setup:
@@ -219,7 +219,7 @@ Our controls on the same split, as the README figure and the detail figure draw 
 
 | task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---|---:|---:|---|---:|
-| sentence retrieval | 24-way sentence match after text generation | nway24 | sentence | 0.0999 | — | chance 0.042 · null 0.050 · noise 0.037 · zero 0.047 · shuffled 0.070 | 1 |
+| sentence retrieval | 24-way sentence match after text generation | nway24 | sentence | 0.0999 | — | chance 0.042 · null 0.081 · noise 0.037 · zero 0.047 · shuffled 0.070 | 1 |
 | open-vocabulary sentence decoding | BLEU-1 (MTV) | bleu1_mtv | sentence | 0.2054 | — | noise 0.136 · zero 0.123 · shuffled 0.180 | 1 |
 
 Setup:

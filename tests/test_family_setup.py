@@ -483,6 +483,7 @@ def test_reading_eeg_glim_pins_match_the_run_modules():
 
 
 AZURE_SETUP = {"reading_eeg/azure_zuco.sh": ["env E2.3"], "reading_eeg/azure_glim.sh": ["env E2.1"],
+               "reading_eeg/azure_glim_rescore.sh": ["env E2.1"],
                "listening_meg/azure_libribrain.sh": ["env E4.2"],
                "listening_meg/azure_megxl.sh": ["env E4.3", "prepare E4.3"],
                "listening_meg/azure_brainmagick.sh": ["env E4.4"],

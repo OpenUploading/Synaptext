@@ -230,7 +230,7 @@ def evaluate(X, y, folds, groups=None, n_perm=0, seed=0, C=1.0, feats=RiemannFea
 
         null = np.array([score(perm(y)).mean() for _ in range(n_perm)])
         out["null"] = null.tolist()
-        out["p"] = float((1 + (null >= obs.mean()).sum()) / (1 + n_perm))
+        out["p"] = float((1 + (null >= obs.mean() - 1e-12).sum()) / (1 + n_perm))
     if return_predictions:
         out["predictions"], out["fold_of"] = pred, fold_of
     return out

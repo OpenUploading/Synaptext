@@ -243,7 +243,7 @@ def pairing_null(y_true, y_pred, groups, n_perm: int, rng) -> np.ndarray:
 
 
 def p_value(null: np.ndarray, obs: float) -> float:
-    return float((1 + np.sum(null >= obs)) / (1 + len(null)))
+    return float((1 + np.sum(null >= obs - 1e-12)) / (1 + len(null)))
 
 
 def null_summary(null: np.ndarray, obs: float, within: str) -> dict:

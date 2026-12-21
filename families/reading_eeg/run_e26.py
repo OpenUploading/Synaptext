@@ -237,9 +237,10 @@ def main():
                    "text identification, exact expectation over distractors from the other unique test sentences. "
                    "All fractions."),
         "null": ("chance: retrieval top-1 1/24, top-5 5/24; N-way 1/N; sentiment 1/3, relation 1/9, corpus 1/2. "
-                 "Permutation null of the output-reference pairing (1000 derangements within participant) for "
+                 "Permutation null of the output-reference pairing (1000 exchanges of the sentences of a dataset, "
+                 "none kept, the same for every reader; within_task_*: of a (dataset, raw task) group) for "
                  "bleu1_orig and nway24, overall and per participant; noise / zero / shuffled input on the same "
-                 "checkpoint, paired sign-flip p (EEG > control)"),
+                 "checkpoint, paired sign-flip p (EEG > control), the readers of a sentence flipping together"),
         "device": device, "gpu": gpu, "variants": list(VARIANTS), "raw_dir": str(raw), "wall_secs": wall,
         "invocations": E.invocations(E.record_path(METHOD, run_id, raw, False), raw, device, gpu, wall),
         "glim_env": R.glim_versions(raw), "preprocessing": prep,

@@ -311,8 +311,10 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
   tolerance while the GLIM Table 1 values are within it, the likely cause is one of these unstated choices, and the
   record says so.
 - **Controls** ([protocol](../../docs/protocol.md) §3): noise / zero / shuffled input on the same checkpoint (paired sign-flip p, EEG >
-  control); the permutation null of the output-reference pairing (1000 derangements within participant; overall and
-  per-participant p) for original-reference BLEU-1 and 24-way; the leak-free subset (test sentences found, by NFKC or
+  control; the readers of a sentence flip together); the permutation null of the output-reference pairing (1000 exchanges
+  of the sentences of a dataset, none kept, the same for every reader; overall and per-participant p) for
+  original-reference BLEU-1 and 24-way, and the same null with the sentences exchanged within one (dataset, raw task)
+  group, which an output that tells only the task does not beat; the leak-free subset (test sentences found, by NFKC or
   letters-only key, in no training split of any group: GLIM's STEP4 forces texts that recur anywhere in the label table
   into train, so this should be close to all of the test set); chance for every accuracy.
 

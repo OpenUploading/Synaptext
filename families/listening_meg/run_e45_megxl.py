@@ -86,7 +86,7 @@ def size_scores(pred, labels, vocab_emb, size, n_perm, rng, k=K) -> dict:
             "n_words_present": int(len(np.unique(y))), f"balanced_top{k}": obs,
             f"top{k}": float((top == y[:, None]).any(1).mean()) if len(y) else 0.0,
             "label_permutation_null": {"n": n_perm, "mean": float(null.mean()), "sd": float(null.std()),
-                                       "max": float(null.max()), "p": float((1 + np.sum(null >= obs)) / (1 + n_perm))}}
+                                       "max": float(null.max()), "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + n_perm))}}
 
 
 def noise_scores(pred, labels, vocab_emb, size, k=K) -> dict:
