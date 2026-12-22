@@ -228,6 +228,8 @@ Setup:
 - on resume, strict loading is off once the checkpoint is checked to hold every weight except the frozen flan-t5-large, which GLIM's `on_save_checkpoint` drops
 - env and data as E2.1
 - tested and scored as E2.1
+- of GLIM's three domain labels (reading task, dataset, participant), this model gets the reading task only, in training and at test: `train.py` at e1f202c sets `prompt_dropout_probs = (0.0, 1.0, 1.0)`, and `PromptEmbedder` in `model/modules.py` then puts the unknown entry (`<UNK>`) in place of the dataset and participant labels. Noise, zero and shuffled input keep the task label
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 ## Listening · MEG / EEG
 
