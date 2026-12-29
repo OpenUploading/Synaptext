@@ -1,0 +1,378 @@
+{
+ "family": "listening_meg",
+ "method": "mad_megmasc_story",
+ "run_id": "20261229T030004Z-mad-bleu-rescore",
+ "bench_commit": "0260a267",
+ "written_utc": "2026-12-29T03:00:04Z",
+ "environment": {
+  "python": "3.10.12",
+  "platform": "Linux-5.15.0-1130-azure-x86_64-with-glibc2.35",
+  "machine": "x86_64",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "scikit-learn": "1.7.2",
+  "mne": "1.12.1",
+  "pyriemann": "0.12"
+ },
+ "rescored_from": "20261218T124207Z-mad",
+ "rescored_record": {
+  "path": "results/listening_meg/mad_megmasc_story/20261218T124207Z-mad.json",
+  "sha256": "2a3e0c80b1578757176aa0f2d0b45d9a991e2646614a1dd526899842ac4b7c11",
+  "bench_commit": "31e724bf"
+ },
+ "experiment": "E4.14",
+ "what": "the saved test texts of run 20261218T124207Z-mad scored again with torchmetrics; no model was run",
+ "upstream": "NeuSpeech/MAD-MEG2text@aec547d3eeb0994ac482061524ef448d64b2ace3",
+ "patches": [
+  "mad_01_paths_seed.diff",
+  "mad_02_output_root.diff",
+  "mad_03_encoder_mel_length.diff",
+  "mad_04_resume_weights.diff"
+ ],
+ "dataset": "MEG-MASC (Gwilliams et al. 2023), OSF ag3kj / h2tzn / u5327, $SYNAPTEXT_DATA/gwilliams2022",
+ "split": {
+  "test": [
+   "cable_spool_fort"
+  ],
+  "train": [
+   "easy_money",
+   "the_black_willow"
+  ],
+  "val": [
+   "lw1"
+  ],
+  "held_out_unit": "story (its text and all its recordings); the same participants in every partition",
+  "manifest_sha256": "ba3a1516737c6f70e1488df41308ceb4e1e4de4eeaf6d99bf57c8c4dde057645"
+ },
+ "split_units": {
+  "test": "a fixed window of MEG (upstream code: 3 s, stride 1 s +- 0.5 s; 120 Hz, 1-58 Hz), labelled with the words whisperX large-v2 places in the window's audio"
+ },
+ "test_time_information": [
+  "fixed windows only: no word boundaries, word count or out-of-vocabulary positions"
+ ],
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "n_seeds": 3,
+ "n_test_units": 31409,
+ "n_participants": 27,
+ "subjects": [
+  "sub-01",
+  "sub-02",
+  "sub-03",
+  "sub-04",
+  "sub-05",
+  "sub-06",
+  "sub-07",
+  "sub-08",
+  "sub-09",
+  "sub-10",
+  "sub-11",
+  "sub-12",
+  "sub-13",
+  "sub-14",
+  "sub-15",
+  "sub-16",
+  "sub-17",
+  "sub-18",
+  "sub-19",
+  "sub-20",
+  "sub-21",
+  "sub-22",
+  "sub-23",
+  "sub-24",
+  "sub-25",
+  "sub-26",
+  "sub-27"
+ ],
+ "device": "cuda",
+ "gpu": {
+  "42": {
+   "train": {
+    "bench_granted": [
+     0
+    ],
+    "bench_job": "20261218T125733Z-E4.14",
+    "mem_cap_mib": "40960",
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+   },
+   "eval": {
+    "bench_granted": [
+     0
+    ],
+    "bench_job": "20261218T183439Z-E4.14",
+    "mem_cap_mib": "40960",
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+   }
+  },
+  "43": {
+   "train": {
+    "bench_granted": [
+     1
+    ],
+    "bench_job": "20261218T125833Z-E4.14",
+    "mem_cap_mib": "40960",
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+   },
+   "eval": {
+    "bench_granted": [
+     1
+    ],
+    "bench_job": "20261218T183801Z-E4.14",
+    "mem_cap_mib": "40960",
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+   }
+  },
+  "44": {
+   "train": {
+    "bench_granted": [
+     2
+    ],
+    "bench_job": "20261218T125936Z-E4.14",
+    "mem_cap_mib": "40960",
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+   },
+   "eval": {
+    "bench_granted": [
+     2
+    ],
+    "bench_job": "20261218T184045Z-E4.14",
+    "mem_cap_mib": "40960",
+    "gpu_name": "NVIDIA A100-SXM4-80GB"
+   }
+  }
+ },
+ "upstream_env": {
+  "env": "listening_meg_whisper",
+  "torch": "2.3.0+cu121",
+  "transformers": "4.39.3",
+  "peft": "0.10.0"
+ },
+ "metric": "corpus BLEU-1 as MAD's repeat_result.ipynb computes it, the notebook the MAD README gives as the source of its torchmetrics result (the value in Table 2 of the paper's v2): lower case, characters other than ASCII letters, digits and white space removed, one torchmetrics BLEUScore(1) call on the whole test set",
+ "metrics": {
+  "bleu1_corpus_notebook": "corpus BLEU-1 as MAD's repeat_result.ipynb computes it, the notebook the MAD README gives as the source of its torchmetrics result (the value in Table 2 of the paper's v2): lower case, characters other than ASCII letters, digits and white space removed, one torchmetrics BLEUScore(1) call on the whole test set",
+  "bleu1_sentence_mean_upstream": "MAD's evaluation.py, key 'bleu-1': the mean over test windows of each window's own torchmetrics BLEUScore(1); characters other than ASCII letters and spaces removed, lower case. Not a corpus BLEU-1, so it is not compared with the published value"
+ },
+ "summary": {
+  "bleu1_corpus_notebook": {
+   "seeds": {
+    "42": 0.053848572075366974,
+    "43": 0.05625619739294052,
+    "44": 0.05169009417295456
+   },
+   "mean": 0.05393162121375402,
+   "seed_sd": 0.0022841842139879314
+  },
+  "bleu1_sentence_mean_upstream": {
+   "seeds": {
+    "42": 0.04049823433160782,
+    "43": 0.04323406517505646,
+    "44": 0.03869829326868057
+   },
+   "mean": 0.040810197591781616,
+   "seed_sd": 0.0022839215186693435
+  },
+  "noise_input_bleu1_corpus_notebook": {
+   "seeds": {
+    "42": 0.06023300811648369,
+    "43": 0.030893422663211823,
+    "44": 0.06452259421348572
+   },
+   "mean": 0.05188300833106041,
+   "seed_sd": 0.018303610766782177
+  },
+  "noise_input_bleu1_sentence_mean_upstream": {
+   "seeds": {
+    "42": 0.046599552035331726,
+    "43": 0.023987215012311935,
+    "44": 0.05450369417667389
+   },
+   "mean": 0.04169682040810585,
+   "seed_sd": 0.015837975192671726
+  }
+ },
+ "per_seed": {
+  "42": {
+   "files": {
+    "real": {
+     "path": "runs/listening_meg/megmasc_openvocab/mad/20261218T124207Z-mad/seed42/output_model/seed42_1218_1257_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-16000/results/seed42_1218_1257_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing.jsonl",
+     "sha256": "52ded863ae955f22a9ac9cf68bdbca396fc4ac98a2d6b19e528f49270a7bec06"
+    },
+    "noise": {
+     "path": "runs/listening_meg/megmasc_openvocab/mad/20261218T124207Z-mad/seed42/output_model/seed42_1218_1257_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-16000/results/noise/seed42_1218_1257_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing_noise.jsonl",
+     "sha256": "06f5ef63825821a306835180a4eb8a56e21fb359acf2e7c3c5fe85801d76828c"
+    }
+   },
+   "real": {
+    "n_pairs": 31409,
+    "bleu1_corpus_notebook": 0.053848572075366974,
+    "bleu1_sentence_mean_upstream": 0.04049823433160782,
+    "torchmetrics_bleu1": {
+     "notebook": {
+      "corpus": 0.053848572075366974,
+      "sentence_mean": 0.04047442600131035
+     },
+     "evaluation": {
+      "corpus": 0.053931742906570435,
+      "sentence_mean": 0.04049823433160782
+     }
+    }
+   },
+   "noise": {
+    "n_pairs": 31409,
+    "bleu1_corpus_notebook": 0.06023300811648369,
+    "bleu1_sentence_mean_upstream": 0.046599552035331726,
+    "torchmetrics_bleu1": {
+     "notebook": {
+      "corpus": 0.06023300811648369,
+      "sentence_mean": 0.04659414291381836
+     },
+     "evaluation": {
+      "corpus": 0.06026843190193176,
+      "sentence_mean": 0.046599552035331726
+     }
+    }
+   }
+  },
+  "43": {
+   "files": {
+    "real": {
+     "path": "runs/listening_meg/megmasc_openvocab/mad/20261218T124207Z-mad/seed43/output_model/seed43_1218_1258_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-4000/results/seed43_1218_1258_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing.jsonl",
+     "sha256": "f889a29b3962b596a6dd569531cb6c8fdd3de8e614f2ac95d55294429da3e022"
+    },
+    "noise": {
+     "path": "runs/listening_meg/megmasc_openvocab/mad/20261218T124207Z-mad/seed43/output_model/seed43_1218_1258_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-4000/results/noise/seed43_1218_1258_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing_noise.jsonl",
+     "sha256": "f323cb2d4a35a692b39360b07512de8cc81984e33415f33eefb70b0ea957be84"
+    }
+   },
+   "real": {
+    "n_pairs": 31409,
+    "bleu1_corpus_notebook": 0.05625619739294052,
+    "bleu1_sentence_mean_upstream": 0.04323406517505646,
+    "torchmetrics_bleu1": {
+     "notebook": {
+      "corpus": 0.05625619739294052,
+      "sentence_mean": 0.04323023185133934
+     },
+     "evaluation": {
+      "corpus": 0.05629199370741844,
+      "sentence_mean": 0.04323406517505646
+     }
+    }
+   },
+   "noise": {
+    "n_pairs": 31409,
+    "bleu1_corpus_notebook": 0.030893422663211823,
+    "bleu1_sentence_mean_upstream": 0.023987215012311935,
+    "torchmetrics_bleu1": {
+     "notebook": {
+      "corpus": 0.030893422663211823,
+      "sentence_mean": 0.02398643270134926
+     },
+     "evaluation": {
+      "corpus": 0.03088482841849327,
+      "sentence_mean": 0.023987215012311935
+     }
+    }
+   }
+  },
+  "44": {
+   "files": {
+    "real": {
+     "path": "runs/listening_meg/megmasc_openvocab/mad/20261218T124207Z-mad/seed44/output_model/seed44_1218_1259_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-12000/results/seed44_1218_1259_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing.jsonl",
+     "sha256": "d49f828cb0c779809cb116264080bb3d82e94bf9d59b6ae1c336219f2ac90d1a"
+    },
+    "noise": {
+     "path": "runs/listening_meg/megmasc_openvocab/mad/20261218T124207Z-mad/seed44/output_model/seed44_1218_1259_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/whisper-base/checkpoint-12000/results/noise/seed44_1218_1259_mmd_bm_0.1mmd_0.1_0.0003_32_trainable_brainmodule_True_adalora_False/orig_formal_test_resultspost_processing_noise.jsonl",
+     "sha256": "fe7ec476693152194e18036a9177b22732cf3bb8ba1f9d2a5e9d60edd13745b4"
+    }
+   },
+   "real": {
+    "n_pairs": 31409,
+    "bleu1_corpus_notebook": 0.05169009417295456,
+    "bleu1_sentence_mean_upstream": 0.03869829326868057,
+    "torchmetrics_bleu1": {
+     "notebook": {
+      "corpus": 0.05169009417295456,
+      "sentence_mean": 0.038679566234350204
+     },
+     "evaluation": {
+      "corpus": 0.05176011472940445,
+      "sentence_mean": 0.03869829326868057
+     }
+    }
+   },
+   "noise": {
+    "n_pairs": 31409,
+    "bleu1_corpus_notebook": 0.06452259421348572,
+    "bleu1_sentence_mean_upstream": 0.05450369417667389,
+    "torchmetrics_bleu1": {
+     "notebook": {
+      "corpus": 0.06452259421348572,
+      "sentence_mean": 0.05448901653289795
+     },
+     "evaluation": {
+      "corpus": 0.06458482146263123,
+      "sentence_mean": 0.05450369417667389
+     }
+    }
+   }
+  }
+ },
+ "upstream_final_result": {
+  "file": "final_result.jsonl of NeuSpeech/MAD-MEG2text@aec547d3eeb0994ac482061524ef448d64b2ace3, the texts repeat_result.ipynb scores",
+  "git_blob": "5bdb7337086746f630f10a274fee351f0c96ec3a",
+  "n_pairs": 31115,
+  "bleu1_corpus_notebook": 0.0694468766450882,
+  "bleu1_sentence_mean_upstream": 0.05488127842545509,
+  "torchmetrics_bleu1": {
+   "notebook": {
+    "corpus": 0.0694468766450882,
+    "sentence_mean": 0.054877061396837234
+   },
+   "evaluation": {
+    "corpus": 0.0694403126835823,
+    "sentence_mean": 0.05488127842545509
+   }
+  }
+ },
+ "checks": {
+  "what": "largest absolute differences over the files, each at most the tolerance: the bench's corpus BLEU-1 against the source record, the evaluation preparation's sentence mean against the 'bleu-1' the run saved, and torchmetrics against openvocab_scores on the notebook's preparation",
+  "tolerance": 1e-06,
+  "bench_corpus_bleu1": 0.0,
+  "upstream_bleu-1": 0.0,
+  "pure_python_notebook": 8.857271180384707e-09,
+  "final_result_notebook": {
+   "what": "upstream's file scored as the notebook scores it, against the notebook's saved output",
+   "expected": 0.0694,
+   "difference": 4.687664508819245e-05,
+   "tolerance": 5.1e-05
+  }
+ },
+ "criterion": "abs_gap, 2.0 BLEU-1 points",
+ "comparison": [
+  {
+   "target_id": "mad-megmasc-story-bleu1-corpus",
+   "condition": "test_cable_spool_fort",
+   "metric": "bleu1_corpus_notebook",
+   "split_unit": "story",
+   "published": 0.0686,
+   "measured": 0.0539,
+   "gap_points": -1.47,
+   "seed_sd_points": 0.23,
+   "meets_criterion": true,
+   "source": "Yang et al. (MAD), arXiv 2406.01512v2, Table 2 (p.3)"
+  }
+ ],
+ "aggregate": {
+  "device": "cpu",
+  "what": "read the run's saved test texts and scored them again with torchmetrics; no model was run"
+ },
+ "scorer_env": {
+  "python": "3.12.16",
+  "torch": "2.3.0+cu121",
+  "torchmetrics": "1.3.2"
+ }
+}

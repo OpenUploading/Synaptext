@@ -611,14 +611,17 @@ Sections 1-7 fixed the split, scorer, controls and criteria before any run was s
 after the budget in section 9 was approved; E4.15 has not, and is blocked until the Llama-3.2-1B token is decided
 (section 10, decision 2). Section 10 includes what the first runs found and what the review of those runs changed for
 later runs, and section 11 says what ran. Dated notes added to sections 1-7 after the runs say where a statement there
-does not describe what the code does; the text they annotate is kept as written. Values quoted
-from papers are rows of `pipeline/published/targets.csv`, never this text.
+does not describe what the code does; the text they annotate is kept as written. One note changes a criterion:
+E4.14's compared metric, changed on 2026-12-28 after both runs were scored (section 7). Values quoted from papers are
+rows of `pipeline/published/targets.csv`, never this text.
 
 Files: `megmasc_story_split.py` (split manifest, overlap check), `openvocab_scores.py` (scorer, controls),
-`run_megmasc_openvocab.py` (stages, record), `setup_openvocab.sh` (envs, clones, weights, manifest),
+`run_megmasc_openvocab.py` (stages, record), `mad_bleu.py` (MAD's BLEU-1 as upstream computes it),
+`rescore_mad_bleu.py` and `azure_mad_bleu_rescore.sh` (a finished MAD run's saved texts scored again, CPU only),
+`setup_openvocab.sh` (envs, clones, weights, manifest),
 `pipeline/pipelines/megmasc_openvocab.toml`, `azure_megmasc_openvocab.sh`, patches `neuspeech1_01` to `neuspeech1_04`,
 `mad_01` to `mad_04`, `unlocking_b2t_01` and `unlocking_b2t_02` (`patches/<name>.diff`, applied in the order of
-`patches/series`), tests `tests/test_listening_meg_openvocab.py`.
+`patches/series`), tests `tests/test_listening_meg_openvocab.py` and `tests/test_listening_meg_mad_bleu.py`.
 Records: `results/listening_meg/{neuspeech,mad,beamfill}_megmasc_story/<run id>.json`.
 
 ### 1. Split
@@ -738,6 +741,26 @@ sentence BLEU-1 (as nltk with weights (1,), Beam + fill's scorer), corpus WER, m
 are kept beside them (`upstream_own_metrics`); E4.13 and E4.14 compare upstream's own BLEU-1 with their targets
 (section 7), because the published values were computed with that code (torchmetrics BLEUScore).
 
+**Note (2026-12-28), E4.14's target.** For MAD the reason "because the published values were computed with that code" is
+wrong: upstream has two BLEU-1 codes, and the published value matches the result upstream gives for the other one, not
+for the one `evaluation.py` runs.
+- `evaluation.py` saves as `bleu-1` what `metrics/bleu.py` returns (`new_compute_metrics`): the mean over test windows
+  of each window's own torchmetrics `BLEUScore(1)`. The corpus version in the same file, `compute_metrics`, is not
+  called.
+- That the published value is a corpus BLEU-1 is our inference; upstream does not state it. The README's "Correction"
+  section takes its torchmetrics result from `repeat_result.ipynb`, which lower-cases the texts of
+  `final_result.jsonl`, removes every character that is not an ASCII letter, a digit or white space, and makes one
+  `BLEUScore(1)` call on the whole list. That result is the value Table 2 of the paper's v2 prints for MAD, and
+  `final_result.jsonl` has as many pairs as the paper has test segments (31,115). The scores of the paper's first
+  version were, by the README, computed with an NLTK corpus BLEU. The README's number and the notebook's saved output
+  differ by 0.08 points, and upstream does not say why (the target's note in
+  `pipeline/published/targets.csv` gives both). Scored again here, `final_result.jsonl` gives the notebook's output:
+  corpus BLEU-1 0.0694 with either code's text preparation, and 0.0549 as the mean over windows. Neither is the
+  published value.
+
+`mad_bleu.py` computes both on the texts a run saved, and MAD's comparison takes the corpus value (section 7, note of
+2026-12-28). NeuSpeech's `metrics/bleu.py` returns its corpus version, so the `bleu-1` of E4.13 is a corpus BLEU-1.
+
 **Note (2026-12-28), E4.13's target.** The reason "because the published values were computed with that code" is not
 established for NeuSpeech's published value (`neuspeech-megmasc-story-bleu1`): neither the MAD paper nor its README
 states which BLEU code or aggregation gave it. The value is the same in v1 and v2 of the paper. The MAD README at
@@ -806,6 +829,18 @@ SD and maximum. They hold no per-seed p-value, and none for noise input, which i
 distribution (`summary.separated_from.noise_input`). The null draws are not stored; they are seeded and can be drawn
 again from the saved test texts. Separation, by more than max(2 x seed SD, 0.01), uses the control means and not the
 p-values, so it is applied as written.
+
+**Note (2026-12-28).** E4.14 is compared on a corpus BLEU-1, which we take the published value to be (section 5, note
+on E4.14's target): target `mad-megmasc-story-bleu1-corpus`, metric `bleu1_corpus_notebook`, mean over the seeds,
+within the same 2 BLEU-1 points. This replaces target `mad-megmasc-story-bleu1`, under which the two E4.14 records
+compared the published value with the mean of per-window scores: gaps of -2.80 points (run `20261216T153156Z-mad`) and
+-2.78 points (run `20261218T124207Z-mad`), outside the tolerance. The records keep those rows. The target has a new id, so
+`synaptext report`, which joins records to targets by id, does not list those two gaps as gaps of the corpus BLEU-1.
+The change was made after both runs were scored, and it moves the result from outside to inside the tolerance: 0.0539,
+a gap of -1.47 points. The published value, the tolerance and E4.13's target and metric are unchanged. The compared
+value comes from `rescore_mad_bleu.py`, which scores the saved texts of run `20261218T124207Z-mad` again without running
+a model (section 10, item 5j). A small gap to the published value is no evidence that the model reads the MEG: with
+noise input the same models score 0.0519 on this scorer, and two of the three seeds score higher on noise than on MEG.
 
 ### 8. Missing prerequisites and runnability
 
@@ -999,6 +1034,15 @@ committed records stay as they are (section 11):
    NeuSpeech the sequences per recording in the manifest) and, when a participant has no unit, `excluded_recordings`
    with the reason. It also checks that every seed scored the current `test.jsonl` and that the noise pass's
    references equal the real pass's. `pipeline/published/targets.csv` and the pages' n column are unchanged.
+5i. MAD's BLEU-1 (2026-12-28; sections 5 and 7, notes). The aggregate stage scores MAD's texts with `mad_bleu.py` in
+   MAD's env too and compares the corpus value, `bleu1_corpus_notebook`, with the target. The `bleu-1` that upstream's
+   `evaluation.py` saved stays in `upstream_own_metrics`, and the summary names it `bleu1_sentence_mean_upstream`. The
+   run stops when the target registers another metric than the one compared.
+5j. E4.14's saved texts scored again (2026-12-29; `azure_mad_bleu_rescore.sh`, no model run): each seed's texts of run
+   `20261218T124207Z-mad`, real and noise input, and upstream's `final_result.jsonl`, each with both aggregations and
+   both text preparations (`mad_bleu.py`). The record, `20261229T030004Z-mad-bleu-rescore`, names the run in
+   `rescored_from`. The step first checks that it gets the run's own two values back (difference 0), and that
+   `final_result.jsonl` gives the notebook's 0.0694.
 
 Open:
 
@@ -1040,8 +1084,9 @@ Open:
   lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream
   saves a checkpoint one evaluation after a new lowest (section 4, note); the record's per-seed `checkpoint` names both.
   By that save rule no later evaluation before step 21000 was lower; the last evaluation, at step 21000, is in no saved
-  checkpoint (section 10, item 5c). The pages show this run; the first run's
-  record stays under `results/listening_meg/mad_megmasc_story/`.
+  checkpoint (section 10, item 5c). The pages show this run; the first run's record stays under
+  `results/listening_meg/mad_megmasc_story/`. The second run's comparison with the paper is in
+  `20261229T030004Z-mad-bleu-rescore`, job `helpful_shirt_vdhkqdpvl0` (bench commit `0260a267`, section 10, item 5j).
 - **Node-hours**: at most 32.7 for the first runs of both, failed setup attempts included (the sum of the jobs'
   wall-clock times on `a100x8-lp`, queued time after preemptions included), and 8.6 for E4.14's second run (its job's
   wall-clock time on the node, 11:40Z to 20:15Z): at most 41.3 of the approved 77.

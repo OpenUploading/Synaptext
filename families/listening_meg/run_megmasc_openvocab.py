@@ -6,7 +6,8 @@ Each method is the authors' code at the commit upstream.lock pins, with its patc
 own env; this module (core env) sets up the inputs, launches upstream, and scores what upstream wrote:
 
   neuspeech  E4.13  NeuSpeech/NeuSpeech1 (Yang et al. 2024, arXiv 2403.01748), env listening_meg_whisper.
-             Unit: one MEG-MASC sequence (a sentence or an inserted word list), cut at its gold word onsets.
+             Unit: one MEG-MASC sequence (a sentence or an inserted word list), cut from its first word's gold onset
+             to its last word's gold offset.
   mad        E4.14  NeuSpeech/MAD-MEG2text (Yang et al., arXiv 2406.01512v2), env listening_meg_whisper.
              Unit: a fixed window of MEG (the code: 3 s, 1 s +- 0.5 s stride), labelled by whisperX on the audio.
   beamfill   E4.15  neural-processing-lab/unlocking-b2t (arXiv 2505.13446), env listening_meg_ub2t.
@@ -27,8 +28,9 @@ Stages (pipeline/pipelines/megmasc_openvocab.toml runs them; GPU stages go throu
              input, and the oov-predicted protocol, both from the trained checkpoint). NeuSpeech and MAD evaluate the
              saved checkpoint with the lowest validation loss (checkpoint_choice). Writes stage_eval.json.
   aggregate  CPU: reads every seed's saved test texts and stage files, scores the texts with openvocab_scores (one
-             tokenizer, one unit definition per method, the two text controls), counts the participants of the
-             scored units (count_test_units), and writes the record.
+             tokenizer, one unit definition per method, the two text controls), MAD's also with torchmetrics in its
+             env (mad_bleu.py: the corpus BLEU-1 its comparison uses), counts the participants of the scored units
+             (count_test_units), and writes the record.
   all        every stage above in order, in this process (`synaptext run E4.1x` on one card).
 
 Every stage runs upstream with Hugging Face offline (base_env), so each model loads at the revision setup_openvocab.sh
@@ -57,6 +59,7 @@ from pathlib import Path
 
 import numpy as np
 
+from families.listening_meg import mad_bleu
 from families.listening_meg import megmasc_story_split as split
 from families.listening_meg import openvocab_scores as sc
 from families.listening_meg.cpu_rule import cpu_stage_env
@@ -73,9 +76,10 @@ METHODS = {
         "clone": "NeuSpeech__NeuSpeech1", "upstream": "NeuSpeech/NeuSpeech1@81580dc44d4dc0c3d3204296565948417eb1a3c3",
         "patches": ["neuspeech1_01_paths_seed.diff", "neuspeech1_02_missing_imports.diff", "neuspeech1_03_eval_language.diff",
                     "neuspeech1_04_resume_early_stop.diff"],
-        "unit": "one MEG-MASC sequence (sentence or inserted word list), MEG cut from its first to its last gold word "
-                "onset (upstream process_dataset/gwilliams2023_process.py); 200 Hz, 1-58 Hz",
-        "test_time_information": ["gold sequence boundaries (start and end from the word onsets)"],
+        "unit": "one MEG-MASC sequence (sentence or inserted word list), MEG cut from its first word's gold onset to "
+                "its last word's gold offset (upstream process_dataset/gwilliams2023_process.py); 200 Hz, 1-58 Hz",
+        "test_time_information": ["gold sequence boundaries (start: the first word's onset; end: the last word's "
+                                  "onset plus its duration)"],
     },
     "mad": {
         "experiment": "E4.14", "method": "mad_megmasc_story", "env": "listening_meg_whisper",
@@ -766,10 +770,19 @@ def launch_fields(stages: dict, seeds: list[int]) -> dict:
 
 TOL_POINTS = 2.0   # pipeline/experiments.toml E4.13, E4.14 (BLEU-1 points on the 0-100 scale), fixed before the run
 
+# The metric each method's comparison row holds, which is its target's metric_key in pipeline/published/targets.csv.
+# NeuSpeech: the 'bleu-1' its evaluation.py saved, a corpus BLEU-1 (its metrics/bleu.py). MAD: its README gives
+# upstream's repeat_result.ipynb as the source of its torchmetrics result, which is the value in Table 2 of the paper's
+# v2; we take that value to be a corpus BLEU-1, and mad_bleu.py computes ours as the notebook does. The 'bleu-1' MAD's
+# evaluation.py saved is the mean over test windows of each window's own BLEU-1, so it is not compared.
+COMPARED = {"neuspeech": "bleu1_upstream", "mad": mad_bleu.CORPUS}
+
 
 def upstream_metrics(method: str, jsonl: Path) -> dict | None:
     """The metrics upstream's own evaluation.py computed and saved beside its texts (NeuSpeech and MAD write
-    <basename>.json; MAD's BLEU is torchmetrics BLEUScore, key 'bleu-1'). None when there is no such file."""
+    <basename>.json). The key 'bleu-1' is a corpus BLEU-1 in NeuSpeech's file and the mean over test windows of each
+    window's own BLEU-1 in MAD's (their metrics/bleu.py; both torchmetrics BLEUScore). None when there is no such
+    file."""
     if method == "neuspeech":
         f = jsonl.with_suffix(".json")
     elif method == "mad":
@@ -779,23 +792,32 @@ def upstream_metrics(method: str, jsonl: Path) -> dict | None:
     return json.loads(f.read_text()) if f.is_file() else None
 
 
-def comparison_rows(method: str, upstream_bleu1: list[float | None]) -> list[dict]:
+def compared_bleu1(method: str, real: dict) -> float | None:
+    """COMPARED[method] of one seed's real-input scores (seed_scores); None when the seed has none."""
+    return real.get(mad_bleu.CORPUS) if method == "mad" else real.get("upstream_own_metrics", {}).get("bleu-1")
+
+
+def comparison_rows(method: str, bleu1: list[float | None]) -> list[dict]:
     """The registered published values for this method (pipeline/published/targets.csv), against the mean over seeds
-    of upstream's own BLEU-1 on our run: the published values were computed with upstream's code, so the comparison
-    uses upstream's code too; the bench's own scorer is in the summary, never in this row. `seed_sd_points` is one
+    of COMPARED[method], one value per seed (compared_bleu1); the bench's own scorer
+    is in the summary, never in this row. A target that registers another metric is refused. `seed_sd_points` is one
     sample SD over seeds, in BLEU-1 points, which the results pages show beside the value (as run_libribrain.py)."""
     import csv
-    vals = [v for v in upstream_bleu1 if v is not None]
+    vals = [v for v in bleu1 if v is not None]
     rows = []
     with open(REPO / "pipeline" / "published" / "targets.csv") as f:
         for t in csv.DictReader(f):
             if t["family"] != FAMILY or t["method"] != METHODS[method]["method"]:
                 continue
+            if t["metric_key"] != COMPARED[method]:
+                raise SystemExit(f"target {t['target_id']} registers {t['metric_key']}, not {COMPARED[method]}, which "
+                                 f"is what {method}'s comparison row holds")
             pub = float(t["value"])
-            if len(vals) != len(upstream_bleu1) or not vals:
+            if len(vals) != len(bleu1) or not vals:
                 rows.append({"target_id": t["target_id"], "condition": t["condition"], "metric": t["metric_key"],
                              "split_unit": t["split_unit"], "published": pub, "measured": None,
-                             "meets_criterion": False, "note": "upstream's own BLEU-1 missing for a seed", "source": t["source"]})
+                             "meets_criterion": False, "note": f"{t['metric_key']} missing for a seed",
+                             "source": t["source"]})
                 continue
             m = float(np.mean(vals))
             rows.append({"target_id": t["target_id"], "condition": t["condition"], "metric": t["metric_key"],
@@ -825,6 +847,11 @@ def seed_scores(method: str, out: Path, vocab: dict, train_types: set) -> dict:
     if method in CKPT_GLOB:   # which checkpoint the texts came from (checkpoint_choice), paths as the files' above
         c = checkpoint_choice(method, out)
         res["checkpoint"] = {**c, "path": str(c["path"])}
+    tm = {}
+    if method == "mad":   # torchmetrics is in MAD's env, not in this one
+        got = mad_bleu.score_files(env_python(method), list(files.values()),
+                                   env={k: v for k, v in os.environ.items() if k not in HF_TOKEN_VARS})
+        tm = dict(zip(files, map(mad_bleu.fields, got["scores"])))
     real_refs = None
     for cond, path in files.items():
         refs, hyps, extra = load_pairs(method, path)
@@ -832,7 +859,7 @@ def seed_scores(method: str, out: Path, vocab: dict, train_types: set) -> dict:
             real_refs = refs
         elif cond == "noise" and refs != real_refs:   # one test set: the noise pass labels the same units
             raise SystemExit(f"{out}: the noise-input references ({path}) are not the real-input ones")
-        res[cond] = sc.score(refs, hyps)
+        res[cond] = {**sc.score(refs, hyps), **tm.get(cond, {})}
         own = upstream_metrics(method, path)
         if own is not None:
             res[cond]["upstream_own_metrics"] = own
@@ -951,6 +978,8 @@ def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
         summary["oov_predicted_bleu1_corpus"] = {"seeds": {str(s): v for s, v in zip(seeds, od)},
                                                  "mean": float(np.mean(od)),
                                                  "seed_sd": float(np.std(od, ddof=1)) if len(od) > 1 else None}
+    if method == "mad":   # the BLEU-1 of the comparison row, and the sentence mean MAD's evaluation.py calls 'bleu-1'
+        summary.update(mad_bleu.summary(per, seeds))
     m = METHODS[method]
     path = write_record(FAMILY, m["method"], run_id, {
         "experiment": m["experiment"], "upstream": m["upstream"], "patches": m["patches"],
@@ -958,6 +987,7 @@ def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
         "split": {**manifest["split"], "held_out_unit": manifest["held_out_unit"], "manifest_sha256": manifest["sha256"]},
         "split_units": {"test": m["unit"]}, "test_time_information": m["test_time_information"],
         "metric": "corpus BLEU-1 on the bench's tokenizer (openvocab_scores), no gold prefix (free decoding)",
+        **({"metrics": mad_bleu.WHAT} if method == "mad" else {}),
         "seeds": seeds, "n_seeds": len(seeds), "n_test_units": len(refs), **units,
         "vocabulary": {"rule": upstream_vocabulary.__doc__.split("\n")[0], "source_file": vocab["source_file"],
                        "n_top": len(vocab["top_words"]), "n_other": len(vocab["other_words"])},
@@ -965,7 +995,7 @@ def aggregate(method: str, run_id: str, seeds: list[int], dry: bool) -> None:
         "criterion": "measured_only" if method == "beamfill" else f"abs_gap, {TOL_POINTS} BLEU-1 points",
         # comparison rows only for the full seed set: the criterion is the mean over SEEDS
         "comparison": [] if method == "beamfill" or sorted(seeds) != sorted(SEEDS) else comparison_rows(
-            method, [per[s]["real"].get("upstream_own_metrics", {}).get("bleu-1") for s in seeds]),
+            method, [compared_bleu1(method, per[s]["real"]) for s in seeds]),
         **launch_fields(stages, seeds),
         "aggregate": {"device": "cpu", "utc": utc(time.time()), "secs": round(time.time() - t0),
                       "what": "read each seed's saved test texts and stage files, scored the texts, counted the "
