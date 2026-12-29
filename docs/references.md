@@ -2,8 +2,8 @@
 
 <!-- description: Citations for the methods, models and datasets the bench runs or plans to run, with DOIs, arXiv links and data sources, and a BibTeX file. -->
 
-The papers whose published values the bench compares with, the models re-run in the inner-speech leakage audit,
-the datasets, and the papers of planned or blocked comparisons. How to cite the bench itself is in the
+The papers whose published values the bench compares with, the methods it runs without such a value, the models re-run
+in the inner-speech leakage audit, the datasets, and the papers of planned or blocked comparisons. How to cite the bench itself is in the
 [README](../README.md#citing).
 
 BibTeX for the survey and for every entry below: [`references.bib`](references.bib).
@@ -23,6 +23,12 @@ BibTeX for the survey and for every entry below: [`references.bib`](references.b
 - Yang, Y. et al. MAD: Multi-Alignment MEG-to-Text Decoding. *arXiv preprint* (2024). [arXiv:2406.01512](https://arxiv.org/abs/2406.01512).
 - Banville, H. et al. Universal Brain Model: a unified architecture to scale with human brain activity (2026). Paper and code: [facebookresearch/universal-brain](https://github.com/facebookresearch/universal-brain).
 - Angrick, M. et al. Online speech synthesis using a chronically implanted brain–computer interface in an individual with ALS. *Scientific Reports* **14**, 9617 (2024). [doi:10.1038/s41598-024-60277-2](https://doi.org/10.1038/s41598-024-60277-2). Data: OSF 49rt7.
+
+## Methods we run without a published value to compare with
+
+- Jayalath, D. & Parker Jones, O. Removing Timing Shortcuts Improves Non-Invasive Brain-to-Text. *arXiv preprint* (2026). [arXiv:2609.40359](https://arxiv.org/abs/2609.40359). SimpleB2T, run in E4.12.
+
+The linear reconstruction of Verwoert et al. (under Datasets), run in E10.1, has no published value either.
 
 ## Models re-run in the inner-speech leakage audit
 

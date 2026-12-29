@@ -17,7 +17,7 @@
 <main>
 <section id="intro">
   <h1>Published brain-to-text decoders, run on the data their papers used</h1>
-  <p class="lede">We run published brain-to-text and brain-to-speech decoders with the authors' code on the public datasets their papers used, and measure them with our own controls: noise, zeros and shuffled pairs in place of the brain signal, permutation nulls, and stricter held-out units. Some experiments do not have every control yet; each lists the ones it has. Our patches to the authors' code are listed with each run.</p>
+  <p class="lede">We run published brain-to-text and brain-to-speech decoders with the authors' code on the public datasets their papers used, and measure them with our own controls: noise, zeros and shuffled pairs in place of the brain signal, permutation nulls, and stricter held-out units. Some experiments do not have every control yet; each lists the ones it has. Our patches to the authors' code are listed with the runs whose records name them.</p>
   <p class="meta"><!-- synaptext:meta --></p>
   <p class="links"><a href="#measured">Browse results</a><a href="#method">How a value is measured</a><a href="#quickstart">Quick start</a><a href="#build">Build on it</a><a href="#cite">Download data</a></p>
 </section>
@@ -27,7 +27,7 @@
   <p class="sub">One group per experiment and one row per measured quantity, by family. Where a run has several seeds, the value is their mean and ± is one standard deviation across them. The strip places each value on the scale its column names, with its spread across seeds. Select a row for its runs and setup.</p>
   <!-- synaptext:filters -->
   <!-- synaptext:measured -->
-  <p class="foot">Each row links to its run records, with the exact code commit, patches, data version, split and seeds.</p>
+  <p class="foot">A row opens to its run records and the setup, as far as they give it: the data, the split, the seeds, the authors' code commit and our patches.</p>
 </section>
 
 <section id="audit">
@@ -40,7 +40,7 @@
 
 <section id="controls">
   <h2>Controls</h2>
-  <p class="sub">Runs with the brain signal replaced, shuffled, or held out at a stricter unit, next to the runs with it. Points are means over seeds; bars are ±1 SD across seeds, not confidence intervals.</p>
+  <p class="sub">Runs with the brain signal replaced, shuffled, or held out at a stricter unit, next to the runs with it. The listening MEG / EEG chart shows the runs on the real signal only; their controls are listed under each experiment above. Points are means over seeds where a run has several, except in the shuffled-story chart, where each point is one seed; bars are ±1 SD across seeds, not confidence intervals.</p>
   <section class="family">
     <h3>Reading · EEG → text <span class="data">· ZuCo 1.0 and 2.0</span></h3>
     <div class="charts">
@@ -55,9 +55,9 @@
       <figure data-chart="e11-unit"><figcaption><b>Accuracy by held-out unit</b></figcaption></figure>
       <figure data-chart="e14-step"><figcaption><b>Accuracy by window step, windows grouped by trial or not</b></figcaption></figure>
       <figure data-chart="e17-exg"><figcaption><b>Accuracy with EXG channels, EEG channels, and both</b></figcaption></figure>
-      <figure data-chart="e18-band"><figcaption><b>Pronounced-speech accuracy by frequency band</b></figcaption></figure>
+      <figure data-chart="e18-band"><figcaption><b>Pronounced- and inner-speech accuracy by frequency band</b></figcaption></figure>
       <figure data-chart="e12-null"><figcaption><b>Accuracy minus permutation-null mean, by classifier setting</b></figcaption></figure>
-      <figure data-chart="e16-eegnet"><figcaption><b>EEGNet and Riemannian accuracy, trial CV and session held out</b></figcaption></figure>
+      <figure data-chart="e16-eegnet"><figcaption><b>EEGNet accuracy, and its gap to the Riemannian classifier, trial CV and session held out</b></figcaption></figure>
     </div>
   </section>
   <section class="family">
@@ -73,22 +73,22 @@
       <figure data-chart="tang-shuffle" class="wide"><figcaption><b>Shuffled-story control, z-score against z = 2</b></figcaption></figure>
     </div>
   </section>
-  <noscript><p class="sub">The charts need JavaScript; every value they draw is in the tables above.</p></noscript>
+  <noscript><p class="sub">The charts need JavaScript. The values they draw are in the tables above or in <a href="data/site.json">site.json</a>.</p></noscript>
 </section>
 
 <section id="coverage">
   <h2>Coverage</h2>
   <p class="sub">Every experiment registered in <a href="{{repository}}/blob/main/pipeline/experiments.toml"><code>pipeline/experiments.toml</code></a>, and its state. Every method with results in the survey, and what the bench does with it, is listed in <a href="{{repository}}/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a>.</p>
-  <!-- synaptext:coverage -->
+  <div class="tablewrap"><!-- synaptext:coverage --></div>
 </section>
 
 <section id="method">
   <h2>How a value is measured</h2>
   <ol>
-    <li>Pin the authors' code at a commit. Our patches are listed, with hashes, in each record.</li>
+    <li>Pin the authors' code at a commit. Where we patched it, most run records name the patches.</li>
     <li>Fetch the paper's public data from its host and verify the files' checksums.</li>
-    <li>Run <code>synaptext measure</code> on the paper's split (a different one is named in the setup notes), and the same model with our controls: noise or shuffled input, permutation nulls, a stricter held-out unit.</li>
-    <li>Write one run record per run: the measured values, the seeds and their spread, the held-out unit and n, the hardware and the wall time.</li>
+    <li>Run the experiment on the paper's split (a different one is named in the setup notes), and the same model with our controls: noise or shuffled input, permutation nulls, a stricter held-out unit.</li>
+    <li>Write one run record per run: the measured values, the seeds and their spread, the held-out unit and n and, for most runs, the hardware and the wall time.</li>
     <li>Build this page from the records with <code>synaptext site</code>.</li>
   </ol>
   <p>The evaluation rules are in the <a href="docs/protocol.html">evaluation protocol</a>.</p>
@@ -103,7 +103,7 @@
 
 <section id="build">
   <h2>Build on it</h2>
-  <p>The bench is also a toolkit, for research and for applications: build on the baselines, train on your own data, tune, compare against the controls, and take a model toward use. What it reports is measured values with their controls; it says nothing about whether a model is ready for any use. One command takes an experiment from a fresh clone to a measured value on your machine (<code>synaptext measure &lt;experiment&gt;</code>), and <code>synaptext audit</code> runs the same leakage and shortcut controls on your own decoder's saved predictions. Every command has <code>--json</code> output and documented exit codes, so scripts and coding agents can drive it.</p>
+  <p>The bench is also a toolkit, for research and for applications: build on the baselines, train on your own data, tune, compare against the controls, and take a model toward use. What it reports is measured values with their controls; it says nothing about whether a model is ready for any use. One command takes an experiment it is wired for from a fresh clone to a measured value on your machine (<code>synaptext measure &lt;experiment&gt;</code>; <a href="docs/research.html">Research and applications</a> lists them), and <code>synaptext audit</code> runs the same leakage and shortcut controls on your own decoder's saved predictions. The exit codes are documented, and every command except <code>run</code>, <code>fetch</code>, <code>dashboard</code> and <code>mcp</code> has <code>--json</code> output, so scripts and coding agents can drive it.</p>
   <ul class="plain">
     <li><a href="docs/index.html#quick-start">Quick start</a>: install and the first commands.</li>
     <li><a href="docs/audit.html">Auditing your own decoder</a>.</li>
@@ -111,18 +111,18 @@
     <li><a href="docs/agents.html">For coding agents</a>: commands, JSON output and exit codes.</li>
     <li><a href="docs/cli.html">CLI reference</a>: every command and flag; the <a href="docs/cli-guide.html">CLI guide</a> has each command's JSON document.</li>
     <li><a href="docs/python-api.html">Python API reference</a>: the SDK for method envs and the plugin API.</li>
-    <li><a href="data/measured.csv">measured.csv</a> and <a href="data/site.json">site.json</a>: every measured value on this page as data.</li>
+    <li><a href="data/measured.csv">measured.csv</a> and <a href="data/site.json">site.json</a>: the measured values of the tables on this page as data, one row per quantity.</li>
   </ul>
 </section>
 
 <section id="authors">
   <h2>If you wrote one of these papers</h2>
-  <p>Each row links to the setup we used: code commit, patches, data version, split and seeds. If your setup differs, <a href="{{repository}}/issues/new/choose">open an issue</a> with the author template. A run with a corrected setup is added as its own row next to the original; both stay.</p>
+  <p>A row opens to the setup we used, as far as its run record gives it: code commit, patches, data version, split and seeds. If your setup differs, <a href="{{repository}}/issues/new/choose">open an issue</a> with the author template. A run with a corrected setup is added as its own row next to the original; both stay.</p>
 </section>
 
 <section id="cite">
   <h2>Data and citation</h2>
-  <p>Every value on this page comes from the run records at commit <a href="{{repository}}/tree/{{commit}}"><code>{{commit7}}</code></a>. Download <a href="data/measured.csv">measured.csv</a>, or open a run record from any row's drawer; the records are in the repository under <a href="{{repository}}/tree/{{commit}}/results"><code>results/</code></a>. Results are licensed CC BY 4.0.</p>
+  <p>Every value on this page comes from the run records at commit <a href="{{repository}}/tree/{{commit}}"><code>{{commit7}}</code></a>, except those of a control line that links a re-score of a run's saved outputs. Download <a href="data/measured.csv">measured.csv</a>, or open a run record from a measured row's drawer; the records are in the repository under <a href="{{repository}}/tree/{{commit}}/results"><code>results/</code></a>. Results are licensed CC BY 4.0.</p>
   <p>If this bench or its numbers help your work, please cite the survey it was built for:</p>
   <p class="ref">Yang, Y., Duan, Y., Liu, C., Wang, Y., Zhou, X., Lin, C.-T. &amp; Zhang, Y. Brain-to-Language Decoding: Paradigms, Signals, Methods, Evaluation, Practical Use and Beyond. <i>arXiv preprint</i> (2026). <a href="https://arxiv.org/abs/2609.27650">arXiv:2609.27650</a></p>
   <div class="bib"><pre id="bib-survey">@misc{yang2026brain,
@@ -140,7 +140,7 @@
   <details class="refs">
     <summary>References</summary>
     <p>BibTeX for the survey and every entry below: <a href="{{repository}}/blob/main/docs/references.bib">docs/references.bib</a>.</p>
-    <h4>Methods we run</h4>
+    <h4>Methods we run, and papers whose metrics or splits we use</h4>
         <ul class="refs">
           <li>Tang, J., LeBel, A., Jain, S. &amp; Huth, A. G. Semantic reconstruction of continuous language from non-invasive brain recordings. <i>Nature Neuroscience</i> <b>26</b>, 858–866 (2023). <a href="https://doi.org/10.1038/s41593-023-01304-9">doi:10.1038/s41593-023-01304-9</a>.</li>
           <li>Wang, Z. &amp; Ji, H. Open Vocabulary Electroencephalography-to-Text Decoding and Zero-Shot Sentiment Classification. In <i>Proceedings of the AAAI Conference on Artificial Intelligence</i> <b>36</b>, 5350–5358 (2022). <a href="https://doi.org/10.1609/aaai.v36i5.20472">doi:10.1609/aaai.v36i5.20472</a> · <a href="https://arxiv.org/abs/2112.02690">arXiv:2112.02690</a>.</li>
@@ -150,6 +150,7 @@
           <li>Yin, C., Yu, Q., Fang, Z., Peng, C. &amp; Li, P. Rethinking Cross-Subject Data Splitting for Brain-to-Text Decoding. In <i>Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing</i>, 5675–5689 (2025). <a href="https://doi.org/10.18653/v1/2025.emnlp-main.289">doi:10.18653/v1/2025.emnlp-main.289</a> · <a href="https://arxiv.org/abs/2312.10987">arXiv:2312.10987</a>.</li>
           <li>Défossez, A., Caucheteux, C., Rapin, J., Kabeli, O. &amp; King, J.-R. Decoding speech perception from non-invasive brain recordings. <i>Nature Machine Intelligence</i> <b>5</b>, 1097–1107 (2023). <a href="https://doi.org/10.1038/s42256-023-00714-5">doi:10.1038/s42256-023-00714-5</a> · <a href="https://arxiv.org/abs/2208.12266">arXiv:2208.12266</a>.</li>
           <li>Jayalath, D. &amp; Parker Jones, O. MEG-XL: Data-Efficient Brain-to-Text via Long-Context Pre-Training. In <i>Proceedings of the 43rd International Conference on Machine Learning</i> <b>306</b>, 50968–50985 (2026). <a href="https://arxiv.org/abs/2602.02494">arXiv:2602.02494</a>.</li>
+          <li>Jayalath, D. &amp; Parker Jones, O. Removing Timing Shortcuts Improves Non-Invasive Brain-to-Text. <i>arXiv preprint</i> (2026). <a href="https://arxiv.org/abs/2609.40359">arXiv:2609.40359</a>. SimpleB2T.</li>
           <li>Özdogan, M. et al. LibriBrain: Over 50 Hours of Within-Subject MEG to Improve Speech Decoding Methods at Scale. In <i>Advances in Neural Information Processing Systems 38 (NeurIPS 2025), Datasets and Benchmarks Track</i>, 17016–17053 (2025). <a href="https://doi.org/10.52202/085713-0511">doi:10.52202/085713-0511</a> · <a href="https://arxiv.org/abs/2506.02098">arXiv:2506.02098</a>.</li>
           <li>Yang, Y. et al. NeuSpeech: Decode Neural signal as Speech. <i>arXiv preprint</i> (2024). <a href="https://arxiv.org/abs/2403.01748">arXiv:2403.01748</a>.</li>
           <li>Yang, Y. et al. MAD: Multi-Alignment MEG-to-Text Decoding. <i>arXiv preprint</i> (2024). <a href="https://arxiv.org/abs/2406.01512">arXiv:2406.01512</a>.</li>

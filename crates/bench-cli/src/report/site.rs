@@ -10,10 +10,10 @@
 //!
 //! The page is `docs/site/index.html` with its generated parts filled in: the count line, one table row per measured
 //! quantity (grouped by family and experiment; the inner-speech leakage audit in a section of its own), the filters
-//! and the coverage list. Every value is in the HTML itself, so the page reads without JavaScript; the modules under
-//! `docs/site/assets/` add the filters, the row drawer and the control charts. Next to the page the build writes
-//! `data/site.json` (the rows, their runs, the parts of each run record the drawer shows and the cells the charts
-//! draw) and `data/measured.csv`.
+//! and the coverage list. Every value of the tables is in the HTML itself, so they read without JavaScript; the modules
+//! under `docs/site/assets/` add the filters, the row drawer and the control charts. Next to the page the build writes
+//! `data/site.json` (every row of the tables, its runs, the parts of each run record the drawer shows and the cells the
+//! charts draw) and `data/measured.csv` (one line per row).
 //!
 //! Inputs: results/index.json (written by `synaptext dashboard`), the run records under results/,
 //! pipeline/experiments.toml and pipeline/datasets/ (titles and dataset names), pipeline/dashboard.toml (family and
@@ -22,7 +22,7 @@
 
 use super::readme::{dataset_names, short_title, Page, OWN_PRIOR};
 use super::verdict::{self, Report};
-use super::{figure, index, plan, records, targets};
+use super::{device, figure, index, plan, records, targets};
 use crate::config::Config;
 use crate::output::{Doc, SCHEMA_VERSION};
 use crate::paths::Paths;
@@ -189,6 +189,9 @@ struct Run {
     run_id: String,
     #[serde(default)]
     commit: Option<String>,
+    /// When the run started; for a run scored again, the run's own start, not the scoring's.
+    #[serde(default)]
+    date: Option<String>,
     #[serde(default)]
     measured: Option<f64>,
 }
@@ -268,7 +271,7 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
 
     let mut fill: BTreeMap<&str, String> = BTreeMap::new();
     fill.insert("meta", meta_line(&main_rows, &only, &audit, &ctx, commit.as_deref(), date.as_deref()));
-    fill.insert("filters", filters(&rows, &ctx));
+    fill.insert("filters", filters(&rows, &only, &ctx));
     fill.insert("measured", families_html(&main_rows, &only, &ctx));
     fill.insert("audit", audit_html(&audit, &ctx));
     // community submissions (results/submissions/, docs/submit.md): apart from the measured values, on a page of their own
@@ -338,9 +341,10 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
     }
     let data = out.join("data");
     std::fs::create_dir_all(&data)?;
-    let site_json = site_json(&rows, &ctx, commit.as_deref(), repository.as_deref());
+    let locks = pinned_families(repo);
+    let site_json = site_json(&rows, &only, &ctx, &locks, commit.as_deref(), repository.as_deref());
     std::fs::write(data.join("site.json"), serde_json::to_string(&site_json)? + "\n")?;
-    std::fs::write(data.join("measured.csv"), measured_csv(&rows, &ctx)?)?;
+    std::fs::write(data.join("measured.csv"), measured_csv(&rows, &only, &ctx)?)?;
     // the documentation pages (docs/site/docs.html, docs.rs), then every local link of every page
     let docs = super::docs::build(
         repo,
@@ -419,6 +423,17 @@ impl Ctx<'_> {
         }
         names.join(" + ")
     }
+    /// What the page calls the row's condition: its label in `conditions` of pipeline/dashboard.toml (a row that is a
+    /// difference, not a score, is named one there), else the index's text.
+    fn condition<'b>(&'b self, r: &'b IRow) -> &'b str {
+        let labels = self.page.experiments.get(r.experiment_id()).map(|e| &e.conditions);
+        labels.and_then(|c| c.get(&r.condition)).map_or(r.condition.as_str(), String::as_str)
+    }
+    /// The family and the first dataset of an experiment, as pipeline/experiments.toml has them.
+    fn family_and_dataset(&self, id: &str) -> (&str, &str) {
+        let exp = self.cfg.experiments.iter().find(|e| e.id == id);
+        (exp.map_or("—", |e| e.family.as_str()), exp.and_then(|e| e.datasets.first()).map_or("", String::as_str))
+    }
     fn runs_of<'b>(&self, r: &'b IRow) -> &'b [Run] {
         &r.runs
     }
@@ -495,12 +510,23 @@ fn meta_line(
     parts.join(" · ")
 }
 
-/// The family, dataset and metric filters, the text search and "Expand all".
-fn filters(rows: &[IRow], ctx: &Ctx) -> String {
-    let mut fams: Vec<&str> = rows.iter().map(|r| r.family.as_str()).collect::<BTreeSet<_>>().into_iter().collect();
+/// The family, dataset and metric filters, the text search and "Expand all". Every value a row of the page's tables
+/// has can be chosen, those of the measured-only experiments (`only`) too.
+fn filters(rows: &[IRow], only: &[&figure::Panel], ctx: &Ctx) -> String {
+    let of_only: Vec<(&str, &str)> = only.iter().map(|p| ctx.family_and_dataset(&p.experiment)).collect();
+    let fams: BTreeSet<&str> = rows.iter().map(|r| r.family.as_str()).chain(of_only.iter().map(|x| x.0)).collect();
+    let mut fams: Vec<&str> = fams.into_iter().collect();
     fams.sort_by_key(|f| (ctx.family_rank(f), f.to_string()));
-    let datasets: BTreeSet<&str> = rows.iter().filter_map(|r| r.dataset.as_deref()).collect();
-    let metrics: BTreeSet<&str> = rows.iter().map(|r| r.metric.as_str()).collect();
+    let datasets: BTreeSet<&str> = rows
+        .iter()
+        .filter_map(|r| r.dataset.as_deref())
+        .chain(of_only.iter().map(|x| x.1).filter(|d| !d.is_empty()))
+        .collect();
+    let metrics: BTreeSet<&str> = rows
+        .iter()
+        .map(|r| r.metric.as_str())
+        .chain(only.iter().flat_map(|p| p.rows.iter().map(|r| r.metric.as_str())))
+        .collect();
     let mut s = String::from("<div class=\"filters\" role=\"search\">");
     let select = |s: &mut String, key: &str, label: &str, all: &str, opts: Vec<(String, String)>| {
         let _ = write!(s, "<label>{label} <select data-filter=\"{key}\"><option value=\"\">{all}</option>");
@@ -717,9 +743,13 @@ fn controls_html(s: &mut String, rows: &[figure::Row], list: bool) {
             .filter(|t| !t.is_empty())
             .collect();
         if !controls.is_empty() {
+            // A line whose values are a re-score's, not the run record's, links the file that holds them.
+            let source = r.source.as_ref().map_or_else(String::new, |f| {
+                format!(" (<a href=\"{{{{repository}}}}/blob/{{{{commit}}}}/{}\">re-score</a>)", esc(&f.file))
+            });
             let _ = write!(
                 items,
-                "<li>{} (<code>{}</code>): {}; {}</li>",
+                "<li>{} (<code>{}</code>): {}; {}{source}</li>",
                 esc(&r.label),
                 esc(&r.metric),
                 esc(&figure::measured_text(r)),
@@ -743,12 +773,11 @@ fn controls_html(s: &mut String, rows: &[figure::Row], list: bool) {
 }
 
 /// An experiment measured only (no published value): its quantities as the README figure draws them from its run
-/// record (`pipeline/figure.toml`), each with the controls we ran on the same split under its condition. site.json has
-/// no row of theirs, so a row opens no drawer; each links to its record in the repository.
+/// record (`pipeline/figure.toml`), each with the controls we ran on the same split under its condition. Each links to
+/// its record in the repository, and opens its drawer like any row ([`only_json`]).
 fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx) {
     let id = p.experiment.as_str();
-    let exp = ctx.cfg.experiments.iter().find(|e| e.id == id);
-    let dataset = exp.and_then(|e| e.datasets.first()).cloned().unwrap_or_default();
+    let (_, dataset) = ctx.family_and_dataset(id);
     let runs: BTreeSet<(&str, &str)> = p.rows.iter().map(|r| (r.record.as_str(), r.run_id.as_str())).collect();
     let what =
         [ctx.method_label(id), ctx.data_label(id, &[])].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>();
@@ -780,12 +809,12 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
         let search = format!("{id} {} {} {} {}", ctx.name(id), r.label, r.metric, ctx.method_label(id)).to_lowercase();
         let _ = write!(
             s,
-            "<tr data-id=\"{id}:{i}\" data-family=\"{f}\" data-dataset=\"{d}\" data-metric=\"{m}\" data-search=\"{q}\" \
+            "<tr data-id=\"{row}\" data-family=\"{f}\" data-dataset=\"{d}\" data-metric=\"{m}\" data-search=\"{q}\" \
              tabindex=\"0\"><td>{task}</td><td>{label}<br><small>{controls}</small></td><td><code>{m}</code></td><td>{held}</td>",
             task = esc(r.task_text()),
-            id = esc(id),
+            row = esc(&only_id(p, i)),
             f = esc(family),
-            d = esc(&dataset),
+            d = esc(dataset),
             m = esc(&r.metric),
             q = esc(&search),
             label = esc(&r.label),
@@ -796,11 +825,7 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
         if let Some(sd) = r.spread {
             let _ = write!(s, " <small>± {}</small>", esc(&fmt_fixed(sd, 4)));
         }
-        // A re-scored row links the re-score file its values come from, not the record it re-scored.
-        let (href, what) = match &r.source {
-            Some(f) => (f.file.clone(), "re-score"),
-            None => (format!("results/{}/{}.json", r.record, r.run_id), "record"),
-        };
+        let (href, what) = only_source(r);
         let _ = write!(
             s,
             "</td><td class=\"mk\">{}</td><td class=\"r\"><a href=\"{{{{repository}}}}/blob/{{{{commit}}}}/{}\">{what}</a></td></tr>",
@@ -813,13 +838,32 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
     s.push_str("</details>");
 }
 
+/// The id of a measured-only quantity's row: its experiment and its place in the panel, as it has no target id.
+fn only_id(p: &figure::Panel, i: usize) -> String {
+    format!("{}:{i}", p.experiment)
+}
+
+/// The file a measured-only quantity is read from, and what it is: its run record, or for a re-scored row the re-score
+/// file, not the record it re-scored.
+fn only_source(r: &figure::Row) -> (String, &'static str) {
+    match &r.source {
+        Some(f) => (f.file.clone(), "re-score"),
+        None => (format!("results/{}/{}.json", r.record, r.run_id), "record"),
+    }
+}
+
+/// The seeds a measured-only quantity is a mean over: the panel's, when the quantity has a spread across them.
+fn only_seeds(p: &figure::Panel, r: &figure::Row) -> Option<usize> {
+    r.spread.and(p.seeds)
+}
+
 fn row_html(s: &mut String, r: &IRow, ctx: &Ctx, sc: (f64, f64)) {
     let search = format!(
         "{} {} {} {} {} {} {}",
         r.experiment_id(),
         ctx.name(r.experiment_id()),
         r.method,
-        r.condition,
+        ctx.condition(r),
         r.metric,
         r.target_id,
         ctx.method_label(r.experiment_id())
@@ -834,7 +878,7 @@ fn row_html(s: &mut String, r: &IRow, ctx: &Ctx, sc: (f64, f64)) {
         m = esc(&r.metric),
         q = esc(&search),
     );
-    let _ = write!(s, "<td>{}</td><td><code>{}</code></td>", esc(&r.condition), esc(&r.metric));
+    let _ = write!(s, "<td>{}</td><td><code>{}</code></td>", esc(ctx.condition(r)), esc(&r.metric));
     let held = [r.held_out_unit.as_deref(), r.n.as_deref()]
         .into_iter()
         .flatten()
@@ -913,7 +957,14 @@ fn coverage_html(cfg: &Config, page: &Page, rows: &[IRow], only: &BTreeSet<&str>
 // ---------------------------------------------------------------------------------------------------------------
 // data/site.json: what the drawer and the charts read.
 
-fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<&str>) -> Value {
+fn site_json(
+    rows: &[IRow],
+    only: &[&figure::Panel],
+    ctx: &Ctx,
+    locks: &BTreeMap<String, String>,
+    commit: Option<&str>,
+    repository: Option<&str>,
+) -> Value {
     let mut out_rows = Vec::new();
     for r in rows {
         let runs: Vec<Value> = ctx
@@ -921,8 +972,7 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
             .iter()
             .map(|x| {
                 let record = format!("{}/{}/{}", r.family, r.method, x.run_id);
-                let written = ctx.recs.get(&record).and_then(|(_, v)| str_of(v, "written_utc"));
-                json!({"run_id": x.run_id, "written": written, "commit": x.commit, "measured": x.measured, "record": record})
+                json!({"run_id": x.run_id, "date": x.date, "commit": x.commit, "measured": x.measured, "record": record})
             })
             .collect();
         // An allowlist: nothing of the comparison with a published value is passed on.
@@ -937,6 +987,7 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
             "method": r.method,
             "dataset": r.dataset,
             "condition": r.condition,
+            "condition_text": ctx.condition(r),
             "metric": r.metric,
             "held_out_unit": r.held_out_unit,
             "n": r.n,
@@ -952,6 +1003,7 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
             "runs": runs,
         }));
     }
+    out_rows.extend(only.iter().flat_map(|p| p.rows.iter().enumerate().map(|(i, r)| only_json(p, i, r, ctx))));
     // the record of the run a re-score scores; its own time is that of the scoring step
     let scored = |k: &str, v: &Value| {
         let (dir, _) = k.rsplit_once('/')?;
@@ -960,7 +1012,7 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
     let records: Map<String, Value> = ctx
         .recs
         .iter()
-        .map(|(k, (path, v))| (k.clone(), record_summary(k, path, v, scored(k, v).unwrap_or(v))))
+        .map(|(k, (path, v))| (k.clone(), record_summary(k, path, v, scored(k, v).unwrap_or(v), locks)))
         .collect();
     json!({
         "schema_version": SCHEMA_VERSION,
@@ -970,6 +1022,86 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
         "rows": out_rows,
         "records": records,
     })
+}
+
+/// A quantity of a measured-only experiment as a row of site.json, with the keys of the others, `measured_only` and
+/// `record_split` ([`has_the_records_split`]). Its runs are those that measured the quantity, newest first; the value is
+/// known for the one the row shows. Its setup notes are the experiment's `setup_differences` in
+/// pipeline/experiments.toml (the index has no row that carries them).
+fn only_json(p: &figure::Panel, i: usize, r: &figure::Row, ctx: &Ctx) -> Value {
+    let id = p.experiment.as_str();
+    let differences = ctx.cfg.experiments.iter().find(|e| e.id == id).map(|e| json!(e.setup_differences));
+    let (notes, left_out) = setup_notes(differences.as_ref());
+    let (family, dataset) = ctx.family_and_dataset(id);
+    let record = |run: &str| format!("{}/{run}", r.record);
+    let of = |run: &str, key: &str| ctx.recs.get(&record(run)).and_then(|(_, v)| str_of(v, key));
+    let runs: Vec<Value> = r
+        .runs
+        .iter()
+        .rev()
+        .map(|run| {
+            let started = of(run, "rescored_from").unwrap_or_else(|| run.clone());
+            json!({
+                "run_id": run,
+                "date": verdict::run_id_date(&started),
+                "commit": of(run, "bench_commit"),
+                "measured": (*run == r.run_id).then_some(r.measured),
+                "record": record(run),
+            })
+        })
+        .collect();
+    json!({
+        "id": only_id(p, i),
+        "family": family,
+        "family_name": ctx.family_name(family),
+        "section": "main",
+        "measured_only": true,
+        "experiment": id,
+        "name": ctx.name(id),
+        "method_label": ctx.method_label(id),
+        "method": r.record.rsplit('/').next(),
+        "dataset": dataset,
+        "condition": r.label,
+        "condition_text": r.label,
+        "metric": r.metric,
+        "held_out_unit": r.held_out,
+        "n": null,
+        "count": false,
+        "measured": r.measured,
+        "seed_sd": r.spread,
+        "seeds": only_seeds(p, r),
+        "run_id": r.run_id,
+        "commit": of(&r.run_id, "bench_commit"),
+        "record": record(&r.run_id),
+        "setup_notes": notes,
+        "setup_notes_in_record": left_out,
+        "record_split": has_the_records_split(p, r, ctx),
+        "runs": runs,
+    })
+}
+
+/// Whether the split its record states (`split_units`) is that of a measured-only quantity. A record can hold quantities
+/// with different held-out units and state one split (E9.1: sentences held out, and participants held out for one of
+/// the values); there it is the split of the quantities whose held-out unit it names.
+fn has_the_records_split(p: &figure::Panel, r: &figure::Row, ctx: &Ctx) -> bool {
+    if p.rows.iter().all(|x| x.record != r.record || x.held_out == r.held_out) {
+        return true;
+    }
+    let units = ctx.recs.get(&format!("{}/{}", r.record, r.run_id)).and_then(|(_, v)| v.get("split_units"));
+    let named = |v: &Value| v.as_str().is_some_and(|s| s.contains(r.held_out.as_str()));
+    units.and_then(Value::as_object).is_some_and(|m| m.values().any(named))
+}
+
+/// The families whose authors' code is pinned: family -> its `upstream.lock`, when that file has a pin.
+fn pinned_families(repo: &Path) -> BTreeMap<String, String> {
+    let Ok(dirs) = std::fs::read_dir(repo.join("families")) else { return BTreeMap::new() };
+    dirs.filter_map(|e| {
+        let family = e.ok()?.file_name().to_string_lossy().into_owned();
+        let lock = format!("families/{family}/upstream.lock");
+        let text = std::fs::read_to_string(repo.join(&lock)).ok()?;
+        text.lines().any(|l| !l.trim_start().starts_with('#') && l.contains('@')).then_some((family, lock))
+    })
+    .collect()
 }
 
 /// The setup notes of a row (`setup_differences` of the index), as shown on a results page: each note that cites the
@@ -999,8 +1131,9 @@ pub(super) fn setup_notes(v: Option<&Value>) -> (Vec<String>, usize) {
     (shown, left_out)
 }
 
-/// data/measured.csv: one line per row, the measured side only.
-fn measured_csv(rows: &[IRow], ctx: &Ctx) -> Result<String> {
+/// data/measured.csv: one line per row of the page's tables, the measured side only. `condition` is the row's key,
+/// `condition_text` what the page calls it.
+fn measured_csv(rows: &[IRow], only: &[&figure::Panel], ctx: &Ctx) -> Result<String> {
     let mut w = csv::Writer::from_writer(Vec::new());
     w.write_record([
         "id",
@@ -1018,8 +1151,10 @@ fn measured_csv(rows: &[IRow], ctx: &Ctx) -> Result<String> {
         "run_id",
         "commit",
         "record",
+        "condition_text",
     ])?;
     let num = |v: Option<f64>| v.map(fmt_num).unwrap_or_default();
+    let round = |x: f64| (x * 1e6).round() / 1e6;
     for r in rows {
         let record = r
             .record_key()
@@ -1038,11 +1173,34 @@ fn measured_csv(rows: &[IRow], ctx: &Ctx) -> Result<String> {
             r.held_out_unit.as_deref().unwrap_or(""),
             r.n.as_deref().unwrap_or(""),
             &num(r.measured),
-            &num(r.seed_sd().map(|x| (x * 1e6).round() / 1e6)),
+            &num(r.seed_sd().map(round)),
             &ctx.seeds_of(r).map(|k| k.to_string()).unwrap_or_default(),
             r.run_id.as_deref().unwrap_or(""),
             r.commit.as_deref().unwrap_or(""),
             &record,
+            ctx.condition(r),
+        ])?;
+    }
+    for (p, i, r) in only.iter().flat_map(|p| p.rows.iter().enumerate().map(move |(i, r)| (p, i, r))) {
+        let (family, dataset) = ctx.family_and_dataset(&p.experiment);
+        let commit = ctx.recs.get(&format!("{}/{}", r.record, r.run_id)).and_then(|(_, v)| str_of(v, "bench_commit"));
+        w.write_record([
+            only_id(p, i).as_str(),
+            family,
+            &p.experiment,
+            r.record.rsplit('/').next().unwrap_or_default(),
+            dataset,
+            &r.label,
+            &r.metric,
+            &r.held_out,
+            "",
+            &num(Some(r.measured)),
+            &num(r.spread.map(round)),
+            &only_seeds(p, r).map(|k| k.to_string()).unwrap_or_default(),
+            &r.run_id,
+            commit.as_deref().unwrap_or(""),
+            &only_source(r).0,
+            &r.label,
         ])?;
     }
     Ok(String::from_utf8(w.into_inner()?)?)
@@ -1050,7 +1208,8 @@ fn measured_csv(rows: &[IRow], ctx: &Ctx) -> Result<String> {
 
 /// How long a run took, in seconds: the time during which at least one of its `invocations` ran (each ends at its
 /// `written_utc`; they can overlap, on separate cards, and after a resume the top-level `wall_secs` covers the resume
-/// only), else the record's `wall_secs`. An invocation that does not say when it ended counts in full.
+/// only), else the record's `wall_secs`. An invocation that does not say when it ended counts in full. None for a record
+/// that a step on a CPU wrote after the run (`record_written_on`, E4.3 and E4.12): its `wall_secs` is that step's time.
 fn wall_secs(v: &Value) -> Option<f64> {
     let (mut spans, mut total) = (Vec::new(), 0.0);
     for i in v.get("invocations").and_then(Value::as_array).into_iter().flatten() {
@@ -1069,21 +1228,24 @@ fn wall_secs(v: &Value) -> Option<f64> {
             until = end;
         }
     }
-    (total > 0.0).then_some(total).or_else(|| v.get("wall_secs").and_then(Value::as_f64).filter(|w| *w > 0.0))
+    let own = (v["record_written_on"] != "cpu").then(|| v.get("wall_secs").and_then(Value::as_f64)).flatten();
+    (total > 0.0).then_some(total).or(own.filter(|w| *w > 0.0))
 }
 
 /// The parts of a run record the drawer shows (code, patches, data, split, seeds, hardware, wall time) and the cells
 /// the control charts draw. Nothing of the record's comparison, criteria or criterion is taken. The wall time is that
-/// of `run`: the record itself, or for a re-score the record of the run it scores.
-fn record_summary(key: &str, path: &Path, v: &Value, run: &Value) -> Value {
+/// of `run`: the record itself, or for a re-score the record of the run it scores. The hardware is what the index says
+/// of the record (device.rs), null when the record says nothing. A record that names no upstream code gets its family's
+/// pin file from `locks` ([`pinned_families`]) as `upstream_lock`.
+fn record_summary(key: &str, path: &Path, v: &Value, run: &Value, locks: &BTreeMap<String, String>) -> Value {
     let mut parts = key.splitn(3, '/');
     let (fam, method) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
     let file = path.file_name().and_then(|f| f.to_str()).unwrap_or_default();
     let upstream: Vec<String> = match v.get("upstream") {
-        Some(Value::String(s)) => vec![s.clone()],
+        Some(Value::String(s)) => vec![pin(s).to_string()],
         Some(Value::Object(m)) => m
             .iter()
-            .map(|(k, x)| format!("{k}: {}", x.as_str().map_or_else(|| x.to_string(), str::to_string)))
+            .map(|(k, x)| format!("{k}: {}", x.as_str().map_or_else(|| x.to_string(), |s| pin(s).to_string())))
             .collect(),
         _ => vec![],
     };
@@ -1111,32 +1273,8 @@ fn record_summary(key: &str, path: &Path, v: &Value, run: &Value) -> Value {
                 .collect()
         })
         .unwrap_or_default();
-    let split: Vec<Value> = v
-        .get("split_units")
-        .and_then(Value::as_object)
-        .map(|m| m.iter().map(|(k, x)| json!([k, x.as_str().map_or_else(|| x.to_string(), str::to_string)])).collect())
-        .unwrap_or_default();
     let seeds = v.get("seeds").filter(|s| s.is_array()).cloned();
-    // The run's own devices (`invocations`) before the record's top-level `device`, which can name the machine the
-    // record was written on.
-    let mut hardware: Vec<String> = Vec::new();
-    if let Some(g) = v.get("gpu").and_then(Value::as_str) {
-        hardware.push(g.to_string());
-    }
-    let mut devices: Vec<String> = Vec::new();
-    for i in v.get("invocations").and_then(Value::as_array).into_iter().flatten() {
-        if let Some(d) = i.get("device").and_then(Value::as_str) {
-            let n = i.get("gpu_granted").and_then(Value::as_array).map_or(0, Vec::len);
-            let d = if n > 0 { format!("{d}, {n} GPU{}", if n == 1 { "" } else { "s" }) } else { d.to_string() };
-            if !devices.contains(&d) {
-                devices.push(d);
-            }
-        }
-    }
-    if devices.is_empty() {
-        devices.extend(v.get("device").and_then(Value::as_str).map(str::to_string));
-    }
-    hardware.extend(devices);
+    let device = device::Device::of_record(v);
     let mut out = json!({
         "source_path": format!("results/{fam}/{method}/{file}"),
         "family": fam,
@@ -1146,11 +1284,12 @@ fn record_summary(key: &str, path: &Path, v: &Value, run: &Value) -> Value {
         "commit": str_of(v, "bench_commit"),
         "written": str_of(v, "written_utc"),
         "dataset": str_of(v, "dataset"),
+        "upstream_lock": upstream.is_empty().then(|| locks.get(fam)).flatten(),
         "upstream": upstream,
         "patches": patches,
-        "split": split,
+        "split": split_of(v),
         "seeds": seeds,
-        "hardware": hardware,
+        "hardware": (!device.is_empty()).then(|| device.text()),
         "wall_secs": wall_secs(run),
         "pipeline": str_of(v, "pipeline"),
     });
@@ -1158,6 +1297,34 @@ fn record_summary(key: &str, path: &Path, v: &Value, run: &Value) -> Value {
         out["cells"] = c;
     }
     out
+}
+
+/// The split a record states, as (part, text) pairs: its `split_units`, then as "all" its `split`, which is one text (E9.1,
+/// E10.1) or names what each part holds (E4.13: the held-out unit and the stories of each part). Any other `split`
+/// object is the data preparation's and is left out (E2.5).
+fn split_of(v: &Value) -> Vec<Value> {
+    let units = v.get("split_units").and_then(Value::as_object).into_iter().flatten();
+    let mut out: Vec<Value> =
+        units.map(|(k, x)| json!([k, x.as_str().map_or_else(|| x.to_string(), str::to_string)])).collect();
+    let part = |k: &str| -> Option<String> {
+        let names: Vec<&str> = v["split"][k].as_array()?.iter().filter_map(Value::as_str).collect();
+        (!names.is_empty()).then(|| format!("{k}: {}", names.join(", ")))
+    };
+    let text = str_of(v, "split").or_else(|| {
+        let unit = v["split"]["held_out_unit"].as_str()?.to_string();
+        Some(
+            [Some(unit), part("train"), part("val"), part("test")].into_iter().flatten().collect::<Vec<_>>().join("; "),
+        )
+    });
+    out.extend(text.map(|t| json!(["all", t])));
+    out
+}
+
+/// "owner/repo@sha" from a pin that some records write with the repository twice ("owner/repo@owner/repo@sha").
+fn pin(s: &str) -> &str {
+    s.split_once('@')
+        .filter(|(repo, rest)| rest.strip_prefix(repo).is_some_and(|r| r.starts_with('@')))
+        .map_or(s, |x| x.1)
 }
 
 /// Measured cells of a record that the control charts draw and that are not rows of the index:
@@ -1595,7 +1762,7 @@ mod tests {
         // measured.csv: a header and one line per row.
         let csv = std::fs::read_to_string(out.join("data/measured.csv")).unwrap();
         assert_eq!(csv.lines().count(), 4);
-        assert!(csv.contains("b,read,E2.10,m2,ds-read,eeg,bleu1,participant,10 participants,0.3,,,20261203T000000Z-b,,results/read/m2/20261203T000000Z-b.json"), "{csv}");
+        assert!(csv.contains("b,read,E2.10,m2,ds-read,eeg,bleu1,participant,10 participants,0.3,,,20261203T000000Z-b,,results/read/m2/20261203T000000Z-b.json,eeg"), "{csv}");
     }
 
     /// The runs come from the index, which counts a run scored again once; the records alone would give two, and the
@@ -1612,7 +1779,7 @@ mod tests {
         let mut index: Value = serde_json::from_str(&std::fs::read_to_string(index::json_path(repo)).unwrap()).unwrap();
         index["rows"][1]["measured"] = json!(0.31);
         index["rows"][1]["run_id"] = json!("20261209T000000Z-b2");
-        index["rows"][1]["runs"] = json!([{"run_id": "20261209T000000Z-b2", "commit": "ddddddd", "measured": 0.31}]);
+        index["rows"][1]["runs"] = json!([{"run_id": "20261209T000000Z-b2", "commit": "ddddddd", "date": "2026-12-03T00:00:00Z", "measured": 0.31}]);
         std::fs::write(index::json_path(repo), index.to_string()).unwrap();
         let out = repo.join("../out");
         build(repo, &f.cfg, &out).unwrap();
@@ -1622,10 +1789,10 @@ mod tests {
         let b = site["rows"].as_array().unwrap().iter().find(|r| r["id"] == "b").unwrap();
         assert_eq!(
             b["runs"],
-            json!([{"run_id": "20261209T000000Z-b2", "written": "2026-12-09T00:00:00Z", "commit": "ddddddd",
+            json!([{"run_id": "20261209T000000Z-b2", "date": "2026-12-03T00:00:00Z", "commit": "ddddddd",
                     "measured": 0.31, "record": "read/m2/20261209T000000Z-b2"}])
         );
-        // its wall time is the run's, not the scoring step's
+        // its date and its wall time are the run's, not the scoring step's
         assert_eq!(site["records"]["read/m2/20261209T000000Z-b2"]["wall_secs"], json!(26397.0));
     }
 
@@ -1641,6 +1808,11 @@ mod tests {
         assert_eq!(wall_secs(&json!({"wall_secs": 1829, "invocations": []})), Some(1829.0));
         assert_eq!(wall_secs(&json!({"wall_secs": 0})), None);
         assert_eq!(wall_secs(&json!({})), None);
+        // The time of a CPU step that wrote the record after the run (E4.12) is not the run's; one the run wrote is.
+        assert_eq!(wall_secs(&json!({"record_written_on": "cpu", "wall_secs": 510})), None);
+        assert_eq!(wall_secs(&json!({"record_written_on": "cuda", "wall_secs": 1879})), Some(1879.0));
+        let run = json!([{"wall_secs": 1711}]);
+        assert_eq!(wall_secs(&json!({"record_written_on": "cpu", "wall_secs": 5, "invocations": run})), Some(1711.0));
     }
 
     #[test]
@@ -1648,6 +1820,7 @@ mod tests {
         let f = checkout_with(
             "[[experiment]]\nid = \"E9.1\"\ntitle = \"UBM: typing\"\nname = \"UBM name\"\nfamily = \"found\"\nenv = \"core\"\n\
              module = \"m\"\nprocs = 1\nmethods = [\"u\"]\ncriterion = \"measured_only\"\nstatus = \"done\"\n\
+             setup_differences = [\"the Base checkpoint, not the paper's Large run\", \"two extra test passes\"]\n\
              [[experiment]]\nid = \"E9.4\"\ntitle = \"UBM: probe\"\nname = \"UBM probe\"\nfamily = \"found\"\nenv = \"core\"\n\
              module = \"m\"\nprocs = 1\nmethods = [\"u\"]\nstatus = \"done\"\n",
         );
@@ -1663,14 +1836,17 @@ mod tests {
              label = \"probe · sentence held out\"\nmetric = \"balanced accuracy\"\ndirection = \"higher\"\n\
              measured = \"/summary/acc/mean\"\nspread = \"/summary/acc/sd\"\ncontrols = [\
              { kind = \"chance\", value = 0.0344828, note = \"29 keys\" }, { kind = \"null\", at = \"/summary/null\" }, \
-             { kind = \"shuffled_labels\", at = \"/summary/shuffled\" }]\n",
+             { kind = \"shuffled_labels\", at = \"/summary/shuffled\" }]\n\
+             [[panel.row]]\nlabel = \"probe · participant held out · 1 seed\"\nmetric = \"balanced accuracy\"\n\
+             direction = \"higher\"\nmeasured = \"/summary/heldout\"\nheld_out = \"participant\"\ncontrols = [\
+             { kind = \"chance\", value = 0.0344828, note = \"29 keys\" }]\n",
         )
         .unwrap();
         let d = records::method_dir(repo, "found", "u");
         std::fs::create_dir_all(&d).unwrap();
         std::fs::write(
             d.join("20261205T000000Z-u.json"),
-            r#"{"run_id":"20261205T000000Z-u","seeds":[33,34,35],"summary":{"acc":{"mean":0.0869,"sd":0.0051},"null":0.0643,"shuffled":0.0366}}"#,
+            r#"{"run_id":"20261205T000000Z-u","bench_commit":"eeeeeee","seeds":[33,34,35],"split_units":{"test":"sentence","val":"sentence"},"summary":{"acc":{"mean":0.0869,"sd":0.0051},"null":0.0643,"shuffled":0.0366,"heldout":0.0456}}"#,
         )
         .unwrap();
         let out = repo.join("../out");
@@ -1678,15 +1854,15 @@ mod tests {
         let html = std::fs::read_to_string(out.join("index.html")).unwrap();
         // The counts include its quantity, its experiment and its run, on the page and in what `synaptext site`
         // prints; E9.4, run with no value on the page, is counted apart.
-        let want = Counts { measured: 3, not_run: 1, experiments: 3, in_records: 1, records: 4 };
+        let want = Counts { measured: 4, not_run: 1, experiments: 3, in_records: 1, records: 4 };
         assert_eq!((b.counts, page_counts(&out)), (want, want));
-        assert!(html.contains("2 experiments, 3 quantities: 2 measured, 1 not yet run; 2 runs"), "{html}");
+        assert!(html.contains("2 experiments, 4 quantities: 3 measured, 1 not yet run; 2 runs"), "{html}");
         assert!(html.contains("<td>UBM name <small class=\"id\">E9.1</small></td><td>UBM</td><td>run</td>"), "{html}");
         let sec = &html[html.find("id=\"family-found\"").expect("a section for the family")..];
         let sec = &sec[..sec.find("</section>").unwrap()];
         for want in [
             "<b>UBM name</b>",
-            "held-out unit: sentence · measured only",
+            "held-out unit: sentence, participant · measured only",
             "probe · sentence held out<br><small>chance 0.034 · null 0.064 · shuffled-label 0.037</small>",
             "0.0869 <small>± 0.0051</small>",
             "data-family=\"found\"",
@@ -1697,6 +1873,50 @@ mod tests {
             assert!(sec.contains(want), "{want}: {sec}");
         }
         assert_measured_only(&out, &[]);
+        // Its row is in the data files under the id the page gives it, so it opens its drawer. A quantity without a
+        // spread across seeds does not say that it is a mean over them.
+        assert!(sec.contains("<tr data-id=\"E9.1:0\"") && sec.contains("<tr data-id=\"E9.1:1\""), "{sec}");
+        let site: Value = serde_json::from_str(&std::fs::read_to_string(out.join("data/site.json")).unwrap()).unwrap();
+        let row = |id: &str| site["rows"].as_array().unwrap().iter().find(|r| r["id"] == id).unwrap().clone();
+        let (a, b) = (row("E9.1:0"), row("E9.1:1"));
+        assert_eq!(
+            (a["measured"].as_f64(), a["seed_sd"].as_f64(), a["seeds"].as_u64()),
+            (Some(0.0869), Some(0.0051), Some(3))
+        );
+        assert_eq!((b["measured"].as_f64(), &b["seed_sd"], &b["seeds"]), (Some(0.0456), &Value::Null, &Value::Null));
+        assert_eq!(
+            (a["measured_only"].as_bool(), a["family"].as_str(), a["method"].as_str(), a["name"].as_str()),
+            (Some(true), Some("found"), Some("u"), Some("UBM name"))
+        );
+        // The setup notes are the experiment's, without those that cite the paper; the record's split is that of the
+        // value whose held-out unit it names, not of the other one.
+        for r in [&a, &b] {
+            assert_eq!(
+                (&r["setup_notes"], &r["setup_notes_in_record"]),
+                (&json!(["two extra test passes"]), &json!(1))
+            );
+        }
+        assert_eq!((&a["record_split"], &b["record_split"]), (&json!(true), &json!(false)));
+        // The filters offer what its rows have.
+        for value in ["found", "balanced accuracy"] {
+            assert!(html.contains(&format!("<option value=\"{value}\">")), "{value}");
+        }
+        assert_eq!(
+            a["runs"],
+            json!([{"run_id": "20261205T000000Z-u", "date": "2026-12-05T00:00:00Z", "commit": "eeeeeee",
+                    "measured": 0.0869, "record": "found/u/20261205T000000Z-u"}])
+        );
+        assert!(site["records"].get(a["record"].as_str().unwrap()).is_some(), "{a}");
+        // site.json and measured.csv have every row of the page's tables, with the same keys for each.
+        assert_eq!(site["rows"].as_array().unwrap().len(), html.matches("<tr data-id=").count());
+        for k in row("b").as_object().unwrap().keys() {
+            assert!(a.get(k).is_some(), "{k}");
+        }
+        let csv = std::fs::read_to_string(out.join("data/measured.csv")).unwrap();
+        assert_eq!(csv.lines().count(), 1 + html.matches("<tr data-id=").count());
+        let line = "E9.1:0,found,E9.1,u,,probe · sentence held out,balanced accuracy,sentence,,0.0869,0.0051,3,20261205T000000Z-u,eeeeeee,\
+                    results/found/u/20261205T000000Z-u.json,probe · sentence held out";
+        assert!(csv.contains(line), "{csv}");
         // Without a figure, nothing is shown for it (no row of results/index.json carries its values).
         std::fs::remove_file(repo.join(figure::SPEC)).unwrap();
         build(repo, &f.cfg, &out).unwrap();
@@ -1741,6 +1961,113 @@ mod tests {
         );
         assert!(!group("E1").contains("class=\"controls\""), "{html}");
         assert_measured_only(&out, &[]);
+    }
+
+    /// A control line whose values are a re-score's links the file under docs/audits/ that holds them.
+    #[test]
+    fn a_rescored_control_line_links_its_file() {
+        let f = checkout();
+        let repo = &f.paths.repo;
+        std::fs::write(
+            plan::path(repo),
+            "## Phase 2: Reading\n\n| ID | Experiment | Status |\n|---|---|---|\n| E2.10 | Decoder | ✅ |\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(repo.join("docs/audits/rs")).unwrap();
+        std::fs::write(
+            repo.join("docs/audits/rs/rs.json"),
+            r#"{"scored_run":"20261203T000000Z-b","cells":{"eeg":0.248,"noise":0.252}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            repo.join(figure::SPEC),
+            "[[panel]]\nexperiment = \"E2.10\"\ntask = \"word_retrieval\"\nrecord = \"read/m2\"\nheld_out = \"sentence\"\n\
+             [[panel.row]]\nlabel = \"top-1 of 50\"\nmetric = \"bleu1\"\ndirection = \"higher\"\n\
+             measured = \"/summary/tf_eeg/bleu1_nltk_bpe\"\ncontrols = [{ kind = \"chance\", value = 0.02, note = \"50 words\" }]\n\
+             [[panel.row]]\nlabel = \"kept rows, re-scored\"\nmetric = \"bleu1\"\ndirection = \"higher\"\n\
+             rescore = { file = \"docs/audits/rs/rs.json\", run = \"/scored_run\" }\nmeasured = \"/cells/eeg\"\n\
+             controls = [{ kind = \"noise\", at = \"/cells/noise\" }]\n",
+        )
+        .unwrap();
+        let out = repo.join("../out");
+        build(repo, &f.cfg, &out).unwrap();
+        let html = std::fs::read_to_string(out.join("index.html")).unwrap();
+        assert!(html.contains("<li>top-1 of 50 (<code>bleu1</code>): 0.300; chance 0.020</li>"), "{html}");
+        assert!(
+            html.contains(
+                "<li>kept rows, re-scored (<code>bleu1</code>): 0.248; noise 0.252 \
+                 (<a href=\"https://example.org/repo/blob/main/docs/audits/rs/rs.json\">re-score</a>)</li>"
+            ),
+            "{html}"
+        );
+    }
+
+    /// A row that is a difference is named one (`conditions` in pipeline/dashboard.toml) wherever the page or its data
+    /// give its condition; the key stays beside it.
+    #[test]
+    fn a_rows_condition_has_its_label() {
+        let f = checkout();
+        let repo = &f.paths.repo;
+        let page = repo.join(super::super::readme::PAGE);
+        let text = std::fs::read_to_string(&page).unwrap();
+        std::fs::write(&page, text + "conditions = { eeg = \"split A minus split B (a difference)\" }\n").unwrap();
+        let out = repo.join("../out");
+        build(repo, &f.cfg, &out).unwrap();
+        let html = std::fs::read_to_string(out.join("index.html")).unwrap();
+        assert!(html.contains("<td>split A minus split B (a difference)</td><td><code>bleu1</code></td>"), "{html}");
+        assert!(html.contains("<td>noise</td>") && !html.contains("<td>eeg</td>"), "{html}");
+        let site: Value = serde_json::from_str(&std::fs::read_to_string(out.join("data/site.json")).unwrap()).unwrap();
+        let b = site["rows"].as_array().unwrap().iter().find(|r| r["id"] == "b").unwrap();
+        assert_eq!(
+            (b["condition"].as_str(), b["condition_text"].as_str()),
+            (Some("eeg"), Some("split A minus split B (a difference)"))
+        );
+        let csv = std::fs::read_to_string(out.join("data/measured.csv")).unwrap();
+        assert!(csv.contains("/20261203T000000Z-b.json,split A minus split B (a difference)\n"), "{csv}");
+    }
+
+    /// The hardware is the index's reading of the whole record (each card once, over invocations on separate cards); a
+    /// pin written with its repository twice is shown once; a record without upstream code gets its family's pin file,
+    /// when that file has a pin.
+    #[test]
+    fn a_records_hardware_and_upstream_code() {
+        let locks = BTreeMap::from([("read".to_string(), "families/read/upstream.lock".to_string())]);
+        let sum = |key: &str, v: Value| record_summary(key, Path::new("r.json"), &v, &v, &locks);
+        let inv = |card: u64| json!({"device": "cuda", "gpu_granted": [card]});
+        let r = sum("read/m/r", json!({"invocations": [inv(7), inv(5), inv(6), inv(5), {"device": "cpu"}]}));
+        assert_eq!(
+            r["hardware"],
+            "CUDA, some steps on CPU; card model not recorded; 3 cards granted (indices 5, 6, 7)"
+        );
+        assert_eq!((&r["upstream"], r["upstream_lock"].as_str()), (&json!([]), Some("families/read/upstream.lock")));
+        let r = sum("fmri/m/r", json!({"decode_run": {"gpu": [{"gpu_name": "NVIDIA A100-SXM4-80GB", "index": 1}]}}));
+        assert_eq!(r["hardware"], "CUDA; NVIDIA A100-SXM4-80GB; 1 card granted (index 1)");
+        assert_eq!(r["upstream_lock"], Value::Null);
+        let r = sum("read/m/r", json!({"upstream": "o/r@o/r@643d7d4"}));
+        assert_eq!((&r["upstream"], &r["upstream_lock"]), (&json!(["o/r@643d7d4"]), &Value::Null));
+        assert_eq!(r["hardware"], Value::Null);
+        // A record states its split per part, as one text, or by naming what each part holds.
+        assert_eq!(sum("read/m/r", json!({"split": "KFold(10)"}))["split"], json!([["all", "KFold(10)"]]));
+        let r = sum("read/m/r", json!({"split": "KFold(10)", "split_units": {"test": "story"}}));
+        assert_eq!(r["split"], json!([["test", "story"], ["all", "KFold(10)"]]));
+        let parts = json!({"test": ["c"], "train": ["a", "b"], "held_out_unit": "story", "manifest_sha256": "ba3a"});
+        assert_eq!(sum("read/m/r", json!({"split": parts}))["split"], json!([["all", "story; train: a, b; test: c"]]));
+        let r = sum("read/m/r", json!({"split": {"manifest": "x", "test": ["c"]}, "split_units": {"all": "sentence"}}));
+        assert_eq!(r["split"], json!([["all", "sentence"]]));
+        for one in ["o/r@643d7d4", "o/r", "o/r@q/s@643d7d4"] {
+            assert_eq!(pin(one), one);
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        for (family, text) in [("a", "# pins\no/r@643d7d4  o__r\n"), ("b", "# <owner>/<repo>@<sha>; none yet\n")] {
+            std::fs::create_dir_all(dir.path().join("families").join(family)).unwrap();
+            std::fs::write(dir.path().join("families").join(family).join("upstream.lock"), text).unwrap();
+        }
+        std::fs::create_dir_all(dir.path().join("families/c")).unwrap();
+        assert_eq!(
+            pinned_families(dir.path()),
+            BTreeMap::from([("a".to_string(), "families/a/upstream.lock".to_string())])
+        );
     }
 
     #[test]
@@ -1873,6 +2200,29 @@ mod tests {
             assert_eq!(html.matches(&format!("<tr data-id=\"{}\"", esc(id))).count(), 1, "{id}");
         }
         assert_measured_only(dir.path(), &[]);
+        // The data files have the rows of the page's tables, and each names a run whose summary is there.
+        let site: Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.path().join("data/site.json")).unwrap()).unwrap();
+        let ids: Vec<&str> = site["rows"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap()).collect();
+        assert_eq!(ids.len(), html.matches("<tr data-id=").count());
+        assert_eq!(ids.len(), ids.iter().collect::<BTreeSet<_>>().len(), "ids are unique");
+        for r in site["rows"].as_array().unwrap() {
+            assert!(html.contains(&format!("<tr data-id=\"{}\"", esc(r["id"].as_str().unwrap()))), "{r}");
+            for x in r["runs"].as_array().unwrap() {
+                assert!(site["records"].get(x["record"].as_str().unwrap()).is_some() && x["date"].is_string(), "{x}");
+            }
+        }
+        let csv = std::fs::read_to_string(dir.path().join("data/measured.csv")).unwrap();
+        assert_eq!(csv::Reader::from_reader(csv.as_bytes()).records().count(), ids.len());
+        // Every family, dataset and metric of a row can be chosen in the filters.
+        for c in Regex::new(r#"<tr [^>]*data-family="([^"]*)" data-dataset="([^"]*)" data-metric="([^"]*)""#)
+            .unwrap()
+            .captures_iter(&html)
+        {
+            for v in c.iter().skip(1).flatten().map(|m| m.as_str()).filter(|v| !v.is_empty()) {
+                assert!(html.contains(&format!("<option value=\"{v}\">")), "{v} is not in the filters");
+            }
+        }
         // The quick start is README.md's, command for command.
         let readme = std::fs::read_to_string(repo.join("README.md")).unwrap();
         for cmd in ["cargo install --locked --path crates/bench-cli", "synaptext audit --example"] {

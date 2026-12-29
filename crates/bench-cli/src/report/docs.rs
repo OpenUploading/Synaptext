@@ -22,7 +22,7 @@
 //!   value, or as its percentage, with "published", "reported" or "paper" in the same line or, in a Markdown table, in
 //!   the header of its column. A `docs/*.md` page that
 //!   has one is left out of the site (links to it go to the repository) and listed in the build's output; README.md,
-//!   AGENTS.md and the CLI guide stop the build instead. `ALLOWED` names the few numbers that only look like one.
+//!   AGENTS.md, CONTRIBUTING.md and the CLI guide stop the build instead. `ALLOWED` names the few numbers that only look like one.
 //!
 //! Nothing is loaded from another host: the pages use the site's own stylesheets and no script, a Markdown image
 //! from another host (a README badge) is shown as its alt text, and an HTML image from another host stops the build.

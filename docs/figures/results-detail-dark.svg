@@ -776,9 +776,10 @@
 <text class="ax" x="550" y="2446.5">noise 0.035 · zero 0.034</text>
 </g>
 <g class="row">
-<title>keystroke classification · AP-FT · participant held out · balanced accuracy (higher is better) · held out: participant · measured 0.046 · chance 0.037 · null 0.037 · within-sentence null 0.037 · noise 0.037 · zero 0.037 · record 20261211T061206Z-ubm</title>
-<text class="r" x="16" y="2465.5">AP-FT · participant held out</text>
-<text class="ax" x="16" y="2476.5">balanced accuracy · higher is better</text>
+<title>keystroke classification · AP-FT · participant held out · 1 seed · balanced accuracy (higher is better) · held out: participant · measured 0.046 · chance 0.037 · null 0.037 · within-sentence null 0.037 · noise 0.037 · zero 0.037 · record 20261211T061206Z-ubm</title>
+<text class="r" x="16" y="2465.5">AP-FT · participant held out · 1</text>
+<text class="r" x="16" y="2476.5">seed</text>
+<text class="ax" x="16" y="2487.5">balanced accuracy · higher is better</text>
 <line class="base" x1="254" y1="2462" x2="524" y2="2462"/>
 <line class="base" x1="321.5" y1="2459" x2="321.5" y2="2465"/>
 <line class="base" x1="389" y1="2459" x2="389" y2="2465"/>
@@ -844,9 +845,10 @@
 <text class="ax" x="550" y="2609.5">noise 0.501 · zero 0.500</text>
 </g>
 <g class="row">
-<title>word retrieval · AP-FT · participant held out · retrieval AUC (higher is better) · held out: participant · measured 0.543 · chance 0.500 · null 0.500 · within-sentence null 0.539 · noise 0.509 · zero 0.500 · record 20261211T152417Z-ubm</title>
-<text class="r" x="16" y="2628.5">AP-FT · participant held out</text>
-<text class="ax" x="16" y="2639.5">retrieval AUC · higher is better</text>
+<title>word retrieval · AP-FT · participant held out · 1 seed · retrieval AUC (higher is better) · held out: participant · measured 0.543 · chance 0.500 · null 0.500 · within-sentence null 0.539 · noise 0.509 · zero 0.500 · record 20261211T152417Z-ubm</title>
+<text class="r" x="16" y="2628.5">AP-FT · participant held out · 1</text>
+<text class="r" x="16" y="2639.5">seed</text>
+<text class="ax" x="16" y="2650.5">retrieval AUC · higher is better</text>
 <line class="base" x1="254" y1="2625" x2="524" y2="2625"/>
 <line class="base" x1="321.5" y1="2622" x2="321.5" y2="2628"/>
 <line class="base" x1="389" y1="2622" x2="389" y2="2628"/>

@@ -5,8 +5,9 @@
 //! run; for a record that scores a run again (`rescored_from`), the record of that run. A record's run time is the sum
 //! of its `invocations[].wall_secs` (a resumed run lists each invocation, and its top-level `wall_secs` then covers the
 //! resume only), else the sum of its seeds' times (`seed_invocations`: seeds trained at the same time on separate
-//! cards, where `wall_secs` runs from the first start to the last end), else its `wall_secs`; a record that states
-//! none of them, or states zero, is left out. Where this machine's card model is known and some records name theirs (`gpu_name`, or
+//! cards, where `wall_secs` runs from the first start to the last end), else its `wall_secs`, unless a step on a CPU
+//! wrote the record after the run (`record_written_on`: it is that step's time); a record that states none of them, or
+//! states zero, is left out. Where this machine's card model is known and some records name theirs (`gpu_name`, or
 //! "NVIDIA <model>" in a launch line: report/device.rs; `synaptext.records.environment()` writes `gpu_name`), only
 //! the records of the same model count. Otherwise every record counts and the line says which: "on cards not
 //! recorded" when no record names its model (no model is guessed), else that the models differ or are not recorded.
@@ -50,13 +51,14 @@ pub struct Estimate {
 }
 
 /// The run time a record states, its steps in sequence: the sum of its invocations' `wall_secs`, else of its seeds'
-/// times ([`seeds_secs`]), else its own `wall_secs`; None for none of them or zero.
+/// times ([`seeds_secs`]), else its own `wall_secs`, when the run wrote it; None for none of them or zero.
 pub fn run_secs(record: &Value) -> Option<u64> {
     let secs = |v: &Value| v.as_f64().filter(|s| s.is_finite() && *s > 0.0).map(|s| s.round() as u64);
     let inv: Vec<u64> =
         record["invocations"].as_array().into_iter().flatten().filter_map(|i| secs(&i["wall_secs"])).collect();
     let total = if inv.is_empty() {
-        seeds_secs(&record["seed_invocations"]).or_else(|| secs(&record["wall_secs"]))
+        let own = || (record["record_written_on"] != "cpu").then(|| secs(&record["wall_secs"])).flatten();
+        seeds_secs(&record["seed_invocations"]).or_else(own)
     } else {
         Some(inv.iter().sum())
     };
@@ -220,6 +222,9 @@ mod tests {
         assert_eq!(run_secs(&seeds(one.clone(), json!({"secs": 873, "seeds_at_once": 2}))), Some(874));
         assert_eq!(run_secs(&seeds(one.clone(), json!({"train_secs": 800}))), Some(874));
         assert_eq!(run_secs(&json!({"wall_secs": 874, "seed_invocations": {"0": one}})), Some(874));
+        // The time of a CPU step that wrote the record after the run is not the run's.
+        assert_eq!(run_secs(&json!({"wall_secs": 510, "record_written_on": "cpu"})), None);
+        assert_eq!(run_secs(&json!({"wall_secs": 1879, "record_written_on": "cuda"})), Some(1879));
         // None of them, zero, or not a number: no run time.
         for v in [json!({}), json!({"wall_secs": 0}), json!({"wall_secs": "1829"}), json!({"invocations": [{}]})] {
             assert_eq!(run_secs(&v), None, "{v}");

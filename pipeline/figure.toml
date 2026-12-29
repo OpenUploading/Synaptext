@@ -762,7 +762,7 @@ controls = [
 ]
 
 [[panel.row]]
-label = "AP-FT · participant held out"
+label = "AP-FT · participant held out · 1 seed"
 metric = "balanced accuracy"
 direction = "higher"
 measured = "/summary/lpft_no-agg_attentive/participant_heldout"
@@ -818,7 +818,7 @@ controls = [
 ]
 
 [[panel.row]]
-label = "AP-FT · participant held out"
+label = "AP-FT · participant held out · 1 seed"
 metric = "retrieval AUC"
 direction = "higher"
 measured = "/summary/lpft_no-agg_attentive/participant_heldout"

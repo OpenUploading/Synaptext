@@ -12,12 +12,13 @@ checks the built page and data of this checkout for them.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page. `<!-- synaptext:meta -->`, `filters`, `measured`, `audit`, `community` and `coverage` mark the generated parts; `{{repository}}`, `{{commit}}` and `{{commit7}}` are filled in from `pipeline/dashboard.toml` and the checkout's commit |
+| `index.html` | The page. `<!-- synaptext:meta -->`, `filters`, `measured`, `audit`, `community`, `coverage` and `quickstart` (README.md's quick-start block) mark the generated parts; `{{repository}}`, `{{commit}}` and `{{commit7}}` are filled in from `pipeline/dashboard.toml` and the checkout's commit |
 | `community.html` | The community board: every submission under `results/submissions/`. `<!-- synaptext:board -->` marks the generated part; the same placeholders as `index.html` |
+| `404.html` | The page GitHub Pages serves for an address the site does not hold; `{{base}}` is the site's own address |
 | `assets/synaptext.css` | Styles, light and dark |
 | `assets/main.js` | ES module: filters, "Expand all", the row drawer (runs and setup, from `data/site.json`), copy BibTeX |
 | `assets/charts.js` | ES module: the control charts |
-| `docs.html` | The documentation page template (`src/report/docs.rs`): `<!-- synaptext:title -->`, `sidebar`, `doc` and `source` mark the generated parts |
+| `docs.html` | The documentation page template (`src/report/docs.rs`): `<!-- synaptext:title -->`, `description`, `sidebar`, `doc` and `source` mark the generated parts |
 | `assets/docs.css` | Styles of the documentation pages |
 | `vendor/d3/` | d3 7.9.0 as released (`d3.min.js`, ISC licence in `LICENSE`), and `d3.js`, which exports it as an ES module. The sha256 is checked by the tests of `crates/bench-cli/src/report/site.rs` |
 
@@ -29,19 +30,25 @@ python3 -m http.server --directory /tmp/synaptext-site 8000    # then open http:
 ```
 
 The page needs an HTTP server, not `file://`: browsers do not load ES modules or `data/site.json` from a file. Every
-measured value is in the HTML itself, so the tables read without JavaScript; the charts need it.
+value of the tables and of the control lists is in the HTML itself, so they read without JavaScript. The charts need it,
+and some values they draw are in `data/site.json` only: the shuffled-story z of E5.5, the BLEU-1 differences of E2.2 and
+E2.3, E2.3's autoregressive BLEU-1 per input, and the SDs across seeds of the control inputs of E2.2 and E2.3.
 
-The build writes, next to `index.html`, `assets/`, `vendor/` and:
+The build writes, next to `index.html`, `community.html`, `404.html`, `.nojekyll`, `assets/`, `vendor/` and:
 
-- `data/site.json`: every row of `results/index.json` (its measured side), with its experiment's display name
-  (`name`), its runs, newest first, and its setup notes (`setup_differences` of the index). A note that cites the paper, a table or figure, or a published value is
-  left out, since such notes carry the paper's numbers; the row says how many were left out, and they stay in
-  `results/index.json`. For each run
-  record, the parts the drawer shows (code, patches, data, split, seeds, hardware, wall time) and the cells the
+- `data/site.json`: every row of the page's tables: those of `results/index.json` (their measured side) and those of the
+  experiments measured only (`measured_only`, from the panels of `pipeline/figure.toml`), with the experiment's display
+  name (`name`), what the page calls the condition (`condition_text`), its runs, newest first, each with the date it
+  started, and its setup notes (`setup_differences` of the index, or of `pipeline/experiments.toml` for a row measured
+  only). A note that cites the paper, a table or figure, or a published value is left out, since such notes carry the
+  paper's numbers; the row says how many were left out, and they stay in that file. `record_split` is false for a value
+  whose held-out unit is not the one its record's split names (E9.1 and E9.3, participants held out). For each run
+  record, the parts the drawer shows (code, patches, data, split, seeds, hardware, wall time, as far as the record has them) and the cells the
   charts draw that are not rows (BLEU-1 per input of E2.2 and E2.3, the shuffled-story z of E5.5);
 - `data/measured.csv`: one line per row, with the path of its run record in the repository.
-- `docs/`: the documentation pages. README.md (`docs/index.html`), AGENTS.md, every `docs/*.md` that shows no
-  published value (a page that quotes one of `pipeline/published/targets.csv` is left out; today `COVERAGE.md`),
+- `docs/`: the documentation pages. README.md (`docs/index.html`), AGENTS.md, CONTRIBUTING.md, every `docs/*.md` but
+  docs/README.md and every `docs/design/*.md` that shows no published value (a page that quotes one of
+  `pipeline/published/targets.csv` is left out; today none is),
   the CLI guide (`crates/bench-cli/README.md`), the CLI reference built from the CLI's own definition
   (`docs/cli.html`) and the Python API reference (`docs/python-api.md`, written by
   `scripts/docs/python_reference.py`), each with a sidebar of every page; images they show are copied under

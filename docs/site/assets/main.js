@@ -85,7 +85,7 @@ function openDrawer(id, push = true) {
   const r = site.rows.find((x) => x.id === id);
   if (!r) return;
   lastFocus = document.activeElement;
-  $('#drawer-title').textContent = `${r.name ?? r.experiment ?? '—'} · ${r.metric} · ${r.condition}`;
+  $('#drawer-title').textContent = `${r.name ?? r.experiment ?? '—'} · ${r.metric} · ${r.condition_text}`;
   const body = $('.drawer-body', drawer);
   body.replaceChildren();
   const rec = r.record ? site.records[r.record] : null;
@@ -99,20 +99,23 @@ function openDrawer(id, push = true) {
   const item = (k, ...v) => { if (v.some((x) => x != null && x !== '')) dl.append(el('dt', {}, k), el('dd', {}, ...v)); };
   item('Measured', r.measured == null ? 'not yet run' : fmt(r.measured),
     r.seed_sd != null ? ` ± ${fmt(r.seed_sd)}` : null,
-    r.seeds && r.seeds > 1 ? ` (mean ± SD over ${r.seeds} seeds)` : null);
+    r.seeds && r.seeds > 1 ? (r.seed_sd != null ? ` (mean ± SD over ${r.seeds} seeds)` : ` (from ${r.seeds} seeds; the record gives no SD)`) : null);
   item('Data', r.dataset, rec?.dataset ? el('br') : null, rec?.dataset ? el('small', {}, rec.dataset) : null);
   item('Held-out unit', [r.held_out_unit, r.n].filter(Boolean).join(' · '));
   if (rec) {
-    item('Split', rec.split.length ? el('ul', {}, rec.split.map(([k, v]) => el('li', {}, el('code', {}, k), `: ${v}`))) : null);
-    item('Upstream code', rec.upstream.length ? el('ul', {}, rec.upstream.map((u) => el('li', {}, pinLink(u)))) : null);
+    // One record can hold values with other held-out units, or from one seed: its split and seeds are not theirs.
+    item('Split', r.record_split !== false && rec.split.length ? el('ul', {}, rec.split.map(([k, v]) => el('li', {}, el('code', {}, k), `: ${v}`))) : null);
+    item('Upstream code', rec.upstream.length ? el('ul', {}, rec.upstream.map((u) => el('li', {}, pinLink(u)))) : null,
+      rec.upstream_lock ? ['the record names no commit; the pinned commits are in ', link(github(rec.upstream_lock), el('code', {}, rec.upstream_lock))] : null);
     item('Pipeline', rec.pipeline);
-    item('Our patches', rec.patches.length ? el('ul', {}, rec.patches.map((p) => el('li', {}, el('code', {}, p)))) : 'none listed in the record');
-    item('Seeds', rec.seeds ? rec.seeds.join(', ') : null);
-    item('Hardware', rec.hardware.length ? rec.hardware.join(' · ') : null);
-    item('Wall time', duration(rec.wall_secs));
+    item('Our patches', rec.patches.length ? el('ul', {}, rec.patches.map((p) => el('li', {}, el('code', {}, p)))) : `the record has no list of patches${/\bpatch/i.test(rec.pipeline ?? '') ? '; its pipeline names one' : ''}`);
+    item('Seeds', rec.seeds && !(r.measured_only && r.seeds == null) ? rec.seeds.join(', ') : null);
+    item('Hardware', rec.hardware ?? 'not in the record',
+      r.measured_only && rec.hardware ? el('small', {}, ' (of all the runs in the record, not of this value alone)') : null);
+    item('Wall time', duration(rec.wall_secs) ?? 'no total in the record');
   }
   const inRecord = r.setup_notes_in_record
-    ? el('small', {}, `${r.setup_notes_in_record} more ${r.setup_notes_in_record === 1 ? 'note compares' : 'notes compare'} the setup with the paper's; ${r.setup_notes_in_record === 1 ? 'it is' : 'they are'} in results/index.json.`)
+    ? el('small', {}, `${r.setup_notes_in_record} more ${r.setup_notes_in_record === 1 ? 'note cites' : 'notes cite'} a paper, a table or figure, or a published value; ${r.setup_notes_in_record === 1 ? 'it is' : 'they are'} in ${r.measured_only ? 'pipeline/experiments.toml' : 'results/index.json'}.`)
     : null;
   item('Setup notes', r.setup_notes?.length ? el('ul', {}, r.setup_notes.map((x) => el('li', {}, withCode(x)))) : null, inRecord);
   body.append(dl);
@@ -125,18 +128,21 @@ function openDrawer(id, push = true) {
       const xr = site.records[x.record];
       tb.append(el('tr', { class: x.run_id === r.run_id ? 'shown' : null },
         el('td', {}, link(github(xr?.source_path), el('code', {}, x.run_id))),
-        el('td', {}, (x.written || '').slice(0, 10) || '—'),
-        el('td', {}, x.commit ? link(repo ? `${repo}/tree/${x.commit}` : null, el('code', {}, x.commit.slice(0, 7))) : '—'),
+        el('td', {}, (x.date || '').slice(0, 10) || '—'),
+        el('td', {}, x.commit ? el('code', {}, x.commit.replace(/^([0-9a-f]{7})[0-9a-f]+/, '$1')) : '—'),
         el('td', { class: 'r' }, fmt(x.measured))));
     }
     t.append(tb);
-    body.append(t, el('p', {}, el('small', {}, r.run_id ? 'The marked run is the one the row shows.' : 'No run is shown yet.')));
+    // The commit is not linked: a record names a commit of the repository its run was made in, so far always the
+    // development repository, which is private.
+    body.append(t, el('p', {}, el('small', {}, r.run_id ? 'The marked run is the one the row shows. ' : 'No run is shown yet. ',
+      'A run made in the development repository names a commit of that repository, not of this one: see ', el('a', { href: 'docs/provenance.html' }, 'Provenance'), '.')));
   } else {
     body.append(el('p', {}, 'No run has written a record for this value yet.'));
   }
 
   if (rec) body.append(el('h3', {}, 'Record'), el('p', {}, link(github(rec.source_path), el('code', {}, rec.source_path))));
-  const cite = `Synaptext${site.commit ? `, commit ${site.commit.slice(0, 7)}` : ''}, ${r.experiment} ${r.method} ${r.metric} (${r.condition})${r.run_id ? `, run ${r.run_id}` : ''}.`;
+  const cite = `Synaptext${site.commit ? `, commit ${site.commit.slice(0, 7)}` : ''}, ${r.experiment} ${r.method} ${r.metric} (${r.condition_text})${r.run_id ? `, run ${r.run_id}` : ''}.`;
   body.append(el('h3', {}, 'Cite this value'), el('p', { class: 'cite' }, cite));
 
   drawer.hidden = false;
@@ -170,6 +176,6 @@ fetch('data/site.json').then((r) => {
   }
   return drawCharts(data);
 }).catch((e) => {
-  for (const f of $$('figure[data-chart]')) f.append(el('p', { class: 'sub' }, 'The chart data did not load; every value is in the tables above.'));
+  for (const f of $$('figure[data-chart]')) f.append(el('p', { class: 'sub' }, 'The chart data did not load. The values are in the tables above or in the run records.'));
   console.error(e);
 });
