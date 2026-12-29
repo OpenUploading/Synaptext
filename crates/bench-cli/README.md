@@ -295,7 +295,8 @@ The documents, field by field (values in angle brackets are placeholders):
   `ok`, `no_size` or `failed`, and `size` is null unless it is `ok`); otherwise it is empty. `estimate` is how long
   the run step takes, from the committed records of the experiment (src/measure/estimate.rs): the median of their
   run times (each record's `invocations[].wall_secs` summed, else the times of its `seed_invocations` summed, else its
-  `wall_secs`: steps in sequence), with the count. Where records name their card model, only those of the first `--gpu` card's model count; where none does,
+  `wall_secs`, unless a step on a CPU wrote the record after the run (`record_written_on`): steps in sequence), with the
+  count. Where records name their card model, only those of the first `--gpu` card's model count; where none does,
   every record counts and the line says "on GPUs not recorded" (`cards_recorded` false; no model is guessed).
   Null when no record states a run time. `measure`
   prints its `text` on stderr before the first step, and at exit 4 `error` ends with it.
@@ -792,9 +793,9 @@ experiment (the `own_prior` rows in a section of their own) with its spread acro
 scale, a link to the community board, and the coverage table. `docs/site/community.html` becomes the board: one overview
 row per submission under `results/submissions/` (value with its spread across seeds, chance or null, real minus each
 control, tier, preregistration, test uses, submitter, licence), in order of kind, protocol and date and never ranked,
-then each submission's block with how to cite it. Every value is in the HTML itself; the ES modules in `docs/site/assets/` add the filters,
+then each submission's block with how to cite it. Every value of the tables is in the HTML itself; the ES modules in `docs/site/assets/` add the filters,
 the row drawer (runs, code, patches, data, split, seeds, hardware, wall time) and the control charts, with d3 7.9.0
-vendored in `docs/site/vendor/d3/`. Next to the page it writes `data/site.json` and `data/measured.csv`. Each experiment
+vendored in `docs/site/vendor/d3/`. Next to the page it writes `data/site.json` and `data/measured.csv`, with every row of the page's tables. Each experiment
 is headed by its display name (`name` in `pipeline/experiments.toml`), with its id as a small grey tag; the id stays
 the key of the anchors, the data and the links. Family names and order, each experiment's method label, the
 own-prior title and the repository address come from `pipeline/dashboard.toml`. The build fails when a row names a run whose record is missing, when the template lacks
@@ -802,10 +803,10 @@ one of its markers, or when the index has another schema version. No clock is re
 GitHub Pages serves the site (`.github/workflows/pages.yml`); see `docs/site/README.md`.
 
 **The documentation pages** (`src/report/docs.rs`), under `docs/` next to the results page, from `docs/site/docs.html`:
-README.md, AGENTS.md, every `docs/*.md`, this guide, and two references. No page shows a published value: a page with a
+README.md, AGENTS.md, CONTRIBUTING.md, every `docs/*.md` but docs/README.md, every `docs/design/*.md`, this guide, and two references. No page shows a published value: a page with a
 number of `pipeline/published/targets.csv` (as written, or as a percentage) on a line that says "published", "reported" or
 "paper" is left out, listed on stderr and in `doc_pages_left_out`, and links to it go to the repository (today
-`docs/COVERAGE.md`, which lists the survey's numbers); README.md, AGENTS.md and this guide stop the build instead. A
+none is); README.md, AGENTS.md, CONTRIBUTING.md and this guide stop the build instead. A
 number that only looks like one goes in `ALLOWED` of `src/report/docs.rs`, with the reason. The **CLI reference** (`docs/cli.html`) is built from the CLI's own definition: every command and
 subcommand it offers, with its usage, every argument and flag with its help, default and values, and a link to this
 guide's section on its JSON document; this guide's "JSON output and exit codes" section heads it. The **Python API

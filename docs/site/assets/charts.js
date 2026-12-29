@@ -23,7 +23,7 @@ export async function drawCharts(site) {
     try {
       await draw(fig, ctx);
     } catch (e) {
-      fig.append(Object.assign(document.createElement('p'), { className: 'sub', textContent: 'This chart could not be drawn; its values are in the tables above.' }));
+      fig.append(Object.assign(document.createElement('p'), { className: 'sub', textContent: 'This chart could not be drawn. Its values are in the tables above or in data/site.json.' }));
       console.error(fig.dataset.chart, e);
     }
   }
@@ -63,10 +63,12 @@ const widthOf = (el) => Math.max(160, el.getBoundingClientRect().width || 480);
 
 // Rows of marks on one horizontal value axis. rows: [{label, sub, pts: [{v, e, color, ring, small, text}]}].
 // Shared domain; optional dashed reference line and grey band. Value labels go right of the row's marks, or with
-// valueCol in a column at the right edge.
+// valueCol in a column at the right edge. With `stack`, a chart too narrow for its label column has each row's label and
+// sub line above the marks.
 function dotRows(host, o) {
-  const rowH = o.rowH || 30, m = { t: 22, r: o.padR ?? 56, b: o.ref ? 20 : 4, l: o.labelW || 120 };
-  const w = widthOf(host), h = m.t + rowH * o.rows.length + m.b;
+  const w = widthOf(host), stacked = o.stack && w < 2 * (o.labelW || 120);
+  const rowH = (o.rowH || 30) + (stacked ? 24 : 0), m = { t: 22, r: o.padR ?? 56, b: o.ref ? 20 : 4, l: stacked ? 8 : o.labelW || 120 };
+  const h = m.t + rowH * o.rows.length + m.b;
   const svg = d3.select(host).append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img').attr('aria-label', o.aria);
   const x = d3.scaleLinear().domain(o.domain).range([m.l, w - m.r]);
   if (o.band) svg.append('rect').attr('class', 'band').attr('x', x(o.band[0])).attr('width', x(o.band[1]) - x(o.band[0])).attr('y', m.t).attr('height', h - m.t - m.b);
@@ -79,9 +81,10 @@ function dotRows(host, o) {
     svg.append('text').attr('x', x(o.ref.v)).attr('y', h - 5).attr('text-anchor', 'middle').text(o.ref.label);
   }
   o.rows.forEach((r, i) => {
-    const cy = m.t + i * rowH + rowH / 2;
-    svg.append('text').attr('class', 'v').attr('x', m.l - 10).attr('y', cy).attr('dy', r.sub ? '-0.15em' : '0.32em').attr('text-anchor', 'end').text(r.label);
-    if (r.sub) svg.append('text').attr('x', m.l - 10).attr('y', cy).attr('dy', '1.05em').attr('text-anchor', 'end').text(r.sub);
+    const cy = m.t + (i + 1) * rowH - (stacked ? 12 : rowH / 2);
+    const [lx, ly, anchor] = stacked ? [0, cy - 24, 'start'] : [m.l - 10, cy, 'end'];
+    svg.append('text').attr('class', 'v').attr('x', lx).attr('y', ly).attr('dy', r.sub ? '-0.15em' : '0.32em').attr('text-anchor', anchor).text(r.label);
+    if (r.sub) svg.append('text').attr('x', lx).attr('y', ly).attr('dy', '1.05em').attr('text-anchor', anchor).text(r.sub);
     for (const p of r.pts) {
       if (p.v == null) continue;
       const y = cy + (p.dy || 0);
@@ -128,7 +131,7 @@ function lineChart(host, o) {
 }
 
 function table(host, head, body) {
-  const t = d3.select(host).append('table');
+  const t = d3.select(host).append('div').attr('class', 'tablewrap').append('table');
   t.append('thead').append('tr').selectAll('th').data(head).join('th').attr('class', (d, i) => (i ? 'r' : null)).text((d) => d);
   const tb = t.append('tbody');
   for (const r of body) tb.append('tr').selectAll('td').data(r).join('td').attr('class', (d, i) => (i ? 'r' : null)).text((d) => d);
@@ -254,18 +257,21 @@ const CHARTS = {
     const rs = c.rows.filter((r) => r.experiment === 'E1.6');
     table(fig, ['Condition · metric', 'Measured', '± SD across seeds'], rs.map((r) => [
       `${r.condition} · ${r.metric}`, r.measured == null ? '—' : (+r.measured).toFixed(4), r.seed_sd == null ? '—' : (+r.seed_sd).toFixed(4)]));
-    caption(fig, `${rs.length} measured quantities of ${c.name('E1.6')}${rs[0]?.seeds ? `, ${rs[0].seeds} seeds` : ''}; 10 participants, chance 25%.`);
+    caption(fig, `${rs.length} measured quantities of ${c.name('E1.6')}${rs[0]?.seeds ? `, ${rs[0].seeds} seeds` : ''}; 10 participants; chance 25% for the accuracies. A gap is EEGNet's accuracy minus the Riemannian classifier's.`);
     foot(fig, c, ['E1.6']);
   },
 
-  // Listening MEG and EEG: every measured value of the family, ±1 SD across seeds where a run has several.
+  // Listening MEG and EEG: the family's measured values, ±1 SD across seeds where a run has several. The experiments
+  // marked measured only have several models in one table, with their controls beside each value; the caption names them.
   meg: (fig, c) => {
-    const rs = c.rows.filter((r) => r.family === 'listening_meg');
-    dotRows(fig, { aria: 'Listening MEG and EEG: measured values', domain: [0, 1], fmt: f2, labelW: 230, padR: 70, rowH: 30,
-      rows: rs.map((r) => ({ label: `${r.name ?? r.experiment} · ${r.condition}`, sub: r.metric.replaceAll('_', ' '),
+    const family = c.rows.filter((r) => r.family === 'listening_meg');
+    const rs = family.filter((r) => !r.measured_only);
+    const apart = [...new Set(family.filter((r) => r.measured_only).map((r) => `${r.experiment} (${r.name})`))];
+    dotRows(fig, { aria: 'Listening MEG and EEG: measured values', domain: [0, 1], fmt: f2, labelW: 270, stack: true, padR: 70, rowH: 30,
+      rows: rs.map((r) => ({ label: r.name ?? r.experiment, sub: `${r.condition_text} · ${r.metric.replaceAll('_', ' ')}`,
         pts: [{ v: r.measured, e: r.seed_sd, color: ACC, text: r.measured == null ? 'not yet run' : f3(r.measured) }] })) });
     const idle = rs.filter((r) => r.measured == null).map((r) => `${r.name ?? r.experiment} (${r.condition})`);
-    caption(fig, `${rs.length - idle.length} measured values${idle.length ? `; not yet run: ${idle.join(', ')}` : ''}.`);
+    caption(fig, `${rs.length - idle.length} measured values${idle.length ? `; not yet run: ${idle.join(', ')}` : ''}.${apart.length ? ` The values of ${apart.join(' and ')} are in the table above only.` : ''}`);
     foot(fig, c, [...new Set(rs.map((r) => r.experiment))]);
   },
 

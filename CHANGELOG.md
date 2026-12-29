@@ -194,6 +194,19 @@ stable surface adds its line under "Unreleased".
   not name.
 - docs/research.md names the current version of the EEG-To-Text card's protocol, and docs/experiments.md gives the
   values of E10.1 and E10.2.
+- The results site's `measured.csv` and `site.json` have every row of the page's tables. The rows of E4.12, E9.1, E9.3
+  and E10.1 were missing, and selecting one opened nothing. Both files give what the page calls a row's condition
+  (`condition_text`), and E2.5's row is named the difference it is.
+- A run's drawer on the results site gives the date the run started, the hardware as the index reads it (none was shown
+  for E5.2, E5.3 and E10.2, and one GPU for runs on several), and the family's pin file when the record names no upstream
+  code. It no longer links commits that are not in this repository.
+- The results site no longer says that every value its charts draw is in a table (docs/site/README.md names those in
+  `site.json` only), links the re-score file of a re-scored control line, and says what only some run records have.
+  E9.1's and E9.3's participant-held-out rows are marked as one seed. The filters offer every dataset and metric.
+- The results site gives the cards of E9.1's and E9.3's runs, and no wall time for a run whose record gives no total but
+  the time of the step that wrote it (E4.12). `synaptext measure` does not estimate from such a time either.
+- The labels of the results site's listening MEG and EEG chart are no longer cut off, and the page fits a phone's width.
+- docs/references.md, docs/references.bib and the results site cite SimpleB2T's paper (E4.12).
 
 ## [0.1.0] - 2026-12-15
 

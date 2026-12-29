@@ -3,8 +3,8 @@
 //! and `summary`:
 //! * the device kind: every `device` value (`cuda`, `cpu`, `mps`), and "device cuda" in a launcher line;
 //! * the card model: "NVIDIA <model>" in any string (`gpu_launch` lines), or a `gpu_name` value;
-//! * the cards granted: the indices in every `bench_granted` and `gpu_granted` list, a `gpu` object's `index`, and
-//!   `'index': N` in a launcher line;
+//! * the cards granted: the indices in every `bench_granted` and `gpu_granted` list, a `gpu` object's `index` and
+//!   `gpus` list, and `'index': N` in a launcher line;
 //! * the software: every `torch` version (a `+cuXYZ` suffix gives the CUDA build), and any `cuda_version` or
 //!   `driver` / `driver_version` value.
 //!
@@ -85,6 +85,9 @@ impl Device {
                 self.kinds.insert(s.clone());
             }
             ("bench_granted" | "gpu_granted", Value::Array(a)) => {
+                self.card_indices.extend(a.iter().filter_map(Value::as_u64));
+            }
+            ("gpus", Value::Array(a)) if in_gpu => {
                 self.card_indices.extend(a.iter().filter_map(Value::as_u64));
             }
             ("index", Value::Number(n)) if in_gpu => {
@@ -231,6 +234,10 @@ mod tests {
                                    "2037": {"train": {"bench_granted": [1]}}},
                            "env": {"driver_version": "550.54.15", "gpu_name": "NVIDIA A100-SXM4-80GB"}}));
         assert_eq!(d.text(), "CUDA; NVIDIA A100-SXM4-80GB; 2 cards granted (indices 0, 1); driver 550.54.15");
+        // E9.1: a card per unit, in a `gpus` list; a `gpus` outside a gpu object is not a list of cards.
+        let d = dev(json!({"gpus": [9], "gpu": {"units": {"probe:main:33": {"job": "j1", "gpus": [3]},
+                                                "probe:main:34": {"job": "j2", "gpus": [4]}}, "aggregate": null}}));
+        assert_eq!(d.text(), "CUDA; card model not recorded; 2 cards granted (indices 3, 4)");
         // A CPU-only run.
         assert_eq!(dev(json!({"device": "cpu"})).text(), "CPU");
         assert_eq!(dev(json!({"torch": "2.0.0"})).text(), "device kind not recorded; torch 2.0.0");
