@@ -629,6 +629,7 @@ pub(crate) mod tests {
             status: "ready".into(),
             finding: None,
             gpu_mem_mib: None,
+            gpu_args: vec![],
         }
     }
 

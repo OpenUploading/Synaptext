@@ -101,7 +101,7 @@ Each step below is a pull request, or a part of one.
      - `env`, the Python environment under `$SYNAPTEXT_ROOT/envs/`;
      - `module`, run as `python -m <module>`;
      - `args` and `procs`;
-     - `gpus`, plus `gpu_mem_mib` if the experiment needs GPUs;
+     - `gpus`, plus `gpu_mem_mib` if the experiment needs GPUs, and `gpu_args` if its script needs arguments for that, such as `["--device", "cuda"]`;
      - `datasets`;
      - `methods`, the directories under `results/<family>/` that the experiment writes;
      - `setup_differences`: one item per way your setup differs from the paper's (fewer GPUs, a different library version, evaluation code you wrote), or `["none"]`. It is shown with the results and never changes a state;

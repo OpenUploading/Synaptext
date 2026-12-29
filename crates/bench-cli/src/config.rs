@@ -156,6 +156,10 @@ pub struct Experiment {
     /// the job as SYNAPTEXT_GPU_MEM_MIB so it can cap itself (`synaptext.gpu.cap_memory()`).
     #[serde(default)]
     pub gpu_mem_mib: Option<u64>,
+    /// Arguments of the GPU launch, after `args` and before the ones given after `--` (e.g. `--device cuda` for a run
+    /// script that defaults to the CPU). Only with `gpus`; never a card or a worker count, which bench sets.
+    #[serde(default)]
+    pub gpu_args: Vec<String>,
     #[serde(default)]
     pub datasets: Vec<String>,
     /// results/<family>/<method>/ directories this experiment writes (used by `synaptext report`).
@@ -263,6 +267,16 @@ pub fn card_flag(arg: &str) -> bool {
 /// True if `arg` selects a GPU in a run script (`--device`, `--gpu`, their `=` forms and abbreviations).
 pub fn gpu_flag(arg: &str) -> bool {
     card_flag(arg) || long_option(arg).is_some_and(|(name, _)| abbreviates(name, "device", 1))
+}
+
+/// True if a run script's `--device` argument defaults to the CPU, which a job granted a card refuses
+/// (synaptext/gpu.py `bench_device`). Read from the source text: `add_argument("--device", ..., default="cpu")`.
+fn device_defaults_to_cpu(source: &str) -> bool {
+    source.split("add_argument(").skip(1).any(|a| {
+        let a = a.trim_start();
+        (a.starts_with("\"--device\"") || a.starts_with("'--device'"))
+            && (a.contains("default=\"cpu\"") || a.contains("default='cpu'"))
+    })
 }
 
 /// Worker counts that `args` sets: (index of the flag, value), the value inline or in the next argument.
@@ -571,6 +585,17 @@ impl Config {
                 }
             }
             err.extend(criterion_errors(e).into_iter().map(|p| format!("{at}: {p}")));
+            let names_device = e.args.iter().chain(&e.gpu_args).any(|a| gpu_flag(a));
+            if e.gpus > 0
+                && !names_device
+                && std::fs::read_to_string(e.module_file(paths)).is_ok_and(|s| device_defaults_to_cpu(&s))
+            {
+                warn.push(format!(
+                    "{at}: module {} defaults to --device cpu, which a job with a card refuses; set gpu_args = \
+                     [\"--device\", \"cuda\"]",
+                    e.module
+                ));
+            }
             if e.status != "planned" && e.methods.is_empty() {
                 warn.push(format!("{at}: no methods listed, so `synaptext report` cannot attribute its results"));
             }
@@ -673,6 +698,17 @@ impl Config {
         }
         if !is_module_name(&e.module) {
             err.push(format!("{at}: module {:?} is not a dotted Python module name", e.module));
+        }
+        if e.gpus == 0 && !e.gpu_args.is_empty() {
+            err.push(format!("{at}: gpu_args without gpus; a CPU-only experiment has no GPU launch"));
+        }
+        for a in &e.gpu_args {
+            if worker_flag(a).is_some() {
+                err.push(format!("{at}: gpu_args {a:?} sets the worker count; put it in args, with procs"));
+            }
+            if card_flag(a) {
+                err.push(format!("{at}: gpu_args {a:?} names a card; the card is `synaptext run --gpu N`'s"));
+            }
         }
         for (_, v) in worker_values(&e.args) {
             if v.as_deref().and_then(|v| v.parse::<u32>().ok()) != Some(e.procs) {

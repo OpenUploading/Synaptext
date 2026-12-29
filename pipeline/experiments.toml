@@ -107,7 +107,7 @@ title = "H4 EEGNet vs Riemannian under trial-CV and session held-out (5 seeds)"
 name = "EEGNet vs Riemannian classifier"
 issue = 11
 family = "inner_speech_eeg"
-# GPU use goes through `synaptext run E1.6 --gpu <idle card> -- --device cuda`; the script uses SYNAPTEXT_GPU_GRANTED.
+# GPU use goes through `synaptext run E1.6 --gpu <idle card>` (gpu_args adds --device cuda); the script uses SYNAPTEXT_GPU_GRANTED.
 # The cu128 env (torch 2.7.1+cu126): the reference server's driver 570 cannot run the cu130 torch in
 # `inner_speech_eeg`.
 env = "inner_speech_eeg_cu128"
@@ -115,6 +115,7 @@ module = "families.inner_speech_eeg.run_h4"
 args = ["--jobs", "5", "--extra-seeds", "4"]
 procs = 5
 gpus = 1
+gpu_args = ["--device", "cuda"]
 gpu_mem_mib = 20480                           # 5 processes x 4 GiB cap (eegnet.setup_torch)
 datasets = ["ds003626"]
 methods = ["eegnet_h4"]
@@ -169,7 +170,7 @@ status = "done"
 finding = "Pronounced speech: 1-12 Hz 31.2%, 40-100 Hz 42.1%; at 20-40 Hz, rim electrodes 34.4% and central electrodes 28.4%. Inner speech: 25-28% in every band."
 
 # Phase 4: speech-listening MEG/EEG (families/listening_meg/SPEC.md). Launch with the card named explicitly:
-#   $SYNAPTEXT_ROOT/bin/synaptext run E4.1 --gpu <card> -- --device cuda
+#   $SYNAPTEXT_ROOT/bin/synaptext run E4.1 --gpu <card>
 # The card may be shared when it is not full (decided 2026-12-04). cores: 1 trainer process + 3
 # DataLoader workers (upstream num_workers = 4; workers only load windows, so results do not change), 2 threads per
 # pool -> 5 cores, so E4.1 and E4.2 run together within phase 4's 10-core share. gpu_mem_mib: nvidia-smi showed
@@ -703,8 +704,8 @@ finding = "BERTScore against 200 nulls per scan; share of 20 s windows at BH q <
 # Phase 2 (reading EEG -> text, ZuCo). The run scripts run in the core env and start the pinned upstream code
 # in envs/reading_eeg_wang (Python 3.8, torch 1.9) one subprocess at a time through upstream_shim.py. A job is an
 # idle orchestrator plus one GPU-bound upstream process (2 torch threads, 4 light DataLoader workers): procs = 1,
-# i.e. 3 cores. GPU use goes through `synaptext run E2.x --gpu <card> -- --device cuda`; the shim caps CUDA memory
-# at gpu_mem_mib.
+# i.e. 3 cores. GPU use goes through `synaptext run E2.x --gpu <card>`; gpu_args adds --device cuda (the runners
+# default to the CPU), and the shim caps CUDA memory at gpu_mem_mib.
 
 # E2.1 runs GLIM (envs/reading_eeg_glim: Python 3.9, torch 2.3.1, lightning 2.4.0) through glim_shim.py the same way:
 # upstream test.py unmodified, one variant (eeg / noise / zero / shuffled) per subprocess, then glim_scores.py.
@@ -719,6 +720,7 @@ module = "families.reading_eeg.run_e21"
 args = []
 procs = 1
 gpus = 1
+gpu_args = ["--device", "cuda"]
 gpu_mem_mib = 16384                           # measured peak 4.4 GiB reserved per test pass (batch 24, beams 2;
                                               # run 20261210T002926Z-e21); kept at 16 GiB for headroom
 datasets = ["zuco1", "zuco2"]
@@ -747,6 +749,7 @@ module = "families.reading_eeg.run_e22"
 args = []
 procs = 1
 gpus = 1
+gpu_args = ["--device", "cuda"]
 gpu_mem_mib = 15360                           # measured: training peaked at 14282 MiB reserved in all 3 seeds (run
                                               # 20261204T131905Z-e22, A100), eval at 2104; next GiB plus 1 GiB
 datasets = ["zuco1"]
@@ -778,6 +781,7 @@ module = "families.reading_eeg.run_e23"
 args = []
 procs = 1
 gpus = 1
+gpu_args = ["--device", "cuda"]
 gpu_mem_mib = 15360                           # same model, batch and padded shapes as E2.2, whose seed 312 training
                                               # peaked at 14282 MiB reserved: next GiB plus 1 GiB
 datasets = ["zuco1", "zuco2"]
@@ -808,8 +812,9 @@ module = "families.reading_eeg.run_e24"
 args = []
 procs = 1
 gpus = 1
-gpu_mem_mib = 17408                           # measured, with T5 under --grad-ckpt t5 (lead ruling; the launcher passes
-                                              # it): the 1-epoch T5 probe peaked at 15564 MiB reserved (run
+gpu_args = ["--device", "cuda", "--grad-ckpt", "t5"]
+gpu_mem_mib = 17408                           # measured, with T5 under --grad-ckpt t5 (lead ruling; gpu_args
+                                              # passes it): the 1-epoch T5 probe peaked at 15564 MiB reserved (run
                                               # 20261204T174830Z-t5probe, A100), BART training at 14026, eval at 3930;
                                               # next GiB plus 1 GiB. Without --grad-ckpt t5, t5-large at batch 32 runs
                                               # out of memory at a 24576 MiB cap (run 20261204T131832Z-e24)
@@ -839,6 +844,7 @@ module = "families.reading_eeg.run_e25"
 args = []
 procs = 1
 gpus = 1
+gpu_args = ["--device", "cuda", "--grad-ckpt", "t5"]
 gpu_mem_mib = 17408                           # as E2.4: the T5 arm is E2.4's T5Translator (batch 32, same padded shapes,
                                               # --grad-ckpt t5), 15564 MiB in the probe; the Wang arm trained at 14282
                                               # (run 20261204T175305Z-e25, seed 312)
@@ -882,6 +888,7 @@ args = []
 procs = 8                                     # train.py's eight DDP ranks, each with 4 DataLoader workers that only
 cores_per_proc = 4                            # index the in-memory DataFrame: 32 cores, the reference server's budget
 gpus = 8                                      # train.py: devices = [0, 1, 2, 3, 4, 5, 6, 7]
+gpu_args = ["--device", "cuda"]
 gpu_mem_mib = 40960                           # estimate, not measured: frozen bf16 flan-t5-large plus batch 72 of
                                               # 96 text tokens; the shim prints each rank's CUDA peak
 datasets = ["zuco1", "zuco2"]

@@ -348,11 +348,6 @@ pub fn plan(paths: &Paths, cfg: &Config, e: &Experiment, gpus: &[u32], exe: &Pat
     for g in gpus {
         run.extend(["--gpu".to_string(), g.to_string()]);
     }
-    let extra = recipes::run_args(e);
-    if !extra.is_empty() {
-        run.push("--".into());
-        run.extend(extra.iter().map(|a| a.to_string()));
-    }
     steps.push(Step {
         id: "run".into(),
         what: format!("synaptext run {} --foreground (every gate on)", e.id),
@@ -1496,7 +1491,7 @@ mod tests {
         assert_eq!(check.line(), format!("bash {script} prepare E1.1 --check"));
         assert!(matches!(&steps[4].action, Action::Setup { ask: None, .. }), "prepare downloads nothing to ask about");
         let Action::Run { cmd, .. } = &steps[5].action else { panic!() };
-        assert!(cmd.line().ends_with("run E1.1 --foreground --gpu 0 -- --device cuda"), "{}", cmd.line());
+        assert!(cmd.line().ends_with("run E1.1 --foreground --gpu 0"), "{}", cmd.line());
     }
 
     fn family_fake(steps: &[Step], record: &Path) -> Fake {

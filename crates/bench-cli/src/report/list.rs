@@ -161,6 +161,7 @@ fn json_value(paths: &Paths, cfg: &Config, running: Result<u32>) -> serde_json::
                 "cores": e.cores(cpu),
                 "gpus": e.gpus,
                 "gpu_mem_mib": e.gpu_mem_mib,
+                "gpu_args": e.gpu_args,
                 "methods": e.methods,
                 "tolerance_points": e.tolerance_points,
                 "datasets": e.datasets.iter().map(|d| json!({"name": d, "manifest": state(d).to_json()})).collect::<Vec<_>>(),

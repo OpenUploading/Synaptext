@@ -51,7 +51,7 @@ pub struct Sizing {
     pub cores_per_proc: u32,
     /// procs x cores_per_proc: what the CPU gate and the registry count.
     pub cores: u32,
-    /// The experiment's args, with the worker count replaced when `--procs` resized the run.
+    /// The experiment's args, with the worker count replaced when `--procs` resized the run, then its `gpu_args`.
     pub args: Vec<String>,
 }
 
@@ -112,6 +112,7 @@ pub fn size_launch(cfg: &Config, exp: &Experiment, extra: &[String], procs: Opti
             n
         }
     };
+    args.extend(exp.gpu_args.iter().cloned());
     let cores = exp.cores_for(n, cpu).context("procs x cores_per_proc overflows")?;
     Ok(Sizing {
         procs: n,
@@ -1051,6 +1052,71 @@ mod tests {
         for extra in [&["--device", "cuda"][..], &["--device=cuda"], &["--dev", "cuda"], &["--epochs", "5"]] {
             assert!(size_launch(&t.cfg, exp, &args(extra), None).is_ok(), "{extra:?}");
         }
+    }
+
+    /// `gpu_args` come after `args` and before the arguments after `--`, so argparse lets the caller's win.
+    #[test]
+    fn a_gpu_launch_carries_the_experiments_gpu_args() {
+        let mut t = TestEnv::new();
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let i = t.cfg.experiments.iter().position(|e| e.id == "T-gpu1").unwrap();
+        t.cfg.experiments[i].gpu_args = args(&["--device", "cuda"]);
+        let exp = &t.cfg.experiments[i];
+        let sizing = size_launch(&t.cfg, exp, &[], None).unwrap();
+        assert_eq!(sizing.args, ["--seconds", "1", "--device", "cuda"]);
+        let extra = args(&["--device", "cuda:0"]);
+        let (argv, _) = supervise::launch_spec(&t.paths, exp, &sizing, &[4], &extra, "job").unwrap();
+        assert!(argv.ends_with(&args(&["--seconds", "1", "--device", "cuda", "--device", "cuda:0"])), "{:?}", argv);
+
+        // The rules the arguments after `--` follow, and no gpu_args without a card.
+        for (id, bad, needle) in [
+            ("T-gpu1", &["--gpu", "4"][..], "names a card"),
+            ("T-gpu1", &["--gp=4"], "names a card"),
+            ("T-gpu1", &["--jobs", "4"], "sets the worker count"),
+            ("T-gpu1", &["-j4"], "sets the worker count"),
+            ("T-cpu", &["--device", "cuda"], "gpu_args without gpus"),
+        ] {
+            let mut e = t.cfg.experiment(id).unwrap().clone();
+            e.gpu_args = args(bad);
+            let msg = format!("{:#}", size_launch(&t.cfg, &e, &[], None).unwrap_err());
+            assert!(msg.contains("fails validation") && msg.contains(needle), "{id} {bad:?}: {msg}");
+        }
+    }
+
+    /// A run script whose `--device` defaults to the CPU fails on a card, so `synaptext check` asks for gpu_args.
+    #[test]
+    fn check_warns_when_a_gpu_launch_would_run_on_the_cpu() {
+        let mut t = TestEnv::new();
+        let script = |body: &str| std::fs::write(t.paths.repo.join("sleepy.py"), body).unwrap();
+        let warned = |cfg: &Config| {
+            let (_, w) = cfg.validate(&t.paths, false);
+            w.iter().filter(|m| m.contains("defaults to --device cpu")).cloned().collect::<Vec<_>>()
+        };
+        for body in [
+            "ap.add_argument(\"--device\", choices=[\"cpu\", \"cuda\"], default=\"cpu\")\n",
+            "ap.add_argument(\n    '--device', default='cpu')\n",
+        ] {
+            script(body);
+            let w = warned(&t.cfg);
+            assert!(w.len() == 2 && w.iter().all(|m| m.contains("experiment T-gpu")), "{body}: {w:?}");
+        }
+        for body in [
+            "ap.add_argument(\"--device\", choices=[\"cpu\", \"cuda\"], default=\"cuda\")\n",
+            "ap.add_argument(\"--device-type\", default=\"cpu\")\n",
+            "ap.add_argument(\"--device\", required=True)\nap.add_argument(\"--on\", default=\"cpu\")\n",
+        ] {
+            script(body);
+            assert!(warned(&t.cfg).is_empty(), "{body}");
+        }
+        script("ap.add_argument(\"--device\", default=\"cpu\")\n");
+        for e in &mut t.cfg.experiments {
+            if e.id == "T-gpu1" {
+                e.gpu_args = vec!["--device".into(), "cuda".into()];
+            } else if e.id == "T-gpu2" {
+                e.args.push("--device=cuda".into());
+            }
+        }
+        assert!(warned(&t.cfg).is_empty());
     }
 
     #[test]
