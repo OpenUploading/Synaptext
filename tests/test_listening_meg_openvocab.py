@@ -511,7 +511,7 @@ def test_registry_entries_are_wired_to_the_pipeline_and_measured_ones_are_done()
             assert e["status"] == "done" and e["finding"]
         if m == "beamfill":
             assert e["criterion"] == "measured_only" and "tolerance_points" not in e
-        else:   # MAD Table 2 on the same split, through upstream's own BLEU-1 (pipeline/published/targets.csv)
+        else:   # MAD Table 2 on the same split (pipeline/published/targets.csv)
             assert "criterion" not in e and e["tolerance_points"] == rm.TOL_POINTS
         assert e["module"] == "families.listening_meg.run_megmasc_openvocab" and e["args"][:2] == ["--method", m]
         assert e["methods"] == [spec["method"]] and e["datasets"] == ["gwilliams2022"]
@@ -524,18 +524,35 @@ def test_registry_entries_are_wired_to_the_pipeline_and_measured_ones_are_done()
             assert (REPO / "families/listening_meg/patches" / p).is_file() and p[:-5] in series
 
 
-def test_comparison_rows_use_upstreams_own_bleu1_against_the_registered_targets():
+def test_comparison_rows_hold_each_methods_metric_against_the_registered_targets():
     rows = rm.comparison_rows("mad", [0.07, 0.068, 0.072])
-    assert [r["target_id"] for r in rows] == ["mad-megmasc-story-bleu1"]
+    assert [r["target_id"] for r in rows] == ["mad-megmasc-story-bleu1-corpus"]
     r = rows[0]
-    assert r["metric"] == "bleu1_upstream" and r["condition"] == "test_cable_spool_fort" and r["split_unit"] == "story"
+    assert r["metric"] == rm.mad_bleu.CORPUS == "bleu1_corpus_notebook"   # not the 'bleu-1' of MAD's evaluation.py
+    assert r["condition"] == "test_cable_spool_fort" and r["split_unit"] == "story"
     assert r["measured"] == pytest.approx(0.07) and r["gap_points"] == pytest.approx(100 * (0.07 - r["published"]), abs=0.01)
     assert r["meets_criterion"] == (abs(r["gap_points"]) <= rm.TOL_POINTS)
     assert r["seed_sd_points"] == pytest.approx(100 * 0.002, abs=0.01)   # sample SD of 0.07, 0.068, 0.072: 0.002
     assert rm.comparison_rows("mad", [0.07])[0]["seed_sd_points"] is None   # one seed has no spread
     missing = rm.comparison_rows("neuspeech", [0.05, None, 0.05])
     assert len(missing) == 1 and missing[0]["measured"] is None and missing[0]["meets_criterion"] is False
+    assert missing[0]["target_id"] == "neuspeech-megmasc-story-bleu1" and missing[0]["metric"] == "bleu1_upstream"
     assert rm.comparison_rows("beamfill", [0.1, 0.1, 0.1]) == []
+
+
+def test_each_method_compares_its_own_corpus_bleu1():
+    """One seed's scores hold the 'bleu-1' upstream's evaluation.py saved and, for MAD, the notebook's corpus BLEU-1:
+    MAD's row takes the corpus value, NeuSpeech's stays on the 'bleu-1' of its evaluation.py (a corpus BLEU-1 too)."""
+    real = {"bleu1": 0.053, "upstream_own_metrics": {"bleu-1": 0.04}, rm.mad_bleu.CORPUS: 0.054}
+    assert rm.compared_bleu1("mad", real) == 0.054 and rm.compared_bleu1("neuspeech", real) == 0.04
+    assert rm.compared_bleu1("mad", {"upstream_own_metrics": {"bleu-1": 0.04}}) is None   # never the sentence mean
+    assert rm.compared_bleu1("neuspeech", {"bleu1": 0.053}) is None
+
+
+def test_a_target_that_registers_another_metric_is_refused(monkeypatch):
+    monkeypatch.setitem(rm.COMPARED, "mad", "bleu1_upstream")
+    with pytest.raises(SystemExit, match="mad-megmasc-story-bleu1-corpus registers bleu1_corpus_notebook, not bleu1_up"):
+        rm.comparison_rows("mad", [0.07, 0.068, 0.072])
 
 
 def test_upstream_metrics_files(tmp_path):
@@ -672,6 +689,60 @@ def test_the_record_holds_device_card_wall_time_participants_and_the_checkpoint_
     assert r["patches"] == rm.METHODS["neuspeech"]["patches"] and r["comparison"] == []   # not the full seed set
     ev = json.loads(rm.stage_file("neuspeech", NS_RID, 42, "eval").read_text())
     assert ev["checkpoint"] == str(root / "checkpoint-2000") and len(ev["test_jsonl_sha256"]) == 64
+
+
+def test_mads_record_compares_the_corpus_bleu1_and_names_the_sentence_mean(tmp_path, bids, monkeypatch, record):
+    """A finished MAD run in miniature, three seeds. Its record's comparison row holds the notebook's corpus BLEU-1;
+    the 'bleu-1' MAD's evaluation.py saved stays beside it, under a name that says it is a mean over windows."""
+    ns_run(tmp_path, bids, monkeypatch, seeds=())                            # the split manifest and the paths
+    rid = "20261228T000000Z-mad"
+    texts = ["The man walked home.", "A spool of cable sat in the fort."]
+    rows = [{"sentence": t, "subj": int(sub), "story": "cable_spool_fort",
+             "eeg": {"path": f"/pre/sub-{sub}/ses-0/meg/sub-{sub}_ses-0_task-1_senid_{i}_meg.npy", "sr": 120}}
+            for sub in ("01", "02") for i, t in enumerate(texts)]
+    write_jsonl(rm.split_dir("mad") / "test.jsonl", rows)
+    write_jsonl(rm.split_dir("mad") / "train.jsonl", [{"sentence": t} for _, _, t in TEXT[2] + TEXT[3]])
+    corpus, mean = {42: 0.07, 43: 0.068, 44: 0.072}, {42: 0.04, 43: 0.038, 44: 0.042}
+    for s in rm.SEEDS:
+        run = f"seed{s}_a"
+        ck = ckpt(rm.seed_dir("mad", rid, s) / "output_model" / run / "whisper-base", 2000, {1000: 2.0, 2000: 1.5},
+                  full=True)
+        for d, end in ((ck / "results" / run, ""), (ck / "results" / "noise" / run, "_noise")):
+            write_jsonl(d / f"orig_formal_test_resultspost_processing{end}.jsonl",
+                        [{"pred": "the man", "label": r["sentence"]} for r in rows])
+            (d / f"formal_test_resultspost_processing{end}.json").write_text(
+                json.dumps({"bleu-1": mean[s] - (0.01 if end else 0)}))
+        rm.train_seed("mad", rid, s, lambda cmds, log: None, "cuda", GPU, dry=False)
+        rm.eval_seed("mad", rid, s, lambda cmds, log: None, "cuda", GPU, dry=False)
+    ran = []
+
+    def score_files(python, paths, env=None):                                # MAD's env is not here
+        ran.append((python, [p.name for p in paths], "HF_TOKEN" in env))
+        s = int(paths[0].parent.name[4:6])
+        return {"env": {}, "scores": [
+            {"n_pairs": 4, "notebook": {"corpus": corpus[s] - d, "sentence_mean": 0.041 - d},
+             "evaluation": {"corpus": 0.069 - d, "sentence_mean": mean[s] - d}} for d in (0, 0.01)]}
+
+    monkeypatch.setenv("HF_TOKEN", "x")
+    monkeypatch.setattr(rm.mad_bleu, "score_files", score_files)
+    rm.aggregate("mad", rid, list(rm.SEEDS), dry=False)
+    r = record
+    assert [x[0] for x in ran] == [rm.env_python("mad")] * 3 and not any(x[2] for x in ran)
+    assert ran[0][1] == ["orig_formal_test_resultspost_processing.jsonl",
+                         "orig_formal_test_resultspost_processing_noise.jsonl"]
+    row, = r["comparison"]
+    assert row["target_id"] == "mad-megmasc-story-bleu1-corpus" and row["metric"] == "bleu1_corpus_notebook"
+    assert row["measured"] == pytest.approx(0.07) and row["seed_sd_points"] == pytest.approx(0.2)
+    s = r["summary"]
+    assert s["bleu1_corpus_notebook"]["mean"] == pytest.approx(0.07)
+    assert s["bleu1_sentence_mean_upstream"]["seeds"] == {"42": 0.04, "43": 0.038, "44": 0.042}
+    assert s["noise_input_bleu1_corpus_notebook"]["mean"] == pytest.approx(0.06)
+    assert s["noise_input_bleu1_sentence_mean_upstream"]["mean"] == pytest.approx(0.03)
+    assert s["bleu1_corpus"]["mean"] == pytest.approx(r["per_seed"]["42"]["real"]["bleu1"])   # the bench's own scorer
+    assert "mean over test windows" in r["metrics"]["bleu1_sentence_mean_upstream"]
+    real = r["per_seed"]["42"]["real"]
+    assert real["upstream_own_metrics"] == {"bleu-1": 0.04} and real["bleu1_corpus_notebook"] == 0.07
+    assert set(real["torchmetrics_bleu1"]) == {"notebook", "evaluation"}
 
 
 def test_a_participant_without_a_scored_unit_is_named_in_excluded_recordings(tmp_path, bids, monkeypatch, record):

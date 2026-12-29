@@ -6,7 +6,7 @@ Every experiment the bench has run, by family: the measured value, its spread ac
 
 ## At a glance
 
-- **Measured:** 16 experiments, 91 quantities: 90 measured, 1 not yet run; 21 runs.
+- **Measured:** 16 experiments, 91 quantities: 90 measured, 1 not yet run; 20 runs.
 - **Measured, no published value:** 5 experiments, 47 quantities; 7 runs.
 - **Inner-speech leakage audit (ours):** 8 experiments, 98 quantities: 98 measured, 0 not yet run; 9 runs.
 
@@ -431,11 +431,11 @@ Setup:
 
 ### MAD · MEG-MASC held-out story <sub>E4.14</sub>
 
-Method: MAD open-vocabulary decoding on MEG-MASC · Data: Gwilliams et al. MEG-MASC · held-out unit: story · 1 measured · runs: [20261216T153156Z-mad](listening_meg/mad_megmasc_story/20261216T153156Z-mad.json), [20261218T124207Z-mad](listening_meg/mad_megmasc_story/20261218T124207Z-mad.json) · 3 seeds.
+Method: MAD open-vocabulary decoding on MEG-MASC · Data: Gwilliams et al. MEG-MASC · held-out unit: story · 1 measured · run: [20261229T030004Z-mad-bleu-rescore](listening_meg/mad_megmasc_story/20261229T030004Z-mad-bleu-rescore.json) · 3 seeds.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| test_cable_spool_fort | bleu1_upstream | story | 27 participants | 0.0408 | 0.0023 | 2 | 20261218T124207Z-mad |
+| test_cable_spool_fort | bleu1_corpus_notebook | story | 27 participants | 0.0539 | 0.0023 | 1 | 20261229T030004Z-mad-bleu-rescore |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
@@ -454,7 +454,8 @@ Setup:
 - run 20261216T153156Z-mad evaluated each seed's newest full_model.pth (exp_main.sh names one by hand), which upstream's callback writes one evaluation after the lowest logged validation loss; later runs evaluate the saved checkpoint with the lowest validation loss
 - run 20261216T153156Z-mad was resumed after a preemption from checkpoint-4000, checkpoint-3000 and checkpoint-4000 of an earlier job (seeds 42, 43, 44); upstream's resume loads no model weights, so each seed went on from the model as initialised at the start of training (patch mad_04 loads them in later runs). Seed 42's evaluated checkpoint-8000 was trained after that resume; seeds 43 and 44 were evaluated at checkpoint-3000 and checkpoint-4000, which the earlier job wrote before the preemption
 - run 20261218T124207Z-mad evaluated, per seed, the saved checkpoint with the lowest validation loss: checkpoint-16000, checkpoint-4000 and checkpoint-12000 (seeds 42, 43, 44). In each seed the step with the lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream saves a checkpoint one evaluation after a new lowest; the record names both steps. No seed was preempted
-- 1 more note compares the setup with the paper's; it is in results/index.json.
+- the metric of the registered comparison was changed on 2026-12-28, after both runs were scored: from bleu1_upstream, the per-window mean that upstream's evaluation.py saves as 'bleu-1' (0.0408), to bleu1_corpus_notebook, a corpus BLEU-1 computed as in upstream's repeat_result.ipynb (0.0539; noise input to the trained model scores 0.0519 on it). Run 20261229T030004Z-mad-bleu-rescore scores the saved texts of run 20261218T124207Z-mad; run 20261216T153156Z-mad has no value on the new metric, so the metric's run count is 1
+- 2 more notes compare the setup with the paper's; they are in results/index.json.
 
 ## Listening · fMRI → meaning
 

@@ -628,6 +628,7 @@ primary = { type = "random_sentence", kind = "random_sentence" }
 method_url = "https://arxiv.org/abs/2406.01512v2"
 test_time = "none (fixed windows, no word boundaries, no reference prefix)"
 record = "listening_meg/mad_megmasc_story"
+tag = "mad"   # the run records; a record that scores a run's texts again (rescore_mad_bleu.py) has no controls
 held_out = "story"
 
 [[panel.row]]

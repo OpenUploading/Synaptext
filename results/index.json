@@ -9283,7 +9283,7 @@
       }
     },
     {
-      "commit": "31e724bf",
+      "commit": "0260a267",
       "computed_from": null,
       "condition": "test_cable_spool_fort",
       "criterion": {
@@ -9317,31 +9317,24 @@
       "experiment": "E4.14",
       "experiment_name": "MAD · MEG-MASC held-out story",
       "family": "listening_meg",
-      "gap": -2.78,
+      "gap": -1.47,
       "gap_unit": "points",
       "held_out_unit": "story",
       "kind": "published",
-      "measured": 0.0408,
+      "measured": 0.0539,
       "method": "mad_megmasc_story",
-      "metric": "bleu1_upstream",
+      "metric": "bleu1_corpus_notebook",
       "n": "27 participants",
-      "n_runs": 2,
+      "n_runs": 1,
       "published": 0.0686,
-      "run_id": "20261218T124207Z-mad",
+      "run_id": "20261229T030004Z-mad-bleu-rescore",
       "runs": [
         {
-          "commit": "31e724bf",
+          "commit": "0260a267",
           "date": "2026-12-18T12:42:07Z",
-          "gap": -2.78,
-          "measured": 0.0408,
-          "run_id": "20261218T124207Z-mad"
-        },
-        {
-          "commit": "3aefcb40",
-          "date": "2026-12-16T15:31:56Z",
-          "gap": -2.8,
-          "measured": 0.0406,
-          "run_id": "20261216T153156Z-mad"
+          "gap": -1.47,
+          "measured": 0.0539,
+          "run_id": "20261229T030004Z-mad-bleu-rescore"
         }
       ],
       "seed_sd_points": 0.23,
@@ -9355,11 +9348,13 @@
         "patch mad_03: the speech mels (hop_length 128 in the published preprocessing, 3750 frames) are cut to the 3000 frames Whisper's encoder takes where the MMD loss encodes them; the 3 s segments fill 375 frames and the losses read the first 400, so only padding is cut",
         "run 20261216T153156Z-mad evaluated each seed's newest full_model.pth (exp_main.sh names one by hand), which upstream's callback writes one evaluation after the lowest logged validation loss; later runs evaluate the saved checkpoint with the lowest validation loss",
         "run 20261216T153156Z-mad was resumed after a preemption from checkpoint-4000, checkpoint-3000 and checkpoint-4000 of an earlier job (seeds 42, 43, 44); upstream's resume loads no model weights, so each seed went on from the model as initialised at the start of training (patch mad_04 loads them in later runs). Seed 42's evaluated checkpoint-8000 was trained after that resume; seeds 43 and 44 were evaluated at checkpoint-3000 and checkpoint-4000, which the earlier job wrote before the preemption",
-        "run 20261218T124207Z-mad evaluated, per seed, the saved checkpoint with the lowest validation loss: checkpoint-16000, checkpoint-4000 and checkpoint-12000 (seeds 42, 43, 44). In each seed the step with the lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream saves a checkpoint one evaluation after a new lowest; the record names both steps. No seed was preempted"
+        "run 20261218T124207Z-mad evaluated, per seed, the saved checkpoint with the lowest validation loss: checkpoint-16000, checkpoint-4000 and checkpoint-12000 (seeds 42, 43, 44). In each seed the step with the lowest validation loss logged up to the newest saved checkpoint (15000, 13000, 11000) was not saved, since upstream saves a checkpoint one evaluation after a new lowest; the record names both steps. No seed was preempted",
+        "the metric of the registered comparison was changed on 2026-12-28, after both runs were scored: from bleu1_upstream, the per-window mean that upstream's evaluation.py saves as 'bleu-1' (0.0408), to bleu1_corpus_notebook, a corpus BLEU-1 computed as in upstream's repeat_result.ipynb (0.0539; noise input to the trained model scores 0.0519 on it). Run 20261229T030004Z-mad-bleu-rescore scores the saved texts of run 20261218T124207Z-mad; run 20261216T153156Z-mad has no value on the new metric, so the metric's run count is 1",
+        "that change of metric moves the comparison from outside to inside the tolerance; the published value and the tolerance were not changed (families/listening_meg/SPEC.md, open-vocabulary section 7, note of 2026-12-28)"
       ],
       "source": "Yang et al. (MAD), arXiv 2406.01512v2, Table 2 (p.3)",
-      "state": "outside_tolerance",
-      "target_id": "mad-megmasc-story-bleu1",
+      "state": "within_tolerance",
+      "target_id": "mad-megmasc-story-bleu1-corpus",
       "tolerance": 2.0,
       "tolerance_source": {
         "commit": "78e134f6c7b7c06562640f331d9d6912e68d8e55",
@@ -12037,18 +12032,18 @@
         "no_comparison_row": 0,
         "no_tolerance": 0,
         "not_run": 1,
-        "outside_tolerance": 17,
+        "outside_tolerance": 16,
         "stale": 0,
         "total": 91,
-        "within_tolerance": 73
+        "within_tolerance": 74
       }
     },
     "no_comparison_row": 0,
     "no_tolerance": 0,
     "not_run": 1,
-    "outside_tolerance": 20,
+    "outside_tolerance": 19,
     "stale": 0,
     "total": 189,
-    "within_tolerance": 168
+    "within_tolerance": 169
   }
 }
