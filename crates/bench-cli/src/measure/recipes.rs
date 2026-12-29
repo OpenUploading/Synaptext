@@ -182,23 +182,6 @@ pub fn support(e: &Experiment, setup: Option<&SetupState>) -> Support {
     }
 }
 
-/// Arguments `synaptext measure` passes to the run script after `--` (`synaptext run <id> --gpu N -- <these>`): what the
-/// experiment's launchers pass (families/reading_eeg/azure_zuco.sh).
-/// * The reading-EEG runners (E2.1-E2.6) and inner speech's run_h4.py (E1.6) default to `--device cpu`, which a job
-///   granted a card refuses (synaptext/gpu.py `bench_device`): their GPU runs take `--device cuda`. The others need
-///   nothing: listening_meg's run_libribrain.py defaults to `--device cuda`, semantic_fmri's run_tang2023.py has no
-///   `--device`.
-/// * E2.4 and E2.5 train t5-large with `--grad-ckpt t5` (lead ruling): their `gpu_mem_mib` was measured with it, and
-///   without it batch 32 runs out of memory at a 24576 MiB cap (pipeline/experiments.toml).
-pub fn run_args(e: &Experiment) -> &'static [&'static str] {
-    match (e.family.as_str(), e.id.as_str()) {
-        ("reading_eeg", "E2.4" | "E2.5") => &["--device", "cuda", "--grad-ckpt", "t5"],
-        ("reading_eeg", _) if e.gpus > 0 => &["--device", "cuda"],
-        ("inner_speech_eeg", "E1.6") => &["--device", "cuda"],
-        _ => &[],
-    }
-}
-
 /// `families/<family>/setup.sh` when it exists.
 pub fn setup_script(repo: &Path, family: &str) -> Option<PathBuf> {
     Some(repo.join("families").join(family).join("setup.sh")).filter(|p| p.is_file())
@@ -392,25 +375,23 @@ mod tests {
         );
     }
 
+    /// `synaptext run <id> --gpu N` alone starts these runners on the card: the arguments are the experiment's.
     #[test]
-    fn reading_eeg_gpu_runs_get_device_cuda() {
+    fn gpu_launches_carry_their_arguments() {
         let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let tmp = tempfile::tempdir().unwrap();
         let cfg = Config::load(&Paths::for_tests(repo, tmp.path().to_path_buf())).unwrap();
+        let launch = |id: &str| crate::jobs::size_launch(&cfg, cfg.experiment(id).unwrap(), &[], None).unwrap().args;
         for id in ["E2.1", "E2.2", "E2.3", "E2.6"] {
-            assert_eq!(run_args(cfg.experiment(id).unwrap()), ["--device", "cuda"], "{id}");
+            assert_eq!(launch(id), ["--device", "cuda"], "{id}");
         }
         for id in ["E2.4", "E2.5"] {
-            assert_eq!(run_args(cfg.experiment(id).unwrap()), ["--device", "cuda", "--grad-ckpt", "t5"], "{id}");
+            assert_eq!(launch(id), ["--device", "cuda", "--grad-ckpt", "t5"], "{id}");
         }
-        assert!(run_args(cfg.experiment("E1.1").unwrap()).is_empty());
-        assert_eq!(
-            run_args(cfg.experiment("E1.6").unwrap()),
-            ["--device", "cuda"],
-            "run_h4.py defaults to --device cpu"
-        );
-        assert!(run_args(cfg.experiment("E4.1").unwrap()).is_empty(), "run_libribrain.py defaults to --device cuda");
-        assert!(run_args(cfg.experiment("E5.2").unwrap()).is_empty(), "run_tang2023.py has no --device");
+        assert_eq!(launch("E1.6"), ["--jobs", "5", "--extra-seeds", "4", "--device", "cuda"]);
+        for id in ["E1.1", "E4.1", "E5.2"] {
+            assert!(cfg.experiment(id).unwrap().gpu_args.is_empty(), "{id} needs none");
+        }
     }
 
     /// An experiment in NOT_FINISHABLE stays not wired whatever its status and its script say, so the status cleanup

@@ -228,7 +228,7 @@ The documents, field by field (values in angle brackets are placeholders):
 
 - `synaptext list --json`: `{"command": "list", "ok": true, "workspace": {...}, "cpu": {"budget_cores", "in_use",
   "in_use_error"}, "experiments": [{"id", "name", "title", "status", "family", "issue", "env", "module", "args",
-  "procs", "cores_per_proc", "cores", "gpus", "gpu_mem_mib", "methods", "tolerance_points", "finding", "datasets":
+  "procs", "cores_per_proc", "cores", "gpus", "gpu_mem_mib", "gpu_args", "methods", "tolerance_points", "finding", "datasets":
   [{"name", "manifest"}]}], "datasets": [{"name", "description", "license", "dest", "sources", "manifest"}]}`. A `manifest`
   is `{"state": "complete" | "partial" | "none" | "unknown" | "unreadable", "ok", "total", "size_only"}`.
 - `synaptext status [--all] --json`: `{"command": "status", "ok": true, "all", "jobs": [{"id", "experiment", "live",
@@ -471,7 +471,7 @@ redirect URL never appears in a log.
 ```bash
 synaptext run E1.1 --dry-run                # show every gate decision and the exact command; start nothing
 synaptext run E1.1                          # launch detached; prints the job id
-synaptext run E1.6 --gpu 4 -- --device cuda # an experiment with gpus = 1 names its card explicitly
+synaptext run E1.6 --gpu 4                  # an experiment with gpus = 1 names its card explicitly
 synaptext run E1.1 --procs 4                # 4 workers instead of procs: rewrites its --jobs, counts 4 x 3 cores
 synaptext run E1.1 --foreground -- --perm 10   # supervise in this terminal; extra args go to the module
 ```
@@ -486,7 +486,8 @@ Before any gate, `run` repeats the per-experiment checks of `synaptext check` an
   abbreviations) in the extra arguments are refused; set `gpus` and pass `synaptext run --gpu N` instead.
 - **A GPU experiment takes no card in its extra arguments.** bench picks the card: `--gpu` (and its
   abbreviations) after `--` is refused; name the card with `synaptext run --gpu N`, which the job gets in
-  `SYNAPTEXT_GPU_GRANTED`. The device stays the run script's choice, so `-- --device cuda` is passed through.
+  `SYNAPTEXT_GPU_GRANTED`. What the run script needs for a GPU launch (`--device cuda`) is the experiment's
+  `gpu_args`, passed after `args`. Arguments after `--` come last, so they win where the script reads a flag twice.
 
 `run` then checks six gates. If any gate refuses, nothing starts and `synaptext` exits non-zero. It never waits
 for a resource to become free.
@@ -953,9 +954,8 @@ A family `setup.sh` also gets `SYNAPTEXT_BIN` (this `synaptext`), `SYNAPTEXT_MIN
 is a bug in `synaptext` or the script and gives exit 1. The step's `detail` is the line the script wrote to
 `SYNAPTEXT_REASON_FILE`.
 
-The arguments after `--` are what the experiment's own launchers pass: `--device cuda` for the reading-EEG GPU
-runs (E2.1–E2.6, whose runners default to `--device cpu`), and `--grad-ckpt t5` for E2.4 and E2.5, whose
-`gpu_mem_mib` was measured with it (`recipes::run_args`). The listening-MEG and semantic-fMRI runners need none.
+The run gets the experiment's `args` and `gpu_args`: `--device cuda` for E1.6 and E2.1–E2.6, whose runners default to
+`--device cpu`, and `--grad-ckpt t5` for E2.4 and E2.5, whose `gpu_mem_mib` was measured with it.
 The core env's packages are not pinned (pyproject.toml), so a measured run may use newer library versions
 than the recorded run; each record lists the versions it ran with.
 
@@ -1150,6 +1150,7 @@ methods = ["riemann_lr_h1"]                   # results/<family>/<method>/ direc
 tolerance_points = 0.5                        # fixed before running; required unless planned
 # tolerance_count = 0                         # optional; for count targets (n_sig), in counts (default 0: exact)
 # gpu_mem_mib = 20480                         # optional; expected peak per card: sizes a shared card, exported as SYNAPTEXT_GPU_MEM_MIB
+# gpu_args = ["--device", "cuda"]             # optional, with gpus; passed after args. No card and no --jobs in it
 status = "done"                               # planned | ready | done
 # finding = "..."                            # optional; what the result shows, for synaptext dashboard
 ```

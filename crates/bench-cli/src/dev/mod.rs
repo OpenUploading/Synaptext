@@ -577,6 +577,7 @@ fn stage(r: &Resolved, id: String, args: Vec<String>, gpu: bool) -> Result<Exper
         cores_per_proc: None,
         gpus: u32::from(gpu),
         gpu_mem_mib: gpu.then_some(r.card.resources.gpu_mem_mib),
+        gpu_args: vec![],
         // a local dataset has no fetch manifest: its view was checked when `synaptext dev setup` built it
         datasets: r.protocol.datasets.iter().filter(|d| !d.starts_with("local:")).cloned().collect(),
         methods: vec![],

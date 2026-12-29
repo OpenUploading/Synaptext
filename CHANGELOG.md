@@ -27,6 +27,8 @@ stable surface adds its line under "Unreleased".
 - A protocol version may name the split manifest of an earlier version of the same protocol.
 - `perm_unit` in an audit spec, and `perm_unit=` in `audit_files()`: which rows the permutation null and the paired tests
   move as one. `perm_within = "none"` permutes over all participants (docs/audit.md, "What is permuted").
+- `gpu_args` in an experiment of `pipeline/experiments.toml`: what its script needs for a GPU launch. `synaptext run E2.2
+  --gpu 0` now starts E1.6 and E2.1–E2.6 on the card without `-- --device cuda`. `synaptext list --json` has the field.
 - An audit record's `thresholds` have `perm_unit` and `n_perm_units`; `summary.null` has `unit`, `n_units`, `joint` and
   `arrangements`.
 
