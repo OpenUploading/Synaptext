@@ -29,6 +29,9 @@ stable surface adds its line under "Unreleased".
   move as one. `perm_within = "none"` permutes over all participants (docs/audit.md, "What is permuted").
 - `gpu_args` in an experiment of `pipeline/experiments.toml`: what its script needs for a GPU launch. `synaptext run E2.2
   --gpu 0` now starts E1.6 and E2.1–E2.6 on the card without `-- --device cuda`. `synaptext list --json` has the field.
+- A method card's `[protected]` may have `aliases`, the upstream parser's other spellings of a flag. `synaptext check`
+  refuses a knob that sets a protected flag or another knob's flag under a second spelling, and a YAML knob that lies
+  under or over a protected key path. `synaptext zoo show --json` has `protected.aliases`.
 - An audit record's `thresholds` have `perm_unit` and `n_perm_units`; `summary.null` has `unit`, `n_units`, `joint` and
   `arrangements`.
 

@@ -1421,6 +1421,22 @@ cells = { wang_bart = "wang_{input}_{decoding}" }
             ("[split]", "[exclude]\nreason = \" \"\nunits = [\"a\"]\n\n[split]", "exclude.reason is empty"),
             ("[split]", "[exclude]\nreason = \"r\"\nunits = []\n\n[split]", "exclude.units is empty"),
             ("[split]", "[exclude]\nreason = \"r\"\nunits = [\"a\", \"a\"]\n\n[split]", "\"a\" is empty or repeated"),
+            ("id = \"zuco1-srnrtsr-disjoint@1\"", "id = \"zuco1-srnrtsr-disjoint\"", "is not <name>@<version>"),
+            ("id = \"zuco1-srnrtsr-disjoint@1\"", "id = \"zuco1-srnrtsr-disjoint@0\"", "is not <name>@<version>"),
+            ("id = \"zuco1-srnrtsr-disjoint@1\"", "id = \"ZuCo1@1\"", "is not <name>@<version>"),
+            ("datasets = [\"zuco1\"]", "datasets = []", "datasets is empty"),
+            ("required = [\"zero\", \"shuffled\"]\n", "required = [\"zero\", \"shuffled\"]\nnull = { kind = \"pairing_derangement\", within = \"Participant\", n = 1000 }\n",
+             "controls.null.within \"Participant\""),
+            ("required = [\"zero\", \"shuffled\"]", "required = [\"zero\", \"shuffled\", \"Noise\"]", "control \"Noise\" is not a lower-case name"),
+            ("key = \"id\"", "key = \"slot\"", "labels.key \"slot\""),
+            ("primary = [\"bleu1.torchmetrics_word@1\"]", "primary = []", "metrics.primary is empty"),
+            ("n = 10000", "n = 999", "compare.n 999 must be at least 1000"),
+            ("correction = \"holm\"", "correction = \"none\"", "compare.correction \"none\""),
+            ("per_participant = \"bh\"", "per_participant = \"holm\"", "compare.per_participant \"holm\""),
+            ("metric = { \"bleu1.torchmetrics_word@1\" = \"bleu1\" }", "metric = { \"cer.jiwer@1\" = \"cer\" }", "drift.metric \"cer.jiwer@1\""),
+            ("protocols/splits/zuco1-srnrtsr-disjoint@1.json", "protocols/other/zuco1-srnrtsr-disjoint@1.json", "split.manifest \"protocols/other/"),
+            ("decoding = \"autoregressive\"\n", "decoding = \"autoregressive\"\nscope = \"open\"\n", "scope \"open\" is not one of"),
+            ("decoding = \"autoregressive\"\n", "decoding = \"autoregressive\"\ndisjoint_on = \"author\"\n", "disjoint_on \"author\" is not one of"),
         ];
         for (from, to, needle) in cases {
             let f = fixture(EXPS, &[("zuco1", DS)]);
@@ -1507,6 +1523,23 @@ cells = { wang_bart = "wang_{input}_{decoding}" }
         }
     }
 
+    /// Five unit problems are written out, the rest counted.
+    #[test]
+    fn many_unit_problems_are_counted_not_listed() {
+        for (n, more) in [(5, None), (7, Some("... and 2 more unit problems"))] {
+            let f = fixture(EXPS, &[("zuco1", DS)]);
+            let mut m = manifest();
+            // each unit past the first repeats its id, so it is one problem
+            let unit = m["units"][0].clone();
+            m["units"].as_array_mut().unwrap().extend(std::iter::repeat_n(unit, n));
+            write(&f, PROTOCOL, &m);
+            let p = problems(&f);
+            assert_eq!(p.iter().filter(|x| x.contains("is empty or repeated")).count(), 5, "{p:?}");
+            assert_eq!(p.iter().any(|x| x.contains("more unit problems")), more.is_some(), "{p:?}");
+            assert!(more.is_none_or(|want| p.iter().any(|x| x.contains(want))), "{p:?}");
+        }
+    }
+
     /// A protocol that excludes units: the manifest lists exactly those, with the role their slot would have had, and
     /// none of them among its units.
     #[test]
@@ -1576,6 +1609,18 @@ cells = { wang_bart = "wang_{input}_{decoding}" }
         text.push('\n');
         std::fs::write(&path, text).unwrap();
         assert!(problems(&f).iter().any(|m| m.contains("split.sha256") && m.contains("is not the sha256")));
+
+        // the pinned bytes, but not a manifest
+        for (body, needle) in
+            [("{", "EOF while parsing"), ("[]", "invalid length 0"), ("{\"schema\": 1}", "expected a string")]
+        {
+            let f = setup();
+            std::fs::write(f.paths.repo.join(SPLITS_DIR).join(format!("{ID}.json")), body).unwrap();
+            let pinned = PROTOCOL.replace("\"SHA\"", &format!("{:?}", sha256_hex(body.as_bytes())));
+            std::fs::write(f.paths.repo.join(DIR).join(format!("{ID}.toml")), pinned).unwrap();
+            let p = problems(&f);
+            assert!(p.iter().any(|m| m.contains("disjoint@1.json: ") && m.contains(needle)), "{body}: {p:?}");
+        }
 
         let f = setup();
         std::fs::write(f.paths.repo.join(SPLITS_DIR).join("other@1.json"), "{}").unwrap();
@@ -1724,6 +1769,104 @@ per_participant = "bh"
         assert!(found.contains("template_sha256 is missing") && found.contains("is not local:<name>"), "{found}");
     }
 
+    /// The rules of a `/2` manifest, each broken alone.
+    #[test]
+    fn each_rule_of_a_local_manifest_fails_alone() {
+        type Edit = fn(&mut serde_json::Value);
+        let text = local_toml(HEX[0], HEX[1]);
+        let protocol: Protocol = toml::from_str(&text).unwrap();
+        let story: Protocol =
+            toml::from_str(&text.replace("disjoint_on = \"text\"", "disjoint_on = \"story\"")).unwrap();
+        let found = |p: &Protocol, edit: Edit| {
+            let mut m: serde_json::Value = serde_json::from_slice(&manifest2(&protocol.id, [0, 1, 2])).unwrap();
+            edit(&mut m);
+            serde_json::from_value::<Manifest2>(m).unwrap().problems(p)
+        };
+        // as `synaptext protocol new` writes one, with an item it left out
+        let excluded: Edit = |m| {
+            m["excluded"] =
+                serde_json::json!([{"id": "rd/p01/ses-0/run-1/000009", "role": "val", "reason": "no text"}]);
+            m["counts"]["excluded"] = serde_json::json!({"train": 0, "val": 1});
+        };
+        assert_eq!(found(&protocol, |_| {}), Vec::<String>::new());
+        assert_eq!(found(&protocol, excluded), Vec::<String>::new());
+        let cases: &[(Edit, &str)] = &[
+            (|m| m["schema"] = "synaptext.split_manifest/9".into(), "is not \"synaptext.split_manifest/2\""),
+            (|m| m["protocol"] = "local:x@1".into(), "protocol \"local:x@1\" is not \"local:rd-session@1\""),
+            (|m| m["dataset"] = "local:x".into(), "dataset \"local:x\" is not one of the protocol's datasets"),
+            (|m| m["roles"]["val"] = "dev".into(), "are not the protocol's"),
+            (|m| m["units"][1]["id"] = m["units"][0]["id"].clone(), "1 unit problems, e.g. unit id"),
+            (|m| m["units"][0]["id"] = "".into(), "unit id \"\" is empty or repeated"),
+            (|m| m["units"][0]["role"] = "dev".into(), "role \"dev\" is not one of"),
+            (|m| m["units"][0]["participant"] = "".into(), ": no participant"),
+            (|m| m["units"][0]["label_sha256"] = "abc".into(), "label_sha256 or text_key_sha256 is not a sha256"),
+            (|m| m["units"][0]["text_key_sha256"] = "abc".into(), "label_sha256 or text_key_sha256 is not a sha256"),
+            (|m| m["counts"]["units"] = 4.into(), "counts.units 4 is not the 3 units listed"),
+            (|m| m["counts"]["by_role"]["val"] = 2.into(), "counts.by_role"),
+            (|m| m["units"][1]["role"] = "train".into(), "role val has no units"),
+            (|m| m["counts"]["excluded"]["val"] = 1.into(), "counts.excluded {\"val\": 1} is not the tally {}"),
+            (|m| m["units"][1]["session"] = "ses-0".into(), "1 values of the held-out unit are in more than one role"),
+            (
+                |m| {
+                    let id = m["units"][0]["id"].clone();
+                    m["excluded"] = serde_json::json!([{"id": id, "role": "train", "reason": "no text"}]);
+                },
+                "excluded but listed as a unit",
+            ),
+            (
+                |m| m["excluded"] = serde_json::json!([{"id": "rd/p01/ses-0/run-1/000009", "role": "val"}]),
+                "excluded rd/p01/ses-0/run-1/000009: no reason",
+            ),
+        ];
+        for (edit, needle) in cases {
+            let p = found(&protocol, *edit);
+            assert!(p.iter().any(|x| x.contains(needle)), "want {needle:?} in {p:?}");
+        }
+        let one_story: Edit = |m| (0..3).for_each(|i| m["units"][i]["story"] = "s1".into());
+        assert_eq!(found(&protocol, one_story), Vec::<String>::new(), "this protocol keeps texts apart, not stories");
+        let p = found(&story, one_story);
+        assert_eq!(p, ["1 values of the story are in more than one role"]);
+    }
+
+    /// A file in protocols/local/ that does not read, or is not a local protocol, is named.
+    #[test]
+    fn a_file_that_is_no_local_protocol_is_named() {
+        let (f, ws) = local_setup("public", [0, 1, 2]);
+        let local = ws.join("protocols/local");
+        let path = local.join("rd-session@1.toml");
+        let text = std::fs::read_to_string(&path).unwrap();
+        std::fs::write(&path, text.replace("scope = \"local\"", "scope = \"shared\"")).unwrap();
+        std::fs::write(local.join("broken@1.toml"), "id = ").unwrap();
+        let (n, w) = check_local(&local, &f.cfg);
+        assert_eq!(n, 2);
+        assert!(w.iter().any(|m| m.contains("rd-session@1.toml: scope \"shared\" is not local")), "{w:?}");
+        assert!(w[0].contains("broken@1.toml: "), "{w:?}");
+    }
+
+    /// A local or shared protocol says where it comes from: its template, the dataset's sha256 and the splitter.
+    #[test]
+    fn each_provenance_field_of_a_local_protocol_is_required() {
+        let (f, ws) = local_setup("public", [0, 1, 2]);
+        let local = ws.join("protocols/local");
+        let text = std::fs::read_to_string(local.join("rd-session@1.toml")).unwrap();
+        let sha = format!("\"local:rd\" = \"{}\"", HEX[2]);
+        for (from, to, needle) in [
+            ("template = \"sentences-generation@1\"\n", "", "template is missing or not <name>@<version>"),
+            ("template = \"sentences-generation@1\"", "template = \"sentences\"", "template is missing or not"),
+            (sha.as_str(), "", "dataset_sha256 has no sha256 for \"local:rd\""),
+            (sha.as_str(), "\"local:rd\" = \"abc\"", "dataset_sha256 has no sha256 for \"local:rd\""),
+            ("splitter = \"session@1\"\n", "", "split.splitter is missing"),
+        ] {
+            assert!(text.contains(from), "{from}");
+            for scope in ["local", "shared"] {
+                let bad = text.replacen(from, to, 1).replace("scope = \"local\"", &format!("scope = {scope:?}"));
+                let p: Protocol = toml::from_str(&bad).unwrap();
+                let found = p.problems(&local, &f.cfg, "rd-session@1");
+                assert!(found.iter().any(|m| m.contains(needle)), "{scope} {to:?}: want {needle:?} in {found:?}");
+            }
+        }
+    }
+
     #[test]
     fn export_writes_a_shared_protocol_that_check_accepts() {
         let (f, ws) = local_setup("on-request", [0, 1, 2]);
@@ -1792,6 +1935,18 @@ per_participant = "bh"
         std::fs::write(&path, &with_metric).unwrap();
         let (_, w) = check_local(&local, &f.cfg);
         assert!(w.iter().any(|m| m.contains("metric \"example:cer.example@1\" is a plugin's")), "{w:?}");
+        // Each part of the provenance is needed.
+        for (from, to) in [
+            ("source = \"entry_point\"", "source = \"wheel\""),
+            ("dist = \"synaptext-example-plugin\"", "dist = \"\""),
+            (HEX[0], "abc"),
+            ("name = \"example:cer.example@1\"", "name = \"cer.example@1\""),
+        ] {
+            assert!(entry.contains(from), "{from}");
+            std::fs::write(&path, format!("{}{with_metric}", entry.replacen(from, to, 1))).unwrap();
+            let (_, w) = check_local(&local, &f.cfg);
+            assert!(w.iter().any(|m| m.contains("needs a <plugin>:<name>, a source")), "{to}: {w:?}");
+        }
         // A local protocol that uses a plugin is not exported.
         std::fs::write(&path, format!("{entry}{with_metric}")).unwrap();
         let e = export(&f, &ws, "zuco1").run().unwrap_err().to_string();
