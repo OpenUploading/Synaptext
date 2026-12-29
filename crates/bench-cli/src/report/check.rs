@@ -80,6 +80,7 @@ pub fn check_results(repo: &Path, cfg: &Config) -> (Option<usize>, Vec<String>, 
                     }
                     err.extend(criterion_problem(t, exp));
                     err.extend(runner_criterion_problem(repo, t, exp));
+                    err.extend(record_metric_problem(repo, t));
                 }
                 for e in &cfg.experiments {
                     let owned = owners.get(e.id.as_str()).map(Vec::as_slice).unwrap_or_default();
@@ -204,11 +205,29 @@ pub fn results_tree_problems(repo: &Path, cfg: &Config) -> Vec<String> {
                     err.push(format!("{rel}: not a <run_id>.json record; {DEV_HOME}"));
                 } else {
                     err.extend(json_file_problem(&f, &rel));
+                    err.extend(rescored_problem(&f, &rel, &m));
                 }
             }
         }
     }
     err
+}
+
+/// A record that scores a run again (`rescored_from`) names an older run record beside it, and never another
+/// re-score, so that the pages can count the run once.
+fn rescored_problem(f: &Path, rel: &str, method_dir: &Path) -> Option<String> {
+    let r = records::Record::load(f).ok()?;
+    let from = r.rescored_from.as_deref()?;
+    if from.is_empty() || from.contains(['/', '\\']) {
+        return Some(format!("{rel}: rescored_from {from:?} is not a run id"));
+    }
+    let why = match records::Record::load(&method_dir.join(format!("{from}.json"))) {
+        Err(_) => "has no record beside it",
+        Ok(o) if o.rescored_from.is_some() => "is itself a re-score; name the run it scored",
+        Ok(o) if o.run_id() >= r.run_id() => "is not older than this record",
+        Ok(_) => return None,
+    };
+    Some(format!("{rel}: rescored_from {from:?} {why}"))
 }
 
 /// The units/ directory of a method: flat `<run_id>.<what>.json` exports of the records beside it (`run_ids`).
@@ -346,7 +365,7 @@ fn runner_criterion_problem(repo: &Path, t: &targets::Target, exp: Option<&Exper
     let files = records::all(&records::method_dir(repo, &t.family, &t.method)).ok()?;
     let (rec, row) = files.iter().rev().find_map(|p| {
         let r = records::Record::load(p).ok()?;
-        let c = r.row(&t.target_id)?.clone();
+        let c = r.row_of(&t.target_id, &t.metric_key)?.clone();
         Some((r, c))
     })?;
     let runner = row.tolerance_points.or(row.tolerance.map(|f| 100.0 * f))?;
@@ -364,6 +383,26 @@ fn runner_criterion_problem(repo: &Path, t: &targets::Target, exp: Option<&Exper
         rel(repo, &rec.path),
         t.target_id,
         super::markdown::num(Some(runner))
+    ))
+}
+
+/// The latest record with a row for the target must hold the target's metric: after a corrected `metric_key` the record is
+/// aggregated again, or `synaptext report` has no value to compare.
+fn record_metric_problem(repo: &Path, t: &targets::Target) -> Option<String> {
+    let files = records::all(&records::method_dir(repo, &t.family, &t.method)).ok()?;
+    let rec =
+        files.iter().rev().filter_map(|p| records::Record::load(p).ok()).find(|r| r.row(&t.target_id).is_some())?;
+    if rec.row_of(&t.target_id, &t.metric_key).is_some() {
+        return None;
+    }
+    Some(format!(
+        "{}: the row for target {} holds metric {:?}, but pipeline/published/targets.csv line {} compares {:?}: aggregate \
+         the run again with that metric, or correct metric_key",
+        rel(repo, &rec.path),
+        t.target_id,
+        rec.row(&t.target_id).and_then(|r| r.metric.as_deref()).unwrap_or_default(),
+        t.line,
+        t.metric_key
     ))
 }
 
@@ -711,6 +750,47 @@ mod tests {
         );
     }
 
+    /// A corrected metric_key without a new record would put the old metric's value under the new name.
+    #[test]
+    fn a_records_row_must_hold_the_targets_metric() {
+        let exps = exp(
+            "E1",
+            "fam",
+            "families.fam.a",
+            "methods = [\"m\"]\ntolerance_points = 2.0\nsetup_differences = [\"none\"]",
+        );
+        let f = fixture(&exps, &[]);
+        let repo = &f.paths.repo;
+        std::fs::create_dir_all(repo.join("pipeline/published")).unwrap();
+        let rdir = records::method_dir(repo, "fam", "m");
+        std::fs::create_dir_all(&rdir).unwrap();
+        let record = |run: &str, metric: &str| {
+            let row = format!(r#"{{"target_id":"a",{metric}"published":0.2,"measured":0.2,"gap_points":0.0}}"#);
+            let body = format!(r#"{{"run_id":"{run}","comparison":[{row}]}}"#);
+            std::fs::write(rdir.join(format!("{run}.json")), body).unwrap();
+        };
+        std::fs::write(
+            targets::path(repo),
+            format!("{CSV_HEAD}a,fam,m,ds,S1,bleu1,story,1 participant,0.2,,published,src,\n"),
+        )
+        .unwrap();
+        record("20261204T000000Z-r", "\"metric\":\"bleu1_sentence\",");
+        let err = check_results(repo, &f.cfg).1;
+        assert_eq!(err.len(), 1, "{err:?}");
+        assert!(
+            has(
+                &err,
+                "results/fam/m/20261204T000000Z-r.json: the row for target a holds metric \"bleu1_sentence\", but"
+            ) && has(&err, "line 2 compares \"bleu1\""),
+            "{err:?}"
+        );
+        // A later record with the target's metric, or one that names none, settles it.
+        for metric in ["\"metric\":\"bleu1\",", ""] {
+            record("20261205T000000Z-r", metric);
+            assert_eq!(check_results(repo, &f.cfg).1, Vec::<String>::new(), "{metric:?}");
+        }
+    }
+
     #[test]
     fn criterion_fields_are_checked() {
         let base = "methods = [\"m\"]\nsetup_differences = [\"none\"]\n";
@@ -923,6 +1003,28 @@ mod tests {
         std::fs::write(dir.join("h.json"), "{").unwrap();
         assert!(has(&results_tree_problems(repo, &f.cfg), "h.json: not JSON"));
         std::fs::remove_file(dir.join("h.json")).unwrap();
+
+        // a re-score names an older run record beside it, and not another re-score
+        let rescore = |id: &str, from: &str| {
+            put(&format!("{id}.json"), &serde_json::json!({"run_id": id, "rescored_from": from}));
+            let err = results_tree_problems(repo, &f.cfg);
+            std::fs::remove_file(dir.join(format!("{id}.json"))).unwrap();
+            err
+        };
+        assert_eq!(rescore("20261209T000000Z-r", "20261208T224706Z-e25"), Vec::<String>::new());
+        for (id, from, why) in [
+            ("20261209T000000Z-r", "20261207T000000Z-gone", "has no record beside it"),
+            ("20261209T000000Z-r", "../m/20261208T224706Z-e25", "is not a run id"),
+            ("20261209T000000Z-r", "", "is not a run id"),
+            ("20261201T000000Z-r", "20261208T224706Z-e25", "is not older than this record"),
+        ] {
+            let err = rescore(id, from);
+            assert!(err.len() == 1 && err[0].contains(why) && err[0].contains(id), "{from}: {err:?}");
+        }
+        put("20261209T000000Z-r.json", &serde_json::json!({"rescored_from": "20261208T224706Z-e25"}));
+        let err = rescore("20261210T000000Z-r", "20261209T000000Z-r");
+        assert!(err.len() == 1 && err[0].contains("is itself a re-score"), "{err:?}");
+        std::fs::remove_file(dir.join("20261209T000000Z-r.json")).unwrap();
 
         // a dev run directory copied in, a sidecar, a method no experiment lists, a `_dev` directory
         let run = dir.join("20261220T0812Z-r3");

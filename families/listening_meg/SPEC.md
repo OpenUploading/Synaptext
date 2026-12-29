@@ -359,6 +359,11 @@ by default, so E4.4 and E4.6 run as before).
   any control was evaluated.) No published target.
 - Per participant: top-1 / top-10 and a 100-permutation null inside each participant, for E4.4's seeds and the folds.
 
+**Note (2026-12-28).** The record `20261211T050954Z-controls.json` says in `passed_scope` that the MEG-XL side is not
+yet run. That was out of date when the record was written (2026-12-11 11:07 UTC): the MEG-XL side's record,
+`results/listening_meg/megxl_word_retrieval_controls/20261211T030841Z-megxl-controls.json`, was written at 03:08 UTC
+on the same day. The brainmagick record's `not_in_this_record` points to that directory.
+
 **E4.5, MEG-XL side, as implemented (fixed on 2026-12-11, before it ran).** `run_e45_megxl.py` re-scores the
 predictions E4.3's three 100% seeds saved (`best_test_predictions.npz`, `target_embeddings.npz`,
 `best_test_random_noise_predictions.npz`, run `20261208T233757Z-megxl`), with no model and no GPU
@@ -665,6 +670,11 @@ stories.
 | Language model | Whisper-base decoder (LoRA) | Whisper-base decoder | T5-large word targets, Llama-3.2-1B beam rescoring and fill |
 | Teacher forcing at test | no | no (`--teacher_forcing=False`) | no |
 
+**Note (2026-12-28), E4.13's sequence end.** The table says "start and end (gold onsets)". Upstream's `get_sequences`
+sets the end to the last word's onset plus its duration, and the MEG is cut from the first word's gold onset to the
+last word's gold offset (`process_dataset/gwilliams2023_process.py` at 81580dc, lines 77-79 and 154-156). NeuSpeech is
+therefore given the last word's gold offset at test time.
+
 None of the three receives a gold prefix. The record of each method lists its row of this table
 (`test_time_information`), its unit, the number of test units, the words per unit, and the out-of-vocabulary
 positions under Beam + fill's 250-word vocabulary and under the training stories' word types. Results under
@@ -728,6 +738,20 @@ sentence BLEU-1 (as nltk with weights (1,), Beam + fill's scorer), corpus WER, m
 are kept beside them (`upstream_own_metrics`); E4.13 and E4.14 compare upstream's own BLEU-1 with their targets
 (section 7), because the published values were computed with that code (torchmetrics BLEUScore).
 
+**Note (2026-12-28), E4.13's target.** The reason "because the published values were computed with that code" is not
+established for NeuSpeech's published value (`neuspeech-megmasc-story-bleu1`): neither the MAD paper nor its README
+states which BLEU code or aggregation gave it. The value is the same in v1 and v2 of the paper. The MAD README at
+aec547d (section "Correction") is from November 2024, before v2. It says the BLEU scores of the first version were
+computed with an NLTK corpus BLEU in which one line had been changed, and gives a torchmetrics value for MAD's result
+only. Two more differences between E4.13 and that table row:
+- *Unit*: the paper describes 4 s windows with a 1 s stride and 31,115 test segments (section 4.1, Table 1). E4.13
+  scores 5,632 gold-bounded sequences.
+- *Text*: NeuSpeech's `evaluation.py` runs without `--post_processing`, as its README runs it, so upstream's BLEU-1
+  (0.0647) is scored on text with case and punctuation. MAD's `evaluation.py` (lines 352-355) first keeps only letters
+  and spaces and lower-cases the text. The source does not state which script gave the published value. On the bench's
+  normalised text the same outputs have corpus BLEU-1 0.0742. Both values are within the 2-point tolerance of the
+  target.
+
 ### 6. Controls
 
 For every method, on its own test references:
@@ -739,6 +763,26 @@ For every method, on its own test references:
   generous one for those not given them.
 - **Noise input**: the trained model on noise of the input's shape (NeuSpeech, MAD `--noise=True`; Beam + fill
   `--random_noise_inputs`), each seed.
+
+**Note (2026-12-28), noise input of NeuSpeech and MAD.** Upstream's `--noise=True` replaces each batch with
+`torch.randn_like(input_features)` (NeuSpeech `evaluation.py` lines 354-355, MAD `evaluation.py` lines 212-213) and
+sets no seed. The noise is standard normal over the whole input and is not matched to the recording in scale.
+NeuSpeech's real input lies between -1 and 1: `gwilliams2023_process.py` scales each sequence, clips it at 10 and
+divides it by 10. `utils/reader.py` then pads each sequence with zeros to 30 s (6,000 samples). The noise fills the
+padding too, so it also hides the sequence length. In E4.13's record, for 67,964 reference words (seeds 42 / 43 / 44):
+
+| | noise input | MEG |
+|---|---|---|
+| words written | 12,938 / 29,231 / 17,813 | 75,726 / 64,908 / 57,911 |
+| brevity penalty | 0.014 / 0.266 / 0.060 | 1.000 / 0.954 / 0.841 |
+| unigram precision before the penalty | 0.138 / 0.062 / 0.179 | 0.085 / 0.077 / 0.076 |
+| mean ROUGE-1 F1 | 0.037 / 0.027 / 0.064 | 0.070 / 0.057 / 0.051 |
+
+The brevity penalty is exp(1 - reference words / words written) when fewer words are written than the references hold,
+else 1; the precision is corpus BLEU-1 divided by it. The noise score of 0.0097 is low mainly because the model writes
+far fewer words on noise. The gap between 0.0742 on MEG and 0.0097 on noise does not show that the model uses the
+recorded waveform. A noise input matched per sequence and channel over the sequence's own samples, with the padding
+kept as zeros and a fixed seed, has not been run.
 
 Beam + fill's own random baseline (upstream's `random` column, one draw) is kept in the record as given.
 
@@ -970,7 +1014,10 @@ Open:
   first evaluation (the early-stopping callback of patch `neuspeech1_01` keeps its count in memory only; patch
   `neuspeech1_04` rebuilds it on a resume in later runs). Each seed evaluated `checkpoint-2000`, its saved checkpoint
   with the lowest validation loss; the record does not say whether the step with the lowest validation loss was saved
-  (later records do, section 10, item 5c).
+  (later records do, section 10, item 5c). Note (2026-12-28): two fields of this record describe the sequence end
+  wrongly. `split_units.test` says the MEG is cut "from its first to its last gold word onset", and
+  `test_time_information` says "start and end from the word onsets". The MEG runs to the last word's gold offset
+  (section 3, note).
 - **E4.14 (MAD)**: run `20261216T153156Z-mad`, written by job `silly_frog_jqqrrgjnqc` (bench commit `3aefcb40`). It
   resumed all three seeds from the Trainer checkpoints on the state of an earlier job of the same run,
   `crimson_wolf_rqxg1k7b3z` (bench commit `fb2f5cae`), which a low-priority node lost after about 4 h of training: seed

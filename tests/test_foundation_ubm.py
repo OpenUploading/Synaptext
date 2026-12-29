@@ -253,6 +253,38 @@ def test_aggregate_refuses_while_a_unit_is_unfinished(tmp_path):
         ru.aggregate(tmp_path, "r", A, units, None)
 
 
+def test_aggregate_names_the_units_whose_metric_differs_from_neuralbenchs(tmp_path, monkeypatch, capsys):
+    """The difference was recorded and nothing said it. Seed 33's NeuralBench value is 0.0002 off the recomputed one,
+    seed 34's 0.00005: only the first is named, and the record is written all the same."""
+    class A:
+        device_type, task, size, smoke = "eeg", "typing", "base", False
+    a, off = "lpft_no-agg_attentive", {33: 2e-4, 34: 5e-5}
+    for seed, by in off.items():
+        d = ru.unit_dir(tmp_path, (a, "main", seed))
+        fake_unit(d, seed)
+        got = ru.summarise_unit(d, N_CLASSES, np.random.default_rng(0))["balanced_accuracy"]
+        (d / "result.json").write_text(json.dumps({"metrics": {"test/bal_acc": got - by}, "wall_s": 1.0}))
+    monkeypatch.setenv("SYNAPTEXT_RUNS", str(tmp_path / "runs"))
+    monkeypatch.setattr(ru, "N_PERM", 20)
+    monkeypatch.setattr(ru, "unit_done", lambda d: True)
+    monkeypatch.setattr(ru, "write_audit", lambda *x: tmp_path / "spec.toml")
+    written = {}
+    monkeypatch.setattr(ru, "write_record", lambda family, method, run_id, payload: written.update(payload))
+    ru.aggregate(tmp_path, "r", A, [(a, "main", s) for s in off], None)
+    warned = [line for line in capsys.readouterr().out.splitlines() if "WARNING" in line]
+    assert len(warned) == 1 and f"{a}:main:33:" in warned[0] and "+0.000200" in warned[0]
+    assert written["per_unit"][f"{a}:main:33"]["recompute_minus_neuralbench"] == pytest.approx(2e-4)
+
+
+def test_a_unit_without_a_neuralbench_value_is_not_named():
+    units = {"a:main:1": {"balanced_accuracy": 0.5, "recompute_minus_neuralbench": None},
+             "a:main:2": {"balanced_accuracy": 0.5, "recompute_minus_neuralbench": -1.1e-4},
+             "a:main:3": {"balanced_accuracy": 0.5, "recompute_minus_neuralbench": 9e-5},
+             "a:main:4": {"balanced_accuracy": 0.5, "recompute_minus_neuralbench": float("nan")}}
+    lines = ru.metric_mismatches(units, "balanced_accuracy")
+    assert [line.split(": ")[0] for line in lines] == ["a:main:2", "a:main:4"]
+
+
 # ---- nb_driver (runs in envs/foundation_ubm; only what needs no NeuralBench) ----
 
 def _driver():

@@ -11,6 +11,8 @@ stable surface adds its line under "Unreleased".
 
 ### Added
 
+- A run record may name `rescored_from`, the run whose saved outputs it scores again. `synaptext report`, the pages, the
+  results site and `results/index.json` show the newer record and count the two as one run (docs/results-schema.md).
 - `synaptext stop <job> --json`: one document with the job, the signals sent and `ended_within_grace`.
 - macOS binaries of `synaptext` for Apple silicon and Intel (macOS 11 or newer), `synaptext-aarch64-apple-darwin.tar.gz`
   and `synaptext-x86_64-apple-darwin.tar.gz`, each checked on a clean macOS runner before the release is made;
@@ -70,6 +72,8 @@ stable surface adds its line under "Unreleased".
 
 ### Fixed
 
+- `synaptext report` does not compare a record's row that holds another metric than the target's `metric_key`, and
+  `synaptext check` names it as an error. The old value was shown under the new metric's name.
 - With `--json`, a usage error prints the error document on stdout (`ok` false, `exit_code` 2); the message on stderr and
   the exit code are unchanged.
 - `synaptext protocol export --json` has `ok`.

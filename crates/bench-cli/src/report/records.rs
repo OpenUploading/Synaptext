@@ -14,12 +14,12 @@ pub fn method_dir(repo: &Path, family: &str, method: &str) -> PathBuf {
     repo.join("results").join(family).join(method)
 }
 
-/// The latest non-smoke record in `dir` (by file name), or None if there is none or `dir` does not exist.
+/// The latest non-smoke record in `dir` ([`order`]), or None if there is none or `dir` does not exist.
 pub fn latest(dir: &Path) -> Result<Option<PathBuf>> {
     Ok(all(dir)?.pop())
 }
 
-/// Every non-smoke record in `dir`, oldest first (by file name); empty if `dir` does not exist.
+/// Every non-smoke record in `dir`, oldest run first ([`order`]); empty if `dir` does not exist.
 pub fn all(dir: &Path) -> Result<Vec<PathBuf>> {
     if !dir.is_dir() {
         return Ok(Vec::new());
@@ -32,14 +32,27 @@ pub fn all(dir: &Path) -> Result<Vec<PathBuf>> {
             names.push(name);
         }
     }
-    names.sort();
-    Ok(names.into_iter().map(|n| dir.join(n)).collect())
+    let mut paths: Vec<PathBuf> = names.into_iter().map(|n| dir.join(n)).collect();
+    paths.sort_by_cached_key(|p| order(p));
+    Ok(paths)
+}
+
+/// A record's place among the runs: the file name of the run it holds (`rescored_from` for a re-score), then its own.
+/// A re-score of an older run therefore never hides a newer run.
+pub fn order(path: &Path) -> (String, String) {
+    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let from = Record::load(path).ok().and_then(|r| r.rescored_from);
+    (from.map_or_else(|| name.clone(), |f| format!("{f}.json")), name)
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 pub struct ComparisonRow {
     #[serde(default)]
     pub target_id: Option<String>,
+    /// The metric the run compared (a copy of the target's `metric_key` at run time). A row without one is taken as the
+    /// target's.
+    #[serde(default)]
+    pub metric: Option<String>,
     /// The published value the run compared against (a copy of targets.csv at run time).
     #[serde(default)]
     pub published: Option<f64>,
@@ -77,6 +90,9 @@ pub struct Record {
     /// When the record was written, ISO 8601 UTC (`synaptext/records.py`).
     #[serde(default)]
     pub written_utc: Option<String>,
+    /// The run whose saved outputs this record scores again. The two records are one run: the pages count it once.
+    #[serde(default)]
+    pub rescored_from: Option<String>,
     #[serde(default)]
     pub comparison: Option<Vec<ComparisonRow>>,
     /// Participants the run covered: a smoke or `--subjects` run covers fewer than the target's full set.
@@ -112,6 +128,11 @@ impl Record {
         self.run_id.clone().unwrap_or_else(|| self.path.file_stem().unwrap_or_default().to_string_lossy().into_owned())
     }
 
+    /// The run the values come from: `rescored_from`, else the record's own run id.
+    pub fn source_run(&self) -> String {
+        self.rescored_from.clone().unwrap_or_else(|| self.run_id())
+    }
+
     /// Number of participants the run covered (`subjects`, else `n_participants`), if the record says.
     pub fn participants(&self) -> Option<usize> {
         self.subjects.as_ref().map(Vec::len).or(self.n_participants.map(|n| n as usize))
@@ -133,6 +154,12 @@ impl Record {
 
     pub fn row(&self, target_id: &str) -> Option<&ComparisonRow> {
         self.comparison.as_deref()?.iter().find(|r| r.target_id.as_deref() == Some(target_id))
+    }
+
+    /// The row for this target when it holds the target's metric. A target whose `metric_key` was corrected after the
+    /// run needs a new record: the old row's value is another metric's.
+    pub fn row_of(&self, target_id: &str, metric_key: &str) -> Option<&ComparisonRow> {
+        self.row(target_id).filter(|r| r.metric.as_deref().is_none_or(|m| m == metric_key))
     }
 }
 

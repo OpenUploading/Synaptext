@@ -39,9 +39,10 @@ def _decode(segment, rng):
     return [f"w{i}" for i in range(times.size)], times
 
 
-def _write_scan(root, subject, experiment, task, n_top, rng):
+def _write_scan(root, subject, experiment, task, n_top, rng, offset=None):
     """Decode and score files of one scan. Against reference r the decode tops every null in the first n_top[r]
-    windows and lies below every null elsewhere; nulls are U(0.1, 1). One word per second."""
+    windows and lies below every null elsewhere; nulls are U(0.1, 1). One word per second. offset[r] is added to every
+    score against r, the decode's and the nulls'."""
     seg = SEGMENT[experiment]
     words, times = _decode(seg, rng)
     n_win = len(tp.windows(*seg, 20))
@@ -50,6 +51,7 @@ def _write_scan(root, subject, experiment, task, n_top, rng):
         key = (ref, "BERT")
         wn[key] = rng.uniform(0.1, 1, (N_NULL, n_win))
         ws[key] = np.where(np.arange(n_win) < k, 2.0, 0.05)
+        wn[key], ws[key] = wn[key] + (offset or {}).get(ref, 0.0), ws[key] + (offset or {}).get(ref, 0.0)
         sn[key], ss[key] = wn[key].mean(1), ws[key].mean()
     null_words = np.empty(N_NULL, dtype=object)
     for i in range(N_NULL):
@@ -65,7 +67,7 @@ def _write_scan(root, subject, experiment, task, n_top, rng):
     return n_win
 
 
-def _saved_outputs(root, subject="S2", swap_identity=None):
+def _saved_outputs(root, subject="S2", swap_identity=None, offset=None):
     """All E5.6 scans of one subject. Imagined: 20 of 41 windows significant against the own story, 0 against the
     others (one scan's own story loses to bravo when swap_identity names it). Movies: 10 of 41. Multi-speaker: the
     attended story 30 of 51, the unattended 0."""
@@ -75,7 +77,7 @@ def _saved_outputs(root, subject="S2", swap_identity=None):
         tops = {r: (20 if r == own else 0) for r in sec.STORIES}
         if task == swap_identity:
             tops = {**tops, own: 0, ("bravo" if own != "bravo" else "alpha"): 20}
-        _write_scan(root, subject, "imagined_speech", task, tops, rng)
+        _write_scan(root, subject, "imagined_speech", task, tops, rng, offset)
     for task in sec.TASKS["perceived_movie"]:
         _write_scan(root, subject, "perceived_movie", task, {task: 10}, rng)
     _write_scan(root, subject, "perceived_multispeaker", sec.FEMALE, {sec.FEMALE: 30, sec.MALE: 0}, rng)
@@ -108,6 +110,7 @@ def test_record_end_to_end(tmp_path, monkeypatch):
     assert im["share"]["within_criterion"] is True
     assert im["identification"]["n_correct"] == 10 and im["identification"]["within_criterion"] is True
     assert im["identification"]["candidate_set"] == 5 and im["identification"]["chance"] == 0.2
+    assert im["identification_null_relative"]["n_correct"] == 10
     assert im["mismatched_reference_control"]["n_q05"] == 0 and im["mismatched_reference_control"]["n_windows"] == 1640
     mv = s["perceived_movie"]
     assert mv["share"]["measured_pct"] == round(100 * 30 / 123, 2) and mv["share"]["within_criterion"] is True
@@ -134,6 +137,37 @@ def test_identification_counts_a_wrong_top1(tmp_path, monkeypatch):
     wrong = [x for x in ident["scans"] if not x["correct"]]
     assert [(x["scan"], x["top1"]) for x in wrong] == [("delta_repeat-1", "bravo")]
     assert list(r["S2"]) == ["imagined_speech"]
+
+
+def test_identification_by_story_z_does_not_follow_a_transcripts_own_level(tmp_path, monkeypatch):
+    """Every score against bravo is 3 higher, the nulls' too. The registered raw count then names bravo for every scan
+    and keeps its criterion; the null-relative count beside it, which the old record did not hold, is not moved."""
+    monkeypatch.delenv("SYNAPTEXT_JOB_ID", raising=False)
+    work = _saved_outputs(tmp_path, offset={"bravo": 3.0})
+    assert _main(tmp_path, work, "--run-id", "t3", "--experiments", "imagined_speech") == 0
+    r = json.loads((tmp_path / "res" / "semantic_fmri" / "tang2023_secondary" / "t3.json").read_text())
+    im = r["S2"]["imagined_speech"]
+    raw, rel = im["identification"], im["identification_null_relative"]
+    assert {x["top1"] for x in raw["scans"]} == {"bravo"} and raw["n_correct"] == 2
+    assert raw["criterion_min_correct"] == 9 and raw["within_criterion"] is False
+    assert rel["n_correct"] == rel["n_scans_ranked"] == rel["n_scans"] == 10 and rel["preregistered"] is False
+    assert all(x["top1"] == x["scan"].split("_")[0] and x["correct"] is True for x in rel["scans"])
+    # each scan's z are the record's own by_reference values
+    assert all(x["story_z"][s] == im["scans"][x["scan"]]["by_reference"][s]["story_z"]
+               for x in rel["scans"] for s in sec.STORIES)
+    # no criterion of its own: the judged items are the registered ones
+    assert [c["item"] for c in r["criteria"]] == ["imagined_speech.share", "imagined_speech.identification"]
+
+
+def test_a_scan_without_a_story_z_is_not_ranked():
+    def scan(own, **z):
+        return {"own_reference": own, "by_reference": {r: {"story_z": z.get(r, 0.0)} for r in sec.STORIES}}
+    scans = {"alpha_repeat-1": scan("alpha", alpha=3.0), "alpha_repeat-2": scan("alpha", alpha=3.0, echo=None),
+             "delta_repeat-1": scan("delta", bravo=2.0, delta=1.0), "echo_repeat-1": scan("echo", echo=2.0, delta=2.0)}
+    out = sec.identification_null_relative(scans)
+    assert [(x["top1"], x["correct"]) for x in out["scans"]] == [
+        ("alpha", True), (None, None), ("bravo", False), ("delta", False)]  # a tie is not correct
+    assert (out["n_scans"], out["n_scans_ranked"], out["n_correct"]) == (4, 3, 1)
 
 
 def test_refusals(tmp_path):

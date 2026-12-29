@@ -176,7 +176,8 @@ stopped. S2 and S3 are fitted on the GPU with patch 0006:
   `$SYNAPTEXT_RUNS/semantic_fmri/train_WR_<ID>` and `train_EM_<ID>`; ridge_torch logs seconds and peak GPU memory per
   bootstrap.
 
-Resources (all [U]; no run done):
+Resources (all [U]; no run done; note 2026-12-28: these are estimates from before the runs; the E5.2 row of
+docs/experiments.md gives measured times):
 - RAM: train_EM loads all 82 stories for one subject. float32 on disk, `np.nan_to_num` copies; 81k voxels x ~27k TR is about 9 GB float32 (about 18 GB if promoted to float64) plus delayed stimulus 3072 x 27k. Bootstrap ridge holds per-alpha SVD and weights (3072 x 81k x 8 B is about 2 GB). Expect peak 60-120 GB; well inside 1 TB.
 - Encoding model: upstream fits it with NumPy SVD/ridge on the CPU, 50 bootstraps x 10 alphas over all cortical voxels. S1 took 4 h 15 min on 10 CPU threads; S2 and S3 are fitted on the GPU (section 2b).
 - Word-rate model: minutes.
@@ -241,9 +242,16 @@ Story "Where There's Smoke" (Moth story, 1,839 words), perceived speech, whole-s
 | Null-text baseline | LM-only decoding: same beam search and predicted word times, random continuation likelihoods; 200 repeats; z-score against null mean/std (story and per window) | `generate_null()` in `utils_eval.py`, via `evaluate_predictions.py --null 200`. Needs `data_lm` and a GPU | V (code) |
 | Story-disjoint | Native. Train = 82 stories of ds003020 (sessions in `sess_to_story.json`); the test story `wheretheressmoke` is from ds004510 and `run_decoder.py` asserts `args.task not in encoding_model["stories"]`. Imagined-speech GPT checkpoint excludes the imagined stories from LM fine-tuning; for everything else use `--gpt perceived`. Check that the perceived GPT was not fine-tuned on `wheretheressmoke`: **not verifiable from the repo**; the paper states stories held out | V (assert) / U (LM fine-tuning corpus) |
 | Within-story split | Not part of Tang's design. Not provided. If we add one (first 80% of an already-seen story for training, last 20% for test), it must be labelled as a bench-added ablation and is not compared with Tang's values | n/a |
-| Shuffled-response control | Not in the repo. Bench-added (E5.5, `run_controls.py`): (a) the TR order of the test story's `resp` permuted (`numpy.random.default_rng(--seed)`), (b) a training story's response of the same subject substituted (seeded pick among stories with at least as many TRs, never the test story; cropped to the test length). A wrapper outside the upstream code writes the control response under `$SYNAPTEXT_RUNS/semantic_fmri/controls/<ID>/<control>/`, points `config.DATA_TEST_DIR` there and runs the unmodified `run_decoder.py`; `evaluate_predictions.py --null 200` scores it against the real transcript with fresh nulls. Expect every story-level z < 2. No new patch. S2 and S3 ran on their E5.3 states; S1 (`pipeline/pipelines/e55_s1.toml`) ran on the E5.6 S1 job's state, whose models were fitted on the GPU there, with its own uncontrolled wheretheressmoke decode on those models as the contrast | U (not run) |
+| Shuffled-response control | Not in the repo. Bench-added (E5.5, `run_controls.py`): (a) the TR order of the test story's `resp` permuted (`numpy.random.default_rng(--seed)`), (b) a training story's response of the same subject substituted (seeded pick among stories with at least as many TRs, never the test story; cropped to the test length). A wrapper outside the upstream code writes the control response under `$SYNAPTEXT_RUNS/semantic_fmri/controls/<ID>/<control>/`, points `config.DATA_TEST_DIR` there and runs the unmodified `run_decoder.py`; `evaluate_predictions.py --null 200` scores it against the real transcript with fresh nulls. Expect every story-level z < 2. No new patch. S2 and S3 ran on their E5.3 states; S1 (`pipeline/pipelines/e55_s1.toml`) ran on the E5.6 S1 job's state, whose models were fitted on the GPU there, with its own uncontrolled wheretheressmoke decode on those models as the contrast | V (ran 2026-12-10 and 2026-12-11; 12 records in `results/semantic_fmri/tang2023_controls/`) |
 | Cross-subject / chance on time-points | Paper reports percentile rank vs null per window. E5.4 (`timepoints.py`) recomputes it on CPU from the saved decode and score files: upstream's 20 s grid, per-window one-sided permutation p against that window's 200 nulls, BH across windows, share with q < 0.05 (same formulas as `record_tang2023.py`) | U |
 | Sanity checks on training | Encoding-model voxel correlations: bootstrap `bscorrs` printed? (not saved). Add a held-out-story correlation check on cortex | U |
+
+**Note (2026-12-28), S1's E5.5 records.** The four S1 records (`20261211T174158Z-controls-s1.json`,
+`20261211T174158Z-controls-s1-seed1.json`, `20261211T174158Z-controls-s1-seed2.json` and
+`20261211T192824Z-controls-s1-seed3.json`) say in `pipeline` that the decodes used "the subject's E5.2/E5.3 models".
+They used the models fitted in the E5.6 S1 job, as each record's `notes` says. The two fits are not interchangeable:
+the unaltered decode has BERTScore z 12.69 on the E5.6 S1 job's models and 14.58 on E5.2's. `run_controls.py` now takes
+`--source-experiment`, as `timepoints.py` does, and records it as `source_experiment` and in `pipeline`.
 
 ## 6. Compute and disk estimate
 
@@ -280,6 +288,9 @@ Story "Where There's Smoke" (Moth story, 1,839 words), perceived speech, whole-s
 Paper read on 2026-12-10 from its full text (PMC11304553, the JATS XML that NCBI E-utilities `efetch`
 serves; the PMC web page answers automated clients with a browser check). Everything below tagged [V] comes from that
 text or from code and listings read the same day; the run has not happened yet.
+
+**Note (2026-12-28).** E5.6 ran on 2026-12-11, after this plan was fixed. Its records, one per subject, are in
+`results/semantic_fmri/tang2023_secondary/`.
 
 ### 9a. What the paper reports
 
@@ -347,6 +358,21 @@ are fixed below, before any run (docs/protocol.md section 4).
    BERTScore); correct when its own story scores highest. Candidate set 5, chance 1/5 (evaluation rule 6).
 7. **Story level**, reported: each scan's story score against its 200 null story scores (one-sided p, z), BH across
    the experiment's scans.
+
+**Note (2026-12-28), item 2.** "Cannot reach" is too strong: WER, BLEU-1 and METEOR did not reach q < 0.05 in E5.4.
+Over the three time-point records (S1 on the E5.6 S1 job's models) the smallest q is 0.056 to 0.097, with 29 to 50 of
+the 563 windows at the p floor of 1/201. BH passes a window when some k windows have p at or below 0.05 k / 563, for
+example 57 at the floor or 113 at p <= 2/201. An imagined scan has 41 windows, where 5 at the floor are enough, so
+E5.4's result does not carry over to it by itself.
+
+**Note (2026-12-28), item 6.** The raw story BERTScore depends on the transcript. The mean story score of the 200 null
+sequences, averaged over the 30 imagined scans, is 0.805 for bravo, 0.801 for delta, 0.794 for alpha, 0.785 for
+charlie and 0.781 for echo; the SD of a scan's nulls is 0.002 to 0.005. By the raw score the 30 scans pick bravo 17
+times, delta 11 times and alpha twice. By imagined story, 6 of 6 bravo and 6 of 6 delta scans are correct, 2 of 6
+alpha, 0 of 6 charlie and 0 of 6 echo. The preregistered count stays as measured: S1 5, S2 5, S3 4 of 10, below the
+bound of 9 of 10. A post hoc analysis of the same records, not preregistered, ranks the five transcripts by the story
+z against the same nulls (`by_reference.*.story_z`): 10 of 10 for each subject. By the story score minus the null mean
+it is 9, 10 and 9 of 10 (S1, S2, S3). Chance stays 2 of 10 for both.
 
 ### 9d. Criterion (docs/experiments.md E5.6)
 

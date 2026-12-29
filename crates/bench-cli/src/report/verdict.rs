@@ -7,7 +7,7 @@ use super::records::{self, ComparisonRow, Record};
 use super::targets::Target;
 use crate::config::{CriterionKind, Experiment};
 use anyhow::Result;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// Absorbs floating-point noise when |gap| is compared with the tolerance (gaps are written to 2 decimals).
@@ -235,7 +235,8 @@ pub struct Run {
     pub run_id: String,
     /// The record's `bench_commit`.
     pub commit: Option<String>,
-    /// When the run started, from the run id's `YYYYMMDDTHHMMSSZ` prefix, else the record's `written_utc`; ISO 8601 UTC.
+    /// When the run started, from the `YYYYMMDDTHHMMSSZ` prefix of its run id (for a re-score, of the run it scores),
+    /// else the record's `written_utc`; ISO 8601 UTC.
     pub date: Option<String>,
     pub measured: Option<f64>,
     /// The gap against the current published value (None when it cannot be computed: see `TargetState::Stale`).
@@ -432,7 +433,7 @@ fn per_seed_sd(r: &Record, pointer: &str, unit: Unit, measured: f64) -> Option<f
 fn run_of(t: &Target, unit: Unit, r: &Record, c: &ComparisonRow) -> Run {
     let run_id = r.run_id();
     Run {
-        date: run_id_date(&run_id).or_else(|| r.written_utc.clone()),
+        date: run_id_date(&r.source_run()).or_else(|| r.written_utc.clone()),
         run_id,
         commit: r.bench_commit.clone(),
         measured: all_seeds_mean(r, t).or(c.measured),
@@ -483,6 +484,8 @@ pub fn build(repo: &Path, experiments: &[Experiment], targets: &[Target]) -> Res
         let mut latest_full: Option<&Record> = None;
         let mut chosen: Option<(&Record, &ComparisonRow)> = None;
         let mut runs = Vec::new();
+        // Runs already listed: a run scored again is listed once, by its newest record.
+        let mut listed = BTreeSet::new();
         let mut subset_notes = Vec::new();
         for r in recs {
             // Records older than the chosen one only add runs; their notes are not the shown comparison's.
@@ -521,8 +524,20 @@ pub fn build(repo: &Path, experiments: &[Experiment], targets: &[Target]) -> Res
                 }
             }
             latest_full.get_or_insert(r);
-            if let Some(c) = r.row(&t.target_id) {
-                runs.push(run_of(t, unit, r, c));
+            if let (Some(m), None, true) =
+                (r.row(&t.target_id).and_then(|c| c.metric.as_deref()), r.row_of(&t.target_id, &t.metric_key), shown)
+            {
+                rep.note(format!(
+                    "{}'s row for `{}` holds `{m}`, not the target's `{}`; it is not compared",
+                    r.run_id(),
+                    t.target_id,
+                    t.metric_key
+                ));
+            }
+            if let Some(c) = r.row_of(&t.target_id, &t.metric_key) {
+                if listed.insert(r.source_run()) {
+                    runs.push(run_of(t, unit, r, c));
+                }
                 chosen.get_or_insert((r, c));
             }
         }
@@ -853,6 +868,80 @@ pub(crate) mod tests {
         assert_eq!(rep.rows[4].experiment, None);
         assert!(rep.notes.iter().any(|n| n.contains("method `m9`")), "{:?}", rep.notes);
         assert_eq!(rep.count(TargetState::WithinTolerance), 1);
+    }
+
+    /// The value of another metric is never shown as the target's: not as the measured value, and not in the run history.
+    #[test]
+    fn a_row_with_another_metric_is_not_compared() {
+        let t = tempfile::tempdir().unwrap();
+        let repo = t.path();
+        let row = |metric: &str, v: f64| {
+            format!(
+                r#"{{"target_id":"a","metric":"{metric}","published":0.3,"measured":{v},"gap_points":{}}}"#,
+                100.0 * (v - 0.3)
+            )
+        };
+        let record = |run: &str, row: String| {
+            write(repo, "fam", "m1", &format!("{run}.json"), &format!(r#"{{"run_id":"{run}","comparison":[{row}]}}"#));
+        };
+        let exps = vec![exp("E1", "fam", &["m1"], Some(0.5))];
+        let targets = vec![target("a", "fam", "m1", 0.3)];
+
+        record("20261201T000000Z-old", row("other", 0.3));
+        let rep = build(repo, &exps, &targets).unwrap();
+        assert_eq!((rep.rows[0].state, rep.rows[0].measured), (TargetState::NoComparisonRow, None));
+        assert!(rep.rows[0].runs.is_empty());
+        assert_eq!(
+            rep.notes,
+            ["20261201T000000Z-old's row for `a` holds `other`, not the target's `loso`; it is not compared"]
+        );
+
+        record("20261202T000000Z-new", row("loso", 0.302));
+        let rep = build(repo, &exps, &targets).unwrap();
+        assert_eq!((rep.rows[0].state, rep.rows[0].measured), (TargetState::WithinTolerance, Some(0.302)));
+        assert_eq!(rep.rows[0].runs.len(), 1, "the old row is not a run of this comparison");
+        assert!(rep.notes.is_empty(), "{:?}", rep.notes);
+
+        // The newest record with another metric: the older one is used, and the notes say why.
+        record("20261203T000000Z-again", row("other", 0.9));
+        let rep = build(repo, &exps, &targets).unwrap();
+        assert_eq!(rep.rows[0].run_id.as_deref(), Some("20261202T000000Z-new"));
+        assert!(rep.notes.iter().any(|n| n.starts_with("20261203T000000Z-again's row for `a` holds `other`")));
+    }
+
+    /// A run scored again has two records. The newest one is shown, with the run's own date, and the run counts once.
+    #[test]
+    fn a_run_scored_again_is_one_run() {
+        let t = tempfile::tempdir().unwrap();
+        let repo = t.path();
+        let record = |run: &str, from: &str, v: f64| {
+            let row =
+                format!(r#"{{"target_id":"a","published":0.3,"measured":{v},"gap_points":{}}}"#, 100.0 * (v - 0.3));
+            let body = format!(r#"{{"run_id":"{run}",{from}"comparison":[{row}]}}"#);
+            write(repo, "fam", "m1", &format!("{run}.json"), &body);
+        };
+        let exps = vec![exp("E1", "fam", &["m1"], Some(0.5))];
+        let targets = vec![target("a", "fam", "m1", 0.3)];
+        let runs = || {
+            let rep = build(repo, &exps, &targets).unwrap();
+            let r = &rep.rows[0];
+            let runs: Vec<_> = r.runs.iter().map(|x| (x.run_id.clone(), x.date.clone().unwrap())).collect();
+            (r.measured, runs)
+        };
+        let row = |id: &str, date: &str| (id.to_string(), date.to_string());
+        record("20261201T000000Z-first", "", 0.29);
+        record("20261202T000000Z-second", "", 0.31);
+        record("20261209T000000Z-again", r#""rescored_from":"20261202T000000Z-second","#, 0.302);
+        let first = row("20261201T000000Z-first", "2026-12-01T00:00:00Z");
+        assert_eq!(runs(), (Some(0.302), vec![row("20261209T000000Z-again", "2026-12-02T00:00:00Z"), first.clone()]));
+        // Scored a third time: still the same run.
+        record("20261210T000000Z-third", r#""rescored_from":"20261202T000000Z-second","#, 0.303);
+        let third = row("20261210T000000Z-third", "2026-12-02T00:00:00Z");
+        assert_eq!(runs(), (Some(0.303), vec![third.clone(), first.clone()]));
+        // A run that started after the scored one is the newest, although the re-scores were written later.
+        record("20261205T000000Z-newer", "", 0.305);
+        let newer = row("20261205T000000Z-newer", "2026-12-05T00:00:00Z");
+        assert_eq!(runs(), (Some(0.305), vec![newer, third, first]));
     }
 
     #[test]

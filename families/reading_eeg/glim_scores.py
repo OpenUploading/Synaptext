@@ -7,10 +7,13 @@ What is computed, per variant:
   glim        GLIM's own logged test metrics, as its paper's Table 1 reads them (arXiv 2505.17099 v1): mean BLEU1@MTV,
               BLEU2@MTV (torchmetrics BLEU of the generated text against the 8 text variants, per sample, averaged),
               ROUGE1@RAW (ROUGE-1 recall against the raw sentence), the EEG-text retrieval accuracy top-1 / top-5
-              among 24 candidates averaged over the (task, dataset, subject, raw task) groups that have >= 24
-              samples (cal_and_log's strict group metric; the paper: "averaged across subgroups of 24"), and the
-              sentiment, relation and corpus classification accuracies. The per-batch retrieval of test_step (24
-              distinct sentences per batch) is reported beside it.
+              among 24 candidates, and the sentiment, relation and corpus classification accuracies. Table 1's
+              retrieval is read as test_step's per-batch value (retrieval_acc1_batch, retrieval_acc5_batch): the mean
+              over 92 batches of 24 distinct sentences, 2208 pairs. The paper averages over "subgroups of 24
+              sentences" and does not name the logged metric; the reading rests on the numbers: all 16 ACC-1 and
+              ACC-5 values of Table 1 are k/2208 to 4 decimals (SPEC.md §2.3, note of 2026-12-28). cal_and_log's
+              strict group metric (retrieval_acc1, retrieval_acc5: the first 24 samples of each (task, dataset,
+              subject, raw task) group with at least 24, 59 groups) is reported beside it.
   orig_ref    SemKey v3 Table 2 "Standard (w/o MTV)": BLEU against the original sentence only. GLIM computes this per
               sample as BLEU1@RAW / BLEU2@RAW (torchmetrics bleu_score, whitespace tokens, no smoothing, the
               T5-decoded raw sentence as the one reference); the mean over samples is the measured value. The

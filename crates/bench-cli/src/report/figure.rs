@@ -161,7 +161,8 @@ struct ControlSpec {
 }
 
 /// A re-score of a run's saved outputs with no retraining (E2.5 on fewer test rows): `file` is a JSON file under
-/// docs/audits/, and `run` points to the run id it re-scored in that file, which must be the run the row reads.
+/// docs/audits/, and `run` points to the run id it re-scored in that file, which must be the run the row reads, or the
+/// run that the row's record scores again (`rescored_from`).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RescoreSpec {
@@ -515,7 +516,7 @@ pub struct Row {
     pub run_id: String,
     pub record: String,
     /// The re-score file under docs/audits/ the values come from, when they are not the record's own.
-    pub source: Option<String>,
+    pub source: Option<Rescored>,
     /// Every non-smoke run record of that directory (and tag) that measured this quantity: the measured value's
     /// pointer resolves in it (and, with `condition`, its summary has that key). Oldest first; `run_id` is among them.
     /// The "Runs" of the README table and the "runs" of results/README.md count the same thing.
@@ -525,6 +526,14 @@ pub struct Row {
     pub no_output: Vec<NoOutput>,
     /// Participants above their own permutation null (p < 0.05), of how many: `above_null` in pipeline/figure.toml.
     pub above_null: Option<(u64, u64)>,
+}
+
+/// A file under docs/audits/ and the run whose saved outputs it scores. That run is not the row's `run_id` when the
+/// record the row reads scores the run again itself (`rescored_from`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rescored {
+    pub file: String,
+    pub run: String,
 }
 
 /// A control that produced nothing to score (a null value where the sample count is 0) in `silent` of the `of`
@@ -570,6 +579,14 @@ fn control_entries(r: &Row, glue: &str) -> Vec<String> {
 }
 
 impl Row {
+    /// Where the values are: "record 20261201T000000Z-m", or "re-score of" it when a file under docs/audits/ holds them.
+    fn record_text(&self) -> String {
+        match &self.source {
+            Some(x) => format!("re-score of {}", x.run),
+            None => format!("record {}", self.run_id),
+        }
+    }
+
     /// "1 of 10 participants above the permutation null (p < 0.05, each)", when the row counts them.
     pub fn above_null_text(&self) -> Option<String> {
         self.above_null.map(|(k, n)| {
@@ -753,7 +770,8 @@ struct Records {
 
 impl Records {
     /// The run ids of the records in results/<dir>/ (with `tag`, as `get`) that measured `p`: it resolves to a number
-    /// in them, and, with `condition`, their summary has that key. Oldest first.
+    /// in them, and, with `condition`, their summary has that key. A run scored again (`rescored_from`) is listed once,
+    /// by its newest record. Oldest first.
     fn measured_in(
         &mut self,
         dir: &str,
@@ -775,12 +793,20 @@ impl Records {
             }
             self.every.insert(key.clone(), all);
         }
-        Ok(self.every[&key]
+        let mut listed = BTreeSet::new();
+        let mut ids: Vec<String> = self.every[&key]
             .iter()
+            .rev()
             .filter(|(_, v)| condition.is_none_or(|c| v.pointer("/summary").and_then(|s| s.get(c)).is_some()))
             .filter(|(id, v)| resolve(v, p, id).is_ok())
+            .filter(|(id, v)| {
+                let source = v.get("rescored_from").and_then(serde_json::Value::as_str).unwrap_or(id);
+                listed.insert(source.to_string())
+            })
             .map(|(id, _)| id.clone())
-            .collect())
+            .collect();
+        ids.reverse();
+        Ok(ids)
     }
 
     /// The latest non-smoke record in results/<dir>/ (with `tag`: whose file name ends in `-<tag>.json`; with
@@ -976,9 +1002,11 @@ fn panel(
             Some(rsc) => {
                 let (file, sv) = cache.rescore(rsc).with_context(what)?;
                 let named = sv.pointer(&rsc.run).and_then(serde_json::Value::as_str);
-                if named != Some(run.as_str()) {
+                // The record the row reads can itself score a run again (`rescored_from`): the outputs are that run's.
+                let scored = v.get("rescored_from").and_then(serde_json::Value::as_str).unwrap_or(&run);
+                if named != Some(scored) {
                     bail!(
-                        "{}: {file} re-scored run {:?}, but the row reads run {run}",
+                        "{}: {file} re-scored run {:?}, but the row reads run {scored}",
                         what(),
                         named.unwrap_or("none")
                     );
@@ -989,7 +1017,7 @@ fn panel(
                         what()
                     );
                 }
-                (sv, Some(file))
+                (sv, Some(Rescored { file, run: scored.to_string() }))
             }
             None => (v.clone(), None),
         };
@@ -1521,7 +1549,7 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
     let strong = strongest(r);
     let silent: Vec<String> = r.no_output.iter().filter(|o| o.is_total()).map(NoOutput::text).collect();
     let tip = format!(
-        "{} · {} · {} · {} ({}) · held out: {} · measured {} · {}{}{} · record {}",
+        "{} · {} · {} · {} ({}) · held out: {} · measured {} · {}{}{} · {}",
         p.name,
         r.task_text(),
         r.label,
@@ -1537,7 +1565,7 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
         },
         silent.iter().map(|t| format!(" · {t}")).collect::<String>(),
         r.above_null_text().map(|t| format!(" · {t}")).unwrap_or_default(),
-        r.run_id
+        r.record_text()
     );
     let _ = writeln!(s, r#"<g class="row" data-experiment="{}">"#, esc(&p.experiment));
     let _ = writeln!(s, "<title>{}</title>", esc(&tip));
@@ -1986,7 +2014,7 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
     let px = |v: f64| PLOT_X0 + PLOT_W * (v - left) / (right - left);
     let controls = controls_text(r);
     let tip = format!(
-        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · record {}",
+        "{} · {} · {} ({}) · held out: {} · measured {} · {}{} · {}",
         r.task_text(),
         r.label,
         r.metric,
@@ -1995,7 +2023,7 @@ fn row(s: &mut String, r: &Row, y: f64) -> f64 {
         measured_text(r),
         if controls.is_empty() { "no control in the record" } else { controls.as_str() },
         r.above_null_text().map(|t| format!(" · {t}")).unwrap_or_default(),
-        r.run_id
+        r.record_text()
     );
     let _ = writeln!(s, r#"<g class="row">"#);
     let _ = writeln!(s, "<title>{}</title>", esc(&tip));
@@ -2856,6 +2884,37 @@ measured = "/summary/train13/acc"
         assert!(format!("{e:#}").contains("no record in results/fam/m has `train50` in its summary"), "{e:#}");
     }
 
+    /// The pages count a run once when a later record scores it again, and a re-score that lacks a quantity leaves the
+    /// run's own record as the one that measured it.
+    #[test]
+    fn a_run_scored_again_counts_once() {
+        let f = fixture("", &[]);
+        let repo = &f.paths.repo;
+        write(repo, "fam/m", "20261201T000000Z-a.json", r#"{"summary": {"x": {"acc": 0.4}}}"#);
+        write(repo, "fam/m", "20261202T000000Z-b.json", r#"{"summary": {"x": {"acc": 0.5}, "y": {"acc": 0.7}}}"#);
+        write(
+            repo,
+            "fam/m",
+            "20261203T000000Z-c.json",
+            r#"{"rescored_from": "20261202T000000Z-b", "summary": {"x": {"acc": 0.6}}}"#,
+        );
+        let row = |label: &str, c: &str| {
+            format!(
+                "[[panel.row]]\nlabel = \"{label}\"\nmetric = \"acc\"\ndirection = \"higher\"\n\
+                 measured = \"/summary/{c}/acc\"\ncondition = \"{c}\"\n"
+            )
+        };
+        let head = "[[panel]]\nexperiment = \"E1.1\"\ntask = \"word_classification\"\nrecord = \"fam/m\"\n\
+                    held_out = \"segment\"\n";
+        let spec = format!("{head}{}{}", row("x", "x"), row("y", "y"));
+        std::fs::write(repo.join(SPEC), spec).unwrap();
+        let fig = Figure::load(repo, &phases(), &[], &BTreeMap::new(), &Report::default()).unwrap().unwrap();
+        let rows = &fig.families[0].panels[0].rows;
+        assert_eq!((rows[0].measured, rows[1].measured), (0.6, 0.7));
+        assert_eq!(rows[0].runs, ["20261201T000000Z-a", "20261203T000000Z-c"], "the re-score stands for run b");
+        assert_eq!(rows[1].runs, ["20261202T000000Z-b"], "the re-score has no `y`");
+    }
+
     #[test]
     fn a_value_the_record_does_not_have_is_an_error_not_a_guess() {
         let f = fixture("", &[]);
@@ -3104,10 +3163,11 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         rescore("20261201T000000Z-m");
         let fig = load(spec(ok, "")).unwrap().unwrap();
         let rows = &fig.families[0].panels[0].rows;
-        assert_eq!((rows[0].measured, rows[0].source.as_deref()), (0.2424, None));
+        assert_eq!((rows[0].measured, rows[0].source.as_ref()), (0.2424, None));
         let r = &rows[1];
         assert_eq!((r.measured, r.spread, r.controls.clone()), (0.248, Some(0.012), vec![(Kind::Shuffled, 0.2466)]));
-        assert_eq!((r.run_id.as_str(), r.source.as_deref()), ("20261201T000000Z-m", Some(ok)));
+        let by = Rescored { file: ok.into(), run: "20261201T000000Z-m".into() };
+        assert_eq!((r.run_id.as_str(), r.source.as_ref()), ("20261201T000000Z-m", Some(&by)));
         assert_eq!(r.runs, ["20261201T000000Z-m"]);
         assert_eq!(r.held_out, "sentence, 844 of 1,068 rows");
         // A re-score of another run is refused, and so are files outside docs/audits/ and controls from a record.
@@ -3121,6 +3181,33 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         }
         let e = format!("{:#}", load(spec(ok, r#", record = "fam/m""#)).map(|_| ()).unwrap_err());
         assert!(e.contains("a re-scored row's controls come from its re-score file"), "{e}");
+        // A newer record that scores the same run again (`rescored_from`) keeps the row; one of another run does not.
+        let again = |from: &str| {
+            let r = format!(r#"{{"rescored_from": "{from}", "summary": {{"tf": 0.2424, "shuf": 0.2413}}}}"#);
+            write(repo, "fam/m", "20261203T000000Z-m2.json", &r);
+        };
+        again("20261201T000000Z-m");
+        let fig = load(spec(ok, "")).unwrap().unwrap();
+        let r = &fig.families[0].panels[0].rows[1];
+        assert_eq!((r.measured, r.run_id.as_str()), (0.248, "20261203T000000Z-m2"));
+        // The file scored the first run's outputs, not the newer record.
+        assert_eq!(r.source.as_ref(), Some(&by));
+        assert_eq!(r.record_text(), "re-score of 20261201T000000Z-m");
+        let mut table = String::new();
+        super::super::dashboard::controls_table(&mut table, &fig.families[0].panels[0].rows);
+        assert!(table.contains("Re-scored from run 20261201T000000Z-m's saved outputs"), "{table}");
+        let page = readme::block(Some(&fig), &readme::Page::default(), None);
+        assert!(page.contains("[20261201T000000Z-m](results/fam/m/20261201T000000Z-m.json)"), "{page}");
+        assert_eq!(fig.families[0].panels[0].runs(), 1);
+        again("20261202T000000Z-other");
+        let e = format!("{:#}", load(spec(ok, "")).map(|_| ()).unwrap_err());
+        assert!(
+            e.contains(r#"re-scored run "20261201T000000Z-m", but the row reads run 20261202T000000Z-other"#),
+            "{e}"
+        );
+        // A re-score of an older run, written later, does not replace the newer run.
+        again("20261130T000000Z-old");
+        assert_eq!(load(spec(ok, "")).unwrap().unwrap().families[0].panels[0].rows[0].run_id, "20261201T000000Z-m");
     }
 
     /// The checkout's figure as issue Synaptext#27 asks: every row has a task, teacher-forced rows are controlled decoding and

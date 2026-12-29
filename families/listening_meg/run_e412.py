@@ -100,7 +100,7 @@ def scores(pred: np.ndarray, labels: np.ndarray, emb: np.ndarray, rng, n_perm: i
         null = np.array([rx.balanced_topk(p, q, emb, RETRIEVAL, k) for q in perms])
         out[f"top{k}"] = {"balanced": obs, "chance": CHANCE[k],
                           "null": {"n": n_perm, "mean": float(null.mean()), "sd": float(null.std()),
-                                   "p": float((1 + np.sum(null >= obs)) / (1 + n_perm))}}
+                                   "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + n_perm))}}  # a tie counts
     return out
 
 

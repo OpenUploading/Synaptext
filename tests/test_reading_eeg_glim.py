@@ -162,6 +162,8 @@ def test_targets_rows_of_e21_match_the_experiment():
     assert conds == {"eeg", "noise"}
     keys = set(R.GLIM_KEYS) | {"bleu1_orig", "nway24"}
     assert {r["metric_key"] for r in rows} <= keys
+    # Table 1's retrieval is test_step's per-batch value, not the mean over subject-level groups
+    assert {r["metric_key"] for r in rows if "-ret-" in r["target_id"]} == {"retrieval_acc1_batch", "retrieval_acc5_batch"}
     for r in rows:   # BLEU and ROUGE within 1 point, accuracies with the experiment's 2
         text = r["metric_key"].startswith(("bleu", "rouge"))
         assert (r["tolerance_points"] == "1.0") == text, r["target_id"]

@@ -79,7 +79,7 @@ STUDIES = {
         "dataset": "Gwilliams et al. 2022 MEG-MASC (OSF ag3kj, h2tzn, u5327), $SYNAPTEXT_DATA/gwilliams2022",
         "split": "segment: 20% of story blocks; same 27 participants in train, valid and test",
         "n_participants": 27, "paper_candidates": 1363,
-        "one_sided_top1": 0.383,   # docs/experiments.md's own E4.4 criterion is one-sided: mean top-1 >= 38.3%
+        "one_sided_top1": 0.383,   # SPEC.md section 5, criterion A-G: mean top-1 within 3 points of 41.3% (>= 38.3%)
     },
     "brennan2019": {
         "experiment": "E4.6", "method": "brainmagick_brennan", "cache": "bm_cache_brennan",

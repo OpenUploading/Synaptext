@@ -10,8 +10,12 @@ training split, of this task or of any other task in the run's task set.
 Sentence of a slot: make_disjoint_split.canonical, the content most subjects have at that index. Matching uses
 make_disjoint_split's normalisation, the split_audit.loose key (accents, case, punctuation and spacing ignored):
   in_any_train            the test sentence's loose key equals the loose key of a training sentence ("exact text");
-  in_any_train_fuzzy_0.9  or a training key within difflib ratio 0.9 (make_disjoint_split's other grouping rule;
-                          a superset of the exact count).
+  in_any_train_fuzzy_0.9  or a training key at split_audit.ratio >= 0.9 (difflib without autojunk, the larger of the
+                          two orders; a superset of the exact count).
+The committed records of E2.2 (20261204T131905Z-e22) and E2.3 (20261208T224706Z-e23) hold in_any_train_fuzzy_0.9 = 8
+and 4. They were counted before 2026-12-28 with difflib's default autojunk and in one order, which can miss a pair
+when the training key has 200 or more characters, so 8 and 4 are lower bounds. The exact counts (7 and 4) do not use
+difflib. A resumed run reads its saved cross_task_overlap.json back: remove that file to count again.
 The unit is the unique test sentence of a task (loose key). test_slots also counts repeats inside the test split.
 Slots no subject has (None) are skipped.
 
@@ -38,7 +42,8 @@ from split_audit import best_fuzzy, loose, wang_dividers  # noqa: E402
 TASK_DIRS = {"task1": "task1-SR", "task2": "task2-NR", "task3": "task3-TSR", "taskNRv2": "task2-NR-2.0"}
 FUZZY = 0.9
 NORMALISATION = ("make_disjoint_split.canonical sentence per slot; split_audit.loose keys (exact); difflib ratio "
-                 f">= {FUZZY} between loose keys (fuzzy); unit: unique test sentence per task")
+                 f">= {FUZZY} between loose keys, without autojunk, the larger of the two orders (fuzzy); "
+                 "unit: unique test sentence per task")
 
 
 def tasks_of(task_name: str) -> list[str]:

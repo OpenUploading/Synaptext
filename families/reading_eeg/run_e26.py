@@ -13,8 +13,9 @@ the step count in the released checkpoint's name (epoch=199-step=49600). The rec
 took with the released one; it does not assume they match.
 
 Targets (pipeline/published/targets.csv glim-e26-*): GLIM arXiv 2505.17099 v1 Table 1, rows "Ours" and "Ours (N_in)", the
-published values E2.1 compares with its run of the released checkpoint. Criteria (docs/experiments.md E2.6, same as E2.1): BLEU and ROUGE
-within 1.0 point, accuracies within 2. The record also carries E2.1's measured values beside this run's.
+published values E2.1 compares with its run of the released checkpoint. Criteria, as E2.1: BLEU and ROUGE within 1.0
+point (targets.csv), accuracies within 2 (pipeline/experiments.toml). The record also carries E2.1's measured values
+beside this run's.
 
 Split and held-out unit: GLIM STEP4 (glim_prep.py), sentence within (dataset, task) group, 17,908 / 2,200 / 2,227
 pairs, 30 participants in every split; the test loader keeps 2,208 (whole batches of 24).
@@ -168,7 +169,7 @@ def released_e21() -> dict | None:
     recs = sorted(d.glob("*.json")) if d.is_dir() else []
     if not recs:
         return None
-    r = json.loads(recs[-1].read_text())
+    r = max((json.loads(p.read_text()) for p in recs), key=lambda x: (x.get("rescored_from") or x["run_id"], x["run_id"]))
     keep = R.GLIM_KEYS + ("bleu1_orig", "nway24", "n_samples")
     return {"run_id": r.get("run_id"), **{v: {k: r["summary"].get(v, {}).get(k) for k in keep}
                                           for v in VARIANTS if v in r.get("summary", {})}}
@@ -232,7 +233,8 @@ def main():
         "training_last_logged": json.loads(last_val.read_text()) if last_val.exists() else None,
         "split_units": {"all": ("sentence (text uid) within each (dataset, task) group: GLIM STEP4, 8:1:1 of unique "
                                 "texts, numpy seed 42, recurring texts in train; participants shared across splits")},
-        "metric": ("as E2.1: glim: GLIM's own test metrics (cal_and_log), as its Table 1; bleu*_orig: GLIM's per-"
+        "metric": ("as E2.1: glim: GLIM's own test metrics (cal_and_log), as its Table 1, whose retrieval is read as "
+                   "test_step's per-batch value (retrieval_acc1_batch, retrieval_acc5_batch); bleu*_orig: GLIM's per-"
                    "sample BLEU1@RAW / BLEU2@RAW against the raw sentence, averaged; nwayN: SemKey Eq. 3 generated-"
                    "text identification, exact expectation over distractors from the other unique test sentences. "
                    "All fractions."),

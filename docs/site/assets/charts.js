@@ -183,8 +183,8 @@ const CHARTS = {
   },
   // GLIM: one small panel per metric, each on its own scale; chance marked where the metric has one we can state.
   'e21-glim': (fig, c) => {
-    const M = [['bleu1_mtv', 'BLEU-1 (MTV)'], ['bleu2_mtv', 'BLEU-2 (MTV)'], ['rouge1_raw', 'ROUGE-1'], ['retrieval_acc1', 'Retrieval, top-1 of 24', 1 / 24],
-      ['retrieval_acc5', 'Retrieval, top-5 of 24', 5 / 24], ['sentiment_acc1', 'Sentiment accuracy'], ['relation_acc1', 'Relation accuracy'], ['corpus_acc', 'Corpus accuracy']];
+    const M = [['bleu1_mtv', 'BLEU-1 (MTV)'], ['bleu2_mtv', 'BLEU-2 (MTV)'], ['rouge1_raw', 'ROUGE-1'], ['retrieval_acc1_batch', 'Retrieval, top-1 of 24', 1 / 24],
+      ['retrieval_acc5_batch', 'Retrieval, top-5 of 24', 5 / 24], ['sentiment_acc1', 'Sentiment accuracy'], ['relation_acc1', 'Relation accuracy'], ['corpus_acc', 'Corpus accuracy']];
     const panels = d3.select(fig).append('div').attr('class', 'panels');
     const capt = [];
     for (const [k, title, chance] of M) {

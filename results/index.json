@@ -8630,7 +8630,7 @@
         "env as E2.2",
         "zero and shuffled input added",
         "Matlab files from the HF mirror where they equal OSF's",
-        "training rows SR 3,609 / NR 2,645 / NRv2 4,456 (paper Table 2: 3,391 / 2,406 / 4,456)"
+        "training rows SR 3,609 + NR 2,645 + NRv2 4,456 = 10,710, the total in the paper's Table 3 for this row (its Table 2: 3,391 / 2,406 / 4,456, sum 10,253)"
       ],
       "source": "Wang & Ji, Open Vocabulary EEG-To-Text Decoding and Zero-shot Sentiment Classification, AAAI 2022 (arXiv 2112.02690 v1 and v3), Table 3, row SR v1.0 + NR v1.0 + NR v2.0 (10710 training samples)",
       "state": "within_tolerance",
@@ -8698,7 +8698,7 @@
         "env as E2.2",
         "zero and shuffled input added",
         "Matlab files from the HF mirror where they equal OSF's",
-        "training rows SR 3,609 / NR 2,645 / NRv2 4,456 (paper Table 2: 3,391 / 2,406 / 4,456)"
+        "training rows SR 3,609 + NR 2,645 + NRv2 4,456 = 10,710, the total in the paper's Table 3 for this row (its Table 2: 3,391 / 2,406 / 4,456, sum 10,253)"
       ],
       "source": "Wang & Ji, Open Vocabulary EEG-To-Text Decoding and Zero-shot Sentiment Classification, AAAI 2022 (arXiv 2112.02690 v1 and v3), Table 3, row SR v1.0 + NR v1.0 + NR v2.0 (10710 training samples)",
       "state": "within_tolerance",
@@ -8711,7 +8711,7 @@
       }
     },
     {
-      "commit": "9abd4ca",
+      "commit": "79ce48b2",
       "computed_from": "51.22 − 17.41",
       "condition": "wang_drop_tf",
       "criterion": {
@@ -8741,24 +8741,24 @@
       "experiment": "E2.5",
       "experiment_name": "Wang & Ji BART · revised ZuCo split",
       "family": "reading_eeg",
-      "gap": -33.35,
+      "gap": -33.45,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.0046,
+      "measured": 0.0036,
       "method": "disjoint_split_e25",
-      "metric": "bleu1",
+      "metric": "bleu1_nltk_bpe",
       "n": "12 participants",
       "n_runs": 1,
       "published": 0.3381,
-      "run_id": "20261208T224706Z-e25",
+      "run_id": "20261229T005432Z-e25-rescored",
       "runs": [
         {
-          "commit": "9abd4ca",
+          "commit": "79ce48b2",
           "date": "2026-12-08T22:47:06Z",
-          "gap": -33.35,
-          "measured": 0.0046,
-          "run_id": "20261208T224706Z-e25"
+          "gap": -33.45,
+          "measured": 0.0036,
+          "run_id": "20261229T005432Z-e25-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -8768,7 +8768,9 @@
         "Yin et al.'s split (a) holds out subjects, with a text-stimuli leakage ratio of 22.50%",
         "the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split",
         "on Yin et al.'s split (f), EEG2Text scores 24.49 on the original test set and 23.71 on the additional one",
-        "the models are Wang & Ji BART (E2.2 recipe) and Jo et al.'s T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
+        "the Wang & Ji BART arm is the model Yin et al. call EEG2Text; the T5 arm (Jo et al.) is another model and has no published counterpart",
+        "Yin et al.'s 51.22 was trained for 50 epochs at learning rate 1e-4 (Table 8, row 50+1e-4+(a); 63.32 at 80 epochs); E2.2 and E2.5's BART arm train for 30 epochs at 5e-7",
+        "Yin et al. name no BLEU scorer; the comparison uses NLTK corpus BLEU on BART subword tokens (`bleu1_nltk_bpe`), inferred from dates: 51.22 is in arXiv v1 (2023-12-18), and until 81470f7 (2024-03-25) the EEG-To-Text code scored BLEU only this way; 17.41 first appears in v4 (2025-08-25) and its scorer is not known",
         "T5 with gradient checkpointing",
         "seeds, env and data as E2.2 and E2.4"
       ],
@@ -9261,6 +9263,8 @@
       "seed_sd_points": 0.979486,
       "setup_differences": [
         "split: the MAD story split, not the paper's random 8:1:1 split of sentence-recording pairs",
+        "unit: 5,632 gold-bounded MEG-MASC sequences at test; the MAD paper, the source of the published value, describes 4 s windows with a 1 s stride and 31,115 test segments",
+        "text: upstream's BLEU-1 is scored on text with case and punctuation (NeuSpeech's evaluation.py without --post_processing, as its README runs it); MAD's evaluation.py first keeps only letters and spaces and lower-cases the text; the source does not state which script or which BLEU code gave the published value",
         "early stopping on the validation loss with patience 5, as the paper's section 4 says; the published code has none (patch neuspeech1_01, off by default); the checkpoint evaluated is the saved checkpoint with the lowest validation loss",
         "save_total_limit 7 instead of the 5 that upstream's finetune.py fixes (patch neuspeech1_01 adds the flag, default 5); upstream saves a checkpoint only after a new lowest validation loss, so either limit keeps the step with the lowest validation loss whenever that step was saved",
         "8 DataLoader workers per seed (upstream README: 16), sized so the nine seeds of E4.13-E4.15 fit one node's 96 cores",
@@ -9512,7 +9516,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9550,21 +9554,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.2604,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.42,
           "measured": 0.2646,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "Liu, Shen & Liu, Learning Interpretable Representations Leads to Semantically Faithful EEG-to-Text Generation (GLIM), arXiv 2505.17099 v1, Table 1, row Ours (checked in the LaTeX source, tab:main)",
@@ -9578,7 +9582,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9616,21 +9620,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1056,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.12,
           "measured": 0.1068,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -9644,7 +9648,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9682,21 +9686,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1227,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.13,
           "measured": 0.124,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -9710,7 +9714,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9738,31 +9742,31 @@
       "experiment": "E2.1",
       "experiment_name": "GLIM · released checkpoint",
       "family": "reading_eeg",
-      "gap": -1.02,
+      "gap": -0.18,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.0713,
+      "measured": 0.0797,
       "method": "glim_e21",
-      "metric": "retrieval_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc1_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.0815,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
-          "gap": -1.02,
-          "measured": 0.0713,
-          "run_id": "20261210T002926Z-e21"
+          "gap": -0.18,
+          "measured": 0.0797,
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -9776,7 +9780,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9804,31 +9808,31 @@
       "experiment": "E2.1",
       "experiment_name": "GLIM · released checkpoint",
       "family": "reading_eeg",
-      "gap": 1.13,
+      "gap": 0.18,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.3623,
+      "measured": 0.3528,
       "method": "glim_e21",
-      "metric": "retrieval_acc5",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc5_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.351,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
-          "gap": 1.13,
-          "measured": 0.3623,
-          "run_id": "20261210T002926Z-e21"
+          "gap": 0.18,
+          "measured": 0.3528,
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -9842,7 +9846,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9877,24 +9881,24 @@
       "measured": 0.4269,
       "method": "glim_e21",
       "metric": "sentiment_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants",
       "n_runs": 1,
       "published": 0.4269,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.0,
           "measured": 0.4269,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -9908,7 +9912,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -9943,24 +9947,24 @@
       "measured": 0.3173,
       "method": "glim_e21",
       "metric": "relation_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "980 test pairs with a relation label (TSR) of 2208 tested, 30 participants",
       "n_runs": 1,
       "published": 0.3245,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.72,
           "measured": 0.3173,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -9974,7 +9978,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10012,21 +10016,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.9348,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.04,
           "measured": 0.9352,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours",
@@ -10040,7 +10044,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10078,21 +10082,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1824,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.22,
           "measured": 0.1802,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10106,7 +10110,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10144,21 +10148,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.0451,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.12,
           "measured": 0.0439,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10172,7 +10176,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10210,21 +10214,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1111,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.13,
           "measured": 0.1098,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10238,7 +10242,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10266,31 +10270,31 @@
       "experiment": "E2.1",
       "experiment_name": "GLIM · released checkpoint",
       "family": "reading_eeg",
-      "gap": 0.0,
+      "gap": -0.05,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.0367,
+      "measured": 0.0362,
       "method": "glim_e21",
-      "metric": "retrieval_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc1_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.0367,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
-          "gap": 0.0,
-          "measured": 0.0367,
-          "run_id": "20261210T002926Z-e21"
+          "gap": -0.05,
+          "measured": 0.0362,
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10304,7 +10308,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10332,31 +10336,31 @@
       "experiment": "E2.1",
       "experiment_name": "GLIM · released checkpoint",
       "family": "reading_eeg",
-      "gap": 0.2,
+      "gap": -0.27,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.209,
+      "measured": 0.2043,
       "method": "glim_e21",
-      "metric": "retrieval_acc5",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc5_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.207,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
-          "gap": 0.2,
-          "measured": 0.209,
-          "run_id": "20261210T002926Z-e21"
+          "gap": -0.27,
+          "measured": 0.2043,
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10370,7 +10374,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10405,24 +10409,24 @@
       "measured": 0.3525,
       "method": "glim_e21",
       "metric": "sentiment_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants",
       "n_runs": 1,
       "published": 0.3573,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.48,
           "measured": 0.3525,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10436,7 +10440,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10471,24 +10475,24 @@
       "measured": 0.151,
       "method": "glim_e21",
       "metric": "relation_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "980 test pairs with a relation label (TSR) of 2208 tested, 30 participants",
       "n_runs": 1,
       "published": 0.1449,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.61,
           "measured": 0.151,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10502,7 +10506,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -10540,21 +10544,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.6273,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.14,
           "measured": 0.6259,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "GLIM, arXiv 2505.17099 v1, Table 1, row Ours (N_in)",
@@ -10568,7 +10572,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10606,21 +10610,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.0784,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": 0.03,
           "measured": 0.0787,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "Wang et al., Escaping the BLEU Trap (SemKey), arXiv 2603.03312v3, Table 2, row GLIM, column Standard (w/o MTV) B-1; Appendix G Table j",
@@ -10634,7 +10638,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10672,21 +10676,21 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1074,
-      "run_id": "20261210T002926Z-e21",
+      "run_id": "20261229T004749Z-e21-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T00:29:26Z",
           "gap": -0.61,
           "measured": 0.1013,
-          "run_id": "20261210T002926Z-e21"
+          "run_id": "20261229T004749Z-e21-rescored"
         }
       ],
       "seed_sd_points": null,
       "setup_differences": [
         "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
         "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-        "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+        "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
         "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added"
       ],
       "source": "Wang et al., SemKey, arXiv 2603.03312v3, Table 1, row GLIM, column 24-Way (Section 3.3, Eq. 3; Appendix A Table a gives 10.7 ± 1.88 over 7 seeds)",
@@ -10700,7 +10704,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10745,14 +10749,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.2604,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -5.5,
           "measured": 0.2054,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -10775,7 +10779,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10820,14 +10824,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1056,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -4.57,
           "measured": 0.0599,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -10850,7 +10854,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10895,14 +10899,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1227,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -1.39,
           "measured": 0.1088,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -10925,7 +10929,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -10960,24 +10964,24 @@
       "experiment": "E2.6",
       "experiment_name": "GLIM · trained from scratch",
       "family": "reading_eeg",
-      "gap": -0.95,
+      "gap": -0.72,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.072,
+      "measured": 0.0743,
       "method": "glim_e26",
-      "metric": "retrieval_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc1_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.0815,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
-          "gap": -0.95,
-          "measured": 0.072,
-          "run_id": "20261210T044841Z-e26"
+          "gap": -0.72,
+          "measured": 0.0743,
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11000,7 +11004,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11035,24 +11039,24 @@
       "experiment": "E2.6",
       "experiment_name": "GLIM · trained from scratch",
       "family": "reading_eeg",
-      "gap": -4.1,
+      "gap": -2.67,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.31,
+      "measured": 0.3243,
       "method": "glim_e26",
-      "metric": "retrieval_acc5",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc5_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.351,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
-          "gap": -4.1,
-          "measured": 0.31,
-          "run_id": "20261210T044841Z-e26"
+          "gap": -2.67,
+          "measured": 0.3243,
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11075,7 +11079,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11117,17 +11121,17 @@
       "measured": 0.3885,
       "method": "glim_e26",
       "metric": "sentiment_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants",
       "n_runs": 1,
       "published": 0.4269,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -3.84,
           "measured": 0.3885,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11150,7 +11154,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11192,17 +11196,17 @@
       "measured": 0.2612,
       "method": "glim_e26",
       "metric": "relation_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "980 test pairs with a relation label (TSR) of 2208 tested, 30 participants",
       "n_runs": 1,
       "published": 0.3245,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -6.33,
           "measured": 0.2612,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11225,7 +11229,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "eeg",
       "criterion": {
@@ -11270,14 +11274,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.9348,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -41.08,
           "measured": 0.524,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11300,7 +11304,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11345,14 +11349,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1824,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -4.62,
           "measured": 0.1362,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11375,7 +11379,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11420,14 +11424,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.0451,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": -2.16,
           "measured": 0.0235,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11450,7 +11454,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11495,14 +11499,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.1111,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": 1.43,
           "measured": 0.1254,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11525,7 +11529,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11560,24 +11564,24 @@
       "experiment": "E2.6",
       "experiment_name": "GLIM · trained from scratch",
       "family": "reading_eeg",
-      "gap": 0.57,
+      "gap": 0.86,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.0424,
+      "measured": 0.0453,
       "method": "glim_e26",
-      "metric": "retrieval_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc1_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.0367,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
-          "gap": 0.57,
-          "measured": 0.0424,
-          "run_id": "20261210T044841Z-e26"
+          "gap": 0.86,
+          "measured": 0.0453,
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11600,7 +11604,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11635,24 +11639,24 @@
       "experiment": "E2.6",
       "experiment_name": "GLIM · trained from scratch",
       "family": "reading_eeg",
-      "gap": 0.77,
+      "gap": 0.31,
       "gap_unit": "points",
       "held_out_unit": "sentence",
       "kind": "published",
-      "measured": 0.2147,
+      "measured": 0.2101,
       "method": "glim_e26",
-      "metric": "retrieval_acc5",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "metric": "retrieval_acc5_batch",
+      "n": "2208 tested of 2227 test pairs in 92 batches of 24, 30 participants",
       "n_runs": 1,
       "published": 0.207,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
-          "gap": 0.77,
-          "measured": 0.2147,
-          "run_id": "20261210T044841Z-e26"
+          "gap": 0.31,
+          "measured": 0.2101,
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11675,7 +11679,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11717,17 +11721,17 @@
       "measured": 0.4245,
       "method": "glim_e26",
       "metric": "sentiment_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants",
       "n_runs": 1,
       "published": 0.3573,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": 6.72,
           "measured": 0.4245,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11750,7 +11754,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11792,17 +11796,17 @@
       "measured": 0.199,
       "method": "glim_e26",
       "metric": "relation_acc1",
-      "n": "2208 tested of 2227 test pairs, 30 participants",
+      "n": "980 test pairs with a relation label (TSR) of 2208 tested, 30 participants",
       "n_runs": 1,
       "published": 0.1449,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": 5.41,
           "measured": 0.199,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11825,7 +11829,7 @@
       }
     },
     {
-      "commit": "a0f7d275",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "noise",
       "criterion": {
@@ -11870,14 +11874,14 @@
       "n": "2208 tested of 2227 test pairs, 30 participants",
       "n_runs": 1,
       "published": 0.6273,
-      "run_id": "20261210T044841Z-e26",
+      "run_id": "20261229T004749Z-e26-rescored",
       "runs": [
         {
-          "commit": "a0f7d275",
+          "commit": "79ce48b2",
           "date": "2026-12-10T04:48:41Z",
           "gap": 6.56,
           "measured": 0.6929,
-          "run_id": "20261210T044841Z-e26"
+          "run_id": "20261229T004749Z-e26-rescored"
         }
       ],
       "seed_sd_points": null,
@@ -11940,7 +11944,7 @@
       }
     },
     {
-      "commit": "aeaba0ba",
+      "commit": "79ce48b2",
       "computed_from": null,
       "condition": "online",
       "criterion": {
@@ -11977,14 +11981,14 @@
       "n": "1 participant, 3 closed-loop sessions",
       "n_runs": 1,
       "published": 0.67,
-      "run_id": "20261214T112304Z-e102",
+      "run_id": "20261229T004347Z-e102-rescored",
       "runs": [
         {
-          "commit": "aeaba0ba",
+          "commit": "79ce48b2",
           "date": "2026-12-14T11:23:04Z",
           "gap": -6.89,
           "measured": 0.6011,
-          "run_id": "20261214T112304Z-e102"
+          "run_id": "20261229T004347Z-e102-rescored"
         }
       ],
       "seed_sd_points": 0.97,

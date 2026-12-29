@@ -21,6 +21,10 @@ Controls, all per seed and session:
   - noise input: the session's recording with every channel replaced by Gaussian noise of that channel's mean and SD,
     replayed through the same decoder;
   - time-shifted input: the recording rolled by half its length against its audio, replayed.
+Every value of a seed is the mean over all its samples (or pairs of samples) of the three sessions, not over the sessions.
+`--rescore RECORD` pools the controls of a finished run again from the values per session in its record, and writes a new
+record (`rescored_from`); nothing is trained or replayed.
+
 The decoder's input is checked on every replay: its raw log must be the streamed recording, sample for sample, to its
 end (angrick_replay.align); a replay that drops a package is run again alone, once, and the run stops if it drops
 one again.
@@ -32,6 +36,7 @@ Record: results/intracranial/angrick_delayed_synthesis/<run_id>.json.
 from __future__ import annotations
 
 import argparse
+import collections
 import concurrent.futures as cf
 import json
 import os
@@ -188,6 +193,61 @@ def mean(x) -> float | None:
     return None if x.size == 0 else round(float(x.mean()), 6)
 
 
+def finite(x) -> int:
+    return int(np.isfinite(np.asarray(x, dtype=float)).sum())
+
+
+def pooled(means: list, counts: list) -> float | None:
+    """The mean over samples from the sessions' means, each weighted by its number of samples; None without a sample."""
+    pairs = [(m, n) for m, n in zip(means, counts, strict=True) if m is not None and n]
+    total = sum(n for _, n in pairs)
+    return round(sum(m * n for m, n in pairs) / total, 6) if total else None
+
+
+WORD_KEYS = ("same_word_other_sample_r", "different_word_r", "class_mean_r")
+
+
+def counts(row: dict) -> dict:
+    """How many values each mean of a session's row is over. Records written before 2026-12-28 do not say, so there
+    the counts follow from the samples and their words, every r being defined."""
+    if "n_r" in row:
+        return row["n_r"]
+    out = {"mel80_r": row["samples"]}
+    if "per_sample" in row:
+        n = collections.Counter(x["word"] for x in row["per_sample"] if x["word"] is not None)
+        out.update(same_word_other_sample_r=sum(k * (k - 1) for k in n.values()),
+                   different_word_r=sum(n.values()) ** 2 - sum(k * k for k in n.values()),
+                   class_mean_r=sum(k for k in n.values() if k > 1))
+    return out
+
+
+def pool_controls(rows: dict, days) -> dict:
+    """A seed's controls and references over all samples of its sessions (`rows`: the record's per_seed/<seed>)."""
+    over = lambda cond, key: pooled([rows[f"{d}-{cond}"][key] for d in days],  # noqa: E731
+                                    [counts(rows[f"{d}-{cond}"])[key] for d in days])
+    out = {k: over("main", k) for k in WORD_KEYS}
+    for cond in ("noise", "shifted"):
+        out[f"{cond}_input"] = {"samples": sum(rows[f"{d}-{cond}"]["samples"] for d in days),
+                                "mel80_r": over(cond, "mel80_r")}
+    return out
+
+
+def rescored(old: dict) -> dict:
+    """The payload of a new record for the run of record `old`, its controls pooled over samples again."""
+    if old.get("rescored_from"):
+        raise SystemExit(f"{old['run_id']} is itself a re-score; name the record of the run, {old['rescored_from']}")
+    new = {k: v for k, v in old.items() if k not in ("family", "method", "run_id", "bench_commit", "written_utc")}
+    days = sorted({k.rsplit("-", 1)[0] for rows in old["per_seed"].values() for k in rows})
+    summary = json.loads(json.dumps(old["summary"]))
+    for s, rows in old["per_seed"].items():
+        summary["by_seed"][s].update(pool_controls(rows, days))
+    new.update(summary=summary, rescored_from=old["run_id"], run_bench_commit=old["bench_commit"],
+               rescore="The noise, time-shifted, same-word, different-word and class-mean values of each seed are means over "
+                       "all samples (or pairs) of the three sessions; the first record has the means of the three "
+                       "sessions' means. Computed from the first record's values per session. Every other value is unchanged.")
+    return new
+
+
 def sd(x) -> float | None:
     x = np.asarray([v for v in x if v is not None and np.isfinite(v)], dtype=float)
     return None if x.size < 2 else round(float(x.std(ddof=1)), 6)
@@ -231,7 +291,12 @@ def main():
     ap.add_argument("--days", default=",".join(ar.ONLINE_DAYS))
     ap.add_argument("--parallel", type=int, default=6, help="replays at once, each in real time")
     ap.add_argument("--tag", default="e102")
+    ap.add_argument("--rescore", type=Path, metavar="RECORD", help="pool a finished run's controls again; no replay")
     a = ap.parse_args()
+    if a.rescore:
+        path = write_record(FAMILY, METHOD, new_run_id(f"{a.tag}-rescored"), rescored(json.loads(a.rescore.read_text())))
+        print(f"record: {path}")
+        return
     seeds = [int(s) for s in a.seeds.split(",")]
     days = a.days.split(",")
     smoke = seeds != [0, 1, 2] or tuple(days) != ar.ONLINE_DAYS
@@ -284,23 +349,24 @@ def main():
                "unscored": sm["unscored"], "samples": len(diag), "trials": sm["trials"],
                "trials_with_a_sample": sm["trials_with_a_sample"], "mel80_r": mean(diag), "sd_over_samples": sd(diag),
                "on_trial_mel80_r": mean([r for r, w in zip(diag, sm["words"]) if w is not None]),
-               "on_trial_samples": sum(w is not None for w in sm["words"])}
+               "on_trial_samples": sum(w is not None for w in sm["words"]), "n_r": {"mel80_r": finite(diag)}}
         if j["cond"] == "main":
             R = r_matrix(sm["orig"], sm["reco"])
             same = [R[i, k] for i in range(len(diag)) for k in range(len(diag))
                     if i != k and sm["words"][i] is not None and sm["words"][i] == sm["words"][k]]
             diff = [R[i, k] for i in range(len(diag)) for k in range(len(diag))
                     if sm["words"][i] is not None and sm["words"][k] is not None and sm["words"][i] != sm["words"][k]]
+            cm = class_mean_r(sm["orig"], sm["words"])
             row.update(per_sample=[{"t": t, "word": w, "r": None if not np.isfinite(r) else round(float(r), 6)}
                                    for t, w, r in zip(sm["times"], sm["words"], diag)],
-                       same_word_other_sample_r=mean(same), different_word_r=mean(diff),
-                       class_mean_r=mean(class_mean_r(sm["orig"], sm["words"])))
+                       same_word_other_sample_r=mean(same), different_word_r=mean(diff), class_mean_r=mean(cm))
+            row["n_r"].update(same_word_other_sample_r=finite(same), different_word_r=finite(diff), class_mean_r=finite(cm))
             j["R"] = R
         per[str(j["seed"])][f"{j['day']}-{j['cond']}"] = row
         print(f"{j['name']}: {row['samples']} samples, r {row['mel80_r']} (SD {row['sd_over_samples']}), "
               f"{row['trials_with_a_sample']}/{row['trials']} trials with a sample", flush=True)
 
-    # 5. per seed, pooled over the sessions; the shuffled-pairing null within each session
+    # 5. per seed, pooled over the samples of the sessions; the shuffled-pairing null within each session
     by_seed = {}
     for s in seeds:
         mains = [j for j in jobs if j["seed"] == s and j["cond"] == "main"]
@@ -311,7 +377,6 @@ def main():
         for p in range(PERMUTATIONS):
             vals = [j["R"][np.arange(len(j["R"])), derangement(len(j["R"]), rng)] for j in mains]
             null[p] = np.nanmean(np.concatenate(vals))
-        over_days = lambda cond, key: mean([v for d in days for v in [per[str(s)][f"{d}-{cond}"][key]]])  # noqa: E731
         by_seed[str(s)] = {
             "mel80_r": round(measured, 6), "sd_over_samples": sd(diag), "samples": int(np.isfinite(diag).sum()),
             "by_day": {d: per[str(s)][f"{d}-main"]["mel80_r"] for d in days},
@@ -320,13 +385,7 @@ def main():
             "shuffled_pairing": {"null_mean": round(float(null.mean()), 6), "null_sd": round(float(null.std()), 6),
                                  "null_max": round(float(null.max()), 6), "n": PERMUTATIONS,
                                  "p": round((1 + int((null >= measured - 1e-12).sum())) / (1 + PERMUTATIONS), 6)},
-            "same_word_other_sample_r": over_days("main", "same_word_other_sample_r"),
-            "different_word_r": over_days("main", "different_word_r"),
-            "class_mean_r": over_days("main", "class_mean_r"),
-            "noise_input": {"samples": sum(per[str(s)][f"{d}-noise"]["samples"] for d in days),
-                            "mel80_r": over_days("noise", "mel80_r")},
-            "shifted_input": {"samples": sum(per[str(s)][f"{d}-shifted"]["samples"] for d in days),
-                              "mel80_r": over_days("shifted", "mel80_r")},
+            **pool_controls(per[str(s)], days),
         }
     seed_r = [by_seed[str(s)]["mel80_r"] for s in seeds]
     summary = {"online": {"mel80_r": float(np.mean(seed_r)), "seed_sd": sd(seed_r),

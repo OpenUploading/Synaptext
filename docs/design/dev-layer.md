@@ -19,6 +19,11 @@ materialize`, `protocol labels`, `protocol controls`, `zoo fetch`, `zoo search`,
 as sketches. For the commands as built, see `synaptext <command> --help`, [AGENTS.md](../../AGENTS.md) and README's
 first run.
 
+The pairing null of the ZuCo protocols is declared but not computed. `zuco1-srnrtsr-disjoint` and the template
+`sentences-generation` declare `controls.null` (`pairing_derangement` within participant, 1,000 draws). `synaptext
+protocol show` prints it as a control. The scorer of `wang_bart` computes no null, and its dev records hold none.
+Sections 2.1, 3.4 and 3.9 describe the null as designed.
+
 The design started from three candidate designs, each reviewed independently twice; the appendix maps every item those
 reviews asked for to its section.
 

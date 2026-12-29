@@ -12,8 +12,12 @@
    each checkpoint is evaluated on EEG, noise, zero and shuffled test input.
 3. The drop from the original split (the latest full E2.2 / E2.4 records) to the new split is compared with Yin
    et al.'s text-leakage drop for EEG2Text (51.22 -> 17.41 BLEU-1, Table 3 split (a)). The criterion is the same
-   sign and at least half the size (16.9 points). E2.5's tolerance_points (16.9) encodes exactly that for the
-   dashboard: the gap is our drop minus 33.81, and a drop can never exceed 33.81 + 16.9 points here.
+   sign and at least half the size (16.9 points): criterion = "relative", relative_fraction = 0.5 in
+   pipeline/experiments.toml.
+   Scorer (2026-12-28): the comparison and the half-of-Yin test use NLTK corpus BLEU on subword tokens (MATCHED).
+   Yin et al. name no scorer. 51.22 is already in their arXiv v1 (2023-12-18), and until commit 81470f7 (2024-03-25)
+   the EEG-To-Text code scored BLEU only this way, so the scorer of 51.22 is inferred from dates. 17.41 first appears
+   in v4 (2025-08-25). The drop in `bleu1` (torchmetrics word BLEU for Wang & Ji BART) stays in the record beside it.
    Yin et al. do not state the decoding mode of Table 3. 51.22 equals the teacher-forced column of their Appendix E
    Table 6 (inferred; the no-TF value is 21.99), and 17.41 has no stated mode. So the half-of-Yin test is applied
    to the teacher-forced drop only. The autoregressive drop is reported next to it and has no published
@@ -21,7 +25,8 @@
    Separately, EEG counts as decoded only if it beats noise, zero and shuffled by more than the seed SD.
 
 Summary cells: <method>_<variant>_<mode> on the new split (e.g. wang_eeg_ar); <method>_drop_<mode> = original
-split minus new split for the EEG cell; <method>_<mode>_eeg_minus_<control> on the new split.
+split minus new split for the EEG cell, in `bleu1` and, for the Wang arm, in `bleu1_nltk_bpe` too;
+<method>_<mode>_eeg_minus_<control> on the new split.
 
 Usage:
   synaptext run E2.5 --gpu <card> -- --device cuda [--methods wang] [--grad-ckpt t5] [--resume <run_id>]
@@ -43,6 +48,33 @@ METHOD = "disjoint_split_e25"
 REFS = {"wang": ("eeg_to_text_wang_e22", {"ar": "ar_eeg", "tf": "tf_eeg"}),
         "t5": ("neuspeech_e24", {"ar": "t5_eeg_eeg_ar", "tf": "t5_eeg_eeg_tf"})}
 YIN_DROP = 0.5122 - 0.1741
+# The score compared with Yin et al.: NLTK corpus BLEU on subword tokens. For Wang & Ji BART it is bleu_matched.py's
+# bleu1_nltk_bpe. T5's own `bleu1` is that scorer already (NeuSpeech's eval), and its *_nltk_bpe fields are null.
+MATCHED = {"wang": "bleu1_nltk_bpe", "t5": "bleu1"}
+METRIC = ("wang: torchmetrics BLEUScore (bleu1) and NLTK corpus_bleu on subword tokens (bleu1_nltk_bpe, the scorer of the "
+          "comparison with Yin et al.); t5: NLTK corpus_bleu on subword tokens (bleu1); fractions")
+
+
+def drop_entry(old: dict, new: dict, record: str) -> dict | None:
+    """Original split minus new split for one EEG cell: `bleu1`, and `bleu1_nltk_bpe` where both cells hold it.
+    None when `bleu1` is missing on either side."""
+    if old.get("bleu1") is None or new.get("bleu1") is None:
+        return None
+    out = {}
+    for key, suffix in (("bleu1", ""), ("bleu1_nltk_bpe", "_nltk_bpe")):
+        if old.get(key) is not None and new.get(key) is not None:
+            out.update({key: old[key] - new[key], f"original_split{suffix}": old[key], f"new_split{suffix}": new[key]})
+    return {**out, "original_record": record}
+
+
+def drop_criteria(method: str, mode: str, drop: dict) -> dict:
+    """The drop in points per scorer, and for teacher forcing the half-of-Yin test on the matched scorer."""
+    out = {f"{method}_{mode}_drop_points": round(100 * drop["bleu1"], 2)}
+    if "bleu1_nltk_bpe" in drop:
+        out[f"{method}_{mode}_drop_points_nltk_bpe"] = round(100 * drop["bleu1_nltk_bpe"], 2)
+    if mode == "tf" and MATCHED[method] in drop:  # Yin's original-test value is teacher-forced (inferred, their Table 6)
+        out[f"{method}_tf_drop_same_sign_and_at_least_half_of_yin"] = drop[MATCHED[method]] >= YIN_DROP / 2
+    return out
 
 
 def build_split(pickle_root: Path, out_root: Path, log: Path) -> dict:
@@ -149,16 +181,12 @@ def main():
         p, rec = latest_full_record(ref_method)
         refs[m] = str(p) if p else None
         for mode in ("ar", "tf"):
-            new = summary.get(f"{m}_eeg_{mode}", {}).get("bleu1")
-            old = rec["summary"].get(cells[mode], {}).get("bleu1") if rec else None
-            if new is None or old is None:
+            old = rec["summary"].get(cells[mode], {}) if rec else {}
+            drop = drop_entry(old, summary.get(f"{m}_eeg_{mode}", {}), str(p))
+            if drop is None:
                 continue
-            drop = old - new
-            summary[f"{m}_drop_{mode}"] = {"bleu1": drop, "original_split": old, "new_split": new,
-                                           "original_record": str(p)}
-            crit[f"{m}_{mode}_drop_points"] = round(100 * drop, 2)
-            if mode == "tf":  # Yin's original-test value is the teacher-forced one (inferred, Appendix E Table 6)
-                crit[f"{m}_tf_drop_same_sign_and_at_least_half_of_yin"] = drop >= YIN_DROP / 2
+            summary[f"{m}_drop_{mode}"] = drop
+            crit.update(drop_criteria(m, mode, drop))
         for mode in ("ar", "tf"):
             sd = summary.get(f"{m}_eeg_{mode}", {}).get("bleu1_seed_sd")
             for c in ("noise", "zero", "shuffled"):
@@ -179,13 +207,18 @@ def main():
                      "on the new split; controls via upstream_shim.py"),
         "split_units": {"all": "sentence, disjoint across tasks (C4): 80/10/10 in file order per task after "
                                "dropping cross-task duplicates and within-task repeats"},
-        "metric": "wang: torchmetrics BLEUScore; t5: NLTK corpus_bleu on subword tokens; fractions",
+        "metric": METRIC,
         "null": "no chance level; nulls are noise / zero / shuffled test input on the same checkpoint",
         "reference": {"yin_eeg2text_bleu1": {"original_test": 0.5122, "leak_free_test": 0.1741,
                                              "drop": round(YIN_DROP, 4),
                                              "decoding": ("not stated for Table 3; 51.22 equals the teacher-forced "
                                                           "column of Appendix E Table 6 (no-TF: 21.99); 17.41 has "
                                                           "no stated mode"),
+                                             "scorer": ("not named by the paper; the comparison uses NLTK corpus BLEU "
+                                                        "on BART subword tokens (bleu1_nltk_bpe): 51.22 is in arXiv v1 "
+                                                        "(2023-12-18), and until 81470f7 (2024-03-25) the EEG-To-Text "
+                                                        "code scored BLEU only this way (inferred from dates); 17.41 "
+                                                        "first appears in arXiv v4"),
                                              "source": ("Yin et al., EMNLP 2025 (arXiv 2312.10987v4), Table 3, "
                                                         "split (a) (SPEC.md T8)")},
                       "original_split_records": refs},

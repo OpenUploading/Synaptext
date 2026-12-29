@@ -101,6 +101,14 @@ def test_window_significance_bh_needs_enough_windows_at_the_floor():
         obs[:n_top] = 1.0
         s = tp.window_significance(obs, null)
         assert s["n_p_floor"] == n_top and s["n_q05"] == n_pass and s["frac_p05"] == round(n_top / 563, 4)
+    # Windows at the floor are not needed: with one null above every score (p = 2/201, none at the floor), 113 windows
+    # pass and 112 do not (2/201 * 563 / 112 = 0.0500).
+    null[0] = 2.0
+    for n_top, n_pass in ((112, 0), (113, 113)):
+        obs = np.full(563, -1.0)
+        obs[:n_top] = 1.0
+        s = tp.window_significance(obs, null)
+        assert s["n_p_floor"] == 0 and s["n_q05"] == n_pass
 
 
 def test_window_significance_shape_mismatch():
@@ -171,6 +179,8 @@ def test_main_writes_the_record(tmp_path, monkeypatch):
     assert r["recomputed_from"]["decode_sha256"] == hashlib.sha256(decode.read_bytes()).hexdigest()
     assert r["comparison"] == []
     assert r["source_experiment"] == "E5.6"  # the caller's, not a per-subject default
+    # ED Fig. 5a was read on 2026-12-10 (SPEC.md section 4a): the old text still said it was not checked
+    assert r["criterion"] == "BERTScore share within 62%-92% (EXPERIMENTS.md E5.4; 72-82% published, ED Fig. 5a)"
 
 
 def test_main_refuses_missing_outputs_and_two_subjects_with_one_run_id(tmp_path):

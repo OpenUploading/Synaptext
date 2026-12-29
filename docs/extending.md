@@ -128,7 +128,7 @@ Each step below is a pull request, or a part of one.
    - Run `synaptext dashboard` to regenerate `results/README.md`, `results/index.json`, `results/index.csv` and the README results section. The pages show measured values with their controls; the comparison with `pipeline/published/targets.csv` and its state stay in the records and `results/index.json` ([`protocol.md`](protocol.md) §1). Write the `finding` and the status cell the same way: measured values, controls, spread, n and run ids.
    - `synaptext check` and `synaptext dashboard --check` must pass.
 
-   Records under `results/` are never edited by hand; to change one, run again.
+   Records under `results/` are never edited by hand; to change one, run again. When only the scoring changes, score the run's saved outputs again and write a new record with `rescored_from`, the run id of the first one. Both records stay, the pages read the newer one, and the run counts once.
 
 ## 3. Add a dataset or a family
 

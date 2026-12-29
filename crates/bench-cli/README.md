@@ -632,6 +632,10 @@ synaptext report --json             # the same rows as data (the columns of resu
      stated deviation (E4.6: 31 of 33, NEMAR has no S04 or S16) is compared, and a note names it.
    - When the latest full record has no row for a target that an older record has, the older record is used
      and a note names the dropped targets.
+   - A row whose `metric` is not the target's `metric_key` is not compared, and a note names both. `synaptext check`
+     fails when the latest record with a row for a target holds another metric.
+   - A record with `rescored_from` scores the saved outputs of that run again. The newer record is shown, and the two
+     count as one run. It takes that run's place in time: a run that started later is shown instead.
 2. **Comparison row.** It takes `measured`, the gap and the optional `seed_sd_points` from that row.
    - **Points** (most targets): the gap is `gap_points`, 100 × (measured − published). If it is missing, it
      is recomputed from `measured`, with a note.
@@ -956,8 +960,8 @@ A family `setup.sh` also gets `SYNAPTEXT_BIN` (this `synaptext`), `SYNAPTEXT_MIN
 is a bug in `synaptext` or the script and gives exit 1. The step's `detail` is the line the script wrote to
 `SYNAPTEXT_REASON_FILE`.
 
-The run gets the experiment's `args` and `gpu_args`: `--device cuda` for E1.6 and E2.1–E2.6, whose runners default to
-`--device cpu`, and `--grad-ckpt t5` for E2.4 and E2.5, whose `gpu_mem_mib` was measured with it.
+The run gets the experiment's `args` and `gpu_args`: `--device cuda` for E1.6 and E2.1–E2.6 (the E2 runners default to
+`--device cpu`), and `--grad-ckpt t5` for E2.4 and E2.5, whose `gpu_mem_mib` was measured with it.
 The core env's packages are not pinned (pyproject.toml), so a measured run may use newer library versions
 than the recorded run; each record lists the versions it ran with.
 

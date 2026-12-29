@@ -749,6 +749,23 @@ fn shipped_pipelines_are_valid_and_plan_as_the_step_scripts_did() {
         assert!(ix.contains_key(n.as_str()), "{n} not in e55_s1");
     }
     assert!(s1.stages.iter().all(|s| s.command.as_deref().unwrap().iter().all(|a| !a.contains("run_models"))));
+    // Every E5.5 record stage names the experiment whose models decoded, once: S1's on Azure are E5.6's.
+    for (p, stages, want) in [
+        (&e5x, 3, [("-s1-", "E5.2"), ("-s2-", "E5.3"), ("-s3-", "E5.3")]),
+        (&seeds, 6, [("-s1-", ""), ("-s2-", "E5.3"), ("-s3-", "E5.3")]),
+        (&s1, 4, [("-s1-", "E5.6"), ("-s2-", ""), ("-s3-", "")]),
+    ] {
+        let records: Vec<_> =
+            p.stages.iter().filter(|s| s.name.starts_with("e55-") && s.name.ends_with("-record")).collect();
+        assert_eq!(records.len(), stages);
+        for s in records {
+            let source = want.iter().find(|(id, _)| s.name.contains(id)).unwrap().1;
+            let cmd = s.command.as_deref().unwrap();
+            let given: Vec<&str> =
+                cmd.windows(2).filter(|w| w[0] == "--source-experiment").map(|w| w[1].as_str()).collect();
+            assert_eq!(given, [source], "{}: {cmd:?}", s.name);
+        }
+    }
     // azure_e53_export.sh: one CPU export per subject from the E5.3 states mounted read-only (docs/design/dev-layer.md
     // section 7, decision 4).
     let export = load("e53_export");

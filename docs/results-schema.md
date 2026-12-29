@@ -42,7 +42,7 @@ hold lists: `runs` and `setup_differences` (below).
 | `state` | A state id; see below |
 | `seed_sd_points` | The seed-to-seed SD in points, for multi-seed methods. For records written without it, `synaptext report` reads the summary's `<metric>_seed_sd`, or the sample SD of the per-seed values that the experiment's `seed_values` in `pipeline/experiments.toml` points to (E4.13, E4.14), when their mean is the row's measured value |
 | `run_id` | The run record shown |
-| `n_runs` | The number of runs of this comparison: records of the method with a row for it, subset runs left out |
+| `n_runs` | The number of runs of this comparison: records of the method with a row for it, subset runs left out. A record that scores a run again (`rescored_from`) and the run it names count once |
 | `commit` | That record's `bench_commit` |
 | `device` | The hardware of the shown run, read from its record, never typed by hand: device kind, card model, cards granted, torch and CUDA versions, driver, each only when the record states it; `device not recorded` when it states none. The CSV has the text; the JSON has `{text, kinds, cards, card_indices, torch, cuda, driver}`. Empty or null without a measured value. Card indices are per node, so the same index on two nodes is two cards |
 | `kind` | `published` (a paper's value) or `own_prior` (our own earlier value: the inner-speech leakage audit, listed apart from published values) |
@@ -54,7 +54,7 @@ Missing values are empty in the CSV and `null` in the JSON.
 
 | Key | Meaning |
 |---|---|
-| `runs` | Every run of the comparison, newest first: `{run_id, commit, date, measured, gap}`. `run_id` of the first is the run shown. `date` is when the run started, from its run id (ISO 8601, UTC); `gap` is against the current published value, null when it cannot be computed |
+| `runs` | Every run of the comparison, newest first: `{run_id, commit, date, measured, gap}`. `run_id` of the first is the run shown. `date` is when the run started, from its run id (ISO 8601, UTC), or from the id of the run it scores again (`rescored_from`); `gap` is against the current published value, null when it cannot be computed |
 | `setup_differences` | How the bench's setup differs from the paper's, one item per difference, from the owning experiment in `pipeline/experiments.toml`; `["none"]` when there are none. It is never part of the state |
 
 ### Criteria

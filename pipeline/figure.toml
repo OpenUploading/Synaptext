@@ -597,6 +597,8 @@ paradigm = "listening"
 primary = { type = "random_sentence", kind = "random_sentence" }
 method_url = "families/listening_meg/SPEC.md"
 test_time = "gold sequence boundaries; no reference prefix"
+# From the record's word counts (families/listening_meg/SPEC.md, open-vocabulary section 6, note of 2026-12-28).
+caveat = "On noise input the model writes far fewer words than on MEG (brevity penalty 0.01 to 0.27 on noise, 0.84 to 1.00 on MEG), and the noise also hides the sequence length, so the gap to noise does not show that the recorded waveform is used."
 record = "listening_meg/neuspeech_megmasc_story"
 held_out = "story"
 
@@ -868,8 +870,9 @@ paradigm = "attempted_speech"
 primary = { type = "pairing_shuffle", kind = "null" }
 method_url = "families/intracranial/SPEC.md"
 test_time = "none"
-# /summary/by_seed/*/class_mean_r (0.702, 0.735, 0.670): told the spoken word, so a reference and not a control.
-caveat = "Told which word was spoken, the mean spectrogram of that word's other samples scores 0.702, more than the measured 0.601, so this score alone does not show detail beyond which word it was."
+# /summary/by_seed/*/class_mean_r (0.701, 0.735, 0.670): told the spoken word, so a reference and not a control. It is over
+# samples on a trial, so it stands beside on_trial_mel80_r (0.625, 0.633, 0.617).
+caveat = "Told which word was spoken, the mean spectrogram of that word's other samples scores 0.702, more than the 0.625 measured on the samples of a word, so this score alone does not show detail beyond which word it was."
 record = "intracranial/angrick_delayed_synthesis"
 held_out = "closed-loop session"
 

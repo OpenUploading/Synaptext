@@ -11,6 +11,10 @@ through the same decode + evaluate path as E5.2 and expected to fall to the null
 The decoded text is scored against the real wheretheressmoke transcript, with fresh null sequences for the control's
 own predicted word times (evaluate_predictions.py --null 200), exactly as E5.2 scores its decode.
 
+The decoder's models are those saved in $R/models/<ID>/. Those files do not say which experiment fitted them (E5.2, E5.3
+or E5.6), so the caller names it: --source-experiment, required for the stages record and all, and recorded as
+`source_experiment` and in `pipeline`.
+
 Stages per subject and control, as run_tang2023.py's (same flags --subjects, --card, --stage, --null, --peak-mib,
 --run-id, --note, --dry-run; the card logic is run_tang2023.gpu_card):
   decode    run_gpu.sh -> gpu_launch.py -> this file's `_decode` step on the GPU: builds the control response from the
@@ -20,25 +24,25 @@ Stages per subject and control, as run_tang2023.py's (same flags --subjects, --c
   evaluate  run_gpu.sh -> gpu_launch.py -> evaluate_predictions.py --null N with SEMDEC_RESULT_DIR / SEMDEC_SCORE_DIR
             at the control's results/ and scores/ (the reference transcript and eval segments are the real ones)
   record    this file's `_record` step (CPU): record_tang2023.summarise() of each control's score file, and the
-            uncontrolled E5.2/E5.3 score file's when it exists, for contrast; one record per subject and seed in
+            uncontrolled decode's score file's when it exists, for contrast; one record per subject and seed in
             results/semantic_fmri/tang2023_controls/<run_id>.json (run id <UTC>-controls-<id>, and -seed<k> for a
             seed other than 0)
   all       decode, evaluate, record (the default). Stops at the first failing stage.
-Nothing is written to E5.2/E5.3's dirs: everything of a control lives in $R/controls/<ID>/<control>/ for seed 0, the
+Nothing is written to the uncontrolled decode's dirs: everything of a control lives in $R/controls/<ID>/<control>/ for seed 0, the
 pre-registered run, and in $R/controls/<ID>/seed<k>/<control>/ for another --seed k, so seeds never overwrite each
 other (R = $SYNAPTEXT_RUNS/semantic_fmri): data_test/ (the control response, about 0.2 GB as float64), control.json,
 decode/ and evaluate/ (run dirs: pid, log, run_info, gpu.tsv), results/, scores/. No patch is added; no model is
 fitted.
 
-Pass criterion (docs/experiments.md E5.5): every one of the four story-level z-scores (on the repo's similarity scale,
+Pass criterion (SPEC.md section 8): every one of the four story-level z-scores (on the repo's similarity scale,
 1 - WER for WER) below 2. There are no published values, so no targets.csv rows. The criterion applies to seed 0, the
 pre-registered run, alone: a record of another seed (the exploratory extra seeds, docs/experiments.md's E5.5 sub-line) has
 "exploratory": true, "passed": null and no criterion, and keeps the per-control z_below_2 / falls_to_null as
 descriptions. --stage evaluate refuses a control dir whose control.json names another seed than --seed.
 
 Usage:
-  synaptext run E5.5 --gpu 0 -- --subjects S1                     (both controls, stage all)
-  python -m families.semantic_fmri.run_controls --subjects S1 --card 0 [--controls shuffle] [--stage decode] [--dry-run]
+  synaptext run E5.5 --gpu 0 -- --subjects S1 --source-experiment E5.2      (both controls, stage all)
+  python -m families.semantic_fmri.run_controls --subjects S1 --card 0 --stage decode [--controls shuffle] [--dry-run]
 """
 import argparse
 import hashlib
@@ -60,13 +64,14 @@ if str(REPO) not in sys.path:
 from synaptext import records  # noqa: E402
 from families.semantic_fmri import record_tang2023 as rec  # noqa: E402
 from families.semantic_fmri import run_tang2023 as rt  # noqa: E402
+from families.semantic_fmri.timepoints import SOURCES  # noqa: E402
 
 FAMILY = "semantic_fmri"
 METHOD = "tang2023_controls"
 EXP, TASK = rt.TABLE1  # perceived_speech / wheretheressmoke: the controls are defined on E5.2's story
 CONTROLS = ("shuffle", "substitute")
 STAGES = ("decode", "evaluate", "record")
-Z_MAX = 2.0  # docs/experiments.md E5.5: z < 2
+Z_MAX = 2.0  # SPEC.md section 8: z < 2
 # Records keep this text as earlier runs wrote it (the plan was EXPERIMENTS.md then).
 CRITERION = "each control falls to the null: all four story-level z < 2 (EXPERIMENTS.md E5.5)"
 CRITERION_EXPLORATORY = ("none: exploratory extra seed of E5.5 (EXPERIMENTS.md E5.5 sub-line); the pre-registered "
@@ -121,6 +126,9 @@ def parser():
     ap.add_argument("--null", type=int, default=200, help="null sequences for evaluate (Tang 2023: 200)")
     ap.add_argument("--card", type=int, help="by hand only: the GPU for decode/evaluate (synaptext run picks it)")
     ap.add_argument("--peak-mib", type=int, help="by hand only: declared GPU peak (default: E5.5's gpu_mem_mib)")
+    ap.add_argument("--source-experiment", choices=SOURCES,
+                    help="the experiment whose models decode the control responses, one for every --subjects given "
+                         "(recorded as is; required for the stages record and all)")
     ap.add_argument("--run-id", help="record run id (one subject only; default <UTC>-controls-<id>)")
     ap.add_argument("--note", help="kept verbatim in the record's notes")
     ap.add_argument("--dry-run", action="store_true", help="print the commands and run nothing")
@@ -150,6 +158,9 @@ def plan(a, env, runs):
         raise SystemExit(f"--substitute-story must be another story than {TASK}")
     if a.seed < 0:
         raise SystemExit("--seed must be >= 0")
+    if "record" in stages and not a.source_experiment:  # before the hours of decoding, not after
+        raise SystemExit("--source-experiment is required for the stages record and all: the experiment whose models "
+                         f"decode the control responses ({', '.join(SOURCES)})")
     card, peak = rt.gpu_card(a, env, stages, default_peak=lambda: rt.gpu_mem_mib("E5.5"))
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     out = []
@@ -172,7 +183,8 @@ def plan(a, env, runs):
         if "record" in stages:
             argv = [sys.executable, str(HERE / "run_controls.py"), "_record", "--subject", s,
                     "--controls", *a.controls, "--runs", str(runs), "--seed", str(a.seed),
-                    "--run-id", a.run_id or default_run_id(stamp, s, a.seed)]
+                    "--run-id", a.run_id or default_run_id(stamp, s, a.seed),
+                    "--source-experiment", a.source_experiment]
             if a.note:
                 argv += ["--note", a.note]
             out.append(({}, argv))
@@ -268,6 +280,7 @@ def inner_record(argv):
     ap.add_argument("--runs", type=Path, required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--run-id", required=True)
+    ap.add_argument("--source-experiment", choices=SOURCES, required=True)
     ap.add_argument("--note")
     ap.add_argument("--results-root", type=Path)
     a = ap.parse_args(argv)
@@ -290,7 +303,7 @@ def inner_record(argv):
                        "decode_run": {"dir": str(d / "decode"), "run_info": run_info(d / "decode")},
                        "evaluate_run": {"dir": str(d / "evaluate"), "run_info": run_info(d / "evaluate")},
                        "scores_file": str(npz), "scores_sha256": rec.sha256_of(npz)}
-    base_npz = a.runs / "scores" / a.subject / EXP / f"{TASK}.npz"  # the uncontrolled E5.2/E5.3 scores
+    base_npz = a.runs / "scores" / a.subject / EXP / f"{TASK}.npz"  # the uncontrolled decode's scores
     base = None
     if base_npz.is_file():
         bm, bn = rec.summarise(base_npz, TASK)
@@ -303,7 +316,8 @@ def inner_record(argv):
                    "TextGrids), plus the authors' Box zips (pipeline/datasets/tang2023.toml)",
         "upstream": [l for l in (REPO / "families" / FAMILY / "upstream.lock").read_text().split() if "@" in l][0],
         "patches": rec.change_names(),
-        "pipeline": "control response -> run_decoder.py (beam 200, the subject's E5.2/E5.3 models) -> "
+        "source_experiment": a.source_experiment,
+        "pipeline": f"control response -> run_decoder.py (beam 200, the subject's {a.source_experiment} models) -> "
                     "evaluate_predictions.py (20 s windows, fresh nulls for the control's predicted word times)",
         "split_units": {"story": f"{EXP}/{TASK} held out; the substitute is a training story of the same subject"},
         "n_participants": 1,

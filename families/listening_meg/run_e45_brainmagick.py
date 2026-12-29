@@ -243,7 +243,8 @@ def summarise(e44: dict, ctl: dict, results: dict) -> dict:
         "criterion": CRITERION,
         "criterion_threshold_top1": thr,
         "passed": passed,
-        "passed_scope": "brainmagick side of E4.5; the MEG-XL side is not yet run",
+        "passed_scope": "brainmagick side of E4.5 only; the MEG-XL side has its own record under "
+                        "results/listening_meg/megxl_word_retrieval_controls/",
         "controls": {
             "shuffled_pairing_test_time": test_time,
             "shuffled_pairing_training": trained,

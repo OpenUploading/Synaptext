@@ -187,10 +187,12 @@ def test_an_unknown_criterion_is_refused(tmp_path, monkeypatch):
 
 def test_e25_in_the_real_registry_uses_its_relative_criterion():
     real = T.REPO / "pipeline" / "experiments.toml"
-    rows = compare("reading_eeg", "disjoint_split_e25", {"wang_drop_tf": {"bleu1": 0.0046}}, experiments=real)
+    drop = {"wang_drop_tf": {"bleu1": 0.0046, "bleu1_nltk_bpe": 0.0036}}
+    rows = compare("reading_eeg", "disjoint_split_e25", drop, experiments=real)
     r = next(r for r in rows if r["target_id"] == "yin-eeg2text-drop-tf")
+    assert (r["metric"], r["measured"], r["gap_points"]) == ("bleu1_nltk_bpe", 0.0036, -33.45)  # not the word BLEU
     assert r["criterion"] == "relative" and abs(r["tolerance_points"] - 16.905) < 1e-9
-    assert r["meets_criterion"] is False  # gap -33.35 points: beyond half of 33.81, as synaptext report has it
+    assert r["meets_criterion"] is False  # gap -33.45 points: beyond half of 33.81, as synaptext report has it
 
 
 def test_the_toml_reader_is_imported_with_the_module():
