@@ -355,7 +355,9 @@ What it checks:
     whose `upstream.<name>.lock_key` is not pinned in `families/<family>/upstream.lock`, whose `upstream_tree` is not
     a git tree id, whose env lock, setup script or driver files are missing, whose knobs set a protected key or the
     same flag twice, or name neither a native flag (`--lr`) nor a YAML key path (`yaml:optimizer.config.lr`, for
-    upstream code configured by a file), or whose controls, hooks or generate kwargs are malformed;
+    upstream code configured by a file), or whose controls, hooks or generate kwargs are malformed. Two spellings of one
+    flag count as that flag when `[protected] aliases` names them (`"--cuda" = "-cuda"`), and a YAML key path counts as
+    every path under it;
   - a card that allows a protocol which does not exist, lacks a control the protocol requires, has no experiment
     using the protocol's datasets, or has no entry in the protocol's `drift.cells`;
   - a protocol whose `id` is not its file name or not `<name>@<version>`, with an empty `held_out_unit`, a

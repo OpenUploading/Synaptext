@@ -44,6 +44,15 @@ pub fn native_key(k: &str) -> bool {
     }
 }
 
+/// Whether writing one of two native keys changes the other: the same flag, or YAML key paths of which one holds the
+/// other (`yaml:data` and `yaml:data.datasets`).
+fn same_setting(a: &str, b: &str) -> bool {
+    let holds = |outer: &str, inner: &str| {
+        outer.starts_with(YAML_KEY) && inner.strip_prefix(outer).is_some_and(|rest| rest.starts_with('.'))
+    };
+    a == b || holds(a, b) || holds(b, a)
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Card {
@@ -247,6 +256,10 @@ pub struct Protected {
     /// Native flags set by the protocol or the harness; a config cannot set them.
     #[serde(default)]
     pub keys: Vec<String>,
+    /// The upstream parser's other spellings of a flag, each with the spelling this card uses (`"--cuda" = "-cuda"`),
+    /// so that a knob cannot set a protected flag, or another knob's, under a second name.
+    #[serde(default)]
+    pub aliases: BTreeMap<String, String>,
     /// Upstream files that hold the split, targets and decoding; an edit must be declared.
     #[serde(default)]
     pub paths: Vec<String>,
@@ -495,9 +508,23 @@ impl Card {
         p
     }
 
+    /// The card's own spelling of a native flag; a YAML key path has one spelling.
+    fn spelling<'a>(&'a self, flag: &'a str) -> &'a str {
+        self.protected.aliases.get(flag).map_or(flag, String::as_str)
+    }
+
     fn knob_problems(&self) -> Vec<String> {
         let mut p = Vec::new();
-        let mut flags = BTreeMap::new();
+        for (from, to) in &self.protected.aliases {
+            if !(from.starts_with('-') && to.starts_with('-') && from != to) {
+                p.push(format!("protected.aliases {from:?} = {to:?} must name two spellings of one flag"));
+            } else if self.protected.aliases.contains_key(to) {
+                p.push(format!(
+                    "protected.aliases {from:?} = {to:?}: {to} is itself an alias; name the card's spelling"
+                ));
+            }
+        }
+        let mut flags: Vec<(&str, &String)> = Vec::new();
         for (name, v) in &self.knobs {
             if !protocol::name(name) {
                 p.push(format!("knob {name:?} is not a lower-case name"));
@@ -507,11 +534,14 @@ impl Card {
             let value_ok = pair.is_some_and(|a| !(a[1].is_array() || a[1].is_table()));
             match flag {
                 Some(f) if value_ok => {
-                    if let Some(other) = flags.insert(f.to_string(), name.clone()) {
+                    let own = self.spelling(f);
+                    if let Some((_, other)) = flags.iter().find(|(g, _)| same_setting(g, own)) {
                         p.push(format!("knobs {other} and {name} set the same flag {f}"));
                     }
-                    if self.protected.keys.iter().any(|k| k == f) {
-                        p.push(format!("knob {name} sets {f}, a protected key"));
+                    flags.push((own, name));
+                    if let Some(k) = self.protected.keys.iter().find(|k| same_setting(self.spelling(k), own)) {
+                        let also = if k == f { String::new() } else { format!(" (protected as {k})") };
+                        p.push(format!("knob {name} sets {f}, a protected key{also}"));
                     }
                 }
                 _ => p.push(format!(
@@ -652,6 +682,13 @@ gpus_per_seed = 1
 gpu_mem_mib = 15360
 "#;
 
+    const UPSTREAM: &str = r#"[upstream.wang]
+lock_key = "MikeWangWZHL/EEG-To-Text"
+series = []
+upstream_tree = "44a922ee5919f589cb3684fef8e81765872bc134"
+licence = "none"
+"#;
+
     /// The protocol fixture plus a card and the files it names.
     pub fn setup(card: &str) -> Fixture {
         let f = fixture_with_protocol(PROTOCOL);
@@ -762,12 +799,90 @@ gpu_mem_mib = 15360
                 "[driver]\nmodule = \"families.fam.dev.wang\"\nshim = \"families/fam/shim.py\"\n\n[resources]",
                 "has no file families/fam/dev/wang.py",
             ),
+            (
+                "[resources]",
+                "[driver]\nmodule = \"families.fam.dev.wang\"\nshim = \"families/fam/shim.py\"\n\n[resources]",
+                "driver.shim families/fam/shim.py not found",
+            ),
+            ("id = \"wang_bart\"", "id = \"Wang\"", "\"Wang\" is not a lower-case name"),
+            ("title = \"EEG-To-Text: BrainTranslator on BART-large\"", "title = \" \"", "title and paper must be set"),
+            ("adapter_api = 1", "adapter_api = 1\nversion = 0", "version starts at 1"),
+            ("control_runs = [\"E2.5\"]", "control_runs = [\"E9.9\"]", "\"E9.9\" is not in pipeline/experiments.toml"),
+            (UPSTREAM, "", "no [upstream.<name>] source tree"),
+            ("licence = \"none\"", "licence = \" \"", "upstream.wang.licence is empty"),
+            (
+                "[\"families/fam/setup.sh\", \"E2.2\"]",
+                "[\"families/fam/no.sh\", \"E2.2\"]",
+                "script families/fam/no.sh not found",
+            ),
+            (
+                "[\"families/fam/setup.sh\", \"E2.2\"]",
+                "[\"families/fam/setup.sh\", \"E9.9\"]",
+                "env.setup experiment \"E9.9\"",
+            ),
+            ("python = \"3.8.20\"", "python = \"\"", "env.python and env.torch must be set"),
+            ("torch = \"1.9.0+cu111\"", "torch = \"\"", "env.python and env.torch must be set"),
+            ("batch = [\"-b\", 32]", "Batch = [\"-b\", 32]", "knob \"Batch\" is not a lower-case name"),
+            ("batch = [\"-b\", 32]", "batch = [\"-b\", [32]]", "with a scalar value"),
+            (
+                "reference_at_test = true",
+                "reference_at_test = true\nkey_audit_allow_missing = [\" \"]",
+                "key_audit_allow_missing has an empty pattern",
+            ),
+            ("zero = \"zero@1\"", "zero = \"zero@1\"\nZero = \"zero@1\"", "control \"Zero\" is not a lower-case name"),
+            ("allowed = [\"zuco1-srnrtsr-disjoint@1\"]", "allowed = []", "protocols.allowed is empty"),
+            ("gpu_mem_mib = 15360", "gpu_mem_mib = 0", "resources.gpu_mem_mib must be positive"),
         ];
         for (from, to, needle) in cases {
             assert!(CARD_TOML.contains(from), "{from}");
             let f = setup(&CARD_TOML.replacen(from, to, 1));
             let errs = check_all(&f.paths.repo, &f.cfg).errors;
             assert!(errs.iter().any(|m| m.contains(needle)), "{to:?}: want {needle:?} in {errs:?}");
+        }
+        // an experiment of another family, named as the card's measurement or as its control run
+        for id in ["E2.2", "E2.5"] {
+            let mut f = setup(CARD_TOML);
+            f.cfg.experiments.iter_mut().find(|e| e.id == id).unwrap().family = "other".into();
+            let errs = check_all(&f.paths.repo, &f.cfg).errors;
+            let want = format!("experiment {id} is in family other, not fam");
+            assert!(errs.iter().any(|m| m.contains(&want)), "want {want:?} in {errs:?}");
+        }
+    }
+
+    /// The upstream parser reads `-cuda` and `--cuda` as one flag, and a YAML key holds the keys under it.
+    #[test]
+    fn a_knob_sets_no_protected_flag_under_another_name() {
+        let aliases = |a: &str| CARD_TOML.replacen("[protected]\n", &format!("[protected]\naliases = {{ {a} }}\n"), 1);
+        let knob = |card: &str, flag: &str| card.replacen("[\"-b\", 32]", &format!("[\"{flag}\", 32]"), 1);
+        let errors = |card: &str| {
+            let f = setup(card);
+            check_all(&f.paths.repo, &f.cfg).errors
+        };
+        let both = aliases("\"--cuda\" = \"-cuda\", \"--learning_rate_step2\" = \"-lr2\"");
+        assert_eq!(errors(&both), Vec::<String>::new());
+        for (card, needle) in [
+            (knob(&both, "--cuda"), "knob batch sets --cuda, a protected key (protected as -cuda)"),
+            (knob(&both, "--learning_rate_step2"), "knobs batch and lr2 set the same flag -lr2"),
+            (
+                knob(&aliases("\"-t\" = \"--task_name\""), "-t"),
+                "knob batch sets -t, a protected key (protected as --task_name)",
+            ),
+            (aliases("\"--cuda\" = \"--cuda\""), "must name two spellings of one flag"),
+            (aliases("\"cuda\" = \"-cuda\""), "must name two spellings of one flag"),
+            (aliases("\"--cuda\" = \"-c\", \"-c\" = \"-cuda\""), "-c is itself an alias"),
+        ] {
+            let errs = errors(&card);
+            assert!(errs.iter().any(|m| m.contains(needle)), "want {needle:?} in {errs:?}");
+        }
+
+        let yaml = CARD_TOML.replacen("keys = [", "keys = [\"yaml:data.datasets\", ", 1);
+        assert_eq!(errors(&knob(&yaml, "yaml:data.datasets_dir")), Vec::<String>::new());
+        for flag in ["yaml:data.datasets", "yaml:data.datasets.train", "yaml:data"] {
+            let errs = errors(&knob(&yaml, flag));
+            assert!(
+                errs.iter().any(|m| m.contains(&format!("knob batch sets {flag}, a protected key"))),
+                "{flag}: {errs:?}"
+            );
         }
     }
 

@@ -518,7 +518,7 @@ gpu_mem_mib = 15360                            # E2.2's measured peak plus margi
 `synaptext check` validates every card in the same pass as `experiments.toml`:
 - the `measured_in` ids exist;
 - the protocols exist and their manifest hashes match;
-- knobs and protected keys do not overlap;
+- knobs and protected keys do not overlap, under any spelling that `[protected] aliases` lists;
 - `upstream_tree` equals the tree that `setup.sh` builds from the lock and the series.
 
 A card with `status = "planned"` (the default is `"measured"`) describes a method not measured yet: `synaptext method new`

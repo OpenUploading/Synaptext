@@ -44,6 +44,8 @@ reference_at_test = true                       # test batches carry the referenc
 
 [protected]
 keys = ["--task_name", "-s", "-cuda"]          # set by the protocol (task, split) or the harness (paths, card)
+# config.py's other spellings of these flags and of the knobs', each with the one this card uses
+aliases = { "-t" = "--task_name", "--save_path" = "-s", "--cuda" = "-cuda", "-m" = "--model_name", "-ne1" = "--num_epoch_step1", "-ne2" = "--num_epoch_step2", "--learning_rate_step1" = "-lr1", "--learning_rate_step2" = "-lr2", "--batch_size" = "-b" }
 paths = ["data.py", "eval_decoding.py"]        # split, targets, decoding and the noise flag: an edit must be declared
 generate = { num_beams = 5, repetition_penalty = 5.0, max_length = 100 }   # eval_decoding.py's AR call (E2.2, E2.3)
 
