@@ -73,7 +73,7 @@ def main():
                           "checks": {c["id"]: c["status"] for c in rec["checks"]}}
                    for name, rec, d in (("files", frec, fdoc), ("model", mrec, mdoc))},
         "model": {k: mrec["model"][k] for k in ("folds", "n_folds", "fit_within", "fits", "wall_secs")},
-        "records": {label: {"run_id": r["run_id"], "bench_commit": r["bench_commit"], "host": r["host"],
+        "records": {label: {"run_id": r["run_id"], "bench_commit": r["bench_commit"],
                             "environment": r.get("environment")} for label, r in records.items()},
         "per_participant": per_participant,
     }

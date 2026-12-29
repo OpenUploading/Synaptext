@@ -21,8 +21,8 @@ Statistics, on the protocol's real cell (`ar_eeg` under autoregressive decoding,
     above both arms' seed SDs (the E2.x criterion) in either direction (so at least two seeds);
   - per control in `brain_specific`, the difference-in-differences (V_real - V_ctrl) - (A_real - A_ctrl), arms
     swapped jointly per coin on the real and the control cell; one-sided p (the variant's gain over the control is
-    larger). `better` needs every one positive with p < alpha (all of them, so no further correction), and the
-    protocol must name at least one such control;
+    larger). `better` needs every one positive, with p < alpha and |DiD| above both arms' seed SDs of
+    (real - control) (all of them, so no further correction), and the protocol must name at least one such control;
   - per participant, the headline's two-sided p with Benjamini-Hochberg across participants, reported as k of n.
 
 Invoked by `synaptext compare` (Rust) as `python -m synaptext.compare` with the request as JSON on stdin. The last line on

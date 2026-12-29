@@ -11,7 +11,8 @@ sEEG in BrainVision, written by hand): see their functions.
 
 --break makes the fixture break one rule of `synaptext data check`, to test that the rule fires:
   onset (an item starts after its recording ends), label (an item has an empty label), code (a participant code
-  with a space and an @), sampling (a FIF recording whose header rate differs from recordings.tsv; needs MNE),
+  with a space and an @), run (two recordings of p01 have the run code r1), sampling (a FIF recording whose header
+  rate differs from recordings.tsv; needs MNE),
   coil3022 (bids-meg: magnetometers of coil type 3022 and no SSS), words (bids-meg: a label with two tokens).
 The words are made up ("w03 w11 w07"): no text from any corpus.
 """
@@ -53,7 +54,8 @@ def minimal(out, broken=None, participants=("p01", "p02")):
             else:
                 (out / rel).parent.mkdir(parents=True, exist_ok=True)
                 np.save(out / rel, rng.standard_normal((4, int(hz * seconds))).astype("float32"))
-                rows.append([code, "s1", run, rel, "npy", str(int(hz))])
+                listed = "r1" if broken == "run" and p == participants[0] else run
+                rows.append([code, "s1", listed, rel, "npy", str(int(hz))])
             ev = []
             for i in range(6):
                 k = i + (0 if run == "r1" else 6)

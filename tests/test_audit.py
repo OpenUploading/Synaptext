@@ -286,6 +286,47 @@ def test_jsonl_and_tsv_are_read(tmp_path):
     assert A.read_table(tmp_path / "a.tsv") == [{"id": "1", "y": "x"}]
 
 
+def test_a_json_line_ends_at_a_newline_only(tmp_path):
+    """JSON strings may hold U+2028, U+2029 and U+0085 as they are, and json.dumps(ensure_ascii=False) writes them so."""
+    rows = [{"id": 1, "y": "a\u2028b\u2029c\u0085d"}, {"id": 2, "y": "e"}]
+    text = "\r\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\r\n"
+    (tmp_path / "a.jsonl").write_bytes(text.encode("utf-8"))
+    assert A.read_table(tmp_path / "a.jsonl") == rows
+
+
+@pytest.mark.parametrize("lines, where", [
+    # the quote that opens in row 1 closes in row 2, in the same column: 2 rows of 2 cells are left of 3
+    (['id\ty', '1\t"a b', '2\tc d"', '3\te'], "row 1"),
+    (['id\ty', '1\ta', '2\t"b', '3\tc'], "row 2"),  # a quote that never closes
+    (['id\ty', '1\t"a', '2\t"b"\tc', '3\td'], "row 1"),
+    (['id\t"y', '1\ta', '2\tb"'], "the header"),
+])
+def test_a_quote_that_swallows_rows_of_a_tsv_file_is_an_error(lines, where, tmp_path):
+    (tmp_path / "a.tsv").write_text("\n".join(lines) + "\n")
+    with pytest.raises(A.AuditError, match=f"a.tsv: {where} has a cell with a tab and a line break"):
+        A.read_table(tmp_path / "a.tsv")
+
+
+def test_quoted_cells_of_a_tsv_file_are_read(tmp_path):
+    """A quoted value may hold quotes, a tab or a line break, as csv.writer and pandas write it."""
+    rows = [{"id": "1", "y": 'say "a"'}, {"id": "2", "y": "two\nlines"}, {"id": "3", "y": "a\tb"}, {"id": "4", "y": '"c'}]
+    with open(tmp_path / "a.tsv", "w", newline="") as f:
+        w = csv.DictWriter(f, ["id", "y"], delimiter="\t")
+        w.writeheader()
+        w.writerows(rows)
+    assert A.read_table(tmp_path / "a.tsv") == rows
+
+
+@pytest.mark.parametrize("name, sep", [("a.csv", ","), ("a.tsv", "\t")])
+def test_a_cell_beyond_the_reader_s_limit_is_named(name, sep, tmp_path):
+    """A quote that is never closed in a long file: csv.Error, which was reported without the file or the row."""
+    rows = [f"{i}{sep}x" for i in range(60000)]
+    rows[1] = f'1{sep}"x'
+    (tmp_path / name).write_text("\n".join([f"id{sep}y", *rows]))
+    with pytest.raises(A.AuditError, match=f"{name}: row 2 cannot be read: field larger than field limit"):
+        A.read_table(tmp_path / name)
+
+
 def test_cli_protocol_writes_one_json_line_and_a_record(tmp_path, monkeypatch, capsys):
     rng = np.random.default_rng(6)
     s = spec(tmp_path, write_csv(tmp_path / "p.csv", cls_rows(rng, acc=0.9)))

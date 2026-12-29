@@ -121,7 +121,7 @@ fn quantities(repo: &Path, cfg: &Config, page: &readme::Page) -> Result<BTreeMap
                     }
                 })?;
             if !cache.contains_key(p) {
-                let v: Value = serde_json::from_str(&std::fs::read_to_string(p)?)
+                let v = records::parse_value(&std::fs::read_to_string(p)?)
                     .with_context(|| format!("parsing {}", p.display()))?;
                 cache.insert(p.clone(), v);
             }
@@ -178,7 +178,7 @@ fn record_infos(repo: &Path, rep: &Report) -> Result<BTreeMap<String, RecordInfo
             continue;
         }
         for p in records::all(&dir)? {
-            let v: Value = serde_json::from_str(&std::fs::read_to_string(&p)?)
+            let v = records::parse_value(&std::fs::read_to_string(&p)?)
                 .with_context(|| format!("parsing {}", p.display()))?;
             let file = p.file_name().and_then(|f| f.to_str()).unwrap_or_default().to_string();
             let stem = p.file_stem().and_then(|f| f.to_str()).unwrap_or_default().to_string();
@@ -209,7 +209,7 @@ fn experiments_with_records(repo: &Path, experiments: &[Experiment]) -> Result<B
             }
             let shared = experiments.iter().filter(|x| x.family == e.family && x.methods.contains(m)).count() > 1;
             for p in records::all(&dir)? {
-                let v: Value = serde_json::from_str(&std::fs::read_to_string(&p)?)
+                let v = records::parse_value(&std::fs::read_to_string(&p)?)
                     .with_context(|| format!("parsing {}", p.display()))?;
                 let named = v.get("experiment").and_then(Value::as_str);
                 if named == Some(e.id.as_str()) || (named.is_none() && !shared) {
@@ -488,10 +488,13 @@ pub fn render(
         let _ = write!(
             s,
             " README.md's figure draws one headline value per experiment against its strongest control; [the detail \
-             figure]({}) draws every quantity in {}, each with all its controls.",
+             figure]({}) draws every quantity in {}, each with its controls.",
             figure::DETAIL_LIGHT,
             figure::SPEC
         );
+    }
+    if let Some(t) = fig.and_then(figure::shuffled_text) {
+        let _ = write!(s, " {t}");
     }
     s.push('\n');
 
@@ -1255,6 +1258,30 @@ pub(super) mod tests {
         };
         assert!(shown("20261201T000000Z-w").contains("| tf | 0.0046 | r3 |"));
         assert!(shown("20261204T000000Z-x").contains("| tf | 0.0057 | r4 |"));
+    }
+
+    /// Python writes a bare NaN for a value that is not finite; the page reads the record as `check` and `report` do.
+    #[test]
+    fn a_record_with_a_bare_nan_is_read() {
+        let f = checkout();
+        let repo = &f.paths.repo;
+        let d = super::super::records::method_dir(repo, "read", "m3");
+        std::fs::write(
+            d.join("20261204T000000Z-x.json"),
+            r#"{"run_id":"r3","probe":NaN,"summary":{"tf":{"bleu1":0.0046,"p":NaN}},
+                "comparison":[{"target_id":"p","measured":0.3456,"gap_points":-8.65}]}"#,
+        )
+        .unwrap();
+        let page = std::fs::read_to_string(repo.join(readme::PAGE)).unwrap()
+            + "[[experiment.\"E2.1\".quantity]]\nlabel = \"tf\"\nat = \"/summary/tf/bleu1\"\n";
+        std::fs::write(repo.join(readme::PAGE), &page).unwrap();
+        cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap();
+        let md = std::fs::read_to_string(path(repo)).unwrap();
+        assert!(md.contains("| tf | 0.0046 | r3 |\n") && md.contains("0.3456"), "{md}");
+        // A named value that is NaN is a missing value: the message names it.
+        std::fs::write(repo.join(readme::PAGE), page.replace("/summary/tf/bleu1", "/summary/tf/p")).unwrap();
+        let e = format!("{:#}", cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap_err());
+        assert!(e.contains("/summary/tf/p is not a number in results/read/m3/20261204T000000Z-x.json"), "{e}");
     }
 
     #[test]

@@ -42,7 +42,6 @@ import argparse
 import hashlib
 import json
 import os
-import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -461,7 +460,7 @@ def stage_record(R, raw, records, run_id, split):
     M, P = R["method"], R["protocol"]
     record = {
         "family": "listening_meg", "method": M["id"], "kind": "dev", "project": R["project"], "config": R["config"],
-        "run_id": run_id, "split": split, "seeds": seeds, "smoke": bool(R.get("smoke")), "host": socket.gethostname(),
+        "run_id": run_id, "split": split, "seeds": seeds, "smoke": bool(R.get("smoke")),
         "lineage": {"kind": R["kind"],
                     "base": {"method": M["id"], "upstream": M["upstream"], "upstream_tree": M["upstream_tree"],
                              "fixed": {"frozen-pnpl": "neural-processing-lab/frozen-pnpl@dc85ce0 + "

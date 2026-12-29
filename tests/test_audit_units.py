@@ -58,6 +58,66 @@ def test_the_windows_of_a_trial_are_not_independent(tmp_path):
     assert ps[1] == ps[20] and 0.08 < ps[1] < 0.25
 
 
+def split_of(rows, *cols):
+    """The split file of `windows`: every row in every fold, with these grouping columns."""
+    return [{"id": r["id"], "fold": f, "role": "test" if r["fold"] == f else "train", **{c: r[c] for c in cols}}
+            for f in range(5) for r in rows]
+
+
+def without(rows, *cols):
+    return [{k: v for k, v in r.items() if k not in cols} for r in rows]
+
+
+@pytest.mark.parametrize("role", ["trial", "session"])
+def test_a_unit_whose_column_only_the_split_has_is_still_moved_whole(role, tmp_path):
+    """24 of 40 trials (or sessions) right in all of their 20 windows. By row, that passes at the smallest p."""
+    rows = [{**r, role: r["trial"]} for r in windows(24)]
+    s = spec(write_csv(tmp_path / "p.csv", rows), held=role, groups=(role,), n_perm=999)
+    s["files"]["split"] = write_csv(tmp_path / "s.csv", split_of(rows, role))
+    want = A.audit_spec_files(s)["summary"]["null"]
+    s["files"]["predictions"] = write_csv(tmp_path / "bare.csv", without(rows, "trial", role))
+    rec = A.audit_spec_files(s)
+    assert rec["summary"]["null"] == want and (want["unit"], want["n_units"]) == (role, 40) and want["p"] > 0.05
+    assert check(rec, "permutation_null")["status"] == "fail" and rec["n"]["groups"] == {role: 40}
+
+
+def test_a_trial_taken_from_the_split_keeps_its_session(tmp_path):
+    """Trials numbered anew in each of eight sessions are 40 trials, also when the split names both."""
+    rows = [{**r, "trial": int(r["trial"][1:]) % 5, "session": int(r["trial"][1:]) // 5} for r in windows(24)]
+    s = spec(write_csv(tmp_path / "p.csv", without(rows, "trial", "session")), groups=("trial", "session"))
+    s["files"]["split"] = write_csv(tmp_path / "s.csv", split_of(rows, "trial", "session"))
+    null = A.audit_spec_files(s)["summary"]["null"]
+    assert (null["unit"], null["n_units"]) == ("trial", 40)
+
+
+def test_a_unit_that_the_files_do_not_give_for_every_row_is_an_error(tmp_path):
+    rows = windows(24)
+    bare, whole = write_csv(tmp_path / "bare.csv", without(rows, "trial")), split_of(rows, "trial")
+
+    def audit(split=None, preds=bare, **kw):
+        s = spec(preds, **kw)
+        if split:
+            s["files"]["split"] = write_csv(tmp_path / "s.csv", split)
+        return A.audit_spec_files(s)
+    for split, why in [(None, "no column 'trial' for trial, and there is no split file to take it from"),
+                       (without(whole, "trial"), "and the split file does not have it in every row either"),
+                       ([r for r in whole if r["trial"] != "t00"], "one value of it for 20 of 800 predicted rows"),
+                       (whole + [{**whole[0], "role": "train", "trial": "t99"}], "one value of it for 1 of 800")]:
+        with pytest.raises(A.AuditError, match=why):
+            audit(split)
+    lines = [json.dumps(r) for r in rows]
+    lines[2] = json.dumps(without(rows[2:3], "trial")[0])
+    (tmp_path / "part.jsonl").write_text("\n".join(lines))
+    with pytest.raises(A.AuditError, match=r"column 'trial' missing \(first at row 3\)"):
+        audit(whole, preds=str(tmp_path / "part.jsonl"))
+    # what the null does not move whole may be missing: any trial when perm_unit names the unit, or for generated text,
+    # and a held-out unit of several labels that the split has
+    assert audit(perm_unit="item")["summary"]["null"]["unit"] == "item"
+    assert audit(task="generation", metric="wer")["summary"]["null"]["unit"] == "text"
+    rec = audit(split_of([{**r, "half": r["fold"] < 2} for r in rows], "half"), held="half", groups=("half",))
+    assert rec["summary"]["null"]["unit"] == "item"
+
+
 def test_false_positives_stay_near_alpha_when_a_trial_has_many_windows():
     rng = np.random.default_rng(0)
     m, hits, swaps, n = A.Metric("accuracy"), 0, 0, 300
@@ -360,6 +420,19 @@ def test_which_unit_is_chosen():
     assert role("session", obj("ppqqrrpp"), **ret) == ("candidate", 3)  # each trial lies in one candidate
     assert role("session", obj("pqrstuvw"), **ret) == ("trial", 4)  # each candidate lies in one trial
     assert role("session", obj("pqpqpqrs"), **ret) == [("trial", 4), ("candidate", 4)]
+
+
+@pytest.mark.parametrize("one, other", [("\u0915\u093e", "\u0915\u0940"),  # Hindi, two vowel signs
+                                        ("\u0e44\u0e21\u0e48", "\u0e44\u0e21\u0e49"),  # Thai, two tone marks
+                                        ("\u0995\u09bf", "\u0995\u09c7")])  # Bengali, two vowel signs
+def test_reference_texts_that_differ_in_a_mark_are_two_units(one, other):
+    s = spec("p.csv", task="generation", metric="wer")
+
+    def texts(*labels):
+        return A.units_of(s, {}, obj(labels), obj(range(len(labels))), None)[0].n
+    assert texts(one, other, f"{one}.", f"{other} !") == 2
+    assert texts("caf\u00e9", "Cafe\u0301", "cafe", "CAFE?") == 2  # an accent, written in two ways
+    assert texts("...", "?", "a b", "A-b") == 3  # a text without a letter is itself
 
 
 def pairing_null_before(metric, t, p, seed, n_perm, rng, within=None, cells=None):

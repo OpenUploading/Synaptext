@@ -222,7 +222,7 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
     // Every run record, by family/method/run_id.
     let mut recs: BTreeMap<String, (PathBuf, Value)> = BTreeMap::new();
     for (family, method, path) in all_records(repo)? {
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&path)?)
+        let v = records::parse_value(&std::fs::read_to_string(&path)?)
             .with_context(|| format!("parsing {}", path.display()))?;
         let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().to_string();
         let run_id = v.get("run_id").and_then(Value::as_str).unwrap_or(&stem).to_string();
@@ -1737,6 +1737,18 @@ mod tests {
         );
         assert_eq!(left_out, 5);
         assert_eq!(setup_notes(None), (vec![], 0));
+    }
+
+    /// Python writes a bare NaN for a value that is not finite; the site reads the record as `check` and `report` do.
+    #[test]
+    fn a_record_with_a_bare_nan_is_read() {
+        let f = checkout();
+        let p = records::method_dir(&f.paths.repo, "read", "m2").join("20261203T000000Z-b.json");
+        let text = std::fs::read_to_string(&p).unwrap().replacen('{', "{\"probe\":NaN,", 1);
+        std::fs::write(&p, text).unwrap();
+        let out = f.paths.repo.join("../out");
+        let b = build(&f.paths.repo, &f.cfg, &out).unwrap();
+        assert_eq!((b.counts.measured, b.counts.records), (2, 3));
     }
 
     #[test]

@@ -134,7 +134,9 @@ Then `tests/wheel_install.sh` runs, under `env -i` in a new HOME with no checkou
 `pip install` into a new venv, `synaptext --help` (its usage line),
 `synaptext doctor --json` (the home must be the snapshot, copied under `~/.synaptext/home/`),
 `synaptext setup core --json` (the core env in the workspace; the venv's `pip freeze` unchanged),
-`synaptext audit --example honest` and `--example planted_leak` (each must give its known result), `uv tool install` of
+`synaptext audit --example honest` and `--example planted_leak` (each must give its known result), the honest example
+with `--no-text` (its record and the Markdown export, with the BibTeX entry, must pass `python -m synaptext.text_free`),
+`uv tool install` of
 the same wheel (its linked `synaptext` must find the same copy and copy nothing), and `synaptext check --json` (no errors).
 The log ends with `wheel install: ok`, or with the check that failed.
 

@@ -250,13 +250,27 @@ def _entry_points(group):
     return list(eps.select(group=group)) if hasattr(eps, "select") else list(eps.get(group, []))
 
 
+def _toml_paths(reg, name, path, kind, entries):
+    """The paths of a registry's `[[<kind>]]` entries, relative to its file; an entry that gives none is refused."""
+    if not isinstance(entries, list):
+        reg.refuse(name, f"{path}: `{kind}` is not a list of tables (write [[{kind}]], then path = \"...\")")
+        return []
+    out = []
+    for n, e in enumerate(entries, 1):
+        if isinstance(e, dict) and isinstance(e.get("path"), str):
+            out.append(Path(path).parent / e["path"])
+        else:
+            reg.refuse(name, f"{path}: {kind} {n} has no `path` string (write [[{kind}]], then path = \"...\")")
+    return out
+
+
 def _from_toml(reg, path):
     if tomllib is None:
         reg.refuse(Path(path).stem, f"{path}: not read (this Python has neither tomllib nor tomli)")
         return
     try:
         t = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as e:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
         reg.refuse(Path(path).stem, f"{path}: {e}")
         return
     name = t.get("name", "")
@@ -267,9 +281,8 @@ def _from_toml(reg, path):
     if unknown:
         reg.refuse(name, f"{path}: unknown keys {', '.join(unknown)} (a TOML registry holds `template` and "
                             "`card` entries; Python contributions need a package)")
-    base = Path(path).parent
-    plugin = api.Plugin(templates=[base / e.get("path", "") for e in t.get("template", [])],
-                        cards=[base / e.get("path", "") for e in t.get("card", [])])
+    plugin = api.Plugin(templates=_toml_paths(reg, name, path, "template", t.get("template", [])),
+                        cards=_toml_paths(reg, name, path, "card", t.get("card", [])))
     _add_plugin(reg, plugin, name, "toml", f"toml:{name}", str(t.get("version", "")), str(path))
 
 

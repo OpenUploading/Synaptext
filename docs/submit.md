@@ -29,9 +29,13 @@ Train and test the variant and its anchor as [design/dev-layer.md](design/dev-la
 
 ```bash
 synaptext submit ~/proj/records/<config>/<run_id> --licence CC-BY-4.0 \
-    --title "CTC auxiliary loss on the decoder" --submitter your-handle \
+    --title "CTC auxiliary loss on the decoder" --submitter your-handle --slug ctc-aux-loss \
     --out results/submissions/reading_eeg/ctc-aux-loss    # from the root of your fork of the bench
 ```
+
+`--slug` is the name of the submission's directory. Without it the slug is made from the config and the run id.
+
+The user name and password in an `https://` address of the fork (its `origin`, or `--fork-url`) or of the project are left out of the submission, and `synaptext check` refuses an address that holds a password.
 
 `synaptext submit` runs `synaptext compare --split test` itself, so the comparison in the submission is the one the bench's code produced, not a pasted one. It writes:
 
@@ -49,6 +53,8 @@ synaptext submit ~/proj/records/<config>/<run_id> --licence CC-BY-4.0 \
 | `CHECKLIST.md` | What `synaptext check` verified, what is self-reported, and what the reviewer looks at |
 | `SHA256SUMS` | The sha256 of every other file |
 
+A dev record written by version 0.1.0 names the machine it ran on, in its `host` field. Submit copies records byte for byte, so that name would become public with them. Run `synaptext test` again on the run, and with `--anchor` on its anchor: it writes the records without the field.
+
 **It refuses, and writes nothing,** when:
 - the run has no test evaluation, is a smoke run, or is an anchor;
 - a guard failed, or the attestation level is below the protocol's;
@@ -58,16 +64,17 @@ synaptext submit ~/proj/records/<config>/<run_id> --licence CC-BY-4.0 \
 - the ledger has no test use of the run, or no `[compare]` block was frozen;
 - the fork has uncommitted changes (the refusal names the first ten `git status --porcelain` lines) or a HEAD other than the run's, or a protected path was edited without a declaration;
 - the protocol is a local one, or has changed since the run;
+- `--out` is a directory of a checkout's `results/submissions/` other than the submission's own `<family>/<slug>`;
 - a file would be larger than 5 MiB.
 
 ## An audit record
 
 ```bash
 synaptext submit ~/.synaptext/audit/my-decoder/<run_id>.json --licence CC-BY-4.0 --family reading_eeg \
-    --title "My decoder on ZuCo, audited" --out results/submissions/reading_eeg/my-decoder-audit
+    --title "My decoder on ZuCo, audited" --slug my-decoder-audit --out results/submissions/reading_eeg/my-decoder-audit
 ```
 
-The audit must have run `split_leakage`, the null (`permutation_null`; `retrieval_chance` for retrieval) and at least one input control (`noise`, `zero`, `shuffled_input` or `shuffled_train`). For generation it must also have run `input_controls`. Before packaging, `synaptext submit` empties the text examples a generation audit records (the sentences found in both train and test) and cuts local paths to file names. `submission.toml` lists each change and the sha256 of your original record. The files are `submission.toml`, `record.json`, `CHECKLIST.md` and `SHA256SUMS`.
+The audit must have run `split_leakage`, the null (`permutation_null`; `retrieval_chance` for retrieval) and at least one input control (`noise`, `zero`, `shuffled_input` or `shuffled_train`). For generation at least one of the controls must be `noise` or `zero`. Before packaging, `synaptext submit` empties the text examples a generation audit records (the sentences found in both train and test) and cuts local paths to file names. `submission.toml` lists each change and the sha256 of your original record. The files are `submission.toml`, `record.json`, `CHECKLIST.md` and `SHA256SUMS`.
 
 ## What is verified and what is self-reported
 
@@ -135,7 +142,7 @@ A submission is shared under CC BY 4.0, the licence of the bench's own records a
 
 ## The pull request
 
-1. Fork the bench and run `synaptext submit ... --out results/submissions/<family>/<slug>` from the root of your fork. Or copy the directory there, under the family and slug that `synaptext submit` printed: `synaptext check` refuses a directory whose names are not those of its `submission.toml`.
+1. Fork the bench and run `synaptext submit ... --slug <slug> --out results/submissions/<family>/<slug>` from the root of your fork, for an audit record with `--family <family>` as well. Or copy the directory there, under the family and slug that `synaptext submit` printed: `synaptext check` refuses a directory whose names are not those of its `submission.toml`.
 2. Run `synaptext check`: it must show 0 errors.
 3. Run `synaptext dashboard`. results/README.md then shows your result under Community results. Commit both.
 4. Open the pull request and fill in its **Submission** section.

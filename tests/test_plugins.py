@@ -117,6 +117,29 @@ def test_a_toml_registry_adds_templates_and_cards(tmp_path, capsys):
     assert any("block" in p for p in C.check(reg.get("lab:sentences-cer@1"), reg))
 
 
+@pytest.mark.parametrize("body,why", [
+    ('[card]\npath = "c"\n', "`card` is not a list of tables (write [[card]]"),
+    ('template = "t.toml"\n', "`template` is not a list of tables (write [[template]]"),
+    ('card = ["c"]\n', "card 1 has no `path` string"),
+    ('[[template]]\npath = 3\n', "template 1 has no `path` string"),
+    ('[[card]]\nname = "c"\n', "card 1 has no `path` string"),
+    ('# caf\u00e9\n', "codec can't decode"),  # saved as Latin-1
+])
+def test_a_toml_registry_with_a_wrong_entry_is_refused_and_named(tmp_path, capsys, body, why):
+    """It stopped `plugins list` and `check` for every plugin, without the file's name."""
+    ws = tmp_path / "ws"
+    (ws / "plugins.d").mkdir(parents=True)
+    (ws / "plugins.d" / "lab.toml").write_bytes(('name = "lab"\n' + body).encode("latin-1"))
+    tpl = EXAMPLE / "synaptext_example_plugin" / "templates" / "sentences-cer@1.toml"
+    (ws / "plugins.d" / "other.toml").write_text(f'name = "other"\n[[template]]\npath = "{tpl}"\n')
+    reg = R.discover(REPO, workspace=ws, entry_points=False)
+    assert len(reg.refused_of["lab"]) == 1 and reg.problems == reg.refused_of["lab"], reg.problems
+    assert "lab.toml" in reg.problems[0] and why in reg.problems[0]
+    assert reg.get("other:sentences-cer@1").source == "toml"
+    code, doc = run(capsys, "--repo", REPO, "--workspace", ws, "list", "--kind", "template")
+    assert code == 0 and any("lab.toml" in p for p in doc["problems"])
+
+
 ROLES = ("train", "val", "test")
 CALLS = itertools.count()  # a splitter that ignores its seed
 

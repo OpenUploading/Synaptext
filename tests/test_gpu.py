@@ -79,6 +79,29 @@ def test_busy_card_without_a_utilization_sample_is_refused():
         check(0, {k: v for k, v in HELD.items() if k != "util_pct"}, set(), ok={0}, shared={0})
 
 
+def test_a_card_without_a_reading_does_not_refuse_the_others(monkeypatch):
+    """Card 1 is in MIG mode (no utilization), card 2 gives no memory: each is judged by itself, card 0 as usual."""
+    from synaptext import gpu
+    rows = {
+        "--query-gpu=index,utilization.gpu": [["0", "40"], ["1", "[N/A]"], ["2", "0"]],
+        "--query-gpu=index,pci.bus_id,memory.used,memory.total": [
+            ["0", "00000000:26:00.0", "3", "81920"], ["1", "00000000:2B:00.0", "3", "81920"],
+            ["2", "00000000:A3:00.0", "[N/A]", "[Not Supported]"]],
+        "--query-compute-apps=gpu_bus_id,pid,used_memory": [["00000000:2B:00.0", "7", "[N/A]"]],
+    }
+    monkeypatch.setattr(gpu, "_smi", lambda *query: rows[query[0]])
+    assert gpu.gpu_state(0)["memory_used_mib"] == 3
+    assert gpu.sample_util(0, n=2, interval=0) == 40
+    assert check(0, gpu.gpu_state(0), set(), ok={0, 1, 2}) is False
+    # in use, and its utilization is unknown
+    used = {**gpu.gpu_state(1), "util_pct": gpu.sample_util(1, n=2, interval=0)}
+    assert (used["n_procs"], used["util_pct"]) == (1, None)
+    with pytest.raises(GpuRefused, match="nvidia-smi gives none"):
+        check(1, used, set(), ok={0, 1, 2}, shared={1})
+    with pytest.raises(GpuRefused, match="GPU 2: nvidia-smi gives no memory reading"):
+        gpu.gpu_state(2)
+
+
 def test_every_approved_card_is_shareable_unless_narrowed(monkeypatch):
     monkeypatch.setenv("SYNAPTEXT_GPU_APPROVED", "0,1,2")
     monkeypatch.delenv("SYNAPTEXT_GPU_SHARED", raising=False)

@@ -1,6 +1,6 @@
 # The `synaptext` wheel (docs/design/dev-layer.md §6, "Packaging"): the Rust `synaptext` binary (maturin `bin`
 # bindings) plus, as data, a snapshot of the files `synaptext` reads (pipeline/ with its protocols/, zoo/ and published/,
-# families/, synaptext/, packaging/sdk/, examples/audit/, examples/datacard/, examples/plugin/, pyproject.toml) with the
+# families/, synaptext/, packaging/sdk/, examples/audit/, examples/datacard/, examples/plugin/, pyproject.toml, CITATION.cff) with the
 # build commit in a COMMIT file. Build it with
 # scripts/wheel/build.sh, which stages the snapshot under stage/ first; a bare `maturin build` here has no snapshot.
 #

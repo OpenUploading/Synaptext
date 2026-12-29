@@ -93,11 +93,11 @@ It builds with `--locked` and `-j 2` at `nice -n 19`, so parallel builds and run
 `synaptext` (`packaging/synaptext/`) is a maturin `bin` wheel. It holds the `synaptext` binary (and
 `bench`, its older name, until it is removed) and, as data, a snapshot of the files `synaptext` reads at the build commit:
 `pipeline/` (with its `protocols/`, `zoo/` and `published/`), `families/`, `synaptext/`, `packaging/sdk/`,
-`examples/audit/`, `examples/datacard/`, `examples/plugin/` and `pyproject.toml`, with a
+`examples/audit/`, `examples/datacard/`, `examples/plugin/`, `pyproject.toml` and `CITATION.cff`, with a
 `COMMIT` file. It also installs the `synaptext` Python package (the wheel's `.data/purelib/synaptext/`, a copy of the
 snapshot's) into the env's site-packages, so `import synaptext` works in the env the wheel is installed in;
 `scripts/wheel/build.sh` writes `synaptext/_version.py` into both copies, with the wheel's version as
-`synaptext.__version__`. It has no Python dependencies. The core env is still built by `synaptext setup core` in the
+`synaptext.__version__`, and `synaptext/_vocabulary.txt`, the text `synaptext.text_free` reads outside the package. It has no Python dependencies. The core env is still built by `synaptext setup core` in the
 workspace, never in the env the wheel is installed in.
 
 ```bash
@@ -112,7 +112,8 @@ The build stages the snapshot under `packaging/synaptext/stage/` (`git archive H
 `<workspace>/home/<version>-<commit>/`, through a temporary directory renamed into place, and says so on stderr;
 later commands use that copy, and a wheel from another commit gets a copy of its own. Runs launched from the copy
 record its `COMMIT` as their launch commit. `tests/wheel_install.sh` installs a wheel in a new HOME with no checkout
-and runs `--help`, `doctor`, `setup core`, `audit --example honest` / `planted_leak` and `check` (docs/ci.md). Before
+and runs `--help`, `doctor`, `setup core`, `audit --example honest` / `planted_leak`, an `audit --export` checked by
+`synaptext.text_free`, and `check` (docs/ci.md). Before
 that, `tests/wheel_install_azure.sh` builds the wheel for `manylinux2014` with zig and checks it with
 `twine check --strict` and `tests/wheel_metadata.py` (name, version, licence, entry point, platform tag, snapshot,
 size). The wheel is not on PyPI yet.
@@ -178,8 +179,9 @@ existing record without running anything ([docs/audit.md](../../docs/audit.md#fo
 
 ### Workspace and profiles
 
-**Workspace.** `SYNAPTEXT_ROOT`, `SYNAPTEXT_DATA` and `SYNAPTEXT_RUNS` are used as they are when set. When `SYNAPTEXT_ROOT` is
-unset the workspace is `~/.synaptext`; when `SYNAPTEXT_DATA` or `SYNAPTEXT_RUNS` is unset it is `<workspace>/datasets` or
+**Workspace.** `SYNAPTEXT_ROOT`, `SYNAPTEXT_DATA` and `SYNAPTEXT_RUNS` are used as they are when set. A relative path in
+them, in `SYNAPTEXT_REPO`, `SYNAPTEXT_PYTHON`, `--repo` or `--python` is taken from the directory `synaptext` was started in, also
+for the processes it starts. When `SYNAPTEXT_ROOT` is unset the workspace is `~/.synaptext`; when `SYNAPTEXT_DATA` or `SYNAPTEXT_RUNS` is unset it is `<workspace>/datasets` or
 `<workspace>/runs`. The first command that uses a default path says so once on stderr (`workspace: root ...
 (default), ...`). `synaptext/paths.py` applies the same rules, so run scripts and `synaptext` agree.
 
@@ -240,8 +242,9 @@ The documents, field by field (values in angle brackets are placeholders):
 - `synaptext method new <id> --json`: `{"command": "method new", "ok": true, "method", "family", "experiment", "dry_run",
   "files": [{"path", "action"}], "next": [...]}`, where `action` is `create`, `append` or `insert`.
 - `synaptext method check <id> --json`: `{"command": "method check", "ok", "method", "card_status": "planned" |
-  "measured", "experiment", "ready_to_measure", "missing": [{"item", "detail"}], "items": [{"item", "ok",
-  "detail"}], "card_problems": [...]}`; exit 1 while `missing` is not empty.
+  "measured" | "example", "experiment", "ready_to_measure", "missing": [{"item", "detail"}], "items": [{"item", "ok",
+  "detail"}], "card_problems": [...]}`; exit 1 while `missing` is not empty. `ready_to_measure` is true when `missing`
+  is empty and the card is not an example, which `synaptext measure` refuses.
 - `synaptext zoo [list] --json`: `{"command": "zoo list", "ok": true, "measured", "planned", "methods": [{"id",
   "family", "title", "paper", "status": "measured" | "planned", "experiments": [{"id", "role": "measured" |
   "control", "name", "status", "records"}], "protocols", "default_protocol", "upstream": ["owner/repo@sha"], "env",
@@ -567,9 +570,11 @@ weights) and end with one `synaptext pipeline run`. The file format is under "Th
 - **Failure.** A stage that exits non-zero (or cannot start) is reported with the last 40 lines of up to four logs
   (`log`, `*.log`) under `$SYNAPTEXT_RUNS` modified in the last two minutes, newest first. Stages that need it, directly
   or not, are skipped; independent stages run to the end. `run` then exits non-zero and lists the failed stages.
-- **Signals.** Children run in their own process groups. SIGTERM or SIGINT to `synaptext pipeline run` stops new
-  launches and forwards SIGTERM to every running stage's group (each further signal forwards another, which
-  `synaptext run --foreground` turns into SIGKILL); `run` exits non-zero once they have ended.
+- **Signals.** Children run in their own process groups. SIGTERM, SIGINT or SIGHUP (a closed terminal) to
+  `synaptext pipeline run` stops new launches and forwards SIGTERM to every running stage's group (each further signal
+  forwards another, which `synaptext run --foreground` turns into SIGKILL); `run` exits non-zero once they have ended.
+  Under `nohup` a hang-up is ignored and the run goes on. While stages run, a closed output does not end the runner: its
+  lines are dropped.
 
 `check` reads the same file and the markers, and prints the selection, the run ids (an id that does not exist yet is
 shown as `<new: ...>`, and nothing is written), and each stage with its fate and exact command. It exits 1 when a
@@ -594,7 +599,7 @@ synaptext stop <job_id>     # SIGTERM to the job's process group, SIGKILL after 
 ```
 
 `stop` acts only on jobs in the registry. It checks the recorded pid and process start time before it sends
-any signal; on Linux a record without a start time is never trusted.
+any signal, on Linux and on macOS; a record without a start time is never trusted.
 
 `synaptext status` shows these states:
 
@@ -604,13 +609,15 @@ any signal; on Linux a record without a start time is never trusted.
 | `running` | the main process is alive (pid and start time match) | yes |
 | `finishing` | the main process exited; its supervisor waits for processes left in its group, or records the result | yes |
 | `orphaned` | the main process and its supervisor are gone, but processes of the job are left in its group | yes |
-| `lost` | nothing of the job is alive, but no final state was recorded | no |
+| `lost` | nothing alive is confirmed as the job's, but no final state was recorded | no |
 | `exited`, `stopped`, `failed_to_start` | final (shown with `--all`) | no |
 
 `synaptext stop` works on `starting`, `running`, `finishing` and `orphaned` jobs. After the main process exited, it
-signals the group only while a process of the job is left in it: on Linux, a member of the group must carry the
+signals the group only while a process of the job is left in it: a member of the group must carry the
 job's `SYNAPTEXT_JOB_ID` in its environment, so a reused group id is never signalled. For an `orphaned` job,
-`stop` records the final state and the GPU release itself.
+`stop` records the final state and the GPU release itself. When a process group with the recorded id is alive but
+cannot be confirmed as the job's, the job is `lost`: `stop` signals nothing, says so and exits 1. macOS hides the
+environment of its own tools, such as `/bin/sh`, so a group that holds only those cannot be confirmed there.
 
 ### `synaptext report [--out FILE]`
 
@@ -1035,7 +1042,7 @@ touches the measurement path: dev records go to the project's `records/` and to 
 
 ```bash
 synaptext dev new ~/proj --from wang_bart --fork        # bench-project.toml, configs/wang_bart_<protocol>.toml, fork/
-synaptext dev check ~/proj/configs/wang_bart_zuco1-srnrtsr-disjoint-1.toml
+synaptext dev check ~/proj/configs/wang_bart_zuco1-srnrtsr-disjoint-2.toml
 synaptext train ~/proj/configs/<c>.toml --anchor --gpu 0 --gpu 1 --gpu 2   # the anchor: 3 seeds, val
 synaptext train ~/proj/configs/<c>.toml --gpu 3 --gpu 4 --gpu 5            # the variant
 synaptext compare ~/proj/records/<c>/<run_id> --split val                  # exploratory
@@ -1063,11 +1070,16 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
   `--dry-run` shows the plan. A fork's clean check ignores untracked Python bytecode caches (`__pycache__/`, `*.pyc`),
   which running the code writes into it. One run evaluated on test again counts once in the ledger.
 - **Test use.** `synaptext test` appends to `.bench/ledger.jsonl` before it starts, and a config's first test use freezes its
-  `[compare]` block (`.bench/frozen/<config>.json`); a later change to it is refused. `compare` passes the counts on.
+  `[compare]` block (`.bench/frozen/<config>.json`); a later change to it is refused. The test and its comparison use
+  the frozen block, also when it was changed after the training. `compare` passes the counts on.
+- **Shared anchors.** An anchor run serves every project whose configs give its anchor key: each of them may test it or
+  continue it with `--resume`, and it keeps the resolved config it was trained with.
 - **Preregistration** (`dev/prereg.rs`; `synaptext dev drift` is in `dev/compare.rs`). `synaptext dev prereg <config> --hypothesis TEXT [--direction better|worse|different]` writes
   `.bench/prereg/<config>.json` (`synaptext.prereg/1`). The file holds the hypothesis, the direction, the headline metric,
   the protocol id and sha256, the `[compare]` block and its sha256, and `frozen_utc`. Its `sha256` covers all but
   the time. It is refused after the config's first test use, and never changed.
+  A hypothesis holds at most 500 characters, the longest text `synaptext submit` packages; `dev check` warns about a
+  longer config `description`.
   - `synaptext test` refuses a config whose `[compare]` block is no longer the preregistered one, and writes the
     preregistration's sha256 into its ledger line.
   - `synaptext compare` reports `preregistration.state`: `before_first_test_use` (the ledger's first test use of the
@@ -1319,7 +1331,9 @@ These are the shared-machine rules of [`docs/protocol.md`](../../docs/protocol.m
   - only cards in the approved list (`gpu.approved` or `SYNAPTEXT_GPU_APPROVED`) may be used;
   - a card is busy if `nvidia-smi` shows any compute process on it, or `gpu.idle_mib` or more of memory in use;
   - a busy card passes only with `[gpu.share]` set, and only when it is not full: free memory at least `max(min_free_mib, gpu_mem_mib + headroom_mib)`, and mean
-    utilization over the launch sample (5 readings, 2 s apart) at most `max_util_pct`. A card already granted to
+    utilization over the launch sample (5 readings, 2 s apart) at most `max_util_pct`. A card in use whose utilization
+    nvidia-smi does not give (`[N/A]`, as in MIG mode) is refused, and so is any card whose memory it does not give; the
+    other cards are judged as usual. A card already granted to
     a running bench job is refused, so there is one bench job per card;
   - a job gets `SYNAPTEXT_GPU_MEM_MIB` (its experiment's `gpu_mem_mib`) and should cap itself with
     `synaptext.gpu.cap_memory()`;
@@ -1352,7 +1366,7 @@ These are the shared-machine rules of [`docs/protocol.md`](../../docs/protocol.m
   - `synaptext stop` signals only jobs in `$SYNAPTEXT_RUNS/_jobs/`.
   - It sends the signal to the job's own process group, which also reaches joblib workers.
   - It first confirms that the recorded pid still belongs to the same process (start time from
-    `/proc/<pid>/stat`), so a recycled pid is never signalled.
+    `/proc/<pid>/stat` on Linux, from `proc_pidinfo` on macOS), so a recycled pid is never signalled.
 - **`CUDA_VISIBLE_DEVICES=""` for CPU jobs.** An experiment with `gpus = 0` cannot see any GPU, so it cannot
   land on a card by accident, and `synaptext run` refuses `--device` or `--gpu` in its extra arguments. A GPU
   experiment sees only its granted cards, and `synaptext run` refuses `--gpu` in its extra arguments.

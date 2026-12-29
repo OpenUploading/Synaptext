@@ -214,8 +214,8 @@ const MAX_PROCS: u64 = 1024;
 const MAX_GRACE_S: u64 = 3600;
 const INCLUDE_MAX: usize = 512;
 const SPEC_MAX: usize = 4096;
-const MAX_PERM: u64 = 1_000_000;
-const MAX_REFIT: u64 = 100_000;
+const MAX_PERM: u64 = crate::audit::spec::MAX_PERM as u64;
+const MAX_REFIT: u64 = crate::audit::spec::MAX_REFIT as u64;
 /// Target ids of pipeline/published/targets.csv are longer than experiment ids.
 const TARGET_ID_MAX: usize = 128;
 /// The global flag that makes a command print one JSON document (list, check, report, status, doctor).

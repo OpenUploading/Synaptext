@@ -33,7 +33,6 @@ import argparse
 import hashlib
 import json
 import os
-import socket
 import subprocess
 from pathlib import Path
 
@@ -355,7 +354,7 @@ def stage_record(R, raw, records, run_id, split):
     M, P = R["method"], R["protocol"]
     record = {
         "family": "reading_eeg", "method": M["id"], "kind": "dev", "project": R["project"], "config": R["config"],
-        "run_id": run_id, "split": split, "seeds": seeds, "smoke": bool(R.get("smoke")), "host": socket.gethostname(),
+        "run_id": run_id, "split": split, "seeds": seeds, "smoke": bool(R.get("smoke")),
         "lineage": {"kind": R["kind"],
                     "base": {"method": M["id"], "upstream": M["upstream"], "upstream_tree": M["upstream_tree"],
                              "recipe_status": "measured (E2.2, E2.3); E2.5 holds this protocol's test units"},

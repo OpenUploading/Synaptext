@@ -25,6 +25,7 @@
 | iEEG channel types | the recording's `*_channels.tsv` (`ECOG`, `SEEG`, ...), which EDF and BrainVision headers do not carry; `*_electrodes.tsv` is in the files manifest |
 | Ids | the participant is `sub-<label>`; the session is `ses-<label>`, or `-` when there is none; the run code is the other entities of the file name (`task-listen_run-01`) |
 | Splits | `split-01` is the recording; MNE reads the other splits with it |
+| MEGIN (Elekta) files | the crosstalk and fine-calibration files (`*_acq-crosstalk_meg.fif`, `*_acq-calibration_meg.dat`, with no `task` in the name) are in the files manifest and are not recordings |
 | SSS | the entity `proc-sss` or `proc-tsss`, or a FIF header with MaxFilter's processing history, marks a recording as passed through SSS |
 | Files manifest | every file under the root except `derivatives/`, `sourcedata/`, `code/` and hidden files |
 
@@ -50,10 +51,12 @@ recordings.tsv   participant  session  run     path                       format
 - **`events`** is optional and overrides the default events path.
 - **The files manifest** lists `recordings.tsv`, each recording and the files read with it (`.vmrk` and `.eeg`, `.fdt`), the channels tables and the events files.
 
+**Tables, in both layouts.** `recordings.tsv`, the events files and the channels tables are tab-separated UTF-8 text with a header row, with or without a byte-order mark at the start. A value may be quoted, as pandas and Python's `csv` module do it: between double quotes, with each double quote in it doubled. A quoted value may hold a tab or a line break, not both. A value that starts with a double quote but is not quoted (`"Yes, she said`) runs on to the next double quote. A file is refused when such a value takes in other rows, or the other cells of its own row, and the message gives the line; an opening quote that takes in nothing else is dropped. A quoted line break in a row with more cells than the header is refused too, and so is a quoted tab in a row with fewer.
+
 **Events, in both layouts.**
 - An item is an events row with a numeric `onset`, in seconds on the recording's clock.
 - `--item-column trial_type --item-value word` keeps only some rows.
-- The label is `--label-column`, else the first of `label`, `word`, `sentence`, `text`, `value` and `trial_type`.
+- The label is `--label-column`, else the first of `label`, `word`, `sentence`, `text`, `value` and `trial_type`. A label is missing when its cell is empty or `n/a`, BIDS's mark for a missing value; `none`, `nan` and `na` are labels like any other. In a number or a grouping column these three are missing values too.
 - `duration` is optional.
 - Grouping columns (`--group`, else `story`, `sentence`, `trial` and `block` where present) go into the index. A value that is not a short code becomes `h:` plus 16 hex digits of its sha256, so that a `sentence` column holding sentences puts no text into the index.
 - **Praat TextGrids** (`.TextGrid`, long or short text format, UTF-8 or UTF-16). The items are the intervals of the tier named `word` or `words` (`--label-column` names another tier), with onset `xmin` and duration `xmax - xmin`. Pauses (empty, `sp`, `sil`, `sl`) and `{...}` markers are left out. The grouping column is `story`, taken from the file name up to its first `.` (ds003020 names each TextGrid after its story). A stdlib parser reads them; no Praat library is needed.
@@ -94,14 +97,15 @@ To try it without recordings of your own, `synaptext data example eeg-classes DI
 |---|---|---|
 | `files_match` | refuse | a file is missing or changed; a file was added under a BIDS root |
 | `tables_match` | refuse | (`check`) a table differs from the card's sha256, or `content_sha256` from the tables |
-| `rescan_matches` | refuse | (`check --deep`) reading the files again changes a table |
+| `rescan_matches` | refuse | (`check --deep`) reading the files again changes a table, or they no longer read |
 | `card_complete` | refuse | `[about]` lacks `licence`, a valid `access`, or (access not public) `consent_note` |
 | `pseudonymised_codes` | refuse | a participant, session or run code is not 1–64 letters, digits, `.`, `_`, `+` or `-` (a space or an `@` means a name or an address, not a code) |
+| `recordings_unique` | refuse | two recordings have the same participant, session and run codes, so their items would have the same ids; the message gives the recording numbers. Give each recording a run code of its own, and list a recording saved in two formats once (in BIDS, keep one file of it under the datatype folder and move the other to `sourcedata/` or `derivatives/`) |
 | `reader_available` | cannot (exit 3) | a reader needs a Python module the env lacks |
 | `headers_readable` | refuse | a recording's header cannot be read |
-| `events_readable` | refuse | an events file lacks a column asked for, or an item row has no numeric onset |
+| `events_readable` | refuse | an events file does not read as a table (it is not UTF-8, or a value takes in the rows after it; section 2) or lacks a column asked for, or an item row has no numeric onset |
 | `items_present` | refuse | the dataset has no items |
-| `labels_present` | refuse | an item's label is empty; the label store and the index differ |
+| `labels_present` | refuse | an item's label is empty or `n/a`; the label store and the index differ |
 | `text_key_present` | refuse | a label of a words, sentences or stories dataset has no letter or digit (`?!`), so it has no text key; the message names the items |
 | `onsets_inside` | refuse | an item starts before 0 or ends after its recording |
 | `sampling_consistent` | refuse | a header's sampling rate differs from the one `recordings.tsv` or the sidecar declares (fMRI: its TR from `RepetitionTime` or `tr_s`) |

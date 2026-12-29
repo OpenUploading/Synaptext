@@ -10,6 +10,8 @@
 #   2. `synaptext doctor --json`: the home is the packaged snapshot, copied to ~/.synaptext/home/<version>-<commit>/.
 #   3. `synaptext setup core --json`: the core env in ~/.synaptext/envs/core; the venv's packages are unchanged.
 #   4. `synaptext audit --example honest` and `--example planted_leak` (--json): each gives its known result (exit 0).
+#      Then the honest example with --no-text: its record exports as Markdown with a BibTeX entry, and the venv's
+#      `python -m synaptext.text_free` passes the record and the export.
 #   5. The `uv tool install` binary (a link in ~/.local/bin) finds the same home and copies nothing again.
 #   6. `synaptext check --json` on the snapshot: no errors (it has no docs/experiments.md or results/, which only warns).
 # Exit status 0 when every check passes.
@@ -81,6 +83,17 @@ for ex in honest planted_leak; do
   echo "audit --example $ex: verdict $(json "$work/audit-$ex.json" 'd["verdict"]'), as built: $(json "$work/audit-$ex.json" 'd["example"]["matches"]')"
   [[ "$(json "$work/audit-$ex.json" 'd["example"]["matches"]')" == True ]] || fail "$ex did not give its known result"
 done
+run_clean "synaptext audit --example honest --no-text --json" >"$work/audit-no-text.json" 2>"$work/audit-no-text.stderr" ||
+  { cat "$work/audit-no-text.stderr" >&2; fail "synaptext audit --example honest --no-text exit $?"; }
+record=$(json "$work/audit-no-text.json" 'd["record_path"]')
+run_clean "synaptext audit --record \"$record\" --export markdown --json" >"$work/export.json" ||
+  fail "synaptext audit --export exit $?"
+[[ "$(json "$work/export.json" 'd["export"]["citation_source"]')" == CITATION.cff ]] ||
+  fail "the export has no BibTeX entry from CITATION.cff: $(json "$work/export.json" 'd["export"]["bibtex"]')"
+json "$work/export.json" 'd["export"]["text"]' >"$home/export.md"
+grep -q '^@software{' "$home/export.md" || fail "the export's text has no BibTeX entry"
+run_clean "python -m synaptext.text_free \"$record\" export.md" || fail "synaptext.text_free did not pass the record or its export"
+echo "audit --no-text: the record and its export pass synaptext.text_free"
 
 run_clean "uv tool install -q \"$wheel\""
 tool="$home/.local/bin/synaptext"

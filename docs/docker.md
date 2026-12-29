@@ -57,5 +57,10 @@ sudo bash packaging/docker/install.sh build      # Rust when missing, then the C
 bash packaging/docker/install.sh runtime         # uv when missing, then the core env in ~/.synaptext (SYNAPTEXT_ROOT)
 ```
 
-It calls `apt-get` only when a tool it needs is missing. uv comes from its installer at a pinned version (`UV_VERSION`)
-and Rust from rustup (`RUST_TOOLCHAIN`, default `stable`); the CLI's crates are those of `Cargo.lock`.
+Run `runtime` as the user who will use the workspace, without `sudo`: with it, the workspace would belong to root.
+When that user cannot write to `/usr/local/bin`, uv goes to `~/.local/bin`; put that directory on your `PATH`, since
+`synaptext measure` also calls uv.
+
+The script calls `apt-get`, which needs root, only when a tool it needs is missing. uv comes from its installer at a
+pinned version (`UV_VERSION`) and Rust from rustup (`RUST_TOOLCHAIN`, default `stable`); the CLI's crates are those of
+`Cargo.lock`.

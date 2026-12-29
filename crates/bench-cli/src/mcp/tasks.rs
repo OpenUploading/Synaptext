@@ -55,7 +55,7 @@ pub struct TaskFile {
     pub started: String,
 }
 
-/// A process we may signal later: its pid and (on Linux) its start time, so a recycled pid is never taken for it.
+/// A process we may signal later: its pid and its start time, so a recycled pid is never taken for it.
 #[derive(Debug, Serialize, Deserialize)]
 struct Proc {
     pid: u32,
@@ -377,7 +377,7 @@ pub fn cancel(root: &Path, id: &str, grace: Duration) -> Result<Value> {
         bail!("task {id}: refusing to signal process group {group}");
     }
     let exited = || dir.join(EXIT).exists();
-    // Where /proc exists: the group has no member left (never signal a group id that may have been reused).
+    // Where the members can be listed: the group has none left (never signal a group id that may have been reused).
     let gone = || sys::group_members(group).is_some_and(|m| m.is_empty());
     let mut sent = vec!["SIGTERM"];
     sys::kill_group(group, libc::SIGTERM)?;

@@ -5,6 +5,10 @@
 //!      max(min_free_mib, the experiment's gpu_mem_mib + headroom_mib) free, and mean utilization over a short
 //!      sample at most max_util_pct.
 //!
+//! nvidia-smi gives no number for some values (`[N/A]`: the utilization of a card in MIG mode). A card whose memory it
+//! does not give is refused, and so is a card in use whose utilization it does not give; the other cards are judged as
+//! usual.
+//!
 //! The last `GUARD_RESERVED:` line of the reservations file only explains a refusal: a card on it is refused
 //! only if it is not approved, so with every card approved the line has no effect (as in `synaptext/gpu.py`). The
 //! gate's PASS line still says when an approved card is on it. The guard never waits for a card and never
@@ -23,7 +27,8 @@ pub struct GpuState {
     pub memory_used_mib: u64,
     pub memory_total_mib: u64,
     pub n_procs: usize,
-    /// Mean utilization over the launch sample; only measured for a busy card when sharing is enabled.
+    /// Mean utilization over the launch sample; only measured for a busy card when sharing is enabled, and None when
+    /// nvidia-smi gives none.
     pub util_pct: Option<f64>,
 }
 
@@ -100,7 +105,9 @@ pub fn decide(
         ));
     }
     let Some(util) = state.util_pct else {
-        return Err(format!("GPU {i} is busy ({what}) and its utilization was not sampled; not starting"));
+        return Err(format!(
+            "GPU {i} is busy ({what}) and its utilization was not sampled, or nvidia-smi gives none; not starting"
+        ));
     };
     if util > rules.max_util_pct as f64 {
         return Err(format!(
@@ -112,17 +119,55 @@ pub fn decide(
     Ok(Grant::Shared { free_mib: free, need_mib: need, util_pct: util })
 }
 
-/// `index, pci.bus_id, memory.used, memory.total, utilization.gpu` rows -> index -> (bus id, used, total, util).
-pub fn parse_gpus(csv: &str) -> Result<BTreeMap<u32, (String, u64, u64, u32)>> {
+/// One card as nvidia-smi reports it; None for a value it gives no number for (`[N/A]`, `[Not Supported]`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reading {
+    pub bus: String,
+    pub used_mib: Option<u64>,
+    pub total_mib: Option<u64>,
+    pub util_pct: Option<u32>,
+}
+
+/// `index, pci.bus_id, memory.used, memory.total, utilization.gpu` rows -> index -> reading.
+pub fn parse_gpus(csv: &str) -> Result<BTreeMap<u32, Reading>> {
     let mut out = BTreeMap::new();
     for line in csv.lines().filter(|l| !l.trim().is_empty()) {
         let f: Vec<&str> = line.split(',').map(str::trim).collect();
         if f.len() != 5 {
             bail!("unexpected nvidia-smi gpu row {line:?}");
         }
-        out.insert(f[0].parse()?, (f[1].to_lowercase(), f[2].parse()?, f[3].parse()?, f[4].parse()?));
+        let index = f[0].parse().with_context(|| format!("unexpected nvidia-smi gpu row {line:?}"))?;
+        let reading = Reading {
+            bus: f[1].to_lowercase(),
+            used_mib: f[2].parse().ok(),
+            total_mib: f[3].parse().ok(),
+            util_pct: f[4].parse().ok(),
+        };
+        out.insert(index, reading);
     }
     Ok(out)
+}
+
+/// The state of card `index` from one reading of all cards and the bus ids of the compute processes, without a
+/// utilization sample. An error when the card does not exist or its memory is unknown.
+fn state_of(index: u32, gpus: &BTreeMap<u32, Reading>, apps: &[String]) -> Result<GpuState> {
+    let Some(g) = gpus.get(&index) else { bail!("GPU {index} does not exist") };
+    let (Some(used), Some(total)) = (g.used_mib, g.total_mib) else {
+        bail!("nvidia-smi gives no memory reading for GPU {index}; not starting")
+    };
+    Ok(GpuState {
+        index,
+        memory_used_mib: used,
+        memory_total_mib: total,
+        n_procs: apps.iter().filter(|b| **b == g.bus).count(),
+        util_pct: None,
+    })
+}
+
+/// The mean of the utilization readings; None when one of them is unknown.
+fn mean_util(readings: &[Option<u32>]) -> Option<f64> {
+    let known: Vec<u32> = readings.iter().copied().collect::<Option<_>>()?;
+    (!known.is_empty()).then(|| known.iter().map(|&u| u as f64).sum::<f64>() / known.len() as f64)
 }
 
 /// `gpu_bus_id, pid` rows -> bus ids (one per compute process).
@@ -154,25 +199,20 @@ const GPU_QUERY: &str = "--query-gpu=index,pci.bus_id,memory.used,memory.total,u
 /// `util_interval_ms` apart (the first reading included), and averaged.
 pub fn query(index: u32, idle_mib: u64, share: Option<&ShareRules>) -> Result<GpuState> {
     let gpus = parse_gpus(&smi(GPU_QUERY)?)?;
-    let Some((bus, used, total, util)) = gpus.get(&index).cloned() else { bail!("GPU {index} does not exist") };
     let apps = parse_apps(&smi("--query-compute-apps=gpu_bus_id,pid")?);
-    let mut st = GpuState {
-        index,
-        memory_used_mib: used,
-        memory_total_mib: total,
-        n_procs: apps.iter().filter(|b| **b == bus).count(),
-        util_pct: None,
-    };
+    let mut st = state_of(index, &gpus, &apps)?;
     if let (true, Some(rules)) = (st.busy(idle_mib), share) {
-        let mut readings = vec![util as f64];
+        let mut readings = vec![gpus[&index].util_pct];
         for _ in 1..rules.util_samples.max(1) {
+            if readings.contains(&None) {
+                break; // no mean without every reading
+            }
             std::thread::sleep(std::time::Duration::from_millis(rules.util_interval_ms));
             let g = parse_gpus(&smi(GPU_QUERY)?)?;
-            let Some((_, used_now, _, u)) = g.get(&index) else { bail!("GPU {index} disappeared") };
-            readings.push(*u as f64);
-            st.memory_used_mib = st.memory_used_mib.max(*used_now);
+            readings.push(g.get(&index).with_context(|| format!("GPU {index} disappeared"))?.util_pct);
+            st.memory_used_mib = st.memory_used_mib.max(state_of(index, &g, &[])?.memory_used_mib);
         }
-        st.util_pct = Some(readings.iter().sum::<f64>() / readings.len() as f64);
+        st.util_pct = mean_util(&readings);
     }
     Ok(st)
 }
@@ -269,11 +309,40 @@ mod tests {
     #[test]
     fn parses_nvidia_smi_output() {
         let g = parse_gpus("0, 00000000:26:00.0, 47131, 81920, 0\n4, 00000000:A3:00.0, 54539, 81920, 100\n").unwrap();
-        assert_eq!(g[&4], ("00000000:a3:00.0".to_string(), 54539, 81920, 100));
+        let four = Reading {
+            bus: "00000000:a3:00.0".into(),
+            used_mib: Some(54539),
+            total_mib: Some(81920),
+            util_pct: Some(100),
+        };
+        assert_eq!(g[&4], four);
         assert!(parse_gpus("0, 00000000:26:00.0, 47131\n").is_err(), "old three-column rows are refused");
         let apps = parse_apps("00000000:A3:00.0, 1541652\n00000000:26:00.0, 642897\n");
-        assert_eq!(apps.iter().filter(|b| *b == &g[&4].0).count(), 1);
+        assert_eq!(state_of(4, &g, &apps).unwrap(), st(4, 54539, 1));
         assert!(parse_apps("").is_empty());
+    }
+
+    /// Card 1 is in MIG mode (no utilization), card 2 gives no memory: each is judged by itself, and card 0 as usual.
+    #[test]
+    fn a_card_without_a_reading_does_not_refuse_the_others() {
+        let g = parse_gpus(
+            "0, 00000000:26:00.0, 3, 81920, 0\n1, 00000000:2B:00.0, 3, 81920, [N/A]\n\
+             2, 00000000:A3:00.0, [N/A], [Not Supported], 0\n",
+        )
+        .unwrap();
+        let grant = |s: &GpuState| decide(s, &BTreeSet::new(), &[0, 1, 2], 1000, Some(&rules()), 0);
+        assert_eq!(grant(&state_of(0, &g, &[]).unwrap()), Ok(Grant::Idle));
+        // No process and known free memory: no utilization is needed.
+        assert_eq!(grant(&state_of(1, &g, &[]).unwrap()), Ok(Grant::Idle));
+        // In use: refused, since its utilization is unknown.
+        let mut used = state_of(1, &g, &["00000000:2b:00.0".to_string()]).unwrap();
+        used.util_pct = mean_util(&[g[&1].util_pct]);
+        assert!(grant(&used).unwrap_err().contains("nvidia-smi gives none"));
+        let e = state_of(2, &g, &[]).unwrap_err().to_string();
+        assert!(e.contains("GPU 2") && e.contains("no memory reading"), "{e}");
+        assert!(state_of(3, &g, &[]).unwrap_err().to_string().contains("does not exist"));
+        assert!(parse_gpus("[N/A], 00000000:26:00.0, 3, 81920, 0\n").is_err(), "a row without an index is refused");
+        assert_eq!((mean_util(&[Some(10), Some(20)]), mean_util(&[Some(10), None])), (Some(15.0), None));
     }
 
     #[test]

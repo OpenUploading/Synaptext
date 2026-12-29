@@ -31,7 +31,7 @@ The audit checks for a group that falls in both training and test, computes a pe
 
 ## 2. Add a method
 
-The families are the directories of [`families/`](../families/): `inner_speech_eeg`, `reading_eeg`, `attempted_speech`, `listening_meg`, `semantic_fmri`, `foundation`. Passing a family name that does not exist yet creates that family; section 3 covers its dataset.
+The families are the directories of [`families/`](../families/): `inner_speech_eeg`, `reading_eeg`, `attempted_speech`, `listening_meg`, `semantic_fmri`, `foundation`, `intracranial`. Passing a family name that does not exist yet creates that family; section 3 covers its dataset.
 
 ### Scaffold it
 
@@ -63,7 +63,7 @@ A planned card's gaps are warnings for `synaptext check`, not errors, and the de
 synaptext method check my_decoder        # --json: {"ready_to_measure", "missing": [{item, detail}], "items", "card_problems"}
 ```
 
-It reads the repository only: nothing runs and nothing is downloaded. Exit 0 when nothing `synaptext measure` needs is missing, else 1. The items, and the step below that fills each one:
+It reads the repository only: nothing runs and nothing is downloaded. Exit 0 when nothing `synaptext measure` needs is missing, else 1. An example card (`status = "example"`) has nothing missing, but `ready_to_measure` is false for it: `synaptext measure` refuses it. The items, and the step below that fills each one:
 
 | Item | Missing until | Step |
 |---|---|---|

@@ -12,7 +12,7 @@
 //! or the derived files.
 
 use crate::report::device::Device;
-use crate::report::records::method_dir;
+use crate::report::records::{method_dir, parse_value};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -62,7 +62,7 @@ pub fn timed(repo: &Path, runs: &BTreeSet<(String, String, String)>) -> Vec<Time
     let mut out: Vec<Timed> = Vec::new();
     for (family, method, run_id) in runs {
         let p: PathBuf = method_dir(repo, family, method).join(format!("{run_id}.json"));
-        let Some(v) = std::fs::read_to_string(&p).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else {
+        let Some(v) = std::fs::read_to_string(&p).ok().and_then(|s| parse_value(&s).ok()) else {
             continue;
         };
         if let Some(secs) = run_secs(&v) {
@@ -185,6 +185,18 @@ mod tests {
         for v in [json!({}), json!({"wall_secs": 0}), json!({"wall_secs": "1829"}), json!({"invocations": [{}]})] {
             assert_eq!(run_secs(&v), None, "{v}");
         }
+    }
+
+    /// A record with Python's bare NaN is timed as any other.
+    #[test]
+    fn a_record_with_a_bare_nan_is_timed() {
+        let repo = tempfile::tempdir().unwrap();
+        let d = method_dir(repo.path(), "fam", "m");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("a.json"), r#"{"wall_secs": 60, "summary": {"p": NaN}}"#).unwrap();
+        std::fs::write(d.join("b.json"), "{").unwrap();
+        let runs = ["a", "b"].map(|r| ("fam".to_string(), "m".to_string(), r.to_string())).into_iter().collect();
+        assert_eq!(timed(repo.path(), &runs), vec![t("a", 60, &[])]);
     }
 
     #[test]

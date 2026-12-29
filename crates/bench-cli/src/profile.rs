@@ -44,7 +44,7 @@ impl Profile {
         match spec.as_str() {
             "local" => Ok(Profile::Local),
             "site" => Ok(Profile::Site),
-            s if s.contains('/') || s.ends_with(".toml") => {
+            s if is_path(s) => {
                 let p = Path::new(s);
                 Ok(Profile::File(if p.is_absolute() { p.to_path_buf() } else { cwd.join(p) }))
             }
@@ -94,6 +94,11 @@ impl Profile {
         }
         Ok(())
     }
+}
+
+/// Whether a value of SYNAPTEXT_PROFILE names a file, not a profile.
+pub fn is_path(s: &str) -> bool {
+    s.contains('/') || s.ends_with(".toml")
 }
 
 fn is_name(s: &str) -> bool {

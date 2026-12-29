@@ -44,12 +44,12 @@ Each case below gives `invalid` (exit 5), with the arm and field named in `reaso
   - it is not an object with `id`, `participant`, `seed`, `cell` and `scores`;
   - its `id`, `participant` or `cell` is not a string, or its `seed` is not an integer;
   - two rows share a (cell, seed, unit), or one unit appears under two participants;
-  - `scores` is not an object or lacks a declared metric's list, or a metric's statistics break `check_unit`: the wrong length; a value that is not a number, is not finite or exceeds 2^53 in magnitude; for `corpus_bleu` and `ratio`, a value that is not a non-negative whole number; for `corpus_bleu`, more matches than candidate n-grams or more candidates than hypothesis words.
+  - `scores` is not an object or lacks a declared metric's list, or a metric's statistics break `check_unit`: the wrong length; a value that is not a number, is not finite or exceeds 2^53 in magnitude; for `corpus_bleu`, `ratio`, `f1_binary` and `balanced_accuracy`, a value that is not a non-negative whole number; for `corpus_bleu`, more matches than candidate n-grams or more candidates than hypothesis words; for `f1_binary`, more true positives than predicted or reference positives; for `balanced_accuracy`, more hits in a class than its references or predictions, or totals of references and predictions that differ.
 - **The sidecar does not match its record:**
   - its seeds are not the record's `seeds`;
   - it has no rows for a (cell, seed) the record lists or summarises;
   - a (cell, metric, seed) value is undefined, missing from `summary`, not finite, or more than 1e-9 from the summary.
-- **The arms disagree on the labels:** their reference-side statistics (BLEU's `ref_len`, a ratio's denominator) differ for some (cell, seed, unit).
+- **The arms disagree on the labels:** their reference-side statistics (BLEU's `ref_len`, a ratio's denominator, F1's reference positives, balanced accuracy's per-class reference counts) differ for some (cell, seed, unit).
 - **A metric is undefined on a subset of the units,** e.g. a ratio whose denominators sum to 0 over one participant. As a backstop, so is a statistic that cannot be computed or comes out non-finite.
 
 ## What is computed
@@ -75,7 +75,8 @@ Statistics:
 - **Difference-in-differences** per control in `brain_specific`, on the headline: (V_real − V_ctrl) − (A_real − A_ctrl).
   - The rows of one coin, in both cells and every seed, swap arms together.
   - The p value is one-sided: the variant's gain over the control must be larger than the anchor's.
-  - `better` needs every DiD positive with p < α. All of them are required, so there is no further correction.
+  - A DiD passes when it is positive, its p < α, **and** it is larger than both arms' seed SDs of (real − control). The swap test holds each seed's model fixed, so its p value does not count the spread between trainings.
+  - `better` needs every DiD to pass. All of them are required, so there is no further correction.
   - The protocol must name at least one control in `brain_specific`; an empty list is refused, so `better` never comes without a DiD ([design/dev-layer.md](design/dev-layer.md) section 7, item 7).
 - **Per participant.** The headline's two-sided p within each participant, then Benjamini-Hochberg q values across participants, reported as k of n (and how many of them go each way).
 - **Cells.** Every cell both runs have, with each arm's mean and seed SD per metric: autoregressive cells under `cells`, teacher-forced ones under `teacher_forced`.
@@ -108,7 +109,8 @@ The field names follow the result document agreed for the dev layer (`diff`, `di
      "p_raw": 0.003, "p_holm": 0.003, "p_one_sided": {"better": 0.0015, "worse": 0.9986},
      "per_seed": [{"seed": 312, "variant": 0.11, "against": 0.09, "diff": 0.02}], "p_per_seed": {"312": 0.01}}},
  "did": {"zero": {"cell": "ar_zero", "variant_real_minus_ctrl": 0.012, "against_real_minus_ctrl": -0.003,
-                  "diff": 0.015, "diff_better": 0.015, "p": 0.004, "passes": true}},
+                  "diff": 0.015, "diff_better": 0.015, "p": 0.004,
+                  "diff_seed_sd": {"variant": 0.006, "against": 0.007}, "exceeds_seed_sd": true, "passes": true}},
  "per_participant": {"k": 2, "n": 12, "k_better": 2, "k_worse": 0,
                      "rows": [{"participant": "ZAB", "n_units": 99, "variant": 0.1, "against": 0.09, "diff": 0.01,
                                "diff_better": 0.01, "p": 0.2, "q_bh": 0.6, "significant": false}]},
@@ -122,7 +124,7 @@ The field names follow the result document agreed for the dev layer (`diff`, `di
 - Values are fractions, as the scorer returns them; Rust renders points.
 - The document is strict JSON: it never holds `NaN` or `Infinity`. A result that would is an error (exit 1).
 - `diff` is variant − anchor in the metric's own direction. `diff_better` is signed so that > 0 means the variant is better, which matters for WER.
-- `diff_seed_sd` holds each arm's seed SD; with one seed both are `null` and `exceeds_seed_sd` is `null`.
+- `diff_seed_sd` holds each arm's seed SD, under `did` that of (real − control); with one seed both are `null` and `exceeds_seed_sd` is `null`.
 - `cells_in_one_arm_only` appears when the runs' cell sets differ.
 - `n_texts` is the number of reference texts among the units. `note` appears when the protocol counts units that share a text as independent.
 

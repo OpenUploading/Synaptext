@@ -66,7 +66,7 @@ class AuditResult:
     @property
     def record(self) -> dict:
         """The record, read from record_path."""
-        return json.loads(Path(self.record_path).read_text())
+        return json.loads(Path(self.record_path).read_text(encoding="utf-8"))
 
     @property
     def failed(self) -> list:
@@ -194,8 +194,8 @@ def run_cli(spec_path, out, *, cli=None, python=None, gpus=(), verbose=False) ->
         cmd += ["--gpu", str(int(g))]
     env = {**os.environ, "PYTHONPATH": _python_path()}
     try:
-        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
-                             stdin=subprocess.DEVNULL)
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
+                             env=env, stdin=subprocess.DEVNULL)
     except OSError as e:
         raise _error(f"could not start {exe}: {e}") from None
     stdout = []
@@ -233,7 +233,7 @@ def export_record(record_path, fmt: str = "latex", *, cli=None) -> dict:
         raise ValueError(f"fmt must be 'latex' or 'markdown', not {fmt!r}")
     exe = find_cli(cli)
     p = subprocess.run(_cmd(exe) + ["audit", "--record", str(record_path), "--export", fmt, "--json"],
-                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                       capture_output=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
     try:
         doc = json.loads(p.stdout)
     except json.JSONDecodeError:
@@ -347,7 +347,7 @@ def audit(fit_predict=None, X=None, y=None, *, groups=None, trials=None, partici
             "dataset": dataset, "alpha": float(alpha), "n_perm": int(n_perm), "seed": int(seed),
             "groups": {role: f"group_{role}" for role in roles}, "model": model}
     spec_path = inputs / "spec.toml"
-    spec_path.write_text(to_toml(spec))
+    spec_path.write_text(to_toml(spec), encoding="utf-8")
     doc = run_cli(spec_path, out, cli=cli, python=python, gpus=gpus, verbose=verbose)
     return _result(doc, inputs, find_cli(cli))
 
@@ -377,13 +377,17 @@ def _write_table(table, path: Path) -> str:
         return str(path)
     if isinstance(table, Mapping):
         cols = list(table)
-        rows = zip(*(list(np.asarray(table[c]).tolist()) for c in cols))
+        values = [list(np.asarray(table[c]).tolist()) for c in cols]
+        if len({len(v) for v in values}) > 1:  # zip would stop at the shortest
+            raise _error(f"{path.stem}: the columns differ in length: "
+                         + ", ".join(f"{c} {len(v)}" for c, v in zip(cols, values)))
+        rows = zip(*values)
     elif isinstance(table, (list, tuple)):
         cols = list(dict.fromkeys(k for r in table for k in r))
         rows = ([r.get(c, "") for c in cols] for r in table)
     else:
         raise _error(f"cannot write a {type(table).__name__} as a table")
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(cols)
         w.writerows(rows)
@@ -406,8 +410,9 @@ def audit_files(predictions=None, *, split=None, split_from_folds=False, control
     Generated text (task="generation"): y_true and y_pred are text; metric wer, cer, bleu1..bleu4 or rouge1_f;
     decoding "autoregressive" or "teacher_forcing"; same_output_max (default 0.5): the largest share of items allowed
     to get the same text from an input control (noise, zero, shuffled_input) as from the real input.
-    groups: {role: column}, or a list of columns that are their own role; default: the columns named trial,
-    participant, session, sentence or story. held_out_unit: as in audit(). columns: renames ({"y_pred": "pred"}).
+    groups: {role: column}, or a list of columns that are their own role; default: the columns of the predictions named
+    trial, participant, session, sentence or story. When only the split has the trial or the held-out unit, name it here:
+    otherwise single rows are the unit. held_out_unit: as in audit(). columns: renames ({"y_pred": "pred"}).
     perm_within, perm_unit: what the nulls permute, and within what (docs/audit.md, "What is permuted").
     retrieval: {"candidates": K, "top_k": k}. aggregate: {"per_fold": True, "by": "participant"}.
     no_text=True writes a metrics-only record (`synaptext audit --no-text`): no group value or target text in it.
@@ -439,6 +444,6 @@ def audit_files(predictions=None, *, split=None, split_from_folds=False, control
             "retrieval": dict(retrieval) if retrieval else None, "aggregate": dict(aggregate) if aggregate else None,
             "files": files, "controls": ctrl or None, "no_text": True if no_text else None}
     spec_path = inputs / "spec.toml"
-    spec_path.write_text(to_toml(spec))
+    spec_path.write_text(to_toml(spec), encoding="utf-8")
     doc = run_cli(spec_path, out, cli=cli, python=python, verbose=verbose)
     return _result(doc, inputs, find_cli(cli))

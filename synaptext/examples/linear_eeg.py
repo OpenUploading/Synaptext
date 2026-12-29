@@ -28,7 +28,6 @@ Nothing here prints labels or predictions.
 import argparse
 import hashlib
 import json
-import socket
 import sys
 from pathlib import Path
 
@@ -435,7 +434,7 @@ def stage_record(R, raw, records, run_id, split):
     decls = {BAL: {"agg": "balanced_accuracy", "classes": len(p["classes"]), "higher_is_better": True}}
     record = {
         "family": FAMILY, "method": M["id"], "kind": "dev", "project": R["project"], "config": R["config"],
-        "run_id": run_id, "split": split, "seeds": seeds, "smoke": bool(R.get("smoke")), "host": socket.gethostname(),
+        "run_id": run_id, "split": split, "seeds": seeds, "smoke": bool(R.get("smoke")),
         "example": "an example baseline of the bench (band power + logistic regression), not a published method",
         "lineage": {"kind": R["kind"],
                     "base": {"method": M["id"], "upstream": M["upstream"], "upstream_tree": M["upstream_tree"],

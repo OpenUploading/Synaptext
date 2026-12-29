@@ -45,6 +45,7 @@ from pathlib import Path
 import numpy as np
 
 from . import unit_stats as U
+from .datacard.keys import loose2
 
 SCHEMA = 1
 TASK_METRICS = {
@@ -77,13 +78,24 @@ class AuditError(Exception):
 
 
 # ----------------------------------------------------------------------------- reading files
+QUOTING = "a value that starts with a double quote must itself be quoted, with the quotes in it doubled"
+
+
+def _whole_rows(cells, path, where):
+    """Refuse a cell of a tab-separated file that holds a tab and a line break: from a value that starts with a double
+    quote and is not quoted itself, the reader runs on to the next quote, over the rows between."""
+    if any(c and "\t" in c and ("\n" in c or "\r" in c) for c in cells):
+        raise AuditError(f"{path}: {where} has a cell with a tab and a line break, so it may hold other rows: {QUOTING}")
+
+
 def read_table(path) -> list[dict]:
     """Rows of a CSV, TSV (.tsv/.tab) or JSON Lines (.jsonl/.ndjson) file, as dicts."""
     p = Path(path)
+    rows = []
     try:
         if p.suffix.lower() in (".jsonl", ".ndjson"):
-            rows = []
-            for i, line in enumerate(p.read_text(encoding="utf-8-sig").splitlines(), 1):
+            # not splitlines(): JSON strings may hold U+2028, U+2029 and U+0085, where that splits too
+            for i, line in enumerate(p.read_text(encoding="utf-8-sig").split("\n"), 1):
                 if line.strip():
                     try:
                         rows.append(json.loads(line))
@@ -93,10 +105,14 @@ def read_table(path) -> list[dict]:
                         raise AuditError(f"{p}:{i}: not a JSON object")
         else:
             with open(p, newline="", encoding="utf-8-sig") as f:  # -sig: Excel's UTF-8 files start with a byte-order mark
-                rd = csv.DictReader(f, delimiter="\t" if p.suffix.lower() in (".tsv", ".tab") else ",")
-                rows = []
+                tabs = p.suffix.lower() in (".tsv", ".tab")
+                rd = csv.DictReader(f, delimiter="\t" if tabs else ",")
+                if tabs:
+                    _whole_rows(rd.fieldnames or (), p, "the header")
                 for r in rd:
                     extra = r.pop(None, [])  # cells beyond the header
+                    if tabs:
+                        _whole_rows([*r.values(), *extra], p, f"row {len(rows) + 1}")
                     if any(extra) or None in r.values():  # None: a cell the row does not have
                         have = len(rd.fieldnames) + len(extra) - sum(v is None for v in r.values())
                         raise AuditError(f"{p}:{rd.line_num}: {have} cells, but the header has {len(rd.fieldnames)}: "
@@ -104,6 +120,8 @@ def read_table(path) -> list[dict]:
                     rows.append(r)
     except UnicodeDecodeError as e:
         raise AuditError(f"{p}: not UTF-8 text ({e.reason} at byte {e.start}): save the file as UTF-8") from None
+    except csv.Error as e:  # a quote that is never closed makes one cell of the rest of the file
+        raise AuditError(f"{p}: row {len(rows) + 1} cannot be read: {e} ({QUOTING})") from None
     if not rows:
         raise AuditError(f"{p}: no rows")
     return rows
@@ -163,6 +181,15 @@ def check_labels(true, pred, path, real=None):
         raise AuditError(f"{path}: no predicted label ({_some(p)}) is among the labels of y_true ({_some(t)})")
 
 
+def unit_roles(spec):
+    """The grouping roles units_of takes its default units from: `trial` (not for generated text) and, for
+    classification, the held-out unit. Empty when `perm_unit` names the unit."""
+    if spec.get("perm_unit") or spec["task"] == "generation":
+        return []
+    roles = ["trial"] + ([spec.get("held_out_unit")] if spec["task"] == "classification" else [])
+    return [r for r in dict.fromkeys(roles) if r in spec["groups"]]
+
+
 class Table:
     """One prediction file: arrays id, seed, y_true, y_pred (or rank), fold, and one array per group role."""
 
@@ -198,9 +225,10 @@ class Table:
                 bad = np.flatnonzero(np.isin(self.y_true, MISSING))
                 if len(bad) and need_true:
                     raise AuditError(f"{path}: {len(bad)} rows have no y_true (first at row {bad[0] + 1})")
-        self.groups = {}
+        self.groups, whole = {}, unit_roles(spec) if need_true else []
         for role, col in spec["groups"].items():
-            g = _column(rows, col, path, required=False)
+            # a role the nulls move whole is in every row or in none (then units_from_split looks for it in the split)
+            g = _column(rows, col, path, required=role in whole and any(col in r for r in rows))
             if g is not None:
                 self.groups[role] = g
         used = {spec.get("held_out_unit"), spec.get("perm_unit"), spec.get("perm_within"), spec.get("per_group"),
@@ -511,8 +539,9 @@ class Units:
 
 
 def _same_reference(s):
-    """A reference text as a unit: readers' labels of one sentence differ in case, spacing and punctuation at most."""
-    return "".join(c for c in s.casefold() if c.isalnum()) or s
+    """A reference text as a unit: readers' labels of one sentence differ in case, spacing and punctuation at most. The
+    vowel and tone marks of a script such as Devanagari or Thai count: they tell words apart."""
+    return loose2(s) or s
 
 
 def units_of(spec, groups, labels, ids, within, need_labels=True, seed=None):
@@ -723,6 +752,32 @@ def read_split(path, spec):
             raise AuditError(f"{path}: {len(bad)} rows have no {name} (first at row {bad[0] + 1})")
     return {"fold": _column(rows, cols["fold"], path), "role": role, "id": ids,
             "groups": groups, "y_true": _column(rows, cols["y_true"], path, required=False)}
+
+
+def units_from_split(spec, real: Table, split=None):
+    """The unit_roles that the predictions lack, taken by id from the split file into real.groups; with a trial, also
+    the participant and session that tell it apart, when the split has them. A unit role that neither file gives for
+    every predicted row is an AuditError: the nulls would move single rows, which are not independent."""
+    need = unit_roles(spec)
+    along = [r for r in ("participant", "session") if "trial" in need and r in spec["groups"] and r not in need]
+    for role in need + along:
+        if role in real.groups:
+            continue
+        col, of = spec["groups"][role], {}
+        given = None if split is None else split["groups"].get(role)
+        if given is not None:
+            for i, v in zip(split["id"], given):
+                of.setdefault(i, set()).add(v)
+        got = [of.get(i, set()) for i in real.id]
+        bad = sum(len(v) != 1 or not v.isdisjoint(MISSING) for v in got)
+        if not bad:
+            real.groups[role] = np.array([next(iter(v)) for v in got], dtype=object)
+        elif role in need:
+            why = ("there is no split file to take it from" if split is None else
+                   "the split file does not have it in every row either" if given is None else
+                   f"the split file does not give one value of it for {bad} of {real.n} predicted rows")
+            raise AuditError(f"{real.path}: no column {col!r} for {role}, and {why}. The null moves whole {role}s, so "
+                             f"every predicted row needs its {role}")
 
 
 def split_leakage(split, held_out_unit, task, real: Table | None = None):
@@ -1133,10 +1188,9 @@ def audit_spec_files(spec, extra_checks=(), extra=None):
     files = spec["files"]
     real = Table(files["predictions"], spec, "real")
     controls = {k: Table(v, spec, k, need_true=False) for k, v in (spec.get("controls") or {}).items()}
-    split = None
-    if files.get("split"):
-        split = read_split(files["split"], spec)
-    elif files.get("split_from_folds"):
+    split = read_split(files["split"], spec) if files.get("split") else None
+    units_from_split(spec, real, split)
+    if split is None and files.get("split_from_folds"):
         split = split_from_folds(real)
     payload = audit_tables(spec, real, controls, split, extra_checks, extra)
     payload["inputs"] = {**_inputs(spec), **payload.get("inputs", {})}
@@ -1239,7 +1293,7 @@ def run_spec(spec: dict, out_root, run_id=None):
         if claimed:  # no record: leave no empty file behind
             (folder / f"{claimed}.json").unlink(missing_ok=True)
         raise
-    return path, json.loads(path.read_text())
+    return path, json.loads(path.read_text(encoding="utf-8"))
 
 
 def claim_run_id(folder, run_id):
@@ -1267,7 +1321,7 @@ def main(argv=None):
         if args.spec:
             spec = load_spec(args.spec)
         else:
-            spec = json.load(sys.stdin if args.spec_json == "-" else open(args.spec_json))
+            spec = json.load(sys.stdin if args.spec_json == "-" else open(args.spec_json, encoding="utf-8"))
         with contextlib.redirect_stdout(sys.stderr):  # anything else printed (user code included) goes to stderr
             path, rec = run_spec(spec, args.out_root)
         doc, code = {"ok": True, "record_path": str(path), "record": rec}, 0

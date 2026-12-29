@@ -674,7 +674,7 @@ Changes:
 ```json
 {"family": "reading_eeg", "method": "wang_bart", "kind": "dev", "project": "eeg2text-conformer",
  "config": "wang-bart_conformer-ctc_1xb32-30e_zuco1-disjoint", "run_id": "20261220T0812Z-r3",
- "bench_commit": "…", "host": "…", "environment": {"…": "core interpreter, as today"},
+ "bench_commit": "…", "environment": {"…": "core interpreter, as today"},
  "lineage": {"kind": "variant",
    "base": {"method": "wang_bart", "upstream": "MikeWangWZHL/EEG-To-Text@a07cf91", "upstream_tree": "…",
             "recipe_status": "measured (E2.2, E2.5)"},

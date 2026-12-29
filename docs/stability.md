@@ -129,7 +129,7 @@ covers its subcommands.
 | `synaptext _span_edits from-patch` | internal | internal: `--upstream`, `--add-dir`, `--before` |
 
 **Experimental flags the guides use.** Some experimental flags appear in the guides' commands: `synaptext submit`'s
-`--submitter`, `--title` and `--slug`, `synaptext audit`'s `--dry-run` and `--out`, and `synaptext run`'s
+`--submitter`, `--title`, `--slug` and `--family`, `synaptext audit`'s `--dry-run` and `--out`, and `synaptext run`'s
 `--foreground`. For these, as for every experimental flag, `[experimental]` means:
 
 - the flag works as its guide and `--help` describe in this release, and the tests run it;

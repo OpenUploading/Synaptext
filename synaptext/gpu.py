@@ -8,7 +8,9 @@ A run may take a GPU only when all of these hold:
      and its mean utilization over a 10 s sample is at most SHARED_MAX_UTIL_PCT.
 The last `GUARD_RESERVED:` line of the reservations file (reservations()) is reported, and a reserved card is refused
 unless it is also in SYNAPTEXT_GPU_APPROVED. The guard never waits for a card and never touches other users'
-processes: if the card is busy, the run does not start.
+processes: if the card is busy, the run does not start. nvidia-smi gives no number for some values ([N/A]: the utilization
+of a card in MIG mode): a card whose memory it does not give is refused, and so is a card in use whose utilization it does
+not give. The other cards are judged as usual.
 
 The reservations file is SYNAPTEXT_GPU_RESERVATIONS, else GPU_RESERVATIONS.md in the workspace (SYNAPTEXT_ROOT, default
 ~/.synaptext): a shared machine's env file names the file its users share. Notes start with SYNAPTEXT_GPU_NOTE_TAG
@@ -87,23 +89,32 @@ def _smi(*query: str) -> list[list[str]]:
     return [[c.strip() for c in line.split(",")] for line in out.strip().splitlines() if line.strip()]
 
 
-def sample_util(index: int, n: int = UTIL_SAMPLES, interval: float = UTIL_INTERVAL_S) -> float:
-    """Mean utilization of one card over n readings, interval seconds apart."""
+def _number(text: str) -> int | None:
+    """A value of nvidia-smi; None where it gives no number ([N/A], [Not Supported])."""
+    return int(text) if text.isdecimal() else None
+
+
+def sample_util(index: int, n: int = UTIL_SAMPLES, interval: float = UTIL_INTERVAL_S) -> float | None:
+    """Mean utilization of one card over n readings, interval seconds apart; None when nvidia-smi gives none."""
     readings = []
     for k in range(n):
         if k:
             time.sleep(interval)
-        rows = {int(i): int(u) for i, u in _smi("--query-gpu=index,utilization.gpu")}
+        rows = {int(i): _number(u) for i, u in _smi("--query-gpu=index,utilization.gpu")}
+        if rows[index] is None:
+            return None
         readings.append(rows[index])
     return sum(readings) / len(readings)
 
 
 def gpu_state(index: int) -> dict:
-    gpus = {int(i): (bus, int(mem), int(tot))
+    gpus = {int(i): (bus, _number(mem), _number(tot))
             for i, bus, mem, tot in _smi("--query-gpu=index,pci.bus_id,memory.used,memory.total")}
     if index not in gpus:
         raise GpuRefused(f"GPU {index} does not exist")
     bus, mem, tot = gpus[index]
+    if mem is None or tot is None:
+        raise GpuRefused(f"GPU {index}: nvidia-smi gives no memory reading for this card; not starting")
     procs = [{"pid": int(p[1]), "used_mib": int(p[2]) if p[2].isdigit() else None}
              for p in _smi("--query-compute-apps=gpu_bus_id,pid,used_memory") if p and p[0].lower() == bus.lower()]
     return {"index": index, "memory_used_mib": mem, "memory_total_mib": tot, "n_procs": len(procs), "procs": procs}
@@ -131,7 +142,8 @@ def check(index: int, state: dict, reserved: set[int], ok: set[int], shared: set
                          f"not starting")
     util = state.get("util_pct")
     if util is None:
-        raise GpuRefused(f"GPU {index} is busy ({what}) and its utilization was not sampled; not starting")
+        raise GpuRefused(f"GPU {index} is busy ({what}) and its utilization was not sampled, or nvidia-smi gives none; "
+                         f"not starting")
     if util > SHARED_MAX_UTIL_PCT:
         raise GpuRefused(f"GPU {index} is full ({what}, mean utilization {util:.0f}% above {SHARED_MAX_UTIL_PCT}%); "
                          f"not starting")

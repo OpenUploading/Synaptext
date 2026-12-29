@@ -156,7 +156,7 @@ pub fn verified(pid: Option<u32>, ticks: Option<u64>) -> bool {
 
 /// True while any running process is left in process group `pgid` (signal 0 only checks; it delivers nothing).
 /// Signal 0 also succeeds for a group that holds only zombies, and a container whose PID 1 does not reap orphans
-/// keeps those for good (seen on Azure ML), so where /proc exists a member that is not a zombie is required.
+/// keeps those for good (seen on Azure ML), so where the members can be listed one that is not a zombie is required.
 pub fn group_alive(pgid: u32) -> bool {
     if !valid_pid(pgid) {
         return false;
@@ -171,22 +171,18 @@ pub fn supervisor_alive(job: &Job) -> bool {
 }
 
 /// True while processes of the job are left in its process group (whose id is the main process's pid) after the
-/// main process exited. Where /proc exists, a member must also carry the job's `SYNAPTEXT_JOB_ID` (or an older name) in
-/// its environment, so a group id reused after the job's group drained is never taken for the job's. Elsewhere (the
-/// Mac) only the group is checked.
+/// main process exited. A member must also carry the job's `SYNAPTEXT_JOB_ID` (or an older name) in its environment, so a
+/// group id reused after the job's group drained is never taken for the job's. Its start time could not show that: a
+/// process that reuses the id starts after the job too.
 pub fn orphans_alive(job: &Job) -> bool {
     let Some(pgid) = job.child_pid else { return false };
     if !group_alive(pgid) {
         return false;
     }
-    match sys::group_members(pgid) {
-        // A job started before a rename carries only an older name (env.rs).
-        Some(members) => {
-            let names = crate::env::names("SYNAPTEXT_JOB_ID");
-            members.iter().any(|&p| names.iter().any(|k| sys::has_env(p, k, &job.id)))
-        }
-        None => true,
-    }
+    // A job started before a rename carries only an older name (env.rs).
+    let names = crate::env::names("SYNAPTEXT_JOB_ID");
+    sys::group_members(pgid)
+        .is_some_and(|members| members.iter().any(|&p| names.iter().any(|k| sys::has_env(p, k, &job.id))))
 }
 
 pub fn liveness(job: &Job, now: DateTime<Utc>) -> Live {
@@ -457,9 +453,7 @@ mod tests {
         let mut recycled = sample_job("d");
         recycled.child_pid = Some(me);
         recycled.child_start_ticks = sys::start_ticks(me).map(|t| t + 1);
-        if recycled.child_start_ticks.is_some() {
-            assert_eq!(liveness(&recycled, now), Live::Lost, "a recycled pid is not our process");
-        }
+        assert_eq!(liveness(&recycled, now), Live::Lost, "a recycled pid is not our process");
 
         // Registered moments ago with no supervisor yet: still starting. Long ago: lost.
         let mut fresh = sample_job("e");

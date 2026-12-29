@@ -106,7 +106,7 @@ def write_record(family: str, method: str, run_id: str, payload: dict, root: Pat
     }
     out = (root or results_root()) / family / method / f"{run_id}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(rec, indent=1, ensure_ascii=False) + "\n")
+    out.write_text(json.dumps(rec, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")  # whatever the locale
     return out
 
 

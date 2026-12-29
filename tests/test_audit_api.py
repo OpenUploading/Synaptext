@@ -145,6 +145,17 @@ def test_audit_takes_an_entry_string_gpus_and_explicit_roles(tmp_path, fake):
     assert len(seen["child"]) == 2, seen["child"]  # the built-in decoder ran in the child
 
 
+def test_an_entry_in_a_file_is_named_by_its_absolute_path(tmp_path, fake, monkeypatch):
+    """The CLI reads a relative entry from the spec's folder, not from the caller's current directory."""
+    X, y, trial, _ = data()
+    monkeypatch.chdir(tmp_path)
+    Path("my_decoder.py").write_text("def fit(X_train, y_train, X_test, *, seed=0):\n    return [y_train[0]] * len(X_test)\n")
+    A.audit("my_decoder.py:fit", X, y, trials=trial, out="out")
+    seen = fake()
+    assert seen["spec"]["model"]["entry"] == f"{(tmp_path / 'my_decoder.py').resolve()}:fit"
+    assert seen["child"] == ["a", "a"], seen["child"]
+
+
 def test_audit_files_writes_the_tables_and_finds_the_roles(tmp_path, fake):
     pd = pytest.importorskip("pandas")
     preds = pd.DataFrame({"id": range(6), "y_true": list("abaabb"), "y_pred": list("abaaba"), "fold": [0, 0, 1, 1, 2, 2],
@@ -165,6 +176,61 @@ def test_audit_files_writes_the_tables_and_finds_the_roles(tmp_path, fake):
     s = fake()["spec"]
     assert s["files"]["predictions"] == str(p.resolve()) and s["groups"] == {"trial": "trial"}
     assert Path(s["files"]["split"]).read_text().splitlines()[0] == "id,fold,role,trial"
+
+
+def test_columns_of_unequal_length_are_an_error(tmp_path, fake):
+    """The rows beyond the shortest column were left out of the audit without a word."""
+    good = {"id": range(6), "y_true": list("abaabb"), "y_pred": np.array(list("abaaba"))}
+    short = {"id": range(6), "y_pred": list("aaaa")}
+    for tables, name, lengths in [
+            ({"predictions": {**good, "y_pred": list("abaa")}}, "predictions", "id 6, y_true 6, y_pred 4"),
+            ({"predictions": good, "controls": {"noise": short}}, "control_noise", "id 6, y_pred 4"),
+            ({"predictions": good, "split": {"id": range(6), "fold": [0], "role": ["test"]}}, "split",
+             "id 6, fold 1, role 1")]:
+        with pytest.raises(A.AuditError, match=f"^{name}: the columns differ in length: {lengths}$"):
+            A.audit_files(out=tmp_path, **tables)
+    for y_pred in (good["y_pred"], map(str, "abaaba")):  # an iterator is a column too
+        A.audit_files({**good, "y_pred": y_pred}, out=tmp_path)
+        assert len(Path(fake()["spec"]["files"]["predictions"]).read_text().splitlines()) == 7
+
+
+LEGACY = r"""
+import io, json, pathlib, sys
+if io.TextIOWrapper(io.BytesIO()).encoding.lower() in ("utf-8", "utf8"):
+    sys.exit(3)
+from synaptext import audit as A, audit_models as M
+tmp, cli = pathlib.Path(sys.argv[1]), sys.argv[2]
+rows = [{"id": i, "y_true": f"caf\u00e9 {i}", "y_pred": f"caf\u00e9 {i}", "fold": i % 2} for i in range(6)]
+r = A.audit_files(rows, split_from_folds=True, task="generation", metric="wer", dataset="\u03b1 band", out=tmp, cli=cli)
+assert r.report == r.record["label"] == r.export()["text"] == "\u00a7 \u03b1", ascii(r.report)
+spec = A.load_spec(pathlib.Path(r.inputs_dir) / "spec.toml")
+path, rec = A.run_spec(spec, tmp / "out")
+assert rec["dataset"] == "\u03b1 band" and rec["summary"]["real"]["value"] == 0
+assert "\u00a7" in next(c["reason"] for c in rec["checks"] if c["id"] == "input_controls")
+assert json.loads(path.read_bytes().decode("utf-8")) == rec
+(tmp / "spec.json").write_bytes(json.dumps(spec, ensure_ascii=False).encode("utf-8"))
+sys.stdout = out = io.StringIO()
+assert A.main(["--out-root", str(tmp / "main"), "--spec-json", str(tmp / "spec.json")]) == 0, ascii(out.getvalue())
+assert json.loads(out.getvalue())["record"]["dataset"] == "\u03b1 band"
+assert A.read_table(M._write(tmp / "m.csv", ["id", "y"], [[1], ["\u00e9"]])) == [{"id": "1", "y": "\u00e9"}]
+"""
+
+
+def test_the_files_of_an_audit_are_utf8_in_every_locale(tmp_path):
+    """With an ASCII locale and Python's UTF-8 mode off, the spec, tables, record and result were not UTF-8."""
+    doc = {"ok": True, "verdict": "pass", "record_path": str(tmp_path / "r.json"), "report": "\u00a7 \u03b1",
+           "export": {"text": "\u00a7 \u03b1"}}
+    (tmp_path / "doc.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    (tmp_path / "r.json").write_text(json.dumps({"label": "\u00a7 \u03b1"}, ensure_ascii=False), encoding="utf-8")
+    cli = tmp_path / "cli"
+    cli.write_text(f"#!/bin/sh\ncat '{tmp_path}/doc.json'\ncat '{tmp_path}/doc.json' >&2\n")
+    cli.chmod(0o755)
+    env = {**os.environ, "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0", "LC_ALL": "C"}
+    env.pop("PYTHONIOENCODING", None)
+    p = subprocess.run([sys.executable, "-c", LEGACY, str(tmp_path), str(cli)], cwd=REPO, env=env, capture_output=True)
+    if p.returncode == 3:
+        pytest.skip("the C locale is UTF-8 here")
+    assert p.returncode == 0, p.stderr.decode("utf-8", "replace")
 
 
 def test_audit_files_takes_generated_text(tmp_path, fake):

@@ -114,6 +114,7 @@ def test_train_test_record_scores_the_real_input_above_its_controls(run):
         assert rec["guards"]["ok"] is True and rec["guards"]["failed"] == []
         assert rec["kind"] == "dev" and rec["family"] == "example" and rec["method_env"]["gpu"] is None
         assert "not a published method" in rec["example"]
+        assert "host" not in rec, "dev records name no machine"
         s = rec["summary"]
         assert s["cls_eeg"][L.BAL]["mean"] > 0.9, s
         for c in ("cls_noise", "cls_shuffled"):

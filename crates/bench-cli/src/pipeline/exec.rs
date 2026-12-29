@@ -1,7 +1,7 @@
 //! The pipeline scheduler: runs every ready stage at once, one GPU stage per card, marks finished stages, skips the
 //! dependents of a failed one, forwards stop signals to the children.
 
-use super::{log, marker, Launch};
+use super::{log, marker, say, Launch};
 use crate::sys;
 use anyhow::{Context, Result};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
@@ -186,9 +186,9 @@ pub fn tail(path: &Path, n: usize) -> Vec<String> {
 /// Azure job runs: show the end of every log written in the last two minutes (scripts/azure/lib.sh did the same).
 fn print_failure_logs(runs: &Path, name: &str) {
     for l in recent_logs(runs, Duration::from_secs(120), 4) {
-        println!("----- {name}: last lines of {}", l.display());
+        say(&format!("----- {name}: last lines of {}", l.display()));
         for line in tail(&l, 40) {
-            println!("{line}");
+            say(&line);
         }
     }
 }
@@ -254,12 +254,17 @@ pub fn execute(jobs: &[Job], opts: &Options, stop: &AtomicUsize) -> Vec<Outcome>
         if s > seen_stop {
             seen_stop = s;
             stopping = true;
+            // Every stage first, then the lines: a blocked output must not keep a stage from its signal.
+            let mut told = Vec::new();
             for (i, st) in states.iter_mut().enumerate() {
                 if let State::Running { child, signalled, .. } = st {
-                    log(&format!("stop signal: SIGTERM to {} (process group {})", jobs[i].name, child.id()));
                     let _ = sys::kill_group(child.id(), libc::SIGTERM);
                     *signalled = true;
+                    told.push((i, child.id()));
                 }
+            }
+            for (i, group) in told {
+                log(&format!("stop signal: SIGTERM to {} (process group {group})", jobs[i].name));
             }
         }
 
@@ -375,6 +380,6 @@ pub fn print_summary(jobs: &[Job], outcomes: &[Outcome]) {
             Outcome::Interrupted => "stopped by a signal; not marked".into(),
             Outcome::NotStarted => "not started (stop signal)".into(),
         };
-        println!("  {:<28} {what}", j.name);
+        say(&format!("  {:<28} {what}", j.name));
     }
 }

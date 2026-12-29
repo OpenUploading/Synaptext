@@ -32,7 +32,9 @@
 # above_null = { share, of }: pointers to the fraction of participants above their own permutation null (p < 0.05)
 # and to the number of participants; the figures, the README and docs/research.md show "k of n participants above the
 # permutation null" beside the row. A control may read another record (`record`, `tag`). A `note` on a null names it in docs/research.md's open-problems
-# summary ("pairing null within participant"); without one it is "permutation null".
+# summary ("pairing null within participant"); without one it is "permutation null". A `note` on a shuffled control says
+# how it is made where it is not another test example's input (E4.1: the same window, its samples permuted in time);
+# README.md and results/README.md print it.
 # A control that can produce nothing to score (E10.2: noise input gave no speech segments in some seeds) gives
 # `samples`, the sample count of each value `at` points to, one pointer for each in the same order. A value that is
 # null where its count is 0 has no output: the control is drawn as the mean of the values with output and says how
@@ -40,7 +42,7 @@
 # and "no output (0 samples)" in every table. A null with samples, a number with 0 samples, or a null without
 # `samples` is an error. A control with `samples` is the row's only control of its kind. A null for another reason
 # is not no output (E10.1's zero input: a constant prediction leaves r undefined): leave that control out of the
-# figure and say why in the experiment's finding, rather than give it `samples`. Each control is an inline table and
+# figure and say why in the row's caveat, rather than give it `samples`. Each control is an inline table and
 # must stay on one line, however long: TOML does not let an inline table break across lines.
 # Task (panel field, a row may override it): what the row decodes, so that a reader compares only rows of one task:
 # word_classification, keystroke_classification, speech_detection, phoneme_classification, word_retrieval,
@@ -384,16 +386,18 @@ held_out = "session"
 # The latest record is the run trained again on an Azure node, whose saved models took noise, zero and
 # time-shuffled input at test time (run_input_controls.py) after the real input re-evaluated gave it back on every seed.
 # (M4a's drift reference, r2, used the earlier record, 0.9013; this one is 0.9004.)
-# Zero input is not drawn: per seed 0.869, 0.869, 0.000 (speech predicted for every window, or for none; see the
-# finding), so their mean, 0.579, is a value no seed gave, and the figure draws one value per control.
+# Zero input is not drawn: per seed 0.869, 0.869, 0.000 (speech predicted for every window, or for none), so their mean,
+# 0.579, is a value no seed gave, and the figure draws one value per control. The caveat says so on the pages.
 [[panel.row]]
 label = "speech vs silence · F1"
+caveat = "Zero input was run too and is not listed, because its three seeds have no common value: two models then predict speech for every test window (F1 0.869, the constant prediction's score) and one predicts it for none (F1 0.000)."
 metric = "f1_speech"
 direction = "higher"
 measured = "/summary/all/f1_speech"
 spread = "/summary/all/f1_speech_seed_sd"
 controls = [
   { kind = "chance", at = "/summary/all/f1_speech_naive_chance" },
+  { kind = "null", at = ["/summary/per_seed/0/circular_null/mean", "/summary/per_seed/1/circular_null/mean", "/summary/per_seed/2/circular_null/mean"], note = "circular-shift null" },
   { kind = "constant", at = "/summary/all/f1_speech_constant" },
   { kind = "noise", record = "listening_meg/libribrain_speech_input_controls", at = "/summary/noise/f1_speech" },
   { kind = "shuffled", record = "listening_meg/libribrain_speech_input_controls", at = "/summary/time_shuffle/f1_speech", note = "each channel's samples permuted in time within its window" },
@@ -421,6 +425,7 @@ measured = "/summary/all/f1_micro"
 spread = "/summary/all/f1_micro_seed_sd"
 controls = [
   { kind = "chance", at = "/summary/all/f1_micro_naive_chance" },
+  { kind = "null", at = ["/summary/per_seed/0/circular_null/mean", "/summary/per_seed/1/circular_null/mean", "/summary/per_seed/2/circular_null/mean"], note = "circular-shift null" },
   { kind = "constant", at = "/summary/all/f1_micro_constant" },
   { kind = "noise", record = "listening_meg/libribrain_phoneme_input_controls", at = "/summary/noise/f1_micro" },
   { kind = "zero", record = "listening_meg/libribrain_phoneme_input_controls", at = "/summary/zero/f1_micro" },
@@ -675,7 +680,7 @@ record = "semantic_fmri/tang2023_controls"
 tag = "controls-s1"
 measured = "/uncontrolled/story/bertscore"
 controls = [
-  { kind = "shuffled", at = "/S1/shuffle/metrics/bertscore/story" },
+  { kind = "shuffled", at = "/S1/shuffle/metrics/bertscore/story", note = "the test story's TRs permuted" },
   { kind = "substitute", at = "/S1/substitute/metrics/bertscore/story" },
 ]
 
@@ -697,7 +702,7 @@ direction = "higher"
 measured = "/S2/bertscore/story"
 controls = [
   { kind = "null", at = "/S2/bertscore/null_mean" },
-  { kind = "shuffled", at = "/S2/shuffle/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s2" },
+  { kind = "shuffled", at = "/S2/shuffle/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s2", note = "the test story's TRs permuted" },
   { kind = "substitute", at = "/S2/substitute/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s2" },
 ]
 
@@ -709,7 +714,7 @@ record = "semantic_fmri/tang2023_decoder_s3"
 measured = "/S3/bertscore/story"
 controls = [
   { kind = "null", at = "/S3/bertscore/null_mean", record = "semantic_fmri/tang2023_decoder_s3" },
-  { kind = "shuffled", at = "/S3/shuffle/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s3" },
+  { kind = "shuffled", at = "/S3/shuffle/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s3", note = "the test story's TRs permuted" },
   { kind = "substitute", at = "/S3/substitute/metrics/bertscore/story", record = "semantic_fmri/tang2023_controls", tag = "controls-s3" },
 ]
 
@@ -841,15 +846,17 @@ held_out = "contiguous tenth of the recording"
 
 # Deterministic method: one run, so no seed spread; its controls ran with seeds 0, 1 and 2 and are drawn as their mean.
 # Zero input is not drawn: it gives a constant prediction, whose r is undefined (null in the record), not "no output".
+# The caveat says so on the pages.
 [[panel.row]]
 label = "10 participants · 23-bin spectrogram"
+caveat = "Zero input was run too and is not listed: every frame of a test fold then gets the same prediction, for which r is undefined."
 metric = "Pearson r"
 direction = "higher"
 measured = "/summary/mean_r"
 controls = [
   { kind = "null", at = ["/summary/by_seed/0/shift_null_mean", "/summary/by_seed/1/shift_null_mean", "/summary/by_seed/2/shift_null_mean"], note = "refitted shift null" },
   { kind = "noise", at = ["/summary/by_seed/0/noise_mean_r", "/summary/by_seed/1/noise_mean_r", "/summary/by_seed/2/noise_mean_r"] },
-  { kind = "shuffled", at = ["/summary/by_seed/0/shuffled_input_mean_r", "/summary/by_seed/1/shuffled_input_mean_r", "/summary/by_seed/2/shuffled_input_mean_r"] },
+  { kind = "shuffled", at = ["/summary/by_seed/0/shuffled_input_mean_r", "/summary/by_seed/1/shuffled_input_mean_r", "/summary/by_seed/2/shuffled_input_mean_r"], note = "the test frames permuted within the fold" },
 ]
 
 [[panel.row]]

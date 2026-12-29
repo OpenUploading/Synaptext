@@ -280,6 +280,7 @@ def test_the_record_holds_both_metrics_every_cell_the_null_and_upstreams_own_val
     path = D.stage_record(world.R, world.raw, world.tmp / "records", "rid", "test")
     rec = json.loads(Path(path).read_text())
     assert rec["guards"] == {"ok": True, "failed": [], "checks": rec["guards"]["checks"]}
+    assert "host" not in rec, "dev records name no machine"
     assert sorted(rec["summary"]) == sorted(D.CELLS)
     assert sorted(rec["summary"]["cls_meg"]) == sorted([D.F1, D.BAL])
     null = rec["summary"]["cls_meg"][D.F1]["null"]

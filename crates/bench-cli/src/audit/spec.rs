@@ -171,7 +171,9 @@ impl Spec {
         self.model.as_ref().map_or((0, None), |m| (m.gpus.unwrap_or(0), m.gpu_mem_mib))
     }
 }
-const MAX_PERM: u32 = 100_000;
+/// The most permutations and refits an audit takes; the MCP tool's schema gives the same limits.
+pub const MAX_PERM: u32 = 100_000;
+pub const MAX_REFIT: u32 = 10_000;
 
 fn is_name(s: &str) -> bool {
     let mut c = s.chars();
@@ -344,15 +346,19 @@ impl Spec {
                 None
             }
         };
-        // Columns a file must have, checked against its header.
+        // Columns a file must have, checked against its header, which is returned (None: it could not be read).
         let need = |path: &Path, what: &str, cols_needed: &[String], errs: &mut Vec<String>| match header(path) {
             Ok(h) => {
                 let missing: Vec<&String> = cols_needed.iter().filter(|c| !h.contains(*c)).collect();
                 if !missing.is_empty() {
                     errs.push(format!("{what} {}: missing column(s) {:?} (has {:?})", path.display(), missing, h));
                 }
+                Some(h)
             }
-            Err(e) => errs.push(format!("{what}: {e:#}")),
+            Err(e) => {
+                errs.push(format!("{what}: {e:#}"));
+                None
+            }
         };
         let group_col = |role: &str| self.groups.get(role).cloned();
 
@@ -423,18 +429,41 @@ impl Spec {
                 let mut seen = BTreeSet::new();
                 pred_cols.retain(|c| seen.insert(c.clone()));
                 let mut files = Map::new();
+                let mut pred_head = None;
                 if let Some(p) = resolve(&f.predictions, "files.predictions", &mut errs) {
-                    need(&p, "files.predictions", &pred_cols, &mut errs);
+                    pred_head = need(&p, "files.predictions", &pred_cols, &mut errs);
                     files.insert("predictions".into(), json!(p));
                 }
+                let mut split_head = f.split.is_none().then(BTreeSet::new);
                 if let Some(s) = &f.split {
                     if let Some(p) = resolve(s, "files.split", &mut errs) {
                         let mut sc = vec![colname("id"), colname("fold"), colname("role")];
                         if self.held_out_unit != "item" {
                             sc.extend(group_col(&self.held_out_unit));
                         }
-                        need(&p, "files.split", &sc, &mut errs);
+                        split_head = need(&p, "files.split", &sc, &mut errs);
                         files.insert("split".into(), json!(p));
+                    }
+                }
+                // What the null moves by default (synaptext/audit.py `unit_roles`): in the predictions, or in the split,
+                // from which `units_from_split` takes it by id.
+                let mut units = Vec::new();
+                if self.perm_unit.is_none() && task != Task::Generation {
+                    units.push("trial");
+                    if task == Task::Classification && self.held_out_unit != "trial" {
+                        units.push(self.held_out_unit.as_str());
+                    }
+                }
+                if let (Some(p), Some(s)) = (&pred_head, &split_head) {
+                    for role in units {
+                        // a column of pred_cols that is missing is reported already
+                        let Some(c) = group_col(role).filter(|c| !pred_cols.contains(c)) else { continue };
+                        if !p.contains(&c) && !s.contains(&c) {
+                            errs.push(format!(
+                                "groups.{role}: no column {c:?} in files.predictions or files.split; the null moves \
+                                 whole {role}s, so every predicted row needs its {role}"
+                            ));
+                        }
                     }
                 }
                 files.insert("split_from_folds".into(), json!(f.split_from_folds));
@@ -509,8 +538,8 @@ impl Spec {
                     errs.push("model.n_folds: at least 2".into());
                 }
                 let n_refit = ov.n_refit.or(m.n_refit).unwrap_or(100);
-                if n_refit > 10_000 {
-                    errs.push("model.n_refit: at most 10000".into());
+                if n_refit > MAX_REFIT {
+                    errs.push(format!("model.n_refit: at most {MAX_REFIT}"));
                 } else if n_refit > 0 {
                     errs.extend(too_few_draws("model.n_refit", n_refit, alpha));
                 }
@@ -643,6 +672,40 @@ noise = "n.csv"
         let refits = |n| Overrides { n_refit: Some(n), ..Default::default() };
         assert!(norm("", model, &refits(5)).unwrap_err().contains("model.n_refit 5: the smallest p-value"));
         assert!(norm("", model, &refits(0)).is_ok(), "0 skips the refit null");
+        assert!(norm("", model, &refits(MAX_REFIT)).is_ok());
+        let e = norm("", model, &refits(MAX_REFIT + 1)).unwrap_err();
+        assert!(e.contains("model.n_refit: at most 10000"), "{e}");
+    }
+
+    /// The column of a unit the null moves may be in the split only. In neither file it is an error, as in
+    /// synaptext/audit.py `units_from_split`; a role that is no unit of the task may be missing.
+    #[test]
+    fn a_unit_column_is_in_the_predictions_or_in_the_split() {
+        let d = dir_with(&[
+            ("p.csv", "id,y_true,y_pred\n1,a,a\n2,b,a\n"),
+            ("r.csv", "id,rank\n1,1\n2,2\n"),
+            ("s.csv", "id,fold,role,trial,block\n1,0,test,t1,b1\n2,0,train,t2,b2\n"),
+        ]);
+        let class = "task = 'classification'\nmetric = 'accuracy'\n";
+        let norm = |head: &str, held: &str, trial: &str, files: &str| {
+            spec(&format!(
+                "label = 'x'\n{head}held_out_unit = '{held}'\n[groups]\ntrial = '{trial}'\nblock = 'block'\n[files]\n{files}"
+            ))
+            .normalise(d.path(), &Overrides::default())
+            .map_err(|e| format!("{e:#}"))
+        };
+        let split = "predictions = 'p.csv'\nsplit = 's.csv'\n";
+        norm(class, "block", "trial", split).unwrap();
+        let e = norm(class, "block", "trail_id", split).unwrap_err();
+        assert!(e.contains("1 problem:"), "{e}");
+        assert!(e.contains("groups.trial: no column \"trail_id\" in files.predictions or files.split"), "{e}");
+        let e = norm(class, "block", "trial", "predictions = 'p.csv'\n").unwrap_err();
+        assert!(e.contains("2 problems:") && e.contains("groups.trial: ") && e.contains("groups.block: "), "{e}");
+        let ranks = "task = 'retrieval'\nmetric = 'top_k'\nretrieval = {candidates = 5, top_k = 1}\n";
+        let e = norm(ranks, "block", "trial", "predictions = 'r.csv'\n").unwrap_err();
+        assert!(e.contains("1 problem:") && e.contains("groups.trial: "), "{e}");
+        norm(&format!("{class}perm_unit = 'item'\n"), "block", "trail_id", split).unwrap();
+        norm("task = 'generation'\nmetric = 'wer'\n", "block", "trail_id", split).unwrap();
     }
 
     /// A UTF-8 file with a byte-order mark, as Excel saves CSV: its first column is found under its own name.
