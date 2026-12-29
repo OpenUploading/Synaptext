@@ -420,6 +420,51 @@ fn a_fork_patch_must_be_the_recorded_diff() {
     assert!(out.join(FORK_PATCH).is_file());
 }
 
+/// A clone made with a token keeps it in its `origin` URL; submit copied that URL into submission.toml and the pages.
+#[test]
+fn a_remote_is_packaged_without_its_credentials() {
+    for (url, public) in [
+        ("https://me:tok3n@example.org/me/fork.git", "https://example.org/me/fork.git"),
+        ("https://tok3n@example.org/me/fork.git", "https://example.org/me/fork.git"),
+        ("HTTP://me:tok3n@example.org:8080/me/fork", "HTTP://example.org:8080/me/fork"),
+        ("https://me:p@ss@example.org", "https://example.org"),
+        ("https://example.org/@me/fork.git", "https://example.org/@me/fork.git"),
+        ("git@example.org:me/fork.git", "git@example.org:me/fork.git"),
+        ("ssh://git@example.org/me/fork.git", "ssh://git@example.org/me/fork.git"),
+        ("/srv/git/fork.git", "/srv/git/fork.git"),
+    ] {
+        assert_eq!(public_remote(url), public);
+    }
+    let mut fx = fixture();
+    fx.inputs.fork_remote = Some("https://me:tok3n@example.org/me/fork.git".into());
+    fx.inputs.project_remote = Some("https://tok3n@example.org/me/project.git".into());
+    let out = fx.root.join("results/submissions/reading_eeg/ctc-loss");
+    let c = package_dev(&repo(), &fx.inputs, &fx.base, &out).unwrap().code.unwrap();
+    assert_eq!(c.fork_remote.as_deref(), Some("https://example.org/me/fork.git"));
+    assert_eq!(c.project_remote.as_deref(), Some("https://example.org/me/project.git"));
+    for f in [MANIFEST, CHECKLIST] {
+        assert!(!std::fs::read_to_string(out.join(f)).unwrap().contains("tok3n"), "{f}");
+    }
+
+    // one written by hand, or by an older version, is refused without printing the password
+    let toml = std::fs::read_to_string(out.join(MANIFEST)).unwrap();
+    for (k, url) in
+        [("fork_remote", "https://example.org/me/fork.git"), ("project_remote", "https://example.org/me/project.git")]
+    {
+        tamper(&out, MANIFEST, |_| toml.replace(url, &url.replace("//", "//me:tok3n@")).into_bytes());
+        let p = validate(&repo(), &out, Some(("reading_eeg", "ctc-loss")));
+        assert_eq!(p.len(), 1, "{p:?}");
+        assert!(p[0].starts_with(&format!("code.{k}: the URL holds a password")) && !p[0].contains("tok3n"), "{p:?}");
+    }
+    // an ssh remote with a password cannot be fetched without it, so it is refused, not cut
+    let mut fx = fixture();
+    fx.inputs.fork_remote = Some("ssh://me:tok3n@example.org/me/fork.git".into());
+    let out = fx.root.join("s/reading_eeg/ctc-loss");
+    let e = format!("{:#}", package_dev(&repo(), &fx.inputs, &fx.base, &out).unwrap_err());
+    assert!(e.contains("code.fork_remote: the URL holds a password") && !e.contains("tok3n"), "{e}");
+    assert!(!out.exists());
+}
+
 #[test]
 fn the_submissions_tree_holds_family_dirs_and_a_readme_only() {
     let (fx, _out) = packaged();
@@ -450,7 +495,6 @@ fn audit_record() -> Value {
              "detail": {"examples": ["a sentence from the data"]}},
             {"id": "permutation_null", "status": "pass", "required": true, "reason": "p 0.001"},
             {"id": "control_noise", "status": "pass", "required": true, "reason": "real beats it"},
-            {"id": "input_controls", "status": "pass", "required": true, "reason": "noise present"},
         ],
         "verdict": "pass",
     })
@@ -517,6 +561,33 @@ fn an_audit_record_without_leakage_null_or_control_is_refused() {
     assert!(e.contains("not an audit record"), "{e}");
 }
 
+/// The record `synaptext audit --example generation-teacher-forcing` wrote. Like every generation audit with a noise or
+/// zero control it has no `input_controls` check: the audit lists that one only when both controls are missing.
+const GENERATION_AUDIT: &str = include_str!("../../tests/fixtures/audit_export/generation_teacher_forcing.json");
+
+#[test]
+fn a_real_generation_audit_is_packaged_and_needs_a_noise_or_zero_control() {
+    let rec: Value = serde_json::from_str(GENERATION_AUDIT).unwrap();
+    assert!(rec["checks"].as_array().unwrap().iter().all(|c| c["id"] != json!("input_controls")));
+    let tmp = tempfile::tempdir().unwrap();
+    let (base, out) = audit_base(tmp.path());
+    package_audit(&repo(), &rec, GENERATION_AUDIT.as_bytes(), &base, &out).unwrap();
+    assert_eq!(check_all(tmp.path()), Vec::<String>::new());
+
+    // with the shuffled-input control alone the audit itself skips `input_controls`, and the record is refused
+    let mut shuffled = rec.clone();
+    let checks = shuffled["checks"].as_array_mut().unwrap();
+    checks.retain(|c| c["id"] != json!("control_noise") && c["id"] != json!("control_zero"));
+    checks.push(json!({"id": "input_controls", "status": "skipped", "required": true, "reason": "needs a control"}));
+    for c in GENERATION_CONTROLS {
+        shuffled["summary"]["controls"].as_object_mut().unwrap().remove(c);
+    }
+    assert_eq!(audit_refusals(&shuffled), ["generation: no noise or zero control was run"]);
+    // the other tasks take any of the controls
+    shuffled["task"] = json!("classification");
+    assert_eq!(audit_refusals(&shuffled), Vec::<String>::new());
+}
+
 #[test]
 fn the_m1a_test_records_hold_no_data_text_and_lack_only_their_sidecar() {
     for text in [M1A_VARIANT, M1A_ANCHOR] {
@@ -577,6 +648,36 @@ fn slugs_are_made_from_the_run_or_checked() {
     );
     assert!(slug_or_default(Some("Bad Slug"), "x").is_err());
     assert!(slug_ok("ctc-loss") && !slug_ok("-x") && !slug_ok("x_y") && !slug_ok(""));
+}
+
+/// The name of the --out directory did not reach submission.toml: without --slug the slug came from the run, and
+/// `synaptext check` then refused the directory that submit had just written.
+#[test]
+fn an_out_directory_in_the_submissions_tree_is_the_family_and_slug() {
+    let t = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(t.path()).unwrap().join("bench");
+    write(&root.join("pipeline/experiments.toml"), b"");
+    let tree = root.join(DIR);
+    assert_eq!(place_problem(&tree.join("reading_eeg/ctc-loss"), "reading_eeg", "ctc-loss"), None);
+    assert_eq!(place_problem(&tree.join("reading_eeg/ctc-loss/"), "reading_eeg", "ctc-loss"), None);
+    for (dir, family, slug) in [
+        ("reading_eeg/ctc-loss", "reading_eeg", "cfg-20261211t000000z-dev"), // no --slug
+        ("reading_eeg/my-audit", "audit", "my-audit"),                       // an audit without --family
+        ("ctc-loss", "reading_eeg", "ctc-loss"),
+        ("reading_eeg/ctc-loss/v2", "reading_eeg", "ctc-loss"),
+        ("", "reading_eeg", "ctc-loss"),
+    ] {
+        let e = place_problem(&tree.join(dir), family, slug).unwrap_or_else(|| panic!("{dir}: accepted"));
+        assert!(e.contains(&format!("{DIR}/{family}/{slug}")) && e.contains("--slug") && e.contains("--family"), "{e}");
+    }
+    // a relative --out is the one the user typed in their fork
+    let rel = crate::paths::relative(&tree.join("reading_eeg/ctc-loss"));
+    assert_eq!(place_problem(&rel, "reading_eeg", "ctc-loss"), None);
+    assert!(place_problem(&rel, "reading_eeg", "other").is_some());
+    // outside the tree the directory's name is free
+    for free in [root.join("submission/x"), root.join("results/x"), t.path().join("anywhere")] {
+        assert_eq!(place_problem(&free, "reading_eeg", "ctc-loss"), None, "{}", free.display());
+    }
 }
 
 // --------------------------------------------------------------------------------------------------------- pages

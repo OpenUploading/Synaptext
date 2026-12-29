@@ -401,7 +401,7 @@ def discover(repo=REPO, workspace=None, project=None, entry_points=True)
 
 The registry: built-in, then entry points, then TOML registries; refusals in `problems`.
 
-[Source](../synaptext/plugins/registry.py#L295)
+[Source](../synaptext/plugins/registry.py#L308)
 
 ### `provenance`
 
@@ -411,7 +411,7 @@ def provenance(names, reg: Optional[Registry]=None, **kw)
 
 The provenance of each named contribution, for a record. Raises KeyError for an unknown name.
 
-[Source](../synaptext/plugins/registry.py#L334)
+[Source](../synaptext/plugins/registry.py#L347)
 
 ## `synaptext.plugins.contract`
 

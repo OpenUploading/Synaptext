@@ -190,9 +190,9 @@ def read_labels(directory):
 def read_tables(directory):
     from .readers import read_tsv
     d = Path(directory)
-    _, files = read_tsv(d / FILES)
-    _, recs = read_tsv(d / RECORDINGS)
-    cols, items = read_tsv(d / ITEMS)
+    _, files = read_tsv(d / FILES, quoted=False)
+    _, recs = read_tsv(d / RECORDINGS, quoted=False)
+    cols, items = read_tsv(d / ITEMS, quoted=False)
     return files, recs, cols, items, read_labels(d)
 
 

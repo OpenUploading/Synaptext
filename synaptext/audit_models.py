@@ -239,7 +239,7 @@ def derangement(n, rng):
 
 def _write(path, header, cols):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(header)
         w.writerows(zip(*cols))

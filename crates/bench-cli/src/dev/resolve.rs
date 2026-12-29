@@ -6,6 +6,7 @@ use super::fork::{self, Pin};
 use super::project::{Loaded, TuneBlock};
 use crate::paths::Paths;
 use crate::protocol::{sha256_hex, Protocol};
+use crate::submit::MAX_STRING;
 use crate::zoo::{self, Card};
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Map, Value};
@@ -362,6 +363,9 @@ pub fn resolve_with(paths: &Paths, loaded: &Loaded, arm: Arm, workspace: bool, s
         problems.push("run.seeds repeats a seed".into());
     }
     warnings.extend(seeds_warning(seeds.len(), protocol.compare.seeds_min, c.tune.as_ref()));
+    if variant {
+        warnings.extend(description_warning(&c.description));
+    }
     if !matches!(c.checkpoints.keep.as_str(), "best" | "all") {
         problems.push(format!(
             "checkpoints.keep {:?}: best or all (synaptext test evaluates the kept checkpoint)",
@@ -585,6 +589,18 @@ fn seeds_warning(seeds: usize, seeds_min: u32, tune: Option<&TuneBlock>) -> Opti
     ))
 }
 
+/// The warning for a description longer than a submission may hold: the resolved config carries it into one. The config
+/// still trains and tests; a run made with it cannot be submitted.
+fn description_warning(description: &str) -> Option<String> {
+    let n = description.chars().count();
+    (n > MAX_STRING).then(|| {
+        format!(
+            "description has {n} characters: `synaptext submit` takes at most {MAX_STRING}, and a run keeps the \
+             description it was trained with"
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -616,6 +632,13 @@ mod tests {
         assert_eq!(seeds_warning(3, 3, None), None);
         assert_eq!(seeds_warning(1, 3, Some(&block(Some(2), None))), None, "a trial is scored on val only");
         assert_eq!(seeds_warning(1, 3, Some(&block(None, Some(2)))), Some(w), "the chosen config is compared");
+    }
+
+    #[test]
+    fn a_description_too_long_to_submit_is_reported_before_the_training() {
+        assert_eq!(description_warning(&"é".repeat(MAX_STRING)), None);
+        let w = description_warning(&"é".repeat(MAX_STRING + 1)).unwrap();
+        assert!(w.contains("has 501 characters") && w.contains("at most 500"), "{w}");
     }
 
     #[test]

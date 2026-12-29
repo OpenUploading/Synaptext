@@ -225,8 +225,10 @@ fn records(repo: &Path, e: &Experiment) -> Vec<Value> {
     let mut out = Vec::new();
     for m in &e.methods {
         for p in report::records_in(&repo.join("results").join(&e.family).join(m)) {
-            let v: Value =
-                std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+            let v = std::fs::read_to_string(&p)
+                .ok()
+                .and_then(|t| report::records::parse_value(&t).ok())
+                .unwrap_or(Value::Null);
             let rel = p.strip_prefix(repo).unwrap_or(&p).display().to_string();
             let run_id = v
                 .get("run_id")

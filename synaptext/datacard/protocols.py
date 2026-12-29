@@ -278,7 +278,7 @@ def build(repo, workspace, dataset, held=None, test=(), val=(), fractions=None, 
     if held not in tpl["held_out"]:
         raise ProtocolError(f"template {tname} allows --held-out {', '.join(tpl['held_out'])}, not {held}")
     from .readers import read_tsv
-    cols, items = read_tsv(ddir / "items.tsv")
+    cols, items = read_tsv(ddir / "items.tsv", quoted=False)
     items = current_keys(ddir, card, items)
     groups = [c for c in cols if c not in S.ITEM_COLUMNS]
     has = set(groups)

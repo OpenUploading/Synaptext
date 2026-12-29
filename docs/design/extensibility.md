@@ -169,9 +169,10 @@ It re-hashes the files (or only their sizes and times without `--deep`), validat
 | `files_match` | a file whose sha256 differs from `files.tsv`, a missing file, a file not listed |
 | `card_complete` | an `[about]` without `licence`, `access`, or (access not public) `consent_note` |
 | `pseudonymised_codes` | a participant, session or run code with a space or an `@` |
+| `recordings_unique` | two recordings with the same participant, session and run codes: item ids are made of them |
 | `reader_available` | a reader whose core-env extra is not installed (exit 3) |
 | `onsets_inside` | an item whose onset or onset + duration falls outside its recording |
-| `labels_present` | an item with an empty label; a label store whose keys differ from the index |
+| `labels_present` | an item with an empty or `n/a` label; a label store whose keys differ from the index |
 | `text_key_present` | a word, sentence or story label without a letter or digit |
 | `sampling_consistent` | a run whose header rate differs from `recordings.tsv` or the BIDS sidecar |
 | `meg_sss` | MEG magnetometers of coil type 3022 with `preprocessing = "none"` (raw, not passed through SSS; MEG-XL drops them silently) |

@@ -72,7 +72,7 @@ def cmd_add(a):
     try:
         sc = R.scan(root, a.modality, a.layout, a.label_column, a.item_column, a.item_value, a.group,
                     a.preprocessing)
-    except R.LayoutError as e:
+    except (R.LayoutError, OSError) as e:
         return _error(doc, str(e))
     rep = RU.Report()
     rep.run("files_match")
@@ -150,7 +150,7 @@ def cmd_check(a):
             sc = R.scan(root, modality, ev.get("layout", "auto"), ev.get("label_column") or None,
                         ev.get("item_column") or None, ev.get("item_values") or [], ev.get("group_columns") or [],
                         ev.get("preprocessing") or None)
-        except R.LayoutError as e:
+        except (R.LayoutError, OSError) as e:  # OSError: the folder is gone (files_match lists its files)
             rep.add("rescan_matches", f"the files no longer read: {e}")
         else:
             rec_rows, item_rows, new_labels, groups = _build(card["name"], card["text_key"], sc)
@@ -160,6 +160,9 @@ def cmd_check(a):
             for fname, data, want in pairs:
                 if S.sha256_bytes(data) != want:
                     rep.add("rescan_matches", f"reading the files again changes {fname}", [fname])
+            if rep.found.get("rescan_matches"):
+                for _, msg, refs in sc.problems:
+                    rep.add("rescan_matches", msg, refs)
             recs = rec_rows
     RU.check_card(rep, card.get("about", {}))
     RU.check_recordings(rep, modality, recs)

@@ -70,7 +70,7 @@ pub enum DevCmd {
     Prereg {
         /// The dev config (configs/<name>.toml in a project) to preregister.
         config: PathBuf,
-        /// What the change should do, in a sentence.
+        /// What the change should do, in a sentence (at most 500 characters).
         #[arg(long)]
         hypothesis: String,
         /// better, worse, or different (either way), on the headline metric against the anchor.
@@ -642,31 +642,77 @@ fn write_json(p: &Path, v: &Value) -> Result<()> {
     std::fs::write(p, serde_json::to_string_pretty(v)? + "\n").with_context(|| format!("writing {}", p.display()))
 }
 
-/// The resolved config a stored run was made with, checked against the config as it resolves now: the code, recipe
-/// and protocol of a run never change under it.
-fn same_run(stored: &Value, now: &Value) -> Result<()> {
-    let strip = |v: &Value| {
-        let mut v = v.clone();
-        if let Some(o) = v.as_object_mut() {
-            for k in ["compare_sha256", "config_file"] {
-                o.remove(k);
+/// `v` with the paths inside its `code` and `protocol` blocks canonical, where they exist.
+fn canonical_paths(v: &Value) -> Value {
+    let mut v = v.clone();
+    for at in [
+        "/code/src",
+        "/protocol/file",
+        "/protocol/view",
+        "/protocol/view_map",
+        "/protocol/view_root",
+        "/protocol/manifest",
+    ] {
+        if let Some(x) = v.pointer_mut(at) {
+            if let Some(p) = x.as_str().and_then(|s| std::fs::canonicalize(s).ok()) {
+                *x = json!(p.display().to_string());
             }
         }
-        v
-    };
-    if strip(stored) != strip(now) {
-        let diff: Vec<String> = now
-            .as_object()
-            .into_iter()
-            .flatten()
-            .filter(|(k, v)| {
-                stored.get(k.as_str()) != Some(v) && !matches!(k.as_str(), "compare_sha256" | "config_file")
-            })
-            .map(|(k, _)| k.clone())
-            .collect();
+    }
+    v
+}
+
+/// The resolved config a stored run was made with, checked against the config as it resolves now: the code, recipe
+/// and protocol of a run never change under it. The config's location and its [compare] block may: the first test use
+/// freezes the block (`ledger::freeze`), and `tested` puts it into the config the test reads. An anchor is shared by
+/// every project with its key, so what a project or a config says about itself may differ as well.
+/// Two spellings of one directory (a workspace named by a relative path from two projects) are the same path.
+fn same_run(stored: &Value, now: &Value) -> Result<()> {
+    let (stored, now) = (&canonical_paths(stored), &canonical_paths(now));
+    let mut free = vec!["compare", "compare_sha256", "config_file"];
+    if now["kind"] == json!("anchor") {
+        free.extend(["project", "description", "tune", "checkpoints"]);
+    }
+    let keys = |v: &Value| v.as_object().into_iter().flatten().map(|(k, _)| k.clone()).collect::<Vec<String>>();
+    let mut diff = keys(now);
+    diff.extend(keys(stored));
+    diff.sort();
+    diff.dedup();
+    diff.retain(|k| !free.contains(&k.as_str()) && stored.get(k) != now.get(k));
+    if !diff.is_empty() {
         bail!("the config no longer resolves to the run's ({}); start a new run", diff.join(", "));
     }
     Ok(())
+}
+
+/// Writes a new run's resolved config, or checks that a continued run still has its own (`same_run`), and copies it
+/// beside the run's evaluations. A continued run keeps both files: an anchor's records dir is its run dir, where
+/// another project's config must not replace the one it was trained with, and a tested variant's copy is the config its
+/// test read.
+fn store_resolved(dirs: &RunDirs, now: &Value, resume: bool) -> Result<()> {
+    let file = dirs.raw.join("resolved.json");
+    let doc = if resume {
+        let stored = compare::read_json(&file).context("--resume: the run has no resolved.json")?;
+        same_run(&stored, now)?;
+        stored
+    } else {
+        write_json(&file, now)?;
+        now.clone()
+    };
+    let copy = dirs.records.join("resolved.json");
+    if !resume || !copy.is_file() {
+        write_json(&copy, &doc)?;
+    }
+    Ok(())
+}
+
+/// The resolved config a variant's test reads: the run's, with the [compare] block this test use freezes. `synaptext
+/// compare`, `submit` and `recompute` take the headline metric from it.
+fn tested(stored: &Value, now: &Value, compare_sha: &str) -> Value {
+    let mut v = stored.clone();
+    v["compare"] = now["compare"].clone();
+    v["compare_sha256"] = json!(compare_sha);
+    v
 }
 
 /// Whether a card fits on CPU: an example card with `gpus_per_seed = 0` (a light linear fit; `synaptext check` refuses 0
@@ -766,17 +812,13 @@ fn cmd_train(paths: &Paths, cfg: &Config, a: &TrainArgs, say: Say) -> Result<Doc
                                  "plan": plan, "resolved": r.value, "warnings": r.warnings})));
     }
     need_devices(&r.card, &a.gpus, "synaptext train")?;
-    if resume {
-        let stored = compare::read_json(&resolved_file).context("--resume: the run has no resolved.json")?;
-        same_run(&stored, &r.value)?;
-        say.line(&format!("continuing run {run_id}"));
-    } else {
-        if dirs.raw.exists() && a.run_id.is_none() {
-            bail!("{} exists; pass --resume {run_id} to continue it", dirs.raw.display());
-        }
-        write_json(&resolved_file, &r.value)?;
+    if !resume && dirs.raw.exists() && a.run_id.is_none() {
+        bail!("{} exists; pass --resume {run_id} to continue it", dirs.raw.display());
     }
-    write_json(&dirs.records.join("resolved.json"), &r.value)?;
+    store_resolved(&dirs, &r.value, resume)?;
+    if resume {
+        say.line(&format!("continuing run {run_id}"));
+    }
     say.line(&format!("synaptext train: {kind} {name}, run {run_id}, seeds {seeds:?} {}", devices_text(&a.gpus)));
     say.line(&format!("  raw      {}\n  records  {}", dirs.raw.display(), dirs.records.display()));
 
@@ -871,7 +913,8 @@ fn cmd_test(paths: &Paths, cfg: &Config, a: &TestArgs, say: Say) -> Result<Doc> 
         if ledger::freeze(&state, &loaded.name, &sha, &serde_json::to_value(&loaded.cfg.compare)?)? {
             say.line(&format!("froze the [compare] block of {} at its first test use", loaded.name));
         }
-        resolved["compare_sha256"] = json!(sha);
+        resolved = tested(&stored, &r.value, &sha);
+        write_json(&dirs.records.join("resolved.json"), &resolved)?;
     }
     let test_file = dirs.raw.join("resolved.test.json");
     write_json(&test_file, &resolved)?;
@@ -1110,6 +1153,114 @@ mod tests {
         assert!(same_run(&a, &b).is_ok(), "the frozen comparison and the file's location may differ");
         b["code"]["commit"] = json!("b");
         assert!(format!("{:#}", same_run(&a, &b).unwrap_err()).contains("code"));
+    }
+
+    /// One workspace named `../ws` from two project directories gives its paths in two spellings.
+    #[test]
+    fn two_spellings_of_one_directory_are_the_same_run() {
+        let t = tempfile::tempdir().unwrap();
+        for d in ["p1", "p2", "ws/src", "ws/views", "ws2/src"] {
+            std::fs::create_dir_all(t.path().join(d)).unwrap();
+        }
+        for f in ["ws/m.json", "ws/x@1.toml"] {
+            std::fs::write(t.path().join(f), "{}").unwrap();
+        }
+        let of = |ws: &str| {
+            let at = |p: &str| t.path().join(ws).join(p).display().to_string();
+            json!({"kind": "variant", "code": {"src": at("src"), "commit": "a"},
+                   "protocol": {"file": at("x@1.toml"), "view": at("views"), "view_map": at("m.json"),
+                                "view_root": at("views"), "manifest": at("m.json")}})
+        };
+        same_run(&of("p1/../ws"), &of("p2/../ws")).unwrap();
+        let e = format!("{:#}", same_run(&of("p1/../ws"), &of("p2/../ws2")).unwrap_err());
+        assert!(e.contains("(code, protocol)"), "another directory is another run: {e}");
+    }
+
+    /// The anchor's resolved config from the config `text` of a project `name`, on the bench's wang_bart card.
+    fn anchor_of(tmp: &Path, name: &str, text: &str) -> Value {
+        let dir = tmp.join(name);
+        std::fs::create_dir_all(dir.join(project::CONFIGS_DIR)).unwrap();
+        std::fs::write(dir.join(project::PROJECT_FILE), format!("name = \"{name}\"\n")).unwrap();
+        let config = dir.join(project::CONFIGS_DIR).join("wang.toml");
+        std::fs::write(&config, text).unwrap();
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let paths = Paths::for_tests(repo, tmp.join("ws"));
+        resolve::resolve(&paths, &project::load_config(&config).unwrap(), Arm::Anchor, false).unwrap().value
+    }
+
+    const WANG: &str = "base = \"wang_bart\"\nprotocol = \"zuco1-srnrtsr-disjoint@1\"\n";
+
+    /// Every project whose configs give the same anchor key uses the same anchor run, so a project may test or continue
+    /// an anchor that another project, or a tuned config, trained.
+    #[test]
+    fn an_anchor_is_one_run_for_every_project_and_config_with_its_key() {
+        let t = tempfile::tempdir().unwrap();
+        let first = anchor_of(t.path(), "one", WANG);
+        let tuned = format!(
+            "{WANG}description = \"d\"\n[knobs]\nepochs = 20\n[checkpoints]\nkeep = \"all\"\n[compare]\nagainst = \
+             \"anchor\"\nheadline = \"bleu1.torchmetrics_word@1\"\n[tune]\nname = \"lr\"\nspace_sha256 = \"s\"\nchosen = 2\n"
+        );
+        let second = anchor_of(t.path(), "two", &tuned);
+        assert_eq!(first["anchor_key"], second["anchor_key"]);
+        for k in ["project", "config_file", "compare", "checkpoints", "tune"] {
+            assert_ne!(first.get(k), second.get(k), "{k}");
+        }
+        same_run(&first, &second).unwrap();
+        same_run(&second, &first).unwrap();
+        // what the run was made with is still checked
+        let mut other = second.clone();
+        other["knobs"]["epochs"] = json!(1);
+        let e = format!("{:#}", same_run(&first, &other).unwrap_err());
+        assert!(e.contains("the run's (knobs);"), "{e}");
+    }
+
+    /// An anchor's records dir is its run dir: a continued run must not get the config of the project that continues it.
+    #[test]
+    fn a_continued_run_keeps_the_config_it_was_trained_with() {
+        let t = tempfile::tempdir().unwrap();
+        let dirs = RunDirs { raw: t.path().join("a"), records: t.path().join("a") };
+        // a knob that needs all its 17 digits, so the stored one must be read back exactly
+        let doc = |project: &str, headline: Value| {
+            json!({"kind": "anchor", "project": project, "knobs": {"lr": 3.1234567890123454e-7},
+                   "compare": {"headline": headline}})
+        };
+        let (first, second) = (doc("one", Value::Null), doc("two", json!("m")));
+        assert!(store_resolved(&dirs, &first, true).is_err(), "there is no run to continue");
+        store_resolved(&dirs, &first, false).unwrap();
+        store_resolved(&dirs, &second, true).unwrap();
+        assert_eq!(compare::read_json(&dirs.raw.join("resolved.json")).unwrap(), first);
+    }
+
+    /// A config's [compare] block may change until its first test use freezes it. The test, and the comparison that
+    /// reads the copy beside the records, then use the frozen block and not the one of the training.
+    #[test]
+    fn a_headline_changed_before_the_first_test_use_is_the_one_tested() {
+        let t = tempfile::tempdir().unwrap();
+        let dirs = RunDirs { raw: t.path().join("raw"), records: t.path().join("records") };
+        let trained = json!({"kind": "variant", "project": "one", "knobs": {"lr": 1}, "config_file": "/one/c.toml",
+                             "compare": {"against": "anchor", "headline": "a"}, "compare_sha256": null});
+        store_resolved(&dirs, &trained, false).unwrap();
+        let mut now = trained.clone();
+        now["compare"]["headline"] = json!("b");
+        now["config_file"] = json!("/moved/c.toml");
+        same_run(&trained, &now).unwrap();
+        let test = tested(&trained, &now, "sha of b");
+        let mut want = trained.clone();
+        want["compare"]["headline"] = json!("b");
+        want["compare_sha256"] = json!("sha of b");
+        assert_eq!(test, want, "only the comparison is taken from the config of today");
+        // a training continued after the test leaves the tested copy in place
+        write_json(&dirs.records.join("resolved.json"), &test).unwrap();
+        store_resolved(&dirs, &now, true).unwrap();
+        assert_eq!(compare::read_json(&dirs.records.join("resolved.json")).unwrap(), test);
+        assert_eq!(compare::read_json(&dirs.raw.join("resolved.json")).unwrap(), trained);
+        // a variant is one project's own: what an anchor may differ in, it may not
+        for k in ["project", "tune", "checkpoints", "description"] {
+            let mut other = now.clone();
+            other[k] = json!("other");
+            let e = format!("{:#}", same_run(&trained, &other).unwrap_err());
+            assert!(e.contains(&format!("({k});")), "{e}");
+        }
     }
 
     #[test]

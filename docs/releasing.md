@@ -27,7 +27,15 @@ from a checkout (`cargo install --locked --path crates/bench-cli`). Asset names 
 `releases/latest/download/<asset>` always names the newest full release. Windows binaries are not built.
 
 `synaptext` works on a checkout of this repository (it reads `pipeline/`, `results/` and the family
-code), so installing the binary is one step and cloning the repository is the other.
+code), so installing the binary is one step and cloning the repository is the other. Clone the tag of the release you
+installed (`v0.1.0` when `synaptext --version` prints `synaptext 0.1.0`):
+
+```bash
+git clone --branch <tag> https://github.com/OpenUploading/Synaptext
+```
+
+An older binary may not read the files of a later commit: v0.1.0 cannot read the `pipeline/` files of `main`. To work on
+`main`, build the CLI from the clone (`cargo install --locked --path crates/bench-cli`).
 
 ## Installing
 
@@ -36,6 +44,8 @@ No token is needed:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/OpenUploading/Synaptext/main/scripts/install.sh | sh
 ```
+
+This installs the latest release; clone the repository at that release's tag (above).
 
 From a private copy of the repository (a fork, or a rehearsal of a release), both the script and the release need a
 token that can read it: `GH_TOKEN`, `GITHUB_TOKEN`, or a logged-in `gh` (the installer asks `gh auth token` when

@@ -12,10 +12,10 @@ from . import keys as K
 CODE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
 MAX_REFS = 5
 EXTRAS = ("nibabel", "h5py")  # optional extras of the core env (pyproject.toml, synaptext setup core --extra)
-ORDER = ("files_match", "tables_match", "rescan_matches", "card_complete", "pseudonymised_codes", "reader_available",
-         "headers_readable", "events_readable", "items_present", "labels_present", "text_key_present",
-         "onsets_inside", "sampling_consistent", "tr_consistent", "voxels_consistent", "meg_sss", "task_shape",
-         "events_present", "shared_text_keys", "single_participant")
+ORDER = ("files_match", "tables_match", "rescan_matches", "card_complete", "pseudonymised_codes",
+         "recordings_unique", "reader_available", "headers_readable", "events_readable", "items_present",
+         "labels_present", "text_key_present", "onsets_inside", "sampling_consistent", "tr_consistent",
+         "voxels_consistent", "meg_sss", "task_shape", "events_present", "shared_text_keys", "single_participant")
 SEVERITY = {"reader_available": "cannot", "events_present": "warn", "shared_text_keys": "warn",
             "single_participant": "warn"}
 DOC = {
@@ -24,9 +24,11 @@ DOC = {
     "rescan_matches": "reading the files again gives the same recordings, items and labels (--deep)",
     "card_complete": "[about] has licence, access (public, on-request or private) and, unless public, consent_note",
     "pseudonymised_codes": "participant, session and run codes are 1-64 letters, digits, '.', '_', '+' or '-'",
+    "recordings_unique": "no two recordings have the same participant, session and run (item ids are made of them)",
     "reader_available": "the Python modules the readers need are installed",
     "headers_readable": "every recording's header can be read",
-    "events_readable": "every events file has the columns asked for and a numeric onset on every item row",
+    "events_readable": "every events file reads as a table, with the columns asked for and a numeric onset on every "
+                       "item row",
     "items_present": "the dataset has at least one item",
     "labels_present": "every item has a label, and the label store has exactly the index's items",
     "text_key_present": "words, sentences and stories: every label has a letter or digit, so a text key of its own",
@@ -103,6 +105,7 @@ def check_recordings(rep, modality, recs):
         rep.run("tr_consistent")
         rep.run("voxels_consistent")
         _fmri_consistent(rep, recs)
+    _recordings_unique(rep, recs)
     for n, r in enumerate(recs, 1):
         ref = f"recording {n}"
         bad = [k for k in ("participant", "session", "run") if not CODE.match(str(r[k]))]
@@ -124,6 +127,21 @@ def check_recordings(rep, modality, recs):
             rep.add("meg_sss", f"{ref}: {r['coil_3022']} magnetometers of coil type 3022 and no SSS; pass the "
                                "recording through MaxFilter (or mne.preprocessing.maxwell_filter) first, or pass "
                                "--preprocessing if it was", [ref])
+
+
+def _recordings_unique(rep, recs):
+    """An item's id is its recording's codes and an index, so two recordings with one set of codes would share ids:
+    their labels would overwrite each other, and each would get the items of both."""
+    rep.run("recordings_unique")
+    by_code = defaultdict(list)
+    for n, r in enumerate(recs, 1):
+        by_code[(r["participant"], r["session"], r["run"])].append(f"recording {n}")
+    for refs in by_code.values():
+        if len(refs) > 1:
+            rep.add("recordings_unique", f"{_first(refs)}: the same participant, session and run; give each recording "
+                                         "a run code of its own, and list a recording saved in two formats once (in BIDS, keep "
+                                         "one file of it under the datatype folder and move the other to sourcedata/ "
+                                         "or derivatives/)", refs)
 
 
 def _fmri_consistent(rep, recs):

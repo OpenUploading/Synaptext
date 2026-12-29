@@ -29,8 +29,12 @@ pub fn pid_alive(pid: u32) -> bool {
     (r == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)) && !is_zombie(pid)
 }
 
-/// True if `/proc/<pid>/stat` says the process is a zombie (state `Z`, field 3). False where /proc does not exist.
+/// True if `/proc/<pid>/stat` (state `Z`, field 3), or macOS, says the process is a zombie.
 pub fn is_zombie(pid: u32) -> bool {
+    #[cfg(target_os = "macos")]
+    if let Some(i) = macos::bsdinfo(pid, true) {
+        return i.pbi_status == libc::SZOMB;
+    }
     std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| stat_state(&s) == Some('Z'))
 }
 
@@ -38,35 +42,49 @@ fn stat_state(stat: &str) -> Option<char> {
     stat[stat.rfind(')')? + 1..].split_whitespace().next()?.chars().next()
 }
 
-/// Process start time in clock ticks since boot (Linux /proc/<pid>/stat field 22). None elsewhere.
-/// Stored with each job so a recycled pid is never mistaken for our process.
+/// Process start time: clock ticks since boot on Linux (/proc/<pid>/stat field 22), microseconds since 1970 on macOS.
+/// None where it cannot be read. Stored with each job so a recycled pid is never mistaken for our process.
 pub fn start_ticks(pid: u32) -> Option<u64> {
+    #[cfg(target_os = "macos")]
+    if let Some(i) = macos::bsdinfo(pid, false) {
+        return Some(i.pbi_start_tvsec * 1_000_000 + i.pbi_start_tvusec);
+    }
     let s = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let rest = &s[s.rfind(')')? + 1..];
     rest.split_whitespace().nth(19)?.parse().ok()
 }
 
-/// True where `/proc` exists (Linux). Start times and process groups are only checked there.
-pub fn has_proc() -> bool {
-    Path::new("/proc/self/stat").exists()
-}
-
-/// Same process as recorded: alive, and (where /proc exists) with the same start time. Where /proc exists, a
-/// record without a start time (or a process whose start time cannot be read) is never the same process.
+/// Same process as recorded: alive, and with the same start time. A record without a start time (or a process whose
+/// start time cannot be read) is never the same process.
 pub fn same_process(pid: u32, ticks: Option<u64>) -> bool {
-    if !pid_alive(pid) {
-        return false;
-    }
-    match (ticks, start_ticks(pid)) {
-        (Some(a), Some(b)) => a == b,
-        _ => !has_proc(),
+    pid_alive(pid) && ticks.is_some() && start_ticks(pid) == ticks
+}
+
+/// Live pids whose process group is `pgid`, from macOS's own list; zombies are left out (see `pid_alive`). None where they
+/// cannot be listed.
+#[cfg(target_os = "macos")]
+pub fn group_members(pgid: u32) -> Option<Vec<u32>> {
+    match macos::group_pids(pgid) {
+        Some(pids) => Some(pids.into_iter().filter(|&p| !is_zombie(p)).collect()),
+        // An empty list and an error look the same there; a group the kernel does not know has no member.
+        None => (!group_exists(pgid)).then(Vec::new),
     }
 }
 
-/// Live pids whose process group is `pgid` (field 5 of /proc/<pid>/stat); zombies are left out (see `pid_alive`).
-/// None where /proc does not exist.
+/// Whether the kernel knows process group `pgid` (`kill(-pgid, 0)`; a group of another user counts).
+#[cfg(any(test, target_os = "macos"))]
+fn group_exists(pgid: u32) -> bool {
+    let Ok(id) = i32::try_from(pgid) else { return false };
+    // SAFETY: signal 0 checks and sends nothing.
+    id > 1
+        && (unsafe { libc::kill(-id, 0) } == 0 || std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH))
+}
+
+/// Live pids whose process group is `pgid` (field 5 of /proc/<pid>/stat); zombies are left out (see `pid_alive`). None
+/// where they cannot be listed.
+#[cfg(not(target_os = "macos"))]
 pub fn group_members(pgid: u32) -> Option<Vec<u32>> {
-    if !has_proc() {
+    if !Path::new("/proc/self/stat").exists() {
         return None;
     }
     let mut out = Vec::new();
@@ -81,11 +99,87 @@ pub fn group_members(pgid: u32) -> Option<Vec<u32>> {
     Some(out)
 }
 
-/// True if process `pid` has `key=value` in its environment (/proc/<pid>/environ); false if unreadable.
+/// True if process `pid` has `key=value` in its environment; false if unreadable (macOS hides the environment of its own
+/// tools, such as /bin/sh).
 pub fn has_env(pid: u32, key: &str, value: &str) -> bool {
     let want = format!("{key}={value}");
-    std::fs::read(format!("/proc/{pid}/environ"))
-        .is_ok_and(|env| env.split(|&b| b == 0).any(|kv| kv == want.as_bytes()))
+    environ(pid).is_some_and(|env| env.split(|&b| b == 0).any(|kv| kv == want.as_bytes()))
+}
+
+/// The environment of process `pid`, each variable ended by a NUL (/proc/<pid>/environ, or macOS's KERN_PROCARGS2).
+fn environ(pid: u32) -> Option<Vec<u8>> {
+    #[cfg(target_os = "macos")]
+    if let Some(args) = macos::procargs(pid) {
+        return procargs_env(&args).map(<[u8]>::to_vec);
+    }
+    std::fs::read(format!("/proc/{pid}/environ")).ok()
+}
+
+/// The environment in a KERN_PROCARGS2 buffer: the argument count, the executable's path, NUL padding, the arguments, then
+/// the environment, each string ended by a NUL. None when the buffer ends before the environment starts.
+#[cfg(any(test, target_os = "macos"))]
+fn procargs_env(buf: &[u8]) -> Option<&[u8]> {
+    let (argc, rest) = buf.split_first_chunk::<4>()?;
+    let argc = usize::try_from(i32::from_ne_bytes(*argc)).ok()?;
+    let rest = &rest[rest.iter().position(|&b| b == 0)?..];
+    let mut rest = &rest[rest.iter().position(|&b| b != 0)?..];
+    for _ in 0..argc {
+        rest = &rest[rest.iter().position(|&b| b == 0)? + 1..];
+    }
+    Some(rest)
+}
+
+/// What macOS says about processes, which has no /proc.
+#[cfg(target_os = "macos")]
+mod macos {
+    use std::mem::size_of;
+    use std::ptr::null_mut;
+
+    /// The process's record. With `zombies`, one that has exited and is not reaped yet is found too.
+    pub fn bsdinfo(pid: u32, zombies: bool) -> Option<libc::proc_bsdinfo> {
+        let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+        let size = size_of::<libc::proc_bsdinfo>() as libc::c_int;
+        let buf = (&raw mut info).cast();
+        let n =
+            unsafe { libc::proc_pidinfo(pid as libc::c_int, libc::PROC_PIDTBSDINFO, u64::from(zombies), buf, size) };
+        (n == size).then_some(info)
+    }
+
+    /// The pids of process group `pgid`, zombies included. None when the call returns none.
+    pub fn group_pids(pgid: u32) -> Option<Vec<u32>> {
+        const PROC_PGRP_ONLY: u32 = 2; // sys/proc_info.h
+        let mut pids: Vec<libc::pid_t> = vec![0; 4096];
+        loop {
+            let size = (pids.len() * size_of::<libc::pid_t>()) as libc::c_int;
+            let n = unsafe { libc::proc_listpids(PROC_PGRP_ONLY, pgid, pids.as_mut_ptr().cast(), size) };
+            if n <= 0 {
+                return None;
+            }
+            if n < size {
+                pids.truncate(n as usize / size_of::<libc::pid_t>());
+                return Some(pids.into_iter().filter(|&p| p > 0).map(|p| p as u32).collect());
+            }
+            pids = vec![0; pids.len() * 2]; // a full buffer may be cut short
+        }
+    }
+
+    /// The process's KERN_PROCARGS2 buffer (see `procargs_env`). None when it may not be read.
+    pub fn procargs(pid: u32) -> Option<Vec<u8>> {
+        let mut max: libc::c_int = 0;
+        let mut len = size_of::<libc::c_int>();
+        let mut mib = [libc::CTL_KERN, libc::KERN_ARGMAX];
+        if unsafe { libc::sysctl(mib.as_mut_ptr(), 2, (&raw mut max).cast(), &mut len, null_mut(), 0) } != 0 {
+            return None;
+        }
+        let mut buf = vec![0u8; usize::try_from(max).ok()?];
+        let mut len = buf.len();
+        let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid as libc::c_int];
+        if unsafe { libc::sysctl(mib.as_mut_ptr(), 3, buf.as_mut_ptr().cast(), &mut len, null_mut(), 0) } != 0 {
+            return None;
+        }
+        buf.truncate(len);
+        Some(buf)
+    }
 }
 
 /// Signal a whole process group (our jobs run in their own group, so this reaches joblib workers too).
@@ -138,15 +232,26 @@ mod tests {
     #[test]
     fn recycled_pid_is_not_the_same_process() {
         let me = std::process::id();
-        if let Some(t) = start_ticks(me) {
-            assert!(!same_process(me, Some(t + 1)));
-        }
-        // Where /proc exists, a record without a start time proves nothing: never the same process.
-        assert_eq!(same_process(me, None), !Path::new("/proc/self/stat").exists());
+        let t = start_ticks(me).expect("Linux and macOS both give a start time");
+        assert!(!same_process(me, Some(t + 1)));
+        // A record without a start time proves nothing: never the same process.
+        assert!(!same_process(me, None));
     }
 
     #[test]
-    fn group_members_and_environment_on_linux() {
+    fn the_environment_is_read_from_a_procargs_buffer_and_not_the_arguments() {
+        let buf = |argc: i32, strings: &[u8]| [&argc.to_ne_bytes()[..], strings].concat();
+        let b = buf(2, b"/opt/py/bin/python\0\0\0\0python\0SYNAPTEXT_JOB_ID=J\0HOME=/h\0A=\0");
+        assert_eq!(procargs_env(&b), Some(&b"HOME=/h\0A=\0"[..]));
+        // An environment macOS hides is empty; a buffer cut short, or an impossible count, has none.
+        assert_eq!(procargs_env(&buf(1, b"/bin/sh\0\0sh\0")), Some(&b""[..]));
+        assert_eq!(procargs_env(&buf(3, b"/bin/sh\0\0sh\0-c\0")), None);
+        assert_eq!(procargs_env(&buf(-1, b"/bin/sh\0\0sh\0")), None);
+        assert_eq!(procargs_env(b"\x01"), None);
+    }
+
+    #[test]
+    fn group_members_and_environment_of_a_child() {
         let mut c = std::process::Command::new("sleep")
             .arg("5")
             .env("SYNAPTEXT_JOB_ID", "J-env")
@@ -154,14 +259,14 @@ mod tests {
             .spawn()
             .unwrap();
         let pid = c.id();
-        if has_proc() {
-            assert_eq!(group_members(pid), Some(vec![pid]));
-            assert!(has_env(pid, "SYNAPTEXT_JOB_ID", "J-env"));
-            assert!(!has_env(pid, "SYNAPTEXT_JOB_ID", "J-other"));
-        } else {
-            assert_eq!(group_members(pid), None);
-        }
+        assert_eq!(group_members(pid), Some(vec![pid]));
+        // macOS hides the environment of /bin/sleep.
+        assert!(has_env(pid, "SYNAPTEXT_JOB_ID", "J-env") || cfg!(target_os = "macos"));
+        assert!(!has_env(pid, "SYNAPTEXT_JOB_ID", "J-other"));
+        assert!(group_exists(pid));
         c.kill().unwrap();
         c.wait().unwrap();
+        assert!(!group_exists(pid), "a reaped group is gone");
+        assert_eq!(group_members(pid), Some(vec![]), "and has no members, on macOS too");
     }
 }

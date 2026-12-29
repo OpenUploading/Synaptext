@@ -114,7 +114,8 @@ fn workspace(paths: &Paths) -> Result<PathBuf> {
 }
 
 /// The interpreter: --python, else $SYNAPTEXT_PYTHON, else <workspace>/envs/core/bin/python. Never the system python3
-/// by default (on a shared machine it may load another project's code at startup).
+/// by default (on a shared machine it may load another project's code at startup). The path is absolute: the callers
+/// start it in the checkout.
 pub fn resolve_python(
     flag: Option<&Path>,
     env_python: Option<PathBuf>,
@@ -125,13 +126,13 @@ pub fn resolve_python(
         if !p.exists() {
             bail!("--python {}: no such file", p.display());
         }
-        return Ok(p.to_path_buf());
+        return Ok(crate::paths::absolute(p));
     }
     if let Some(p) = env_python {
         if !p.exists() {
             bail!("SYNAPTEXT_PYTHON={}: no such file", p.display());
         }
-        return Ok(p);
+        return Ok(crate::paths::absolute(&p));
     }
     if let Some(ws) = workspace {
         let p = ws.join("envs").join("core").join("bin").join("python");
@@ -197,6 +198,7 @@ pub fn run_python(
             .arg(out_root)
             .current_dir(repo)
             .env("PYTHONUNBUFFERED", "1")
+            .env("PYTHONUTF8", "1") // the spec and the result are UTF-8 in every locale
             .envs(env)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -387,6 +389,7 @@ fn prepare_example(paths: &Paths, a: &AuditArgs, name: &str) -> Result<PathBuf> 
             .arg("--out")
             .arg(&dir)
             .current_dir(&paths.repo)
+            .env("PYTHONUTF8", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::from(err)),
     )
@@ -613,6 +616,16 @@ mod tests {
         assert_eq!(r["record"]["cuda"], "2");
     }
 
+    /// Python's UTF-8 mode: the spec goes in and the result comes out in UTF-8, in every locale.
+    #[test]
+    fn the_child_reads_and_writes_utf8() {
+        let d = tempfile::tempdir().unwrap();
+        let doc = r#"{"ok": true, "record": {"utf8": "'"$PYTHONUTF8"'"}}"#;
+        let py = fake_python(d.path(), "py-utf8", &format!("cat >/dev/null; echo '{doc}'"));
+        let r = run_python(&py, d.path(), d.path(), &json!({}), &BTreeMap::new()).unwrap();
+        assert_eq!(r["record"]["utf8"], "1");
+    }
+
     #[test]
     fn spawning_waits_out_an_executable_that_is_briefly_open_for_writing() {
         // The race of rust-lang/rust#114554, made deterministic: the script is still open for writing (here in this
@@ -658,6 +671,25 @@ mod tests {
             "{e}"
         );
         assert!(resolve_python(None, None, None, repo).unwrap_err().to_string().contains("<workspace>/envs/core"));
+    }
+
+    /// The callers start the interpreter in the checkout, where a relative path names another file. A venv's python is a
+    /// symlink, and following it would leave the venv.
+    #[test]
+    fn a_relative_python_is_returned_absolute_and_keeps_its_symlink() {
+        let d = tempfile::tempdir().unwrap();
+        let base = fs::canonicalize(d.path()).unwrap();
+        fs::create_dir_all(base.join("venv/bin")).unwrap();
+        let real = fake_python(&base, "python3.11", "true");
+        std::os::unix::fs::symlink(&real, base.join("venv/bin/python")).unwrap();
+        let rel = crate::paths::relative(&base.join("venv/bin/python"));
+        for got in [
+            resolve_python(Some(&rel), None, None, Path::new("/r")).unwrap(),
+            resolve_python(None, Some(rel.clone()), None, Path::new("/r")).unwrap(),
+        ] {
+            assert!(got.is_absolute() && got.ends_with("venv/bin/python"), "{}", got.display());
+            assert_eq!(fs::canonicalize(&got).unwrap(), real);
+        }
     }
 
     #[test]

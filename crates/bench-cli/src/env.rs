@@ -5,10 +5,14 @@
 //!   start, [`adopt_old_names`] copies each such value to the new name and says so in one line on stderr, so every
 //!   read in the code uses the `SYNAPTEXT_*` name. It also copies each new name to the older one, so a process the CLI
 //!   starts (a run script, a family `setup.sh` or Python code of an older branch) sees the same value under both.
+//! * A variable that holds a path ([`PATHS`]) is made absolute at start ([`adopt_absolute_paths`]): the CLI and every
+//!   process it starts, most of them in the checkout, then name the same place.
 //! * The variables the CLI sets for the processes it starts ([`SET_FOR_CHILDREN`] and the workspace roots) are set
 //!   under both names; [`all`] builds them.
 //!
 //! The mapping is documented once, in crates/bench-cli/README.md ("Names").
+
+use std::path::Path;
 
 /// The prefix of the CLI's variables.
 pub const PREFIX: &str = "SYNAPTEXT_";
@@ -24,6 +28,11 @@ pub const READ: [&str; 6] = [
     "SYNAPTEXT_GPU_APPROVED",
     "SYNAPTEXT_PYTHON",
 ];
+
+/// The variables the CLI reads that hold a path. SYNAPTEXT_PROFILE may hold a name: it is one of them only when its value
+/// is a path (`profile::is_path`).
+pub const PATHS: [&str; 5] =
+    ["SYNAPTEXT_ROOT", "SYNAPTEXT_DATA", "SYNAPTEXT_RUNS", "SYNAPTEXT_REPO", "SYNAPTEXT_PYTHON"];
 
 /// The variables the CLI sets only for the processes it starts.
 pub const SET_FOR_CHILDREN: [&str; 8] = [
@@ -93,6 +102,34 @@ pub fn adopt_old_names() {
     }
 }
 
+/// The variables of [`PATHS`] that hold a relative path in `get`, with that path taken from the current directory, under
+/// each name they are read by.
+pub fn absolute_paths(get: &dyn Fn(&str) -> Option<String>) -> Vec<(String, String)> {
+    let mut set = Vec::new();
+    let profile =
+        get("SYNAPTEXT_PROFILE").is_some_and(|v| crate::profile::is_path(v.trim())).then_some("SYNAPTEXT_PROFILE");
+    for name in PATHS.into_iter().chain(profile) {
+        // `Profile::select` trims its value; the other paths are taken as given.
+        let value = get(name).map(|v| if name == "SYNAPTEXT_PROFILE" { v.trim().to_string() } else { v });
+        let Some(v) = value.filter(|v| !v.is_empty() && Path::new(v).is_relative()) else { continue };
+        let v = crate::paths::absolute(Path::new(&v)).display().to_string();
+        if READ.contains(&name) {
+            set.extend(all(name, v));
+        } else {
+            set.push((name.to_string(), v));
+        }
+    }
+    set
+}
+
+/// Applies [`absolute_paths`] to this process's environment. Called in `main` after [`adopt_old_names`], before any
+/// thread starts.
+pub fn adopt_absolute_paths() {
+    for (k, v) in absolute_paths(&|k| std::env::var(k).ok()) {
+        std::env::set_var(k, v);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,6 +173,43 @@ mod tests {
         assert_eq!(set["SYNAPTEXT_PYTHON"], "/py");
         assert!(note.unwrap().contains("BENCH_PYTHON as SYNAPTEXT_PYTHON"));
         assert_eq!(run(&[("SYNAPTEXT_ROOT", ""), ("BENCH_ROOT", "")]), (BTreeMap::new(), None));
+    }
+
+    #[test]
+    fn a_relative_path_is_taken_from_the_current_directory_under_both_names() {
+        let vars = [
+            ("SYNAPTEXT_ROOT", "ws"),
+            ("SYNAPTEXT_DATA", "/d"),
+            ("SYNAPTEXT_RUNS", ""),
+            ("SYNAPTEXT_REPO", "../bench"),
+            ("SYNAPTEXT_PYTHON", "venv/bin/python"),
+            ("SYNAPTEXT_PROFILE", "site"),
+        ];
+        let get = |k: &str| vars.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
+        let set: BTreeMap<String, String> = absolute_paths(&get).into_iter().collect();
+        let cwd = std::env::current_dir().unwrap();
+        let at = |p: &str| cwd.join(p).display().to_string();
+        assert_eq!(
+            set.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["BENCH_PYTHON", "BENCH_ROOT", "SYNAPTEXT_PYTHON", "SYNAPTEXT_REPO", "SYNAPTEXT_ROOT"],
+            "an absolute path, an empty value and a profile name stay as they are"
+        );
+        assert_eq!((&set["SYNAPTEXT_ROOT"], &set["BENCH_ROOT"]), (&at("ws"), &at("ws")));
+        assert_eq!((&set["SYNAPTEXT_REPO"], &set["SYNAPTEXT_PYTHON"]), (&at("../bench"), &at("venv/bin/python")));
+        // A profile given as a path is one: `synaptext mcp` starts the CLI in the checkout.
+        let cases = [
+            ("mine.toml", Some("mine.toml")),
+            ("../p/mine", Some("../p/mine")),
+            (" p/mine.toml", Some("p/mine.toml")),
+            (" /p/mine.toml", None),
+            ("mine", None),
+        ];
+        for (value, want) in cases {
+            let get = |k: &str| (k == "SYNAPTEXT_PROFILE").then(|| value.to_string());
+            let set: BTreeMap<String, String> = absolute_paths(&get).into_iter().collect();
+            assert_eq!(set.get("SYNAPTEXT_PROFILE"), want.map(at).as_ref(), "{value}");
+            assert_eq!(set.get("BENCH_PROFILE"), want.map(at).as_ref(), "{value}");
+        }
     }
 
     #[test]

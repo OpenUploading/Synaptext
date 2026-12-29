@@ -25,9 +25,11 @@ pub fn read_json(p: &Path) -> Result<Value> {
     serde_json::from_str(&text).with_context(|| format!("parsing {}", p.display()))
 }
 
-/// `<run dir>/<split>` (a run dir given), or the dir itself when it already is an evaluation dir.
+/// `<run dir>/<split>` (a run dir given), or the dir itself when it already is an evaluation dir; absolute, since the
+/// comparison opens it from the checkout.
 pub fn eval_dir(run: &Path, split: &str) -> Result<PathBuf> {
-    let d = if run.join("record.json").is_file() { run.to_path_buf() } else { run.join(split) };
+    let run = crate::paths::absolute(run);
+    let d = if run.join("record.json").is_file() { run } else { run.join(split) };
     if !d.join("record.json").is_file() {
         bail!("{} has no record.json (expected a run dir <run_dir>/<split>/record.json; split {split})", d.display());
     }
@@ -97,6 +99,7 @@ pub fn run_python(paths: &Paths, req: &Value) -> Result<Value> {
         .args(["-m", "synaptext.compare"])
         .current_dir(&paths.repo)
         .env("PYTHONUNBUFFERED", "1")
+        .env("PYTHONUTF8", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
@@ -125,7 +128,9 @@ pub fn measured_record(repo: &Path, family: &str, experiment: &str) -> Result<(P
     for m in std::fs::read_dir(&fam).with_context(|| format!("reading {}", fam.display()))?.flatten() {
         let method = m.file_name().to_string_lossy().into_owned();
         for p in crate::report::records::all(&m.path()).unwrap_or_default() {
-            if let Ok(v) = read_json(&p) {
+            // read as `check` and `report` read a record: Python's bare NaN is a missing value
+            let v = std::fs::read_to_string(&p).ok().and_then(|t| crate::report::records::parse_value(&t).ok());
+            if let Some(v) = v {
                 let run = v["run_id"].as_str().unwrap_or_default().to_string();
                 let named = v.get("experiment").and_then(Value::as_str);
                 let ours = named == Some(experiment) || (named.is_none() && own.contains(&method));
@@ -533,6 +538,27 @@ mod tests {
         assert_eq!(r["protocol"]["metrics"]["report"].as_array().unwrap().len(), 4);
     }
 
+    /// `synaptext compare records/<config>/<run_id>` from the project directory: Python opens the two directories from
+    /// the checkout, so the request names them by absolute paths.
+    #[test]
+    fn a_relative_run_dir_and_against_reach_the_request_as_absolute_paths() {
+        let d = tempfile::tempdir().unwrap();
+        let base = std::fs::canonicalize(d.path()).unwrap();
+        for arm in ["v", "a"] {
+            std::fs::create_dir_all(base.join(arm).join("val")).unwrap();
+            std::fs::write(base.join(arm).join("val/record.json"), "{}").unwrap();
+        }
+        let run = eval_dir(&crate::paths::relative(&base.join("v")), "val").unwrap();
+        let against = eval_dir(&crate::paths::relative(&base.join("a/val")), "val").unwrap();
+        let manifest = ("s", Path::new("/m.json"));
+        let r = request(&run, &against, &protocol(), manifest, "bleu1.torchmetrics_word@1", json!({}), true);
+        for (k, arm) in [("variant", "v"), ("against", "a")] {
+            let p = PathBuf::from(r[k].as_str().unwrap());
+            assert!(p.is_absolute(), "{k}: {}", p.display());
+            assert_eq!(std::fs::canonicalize(p).unwrap(), base.join(arm).join("val"));
+        }
+    }
+
     #[test]
     fn drift_rows_compare_the_anchors_native_cells_with_e25() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -611,6 +637,21 @@ mod tests {
         // a method directory that two experiments list is not enough: the record must name its experiment
         std::fs::write(fx.path().join("pipeline/experiments.toml"), exp("E4.1") + &exp("E4.9")).unwrap();
         assert!(measured_record(fx.path(), "listening_meg", "E4.1").is_err());
+    }
+
+    /// The newest record counts when it holds Python's bare NaN too, and not an older one in its place.
+    #[test]
+    fn a_measured_record_with_a_bare_nan_is_not_passed_over() {
+        let fx = tempfile::tempdir().unwrap();
+        let dir = fx.path().join("results/fam/m");
+        std::fs::create_dir_all(&dir).unwrap();
+        for (run, rest) in [("20261204T000000Z-a", ""), ("20261205T000000Z-b", r#","p":NaN"#)] {
+            let text = format!(r#"{{"run_id":"{run}","experiment":"E1"{rest}}}"#);
+            std::fs::write(dir.join(format!("{run}.json")), text).unwrap();
+        }
+        let (path, v) = measured_record(fx.path(), "fam", "E1").unwrap();
+        assert!(path.ends_with("20261205T000000Z-b.json"), "{}", path.display());
+        assert_eq!(v["p"], Value::Null);
     }
 
     /// The checkout's own E4.1 record is found (it names no experiment), whichever file holds it.

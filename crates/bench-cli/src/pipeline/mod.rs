@@ -654,7 +654,14 @@ fn stamp() -> String {
 }
 
 pub fn log(msg: &str) {
-    println!("[pipeline {}] {msg}", stamp());
+    say(&format!("[pipeline {}] {msg}", stamp()));
+}
+
+/// Prints a line of a running pipeline. A write error is ignored, where `println!` would end the runner and leave its
+/// stages running: after a hang-up the terminal is gone, and a reader may close the pipe.
+fn say(line: &str) {
+    use std::io::Write;
+    let _ = writeln!(std::io::stdout(), "{line}");
 }
 
 fn env_vars() -> BTreeMap<String, String> {
@@ -989,6 +996,10 @@ fn execute_pipeline(paths: &Paths, cfg: &Config, file: &Path) -> Result<Ran> {
     unsafe {
         libc::signal(libc::SIGTERM, handler);
         libc::signal(libc::SIGINT, handler);
+        // A closed terminal stops the run too, except under nohup, which has SIGHUP ignored.
+        if libc::signal(libc::SIGHUP, handler) == libc::SIG_IGN {
+            libc::signal(libc::SIGHUP, libc::SIG_IGN);
+        }
     }
     let opts = exec::Options {
         cwd: pl.ctx.repo.clone(),

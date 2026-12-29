@@ -8,9 +8,10 @@
 #                                     env (`synaptext setup core`) in $SYNAPTEXT_ROOT (the image's last stage)
 #   bash packaging/docker/install.sh all        both, in that order
 #
-# Environment: PREFIX (default /usr/local; the binary and uv go to $PREFIX/bin), SYNAPTEXT_ROOT (the workspace, default
-# ~/.synaptext), UV_VERSION (default below), RUST_TOOLCHAIN (default stable). System packages come from apt-get, run only
-# when a tool is missing (so as root in an image; never on a machine that has them). Idempotent.
+# Environment: PREFIX (default /usr/local; the binary and uv go to $PREFIX/bin, and uv to ~/.local/bin when `runtime`
+# cannot write there), SYNAPTEXT_ROOT (the workspace, default ~/.synaptext), UV_VERSION (default below), RUST_TOOLCHAIN
+# (default stable). System packages come from apt-get, run only when a tool is missing (so as root in an image; never on
+# a machine that has them). Idempotent.
 # The Azure ML test batch runs these steps on a node (tests/docker_install_azure.sh); it does not run `docker build`.
 set -euo pipefail
 for _sx_v in ${!BENCH_@}; do _sx_n="SYNAPTEXT_${_sx_v#*_}"; [[ -n "${!_sx_n:-}" || -z "${!_sx_v}" ]] || export "$_sx_n=${!_sx_v}"; done; unset _sx_v _sx_n  # BENCH_* until a later release; synaptext-rename: keep
@@ -58,10 +59,16 @@ runtime() {
   [[ -e /etc/ssl/certs/ca-certificates.crt ]] || pkgs+=(ca-certificates)
   (( ${#pkgs[@]} == 0 )) || apt_need "${pkgs[@]}"
   command -v synaptext >/dev/null || { echo "no synaptext in PATH: run \`bash packaging/docker/install.sh build\` first" >&2; exit 1; }
+  # Without root the default prefix (/usr/local) is not writable: uv then goes to the user's own bin directory.
+  local uv_dir="$PREFIX/bin"
+  if [[ ! -w "$uv_dir" ]]; then
+    uv_dir="$HOME/.local/bin"
+    export PATH="$PATH:$uv_dir"
+  fi
   if ! command -v uv >/dev/null; then
-    log "uv $UV_VERSION -> $PREFIX/bin"
+    log "uv $UV_VERSION -> $uv_dir"
     curl -LsSf --retry 3 "https://astral.sh/uv/$UV_VERSION/install.sh" |
-      env UV_INSTALL_DIR="$PREFIX/bin" UV_NO_MODIFY_PATH=1 sh
+      env UV_INSTALL_DIR="$uv_dir" UV_NO_MODIFY_PATH=1 sh
   fi
   log "synaptext setup core ($(uv --version)) in ${SYNAPTEXT_ROOT:-$HOME/.synaptext}"
   (cd "$here" && synaptext setup core)

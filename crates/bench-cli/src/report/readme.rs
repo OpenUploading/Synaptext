@@ -310,7 +310,7 @@ pub fn block(fig: Option<&figure::Figure>, page: &Page, published: Option<&super
             s.push_str("\n\n");
             let _ = writeln!(
                 s,
-                "Every measured quantity with all its controls: [the detail figure]({}).\n",
+                "Every measured quantity with its controls: [the detail figure]({}).\n",
                 figure::DETAIL_LIGHT
             );
             s.push_str("<details>\n<summary>The same values as tables, by signal, paradigm and task</summary>\n\n");
@@ -441,6 +441,9 @@ fn grouped_tables(s: &mut String, f: &figure::Figure) {
             let _ = writeln!(s, "| {} | {how} | {what} |", t.text());
         }
         s.push('\n');
+        if let Some(t) = figure::shuffled_text(f) {
+            let _ = writeln!(s, "{t}\n");
+        }
         let timing = figure::Kind::TimingOnly;
         if rows.iter().any(|(_, r)| r.missing == Some(timing) || r.controls.iter().any(|(k, _)| *k == timing)) {
             s.push_str(TIMING_ONLY);
@@ -642,7 +645,7 @@ mod tests {
             input or trained on noise or a synthetic signal, so the ring is the best score with the brain signal removed or scrambled. The \
             number at the right is the dot minus the ring. The rows use different metrics, so their differences do \
             not compare with each other. All rows share one axis, 0 to 1, higher is better.\n\n\
-            Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
+            Every measured quantity with its controls: [the detail figure](docs/figures/results-detail.svg).\n\n\
             <details>\n<summary>The same values as tables, by signal, paradigm and task</summary>\n\n\
             **controlled sentence decoding**\n\n\
             | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls \
@@ -719,6 +722,44 @@ mod tests {
         let s = section(&readme);
         assert!(s.contains("| 0.106 | \u{2212}0.018 | timing-only not yet run | sentence |"), "{s}");
         assert!(s.contains("**timing-only**, among the other controls: "), "{s}");
+    }
+
+    /// A shuffled input that is the same recording in another order is said below README.md's control types and in
+    /// results/README.md's introduction; a figure without one adds nothing. The noise input names both kinds of noise.
+    #[test]
+    fn both_pages_say_when_a_shuffled_input_is_the_same_recording() {
+        let f = checkout();
+        let fig = |note: &str| {
+            FIG.replacen(
+                "record = \"fam/m2\"",
+                "primary = { type = \"noise_input\", kind = \"noise\" }\nrecord = \"fam/m2\"",
+                1,
+            )
+            .replacen(
+                "at = \"/summary/noise/bleu1\" }]",
+                &format!(
+                    "at = \"/summary/noise/bleu1\" }}, {{ kind = \"shuffled\", at = \"/summary/noise/bleu1\"{note} }}]"
+                ),
+                1,
+            )
+        };
+        let pages = |note: &str| {
+            std::fs::write(f.paths.repo.join(figure::SPEC), fig(note)).unwrap();
+            cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap();
+            (section(&read(&f, "README.md")).to_string(), read(&f, "results/README.md"))
+        };
+        let (readme, results) = pages(r#", note = "the frames permuted within the fold""#);
+        let said = "A *shuffled* input is another test example's, except where it is the same recording in another \
+                    order: the frames permuted within the fold (EEG-To-Text · ZuCo 1.0).";
+        assert!(readme.contains(&format!("\n\n{said}\n\n")), "{readme}");
+        assert!(results.contains(&format!(" {said}\n\n## At a glance\n")), "{results}");
+        assert!(readme.contains("Gaussian") && readme.contains("uniform on [0, 1) in the Wang & Ji rows"), "{readme}");
+        for page in [&readme, &results] {
+            super::super::dashboard::tests::assert_measured_only(page, &["0.3931"]);
+        }
+        let (readme, results) = pages("");
+        assert!(readme.contains("shuffled 0.106") && !readme.contains("*shuffled*"), "{readme}");
+        assert!(!results.contains("*shuffled*"), "{results}");
     }
 
     /// The one exception to the measured-only rule, for issue OpenUploading/Synaptext#27: pipeline/published/comparisons.toml's values are

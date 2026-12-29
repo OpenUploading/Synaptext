@@ -70,6 +70,16 @@ pub fn resolve_workspace(var: &dyn Fn(&str) -> Option<PathBuf>, home: Option<&Pa
     Workspace { data: under("SYNAPTEXT_DATA", "datasets"), runs: under("SYNAPTEXT_RUNS", "runs"), root, missing }
 }
 
+/// `p` as an absolute path: a relative one is taken from the current directory. The CLI starts its child processes in the
+/// checkout, where a relative path would name another file. Symlinks stay as they are: a venv's `bin/python` is one, and
+/// following it would leave the venv.
+pub fn absolute(p: &Path) -> PathBuf {
+    if p.is_absolute() {
+        return p.to_path_buf();
+    }
+    std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf())
+}
+
 /// The snapshot directory, relative to the install prefix of the binary (`<prefix>/bin/synaptext`): where the wheel's
 /// `.data/data/` files land (packaging/synaptext/).
 pub const SNAPSHOT_DIR: &str = "share/synaptext/snapshot";
@@ -230,6 +240,8 @@ impl Paths {
         let search =
             HomeSearch { flag: repo_override, env: var("SYNAPTEXT_REPO"), cwd: &cwd, exe: exe.as_deref(), ws: &ws };
         let (repo, repo_origin, made) = find_home(&search)?;
+        // the variables are absolute already (env::adopt_absolute_paths); --repo may not be
+        let repo = absolute(&repo);
         if !repo.join("pipeline").join("experiments.toml").is_file() {
             let how = match repo_origin {
                 RepoOrigin::Env => "SYNAPTEXT_REPO names",
@@ -398,9 +410,32 @@ pub fn resolves_under(p: &Path, root: &Path) -> bool {
     full.starts_with(root)
 }
 
+/// `p` (absolute) as a path relative to the test process's current directory, for tests of relative arguments.
+#[cfg(test)]
+pub fn relative(p: &Path) -> PathBuf {
+    let cwd = std::env::current_dir().unwrap();
+    let up: PathBuf = cwd.components().filter(|c| matches!(c, Component::Normal(_))).map(|_| "..").collect();
+    up.join(p.strip_prefix("/").unwrap())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_relative_path_is_made_absolute_and_a_symlink_stays() {
+        let t = tempfile::tempdir().unwrap();
+        let t = std::fs::canonicalize(t.path()).unwrap();
+        std::fs::write(t.join("python3.11"), "").unwrap();
+        std::os::unix::fs::symlink(t.join("python3.11"), t.join("python")).unwrap();
+        let link = t.join("python");
+        assert!(relative(&link).is_relative() && relative(&link).exists());
+        let a = absolute(&relative(&link));
+        assert!(a.is_absolute() && a.ends_with("python"), "{}", a.display());
+        assert_eq!(std::fs::canonicalize(&a).unwrap(), t.join("python3.11"));
+        assert_eq!(absolute(&link), link, "an absolute path is unchanged");
+        assert_eq!(absolute(Path::new("/w//x/./y/")).as_os_str(), "/w//x/./y/", "as given");
+    }
 
     #[test]
     fn rejects_escaping_paths() {

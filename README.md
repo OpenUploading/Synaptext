@@ -27,7 +27,7 @@ with the same controls, and lets you build on the baselines. It accompanies the 
 
 Each row is one experiment's headline value (the dot) against the strongest of the controls we ran on the same split (the ring): the highest of chance, a permutation null, a prediction made without the recording (a constant, a random test reference), and the model given noise, zero, shuffled or another recording's input or trained on noise or a synthetic signal, so the ring is the best score with the brain signal removed or scrambled. The number at the right is the dot minus the ring. The rows use different metrics, so their differences do not compare with each other. All rows share one axis, −0.1 to 1, higher is better. Held-out unit: trial vs session vs participant, inner · session held out: +0.013 against the null control; 1 of 10 participants above the permutation null (p < 0.05, each).
 
-Every measured quantity with all its controls: [the detail figure](docs/figures/results-detail.svg).
+Every measured quantity with its controls: [the detail figure](docs/figures/results-detail.svg).
 
 <details>
 <summary>The same values as tables, by signal, paradigm and task</summary>
@@ -113,13 +113,13 @@ Every measured quantity with all its controls: [the detail figure](docs/figures/
 
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
 |---|---|---|---:|---|---:|---|---|---|---|---:|
-| [LibriBrain · speech detection](results/README.md#E4.1) | speech vs silence · F1 | f1_speech (higher is better) | 0.900 ± 0.0009 | 0.879 | +0.021 | chance 0.774 · constant 0.869 · shuffled 0.878 | session | none | [method](https://arxiv.org/abs/2506.02098v1) · [20261211T153304Z-speech](results/listening_meg/libribrain_speech/20261211T153304Z-speech.json) | 2 |
+| [LibriBrain · speech detection](results/README.md#E4.1) | speech vs silence · F1 | f1_speech (higher is better) | 0.900 ± 0.0009 | 0.879 | +0.021 | chance 0.774 · null 0.801 · constant 0.869 · shuffled 0.878 | session | none | [method](https://arxiv.org/abs/2506.02098v1) · [20261211T153304Z-speech](results/listening_meg/libribrain_speech/20261211T153304Z-speech.json) | 2 |
 
 **MEG · listening · phoneme classification** · primary control: noise input
 
 | Experiment | Measured quantity | Metric | Measured | Primary control | Difference | Other controls | Held out | Test-time information | Method · source | Runs |
 |---|---|---|---:|---|---:|---|---|---|---|---:|
-| [LibriBrain · phoneme classification](results/README.md#E4.2) | 39 phonemes · micro-F1 | f1_micro (higher is better) | 0.119 ± 0.0002 | 0.085 | +0.034 | chance 0.044 · constant 0.103 · zero 0.103 · shuffled 0.087 | session | 39 classes | [method](https://arxiv.org/abs/2506.02098v1) · [20261208T205515Z-phoneme](results/listening_meg/libribrain_phoneme/20261208T205515Z-phoneme.json) | 1 |
+| [LibriBrain · phoneme classification](results/README.md#E4.2) | 39 phonemes · micro-F1 | f1_micro (higher is better) | 0.119 ± 0.0002 | 0.085 | +0.034 | chance 0.044 · null 0.081 · constant 0.103 · zero 0.103 · shuffled 0.087 | session | 39 classes | [method](https://arxiv.org/abs/2506.02098v1) · [20261208T205515Z-phoneme](results/listening_meg/libribrain_phoneme/20261208T205515Z-phoneme.json) | 1 |
 
 **MEG · listening · word retrieval** · primary control: noise input
 
@@ -161,10 +161,12 @@ Primary controls: one per benchmark, split, input condition and scoring protocol
 | label shuffle | the class labels permuted within each recording session, many times | performance beyond session-specific chance |
 | input shuffle | the trained model given the test neural input of another test example | dependence on the correctly paired neural input |
 | pairing shuffle | the saved predictions kept, the true targets permuted among them (within participant or session) | whether the predictions identify the individual targets |
-| noise input | the trained model given Gaussian noise in place of the test input (the family's SPEC says how it is matched) | what remains once the recorded waveform is removed |
+| noise input | the trained model given noise in place of the test input: Gaussian (the family's SPEC says how it is made and whether it is matched to the recording), or uniform on [0, 1) in the Wang & Ji rows, as in their evaluation code | what remains once the recorded waveform is removed |
 | time shift | the neural signal shifted in time against the target | dependence on the time-locked neural signal |
 | LM + timing | the language model and the predicted word times kept, the brain likelihood randomized (200 null sequences) | content beyond the language prior and timing |
 | random sentence | a test reference (a sentence, or the text of a test window) drawn at random in place of each prediction | text overlap of a random reference |
+
+A *shuffled* input is another test example's, except where it is the same recording in another order: each channel's samples permuted in time within its window (LibriBrain · speech detection, LibriBrain · phoneme classification, brainmagick · MEG-MASC segment retrieval and brainmagick · Brennan EEG segment retrieval); the test story's TRs permuted (Semantic decoder · subject S1 and Semantic decoder · subjects S2 and S3); the test frames permuted within the fold (Verwoert 2022 · sEEG → spectrogram (linear)).
 
 **timing-only**, among the other controls: the same model trained and tested on a synthetic signal without brain activity that keeps the word timing its overlapping input windows show. A score that is not above it does not show that the words were decoded from brain activity, and does not show that they were not. "timing-only not yet run" marks a row that needs this control and does not have it.
 
@@ -254,7 +256,9 @@ synaptext audit --example honest                       # passes, as built
 ```
 
 It is built for x86-64 Linux only (glibc 2.17 or newer); the Pythons and systems it is tested on are in
-[docs/ci.md](docs/ci.md#the-install-matrix-on-azure-ml).
+[docs/ci.md](docs/ci.md#the-install-matrix-on-azure-ml). The v0.1.0 wheel installs no Python
+package; a later wheel, or one built in a clone, does, so that `import synaptext` works
+([docs/audit-python.md](docs/audit-python.md)).
 
 </details>
 

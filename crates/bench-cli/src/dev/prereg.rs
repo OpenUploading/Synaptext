@@ -20,6 +20,7 @@
 
 use super::ledger::{self, Entry};
 use crate::protocol::sha256_hex;
+use crate::submit::MAX_STRING;
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
@@ -82,7 +83,8 @@ pub fn document(s: &Statement, utc: &str) -> Result<Value> {
 }
 
 /// Writes `doc` for its config unless the config already had a test use or another preregistration. Returns the
-/// document in place and whether this call wrote it.
+/// document in place and whether this call wrote it. A new hypothesis fits a submission (`submit::MAX_STRING`), since
+/// it cannot be shortened later; one already written stays valid.
 pub fn write(state: &Path, entries: &[Entry], doc: Value) -> Result<(bool, Value)> {
     let config = doc["config"].as_str().context("the preregistration names no config")?.to_string();
     if let Some(first) = ledger::first_test(entries, &config) {
@@ -103,6 +105,13 @@ pub fn write(state: &Path, entries: &[Entry], doc: Value) -> Result<(bool, Value
             path(state, &config).display(),
             have["sha256"].as_str().unwrap_or("?"),
             have["frozen_utc"].as_str().unwrap_or("?")
+        );
+    }
+    let n = doc["hypothesis"].as_str().unwrap_or_default().chars().count();
+    if n > MAX_STRING {
+        bail!(
+            "--hypothesis has {n} characters; the limit is {MAX_STRING}, the longest text `synaptext submit` packages, and \
+             a preregistration cannot be changed later. Nothing was written: state it more briefly"
         );
     }
     let p = path(state, &config);
@@ -211,6 +220,26 @@ mod tests {
         assert_eq!(have["frozen_utc"], "t1");
         let e = write(d.path(), &[], document(&statement("CTC hurts", "s"), "t3").unwrap()).unwrap_err();
         assert!(format!("{e:#}").contains("already preregistered"), "{e:#}");
+    }
+
+    /// `synaptext submit` refuses a longer text, and by then the statement cannot be changed.
+    #[test]
+    fn a_hypothesis_longer_than_a_submission_takes_is_refused_before_it_is_written() {
+        let d = tempfile::tempdir().unwrap();
+        let long = "é".repeat(MAX_STRING + 1);
+        let doc = document(&statement(&long, "s"), "t1").unwrap();
+        let e = format!("{:#}", write(d.path(), &[], doc.clone()).unwrap_err());
+        assert!(e.contains("has 501 characters") && e.contains("the limit is 500"), "{e}");
+        assert!(read(d.path(), "c").unwrap().is_none(), "nothing is written");
+        // one written before the limit stays valid, and stating it again changes nothing
+        std::fs::create_dir_all(d.path().join(DIR)).unwrap();
+        std::fs::write(path(d.path(), "c"), doc.to_string()).unwrap();
+        assert!(!write(d.path(), &[], doc).unwrap().0);
+        assert!(for_test(d.path(), "c", "s").unwrap().is_some());
+        // characters, not bytes, and without the surrounding space
+        let d = tempfile::tempdir().unwrap();
+        let fits = format!(" {} \n", "é".repeat(MAX_STRING));
+        assert!(write(d.path(), &[], document(&statement(&fits, "s"), "t").unwrap()).unwrap().0);
     }
 
     #[test]

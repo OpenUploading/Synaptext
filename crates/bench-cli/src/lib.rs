@@ -457,6 +457,7 @@ fn help_layout(cmd: clap::Command) -> clap::Command {
 pub fn main() {
     output::end_quietly_on_a_closed_pipe();
     env::adopt_old_names();
+    env::adopt_absolute_paths();
     if let Err(e) = real_main() {
         eprintln!("error: {e:#}");
         std::process::exit(output::code_of(&e));

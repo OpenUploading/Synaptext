@@ -567,18 +567,24 @@ fn dry_run(tgt: &Target, files: &[RemoteFile], selected: &[bool], floor: u64) ->
     if !tgt.writable {
         println!("note: {} resolves outside $SYNAPTEXT_ROOT; only --verify-only would run", tgt.dir.display());
     }
-    let mut vars: Vec<&str> = files.iter().filter_map(|f| f.token_env.as_deref()).collect();
-    vars.sort();
-    vars.dedup();
-    for v in vars {
-        let set = std::env::var(v).is_ok_and(|t| !t.trim().is_empty());
-        println!(
-            "note: downloads need ${v} ({})",
-            if set { "set" } else { "NOT set: a real fetch would stop before downloading" }
-        );
+    for note in credential_notes(files) {
+        println!("note: {note}");
     }
     println!("manifest would be {} (dry run: nothing written)", tgt.manifest.display());
     Ok(())
+}
+
+/// The credentials the downloads need, and whether they are set, judged as `gates` judges them.
+fn credential_notes(files: &[RemoteFile]) -> Vec<String> {
+    let needed: BTreeMap<String, bool> =
+        files.iter().filter(|f| f.token_env.is_some()).map(|f| (f.credentials_wanted(), f.credentials_set())).collect();
+    needed
+        .into_iter()
+        .map(|(want, set)| {
+            let state = if set { "set" } else { "NOT set, so a real fetch would stop before downloading" };
+            format!("downloads need {want}: {state}")
+        })
+        .collect()
 }
 
 fn summary(
@@ -710,6 +716,29 @@ mod tests {
         let size_only = RemoteFile { sha256: None, ..f.clone() };
         std::fs::write(&p, b"PAYLOAD").unwrap();
         assert_eq!(check(t.path(), &size_only, None, false).how, How::SizeOnly);
+    }
+
+    /// The dry run and the real gate read the same credentials: the token, or the client id with its secret.
+    #[test]
+    fn the_dry_run_accepts_the_client_id_and_secret_as_the_gate_does() {
+        // PATH is set in every environment.
+        let (unset, other) = ("BENCH_TEST_TOKEN_THAT_IS_NOT_SET", "BENCH_TEST_ID_THAT_IS_NOT_SET");
+        let mut f = remote("a.bin", b"x");
+        assert_eq!(credential_notes(&[f.clone()]), Vec::<String>::new());
+        f.token_env = Some(unset.into());
+        f.client_env = Some(("PATH".into(), "PATH".into()));
+        assert!(f.credentials_set());
+        assert_eq!(
+            credential_notes(&[f.clone(), f.clone()]),
+            [format!("downloads need ${unset} (or $PATH and $PATH): set")]
+        );
+        f.client_env = Some(("PATH".into(), other.into()));
+        assert!(!f.credentials_set());
+        let notes = credential_notes(&[f.clone()]);
+        assert!(notes[0].contains(&format!("$PATH and ${other}): NOT set")), "{notes:?}");
+        f.token_env = Some("PATH".into());
+        f.client_env = None;
+        assert_eq!(credential_notes(&[f]), ["downloads need $PATH: set"]);
     }
 
     #[test]

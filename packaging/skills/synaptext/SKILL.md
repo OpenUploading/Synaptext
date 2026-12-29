@@ -93,8 +93,9 @@ the direction and the headline metric. It cannot be added after the first test u
 --json` checks an anchor against its measured record: report each row, and the cells in `drift.outside`, if any.
 
 To share a tested variant, or a `synaptext audit` record of the user's own decoder, run `synaptext submit <run dir or record>
---licence CC-BY-4.0|CC0-1.0 --out results/submissions/<family>/<slug> --json` (the user chooses between the two; CC-BY-4.0 is the
-default, and any other licence is refused) from a fork of the bench, then
+--licence CC-BY-4.0|CC0-1.0 --slug <slug> --out results/submissions/<family>/<slug> --json` (the user chooses between the two;
+CC-BY-4.0 is the default, and any other licence is refused) from a fork of the bench, with `--family <family>` for an
+audit record (a dev run's family is its record's), then
 `synaptext check` and `synaptext dashboard`; the user opens the pull request (docs/submit.md). It refuses, writing nothing, when
 a control, the ledger, the anchor or the frozen `[compare]` block is missing: report the reasons, never work around
 them. `synaptext recompute results/submissions/<family>/<slug> --json` then recomputes its comparison from the per-unit scores in
@@ -114,11 +115,12 @@ the core env; report each entry in `differences`. A submission that differs is n
 
 ## Describe the user's own recordings
 
-`synaptext data add <dir> --modality eeg|meg|ieeg|ecog --task words|sentences|phonemes|speech|classes --name <name>
---licence <licence> --access public|on-request|private [--consent-note <note>] --json` (docs/data.md) reads BIDS or the
-minimal layout and writes a dataset under `<workspace>/datasets/local/<name>/`; it never copies or uploads the
-recordings. Ask the user for the licence, the access and the consent note: never invent them. Exit 1 lists the failing
-rules in `checks` (ids, counts, references, never label text): report them and let the user fix the data. Then
+`synaptext data add <dir> --modality eeg|meg|ieeg|ecog|fmri|emg --task words|sentences|phonemes|speech|classes|stories
+--name <name> --licence <licence> --access public|on-request|private [--consent-note <note>] --json` (docs/data.md)
+reads BIDS or the minimal layout (EMG: the minimal layout only) and writes a dataset under
+`<workspace>/datasets/local/<name>/`; it never copies or uploads the recordings. Ask the user for the licence, the
+access and the consent note: never invent them. Exit 1 lists the failing rules in `checks` (ids, counts, references,
+never label text): report them and let the user fix the data. Then
 `synaptext data check <name> --json`. To train or test on it, make a local protocol: `synaptext protocol new --data <name>
 --held-out <unit> (--test <value> --val <value> | --fractions 80,10,10) --json` (docs/protocols-local.md). Exit 1 lists
 `problems` (an empty role, a value in two roles): report them; the user chooses another held-out unit or split. To share
@@ -144,8 +146,9 @@ before relying on one, `synaptext plugins check <plugin> --json` (exit 1: report
    an experiment entry. It overwrites nothing. Give `--target CONDITION/METRIC=VALUE` only for a value the paper
    prints, with `--source` (paper, table or figure) and `--held-out-unit`; without `--target` no target row is written.
 2. `synaptext method check <id> --json`: `missing` lists what `synaptext measure` still needs (`item` and `detail`), and
-   `ready_to_measure` is true when nothing is missing (exit 0; else 1). Fill the items in as docs/extending.md
-   section 2 says; a tolerance is fixed before the run.
+   `ready_to_measure` is true when nothing is missing and the card is not an example card (`card_status` `example`),
+   which `measure` refuses. The exit code is 0 when nothing is missing, else 1. Fill the items in as
+   docs/extending.md section 2 says; a tolerance is fixed before the run.
 3. `synaptext check --json` must show no `errors` (a planned card's gaps are `warnings`), then `synaptext dashboard`.
 
 ## Rules

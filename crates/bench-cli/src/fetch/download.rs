@@ -230,6 +230,12 @@ pub fn download(net: &Net, file: &RemoteFile, dest: &Path, disk: &DiskFloor, log
                 continue;
             }
             if have == sz {
+                // No request is made for an empty file, so nothing else creates its .part.
+                if sz == 0 {
+                    if let Err(e) = File::create(&part) {
+                        return fail(st, format!("creating {}: {e}", part.display()));
+                    }
+                }
                 break;
             }
         }
@@ -800,6 +806,30 @@ pub mod tests {
         let out = run(&f, &dest);
         assert_eq!(out.row.status, Status::Error);
         assert!(out.notes.last().unwrap().contains("BENCH_TEST_TOKEN_THAT_IS_NOT_SET is not set"));
+    }
+
+    #[test]
+    fn an_empty_file_is_written_and_verified() {
+        let srv = serve(Vec::new(), vec![Mode::Ranges]);
+        let t = tempfile::tempdir().unwrap();
+        let mut size_only = file(&srv.url, &[], false);
+        size_only.sha256 = None;
+        for (name, f) in
+            [("md5", file(&srv.url, &[], true)), ("sha256", file(&srv.url, &[], false)), ("size", size_only)]
+        {
+            let dest = t.path().join(name);
+            let out = run(&f, &dest);
+            assert_eq!((out.row.status, out.row.bytes), (Status::Ok, 0), "{name}: {:?}", out.notes);
+            assert_eq!(out.row.hash, f.expected_hash().unwrap_or("-"), "{name}");
+            assert_eq!(std::fs::metadata(&dest).unwrap().len(), 0, "{name}");
+            assert!(!part_path(&dest).exists(), "{name}");
+        }
+        assert!(srv.requests.lock().unwrap().is_empty(), "an empty file needs no request");
+        // Another digest than that of no bytes: the listing and the file differ.
+        let mut wrong = file(&srv.url, b"x", true);
+        wrong.size = Some(0);
+        let out = run(&wrong, &t.path().join("wrong"));
+        assert_eq!(out.row.status, Status::HashMismatch, "{:?}", out.notes);
     }
 
     #[test]

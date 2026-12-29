@@ -108,6 +108,8 @@ pub const TUNE_RESULT: &str = "tune_result.json";
 pub const AUDIT_FILES: [&str; 3] = [MANIFEST, "record.json", CHECKLIST];
 /// The input controls an audit submission needs at least one of (docs/audit.md, `control_<name>`).
 pub const AUDIT_CONTROLS: [&str; 4] = ["noise", "zero", "shuffled_input", "shuffled_train"];
+/// Of these, a generation audit needs at least one (evaluation rule 5, docs/protocol.md section 3).
+pub const GENERATION_CONTROLS: [&str; 2] = ["noise", "zero"];
 /// The units sidecar's row keys, sorted (docs/design/dev-layer.md 3.11).
 const ROW_KEYS: [&str; 5] = ["cell", "id", "participant", "scores", "seed"];
 const OS_CLUTTER: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
@@ -173,7 +175,8 @@ pub struct CodeRef {
     /// Whether `preregistration.json` is included.
     #[serde(default)]
     pub preregistered: bool,
-    /// Where the fork can be fetched (its `origin`, or `--fork-url`); none for a run without a fork.
+    /// Where the fork can be fetched (its `origin`, or `--fork-url`), as `public_remote` gives it; none for a run
+    /// without a fork.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fork_remote: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -327,7 +330,26 @@ fn out_dir(a: &SubmitArgs, family: &str, slug: &str) -> Result<PathBuf> {
     if out.exists() && std::fs::read_dir(&out).map(|mut d| d.next().is_some()).unwrap_or(true) {
         bail!("{} exists and is not empty; give another --out or --slug", out.display());
     }
+    if let Some(p) = place_problem(&out, family, slug) {
+        bail!("{p}");
+    }
     Ok(out)
+}
+
+/// Why a submission `family`/`slug` cannot be written to `out`: inside a checkout's results/submissions/, `synaptext
+/// check` refuses a directory that is not the `<family>/<slug>` its submission.toml names. Anywhere else it is free.
+fn place_problem(out: &Path, family: &str, slug: &str) -> Option<String> {
+    let out = crate::paths::absolute(out);
+    let tree = out.ancestors().find(|p| p.join("pipeline/experiments.toml").is_file())?.join(DIR);
+    let place = out.strip_prefix(&tree).ok()?;
+    (place != Path::new(family).join(slug)).then(|| {
+        format!(
+            "--out {}: this submission is {family}/{slug}, and `synaptext check` refuses it anywhere in {DIR}/ but in \
+             {DIR}/{family}/{slug}. Give the directory's name as --slug (and, for an audit record, its family as \
+             --family), or another --out",
+            out.display()
+        )
+    })
 }
 
 /// Lower-case letters, digits and '-', 1 to 80 characters, not starting or ending with '-'.
@@ -378,6 +400,26 @@ fn tune_missing(result: &Value, entries: &[ledger::Entry]) -> Vec<u64> {
         .filter_map(|t| t["trial"].as_u64())
         .filter(|k| !ledger::trial_started(entries, name, *k as u32))
         .collect()
+}
+
+/// `url` cut around its user part, `<scheme>://<user part>@<host>…`: what precedes the part, the part, and what follows
+/// its '@'. None for a URL without one and for git's `git@host:owner/repo` form.
+fn user_part(url: &str) -> Option<(&str, &str, &str)> {
+    let start = url.find("://")? + 3;
+    let end = url[start..].find(['/', '?', '#']).map_or(url.len(), |i| start + i);
+    let at = start + url[start..end].rfind('@')?;
+    Some((&url[..start], &url[start..at], &url[at + 1..]))
+}
+
+/// A git remote as a submission names it: an http(s) URL without its user part, which often holds a token. An ssh
+/// remote keeps its login name, without which it cannot be fetched.
+fn public_remote(url: &str) -> String {
+    match user_part(url) {
+        Some((scheme, _, rest)) if ["http://", "https://"].iter().any(|s| scheme.eq_ignore_ascii_case(s)) => {
+            format!("{scheme}{rest}")
+        }
+        _ => url.to_string(),
+    }
 }
 
 fn str_at(v: &Value, ptr: &str) -> String {
@@ -715,10 +757,10 @@ pub fn package_dev(repo: &Path, inputs: &DevInputs, base: &Manifest, out: &Path)
             .collect(),
         fork_patch: inputs.patch.is_some(),
         preregistered: prereg_file.is_file(),
-        fork_remote: inputs.fork_remote.clone().filter(|_| has_fork),
+        fork_remote: inputs.fork_remote.as_deref().filter(|_| has_fork).map(public_remote),
         fork_head: code["commit"].as_str().filter(|_| has_fork).map(String::from),
         diff_sha256: code["diff_sha256"].as_str().filter(|_| has_fork).map(String::from),
-        project_remote: inputs.project_remote.clone(),
+        project_remote: inputs.project_remote.as_deref().map(public_remote),
         project_commit: inputs.project_commit.clone(),
     });
     let units = rec.pointer("/units/path").and_then(Value::as_str).unwrap_or("units.jsonl.gz");
@@ -788,15 +830,12 @@ pub fn audit_refusals(rec: &Value) -> Vec<String> {
     if !ran(null) {
         why.push(format!("the {null} check did not run"));
     }
-    let controls = AUDIT_CONTROLS
-        .iter()
-        .filter(|c| ran(&format!("control_{c}")) && rec.pointer(&format!("/summary/controls/{c}")).is_some())
-        .count();
-    if controls == 0 {
+    let control = |c: &&str| ran(&format!("control_{c}")) && rec.pointer(&format!("/summary/controls/{c}")).is_some();
+    if !AUDIT_CONTROLS.iter().any(&control) {
         why.push(format!("no input control was run (one of {})", AUDIT_CONTROLS.join(", ")));
-    }
-    if rec["task"] == json!("generation") && !ran("input_controls") {
-        why.push("generation: the input_controls check did not run".into());
+    } else if rec["task"] == json!("generation") && !GENERATION_CONTROLS.iter().any(control) {
+        // `synaptext audit` lists its `input_controls` check only when both are missing, as skipped
+        why.push(format!("generation: no {} control was run", GENERATION_CONTROLS.join(" or ")));
     }
     for k in ["run_id", "method", "metric", "held_out_unit"] {
         if rec[k].as_str().is_none_or(str::is_empty) {
@@ -1047,6 +1086,14 @@ fn manifest_problems(m: &Manifest, place: Option<(&str, &str)>) -> Vec<String> {
     for (k, v) in [("submitter", &m.submitter), ("bench_commit", &m.bench_commit)] {
         if v.as_ref().is_some_and(|x| x.chars().count() > 200) {
             err.push(format!("{k}: at most 200 characters"));
+        }
+    }
+    if let Some(c) = &m.code {
+        for (k, url) in [("fork_remote", &c.fork_remote), ("project_remote", &c.project_remote)] {
+            // the URL itself is not printed: the message ends up in logs
+            if url.as_deref().and_then(user_part).is_some_and(|(_, user, _)| user.contains(':')) {
+                err.push(format!("code.{k}: the URL holds a password; revoke it, and name the remote without it"));
+            }
         }
     }
     match m.kind.as_str() {

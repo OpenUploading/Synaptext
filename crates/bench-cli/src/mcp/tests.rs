@@ -402,12 +402,21 @@ fn audit_options_become_flags_and_the_task_is_named_after_the_spec() {
         json!({"spec": "specs/leaky windows.toml", "alpha": 0.6}),
         json!({"spec": "specs/leaky windows.toml", "alpha": "0.05"}),
         json!({"spec": "specs/leaky windows.toml", "n_perm": 0}),
+        json!({"spec": "specs/leaky windows.toml", "n_perm": 100_001}),
+        json!({"spec": "specs/leaky windows.toml", "n_refit": 10_001}),
         json!({"spec": "specs/leaky windows.toml", "out": "/tmp"}),
         json!({"spec": "specs/leaky windows.toml", "python": "/bin/sh"}),
         json!({"n_perm": 10}),
     ] {
         assert!(tools::plan("synaptext_audit", &args(bad.clone()), &roots).is_err(), "{bad}");
     }
+    // The most an audit takes, here and in the schema a client reads.
+    let most = json!({"spec": "specs/leaky windows.toml", "n_perm": 100_000, "n_refit": 10_000});
+    assert!(tools::plan("synaptext_audit", &args(most), &roots).is_ok());
+    let tools = tools::definitions(&f.ctx(true));
+    let audit = tools.iter().find(|t| t["name"] == "synaptext_audit").unwrap();
+    let props = &audit["inputSchema"]["properties"];
+    assert_eq!((&props["n_perm"]["maximum"], &props["n_refit"]["maximum"]), (&json!(100_000), &json!(10_000)));
 }
 
 #[test]

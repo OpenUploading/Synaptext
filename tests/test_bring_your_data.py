@@ -107,6 +107,16 @@ def test_to_audit_writes_one_epoch_per_item_and_a_spec_held_out_by_run(protocol,
     assert pw[a, :3].mean() > 1.5 * pw[b, :3].mean() and abs(pw[a, 3].mean() - pw[b, 3].mean()) < 0.3
 
 
+def test_to_audit_names_a_decoder_file_by_its_absolute_path(protocol, tmp_path, monkeypatch):
+    """The audit reads a relative entry from the spec's folder, where docs/bring-your-data.md's my_decoder.py is not."""
+    from synaptext import audit as A
+    monkeypatch.chdir(tmp_path)
+    Path("my_decoder.py").write_text("def fit_predict(X_train, y_train, X_test, *, seed=0):\n    return y_train[:1]\n")
+    assert to_audit.main([PROTOCOL, "spec", "--entry", "my_decoder.py:fit_predict"]) == 0
+    entry = A.load_spec(tmp_path / "spec" / "spec.toml")["model"]["entry"]
+    assert entry == f"{(tmp_path / 'my_decoder.py').resolve()}:fit_predict"
+
+
 def test_to_audit_refuses_what_it_cannot_read(protocol, tmp_path):
     with pytest.raises(SystemExit, match="the recordings have 4 channels"):
         to_audit.main([PROTOCOL, str(tmp_path / "a"), "--peripheral", "4"])

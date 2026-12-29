@@ -715,11 +715,13 @@ impl Checked {
         self.items.iter().all(|i| i.ok)
     }
 
+    /// `ready_to_measure` is false for an example card, which `synaptext measure` refuses; nothing is missing from it, so
+    /// `ok` stays true.
     pub fn json(&self) -> Value {
         let missing: Vec<Value> =
             self.items.iter().filter(|i| !i.ok).map(|i| json!({"item": i.id, "detail": i.detail})).collect();
         json!({"command": "method check", "ok": self.ready(), "method": self.id, "card_status": self.status, "experiment": self.experiment,
-               "ready_to_measure": self.ready(), "missing": missing,
+               "ready_to_measure": self.ready() && self.status != "example", "missing": missing,
                "items": self.items.iter().map(|i| json!({"item": i.id, "ok": i.ok, "detail": i.detail})).collect::<Vec<_>>(),
                "card_problems": self.card_problems})
     }
@@ -998,6 +1000,19 @@ mod tests {
             assert!(parse_target(bad).is_err(), "{bad}");
         }
         assert_eq!(upstream_name("MikeWangWZHL/EEG-To-Text"), "eeg_to_text");
+    }
+
+    #[test]
+    fn an_example_card_is_never_ready_to_measure() {
+        let checked = |status, ok| {
+            let items = vec![Item { id: "x", ok, detail: String::new() }];
+            Checked { id: "m".into(), status, experiment: None, items, card_problems: vec![] }.json()
+        };
+        let fields =
+            |v: Value| (v["ok"].clone(), v["ready_to_measure"].clone(), v["missing"].as_array().unwrap().len());
+        assert_eq!(fields(checked("example", true)), (json!(true), json!(false), 0));
+        assert_eq!(fields(checked("measured", true)), (json!(true), json!(true), 0));
+        assert_eq!(fields(checked("planned", false)), (json!(false), json!(false), 1));
     }
 
     #[test]

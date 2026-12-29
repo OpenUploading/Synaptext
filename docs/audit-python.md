@@ -21,9 +21,10 @@ These functions are experimental: their arguments and `AuditResult` may change i
 - **A Python with numpy, scipy, scikit-learn and pandas** for the notebook. The core env (`synaptext setup core`, at
   `~/.synaptext/envs/core`) has them, and so may your own. The audit runs your code with this same interpreter.
 - **The `synaptext` Python package.** `pip install` of the wheel into the notebook's Python installs the package
-  with the CLI, so `import synaptext` works there (`synaptext.__version__` is the wheel's version). In a clone, the
-  package is the clone's `synaptext/` directory: start the notebook in the clone. The audit modules need Python 3.10
-  or newer.
+  with the CLI, so `import synaptext` works there (`synaptext.__version__` is the wheel's version). The
+  v0.1.0 wheel installs no Python package: use a wheel of a later release, or one built in a clone
+  (`scripts/wheel/build.sh`). In a clone, the package is the clone's `synaptext/` directory: start the notebook in the
+  clone. The audit modules need Python 3.10 or newer.
 
 Records go to `<out>/audit/<label>/<run_id>.json`; without `out`, to the workspace `synaptext audit` uses (`$SYNAPTEXT_ROOT`, else
 `~/.synaptext`). The tutorial writes to `audits/`, next to the notebook.
@@ -228,10 +229,12 @@ print(result.to_latex())   # the table, the paragraph, and the BibTeX entry in %
 | `cli`, `python`, `verbose` | which `synaptext` binary, which interpreter runs fit_predict (default: this one), and whether to show the CLI's progress |
 
 `audit_files(predictions, ...)` takes `split`, `split_from_folds`, `controls` (`{name: table}`), `groups`
-(`{role: column}`, or a list of columns; default: the columns named trial, participant, session, sentence or story),
+(`{role: column}`, or a list of columns; default: the columns of the predictions named trial, participant, session,
+sentence or story; when only the split has the trial or the held-out unit, name it in `groups`, otherwise single rows are
+the unit),
 `columns` (renames), `retrieval`, `aggregate`, `decoding`, `perm_within`, `perm_unit`, `per_group`, `distinct_warn`,
 `same_output_max`, `no_text` (a metrics-only record, [docs/audit.md](audit.md#metrics-only-records)), and the same `task`, `metric`, `held_out_unit`, `n_perm`, `seed`, `alpha`, `label`, `out` and `cli`.
-A table is a pandas DataFrame, a path (CSV, TSV, JSON Lines), a mapping of columns or a list of row dicts. The file
+A table is a pandas DataFrame, a path (CSV, TSV, JSON Lines), a mapping of columns (all of one length) or a list of row dicts. The file
 formats are those of [docs/audit.md](audit.md#file-mode).
 
 For generated text, the references and the generated text are the `y_true` and `y_pred` columns, and each input

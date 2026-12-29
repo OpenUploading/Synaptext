@@ -844,6 +844,27 @@ mod tests {
         assert!(format!("{:#}", check_test(&c, true).unwrap_err()).contains("knobs.epochs"));
     }
 
+    /// A random search draws knobs with up to 17 digits. The config's TOML keeps every one, and so must the tune's result
+    /// JSON: serde_json's default parser reads this value one unit in the last place off.
+    #[test]
+    fn a_chosen_knob_with_17_digits_is_the_one_the_tune_wrote() {
+        const LR: f64 = 3.1234567890123454e-7;
+        assert_eq!(serde_json::from_str::<f64>(&json!(LR).to_string()).unwrap().to_bits(), LR.to_bits());
+        let (_t, paths, dir) = project();
+        let p =
+            plan(&paths, &space(&dir, "lr", &GRID.replace("[5e-7, 1e-6]", "[1e-7, 3.1234567890123454e-7]"))).unwrap();
+        lock(&p).unwrap();
+        let fake = Fake { calls: AtomicUsize::new(0), fail: None };
+        assert!(run_trials(&p, &fake, &[0], &quiet).is_empty());
+        let r = select(&p, &ledger::read(&dir.join(project::STATE_DIR)).unwrap(), false).unwrap();
+        assert_eq!(r["chosen"]["trial"], json!(4));
+        let c = project::load_config(&write_result(&p, r).unwrap().2).unwrap();
+        assert_eq!(c.cfg.knobs.get("lr2").and_then(num).map(f64::to_bits), Some(LR.to_bits()));
+        // what `synaptext dev prereg` and `synaptext test` check
+        assert_eq!(chosen_summary(&c, "preregistered").unwrap().unwrap()["chosen"], json!(4));
+        check_test(&c, true).unwrap();
+    }
+
     #[test]
     fn the_space_is_locked_at_the_first_trial() {
         let (_t, paths, dir) = project();

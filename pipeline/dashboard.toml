@@ -125,9 +125,13 @@ null = "200 word sequences from the same language model at the predicted word ti
 method = "Semantic decoder, subjects S2 and S3 (Tang et al. 2023)"
 null = "200 word sequences from the same language model at the predicted word times, without brain data (upstream evaluate_predictions.py)"
 [experiment."E9.1"]
-null = "the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and typed sentence, and over all test windows"
+null = "the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and typed sentence, and over all test windows (at chance, so the table leaves it out)"
 [experiment."E9.3"]
-null = "the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and sentence, and over all test windows"
+null = "the test labels permuted among the saved predictions, 1,000 times: within participant (the reference), within participant and sentence, and over all test windows (at chance, so the table leaves it out)"
+[experiment."E10.1"]
+null = "for the spectrogram, a circular shift of the spectrogram against the features by a random 10% to 90% of the recording, with the model fitted again, 1,000 times per seed and participant; for the word segments, each word of the saved reconstruction scored against another word's recorded spectrogram, one random pairing per seed and participant"
+[experiment."E10.2"]
+null = "each sample's synthesized speech scored against the recorded speech of another sample of the same session, 1,000 random pairings per seed"
 
 # E5.5: the preregistered control (seed 0 per control), every story-level z below 2, from each subject's seed-0 record
 # (S2 and S3 on E5.3's models, S1 on the E5.6 S1 job's). Seeds 1-3 are exploratory and in their records.

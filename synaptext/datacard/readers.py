@@ -21,7 +21,8 @@ from pathlib import Path
 
 from .keys import group_value
 
-NA = {"", "n/a", "na", "nan", "none"}
+NA = {"", "n/a", "na", "nan", "none"}  # no value, for a number or a grouping value
+LABEL_NA = {"", "n/a"}  # no value, for a label (n/a is BIDS's mark): "none" is a word, and a class name
 LABEL_COLUMNS = ("label", "word", "sentence", "text", "value", "trial_type")
 GROUP_COLUMNS = ("story", "sentence", "trial", "block")
 CORE_COLUMNS = ("id", "participant", "session", "run", "onset_s", "duration_s", "label_sha256", "text_key_sha256")
@@ -34,6 +35,7 @@ TEXTGRID_TIERS = ("word", "words")
 TEXTGRID_SKIP = ("", "sp", "sil", "sl")  # pauses, not words; so are {...} markers
 BIDS_SKIP_DIRS = ("derivatives", "sourcedata", "code")
 SSS_PROC = ("sss", "tsss")
+MEGIN_FILES = ("crosstalk", "calibration")  # sub-*_acq-crosstalk_meg.fif, sub-*_acq-calibration_meg.dat: for MaxFilter
 # The readers this version has, by layout and modality (docs/design/extensibility.md §6).
 READERS = {("minimal", m): "minimal@1" for m in ("eeg", "meg", "ieeg", "ecog", "emg", "fmri")}
 READERS.update({("bids", m): f"bids-{m}@1" for m in ("eeg", "meg", "ieeg", "ecog", "fmri")})
@@ -88,6 +90,14 @@ class LayoutError(Exception):
     """The directory is not a layout this reader knows; the message says what is missing."""
 
 
+class TableError(LayoutError):
+    """A tab-separated file that does not read as a table. `reason` says why, without the file's name or its text."""
+
+    def __init__(self, path, reason):
+        super().__init__(f"{Path(path).name} {reason}")
+        self.reason = reason
+
+
 def fmt_of(path):
     name = path.name.lower()
     for ext in sorted(FORMATS, key=len, reverse=True):
@@ -106,11 +116,44 @@ def detect_layout(root):
                       "at the top")
 
 
-def read_tsv(path):
-    with open(path, newline="", encoding="utf-8") as f:
-        r = csv.DictReader(f, delimiter="\t")
-        rows = [{k.strip(): (v or "").strip() for k, v in row.items() if k is not None} for row in r]
-        return [c.strip() for c in (r.fieldnames or [])], rows
+def _refuse_rows_in_a_cell(path, line, cells, beyond=(), short=False):
+    """Raises TableError when a cell holds the rows after it, or the cells after it in its own row. A value that starts
+    with a double quote and is not quoted runs on to the next double quote. Its cell then holds a line break and a tab
+    or, when that quote is in a row's first cell, a line break in a row longer than the header (`beyond`: the cells the
+    header has no name for). When the next double quote is in the same row, the cell holds a tab and the row has fewer
+    cells than the header (`short`)."""
+    if any(("\n" in c or "\r" in c) and ("\t" in c or any(beyond)) for c in [*cells, *beyond]):
+        raise TableError(path, f"has a value, up to line {line}, that starts with a double quote and runs over several "
+                               "rows: quote the whole value and double each double quote in it (a value may hold a "
+                               "tab or a line break, not both)")
+    if short and any("\t" in c for c in cells):
+        raise TableError(path, f"has a value on line {line} that starts with a double quote and takes in the cells after "
+                               "it: quote the whole value and double each double quote in it; if it is quoted "
+                               "already, write the row's empty cells too")
+
+
+def read_tsv(path, quoted=True):
+    """The columns and rows of a tab-separated file. A cell may be quoted, as csv.writer and pandas do it; the tables
+    the toolkit stores are not (store.tsv_bytes), and are read with quoted=False."""
+    r = None
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as f:  # Excel's UTF-8 files start with a byte-order mark
+            r = csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_MINIMAL if quoted else csv.QUOTE_NONE)
+            cols, rows = r.fieldnames or [], []
+            _refuse_rows_in_a_cell(path, r.line_num, cols)
+            for row in r:
+                beyond = row.pop(None, [])
+                _refuse_rows_in_a_cell(path, r.line_num, [v or "" for v in row.values()], beyond,
+                                       short=None in row.values())
+                rows.append({k.strip(): (v or "").strip() for k, v in row.items()})
+            return [c.strip() for c in cols], rows
+    except UnicodeDecodeError:
+        raise TableError(path, "is not UTF-8 text: save it as UTF-8") from None
+    except csv.Error as e:  # a quote never closed in a long file ends at csv's field limit
+        # line_num is still that of the last row that read
+        line = f" from line {r.line_num + 1} on" if r is not None else ""
+        raise TableError(path, f"does not read as a tab-separated table{line} ({e}); is a value's double quote never "
+                               "closed?") from None
 
 
 def _float(v):
@@ -329,7 +372,11 @@ class EventsReader:
     def read(self, path, rec, problems, ref):
         if Path(path).suffix.lower() == ".textgrid":
             return self._read_textgrid(path, rec, problems, ref)
-        cols, rows = read_tsv(path)
+        try:
+            cols, rows = read_tsv(path)
+        except TableError as e:
+            problems.append(("events_readable", f"{ref}: its events file {e.reason}", [ref]))
+            return []
         if self.label_column is None or self.group_columns is None:
             self._settle(cols)
         need = ["onset", self.label_column] + ([self.item_column] if self.item_column else []) + self.group_columns
@@ -351,7 +398,7 @@ class EventsReader:
                 bad += 1
                 continue
             label = row.get(self.label_column, "")
-            label = "" if label.lower() in NA else label
+            label = "" if label.lower() in LABEL_NA else label
             groups = {c: ("" if row.get(c, "").lower() in NA else group_value(row.get(c, ""))) for c in self.group_columns}
             items.append(Item(rec.participant, rec.session, rec.run, len(items) + 1, onset, dur, label, groups))
         if bad:
@@ -465,7 +512,10 @@ def read_bids(root, modality, ev, preprocessing=None):
         if not fmt_of(p) or p.suffix in (".json", ".tsv"):
             continue
         ents = bids_entities(p.name, suffix)
-        split = dict(ents).get("split")
+        e = dict(ents)
+        if modality == "meg" and "task" not in e and e.get("acq") in MEGIN_FILES:
+            continue
+        split = e.get("split")
         if split and int(split) != 1:
             continue
         found.append((p, ents))

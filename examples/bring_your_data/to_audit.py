@@ -111,6 +111,8 @@ def main(argv=None):
     label = a.protocol.split(":", 1)[-1].replace("@", "-v")
     about = (f"{spec['dataset']}, protocol {a.protocol}: {len(items)} items, {len(classes)} classes, "
              f"{X.shape[1]} channels x {X.shape[2]} samples")
+    mod, _, func = a.entry.rpartition(":")
+    entry = f"{Path(mod).resolve()}:{func}" if mod.endswith(".py") else a.entry  # the audit looks next to spec.toml
     lines = [
         f"# Written by examples/bring_your_data/to_audit.py from {a.protocol} (docs/bring-your-data.md).",
         f"label = {toml_str(label)}",
@@ -123,7 +125,7 @@ def main(argv=None):
         *(f"{u} = {toml_str(u)}" for u in UNITS),
         "",
         "[model]",
-        f"entry = {toml_str(a.entry)}",
+        f"entry = {toml_str(entry)}",
         f"data = {toml_str(data)}",
         f"n_refit = {a.n_refit}",
     ]

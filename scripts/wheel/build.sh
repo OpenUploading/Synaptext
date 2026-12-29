@@ -5,8 +5,9 @@
 # the paths below at HEAD (`git archive`, so only tracked files; the tree must be clean) or, in a tree without .git
 # such as an Azure ML node's code snapshot, a copy of them with that tree's COMMIT file. Writes
 # synaptext/_version.py into the snapshot's package (`__version__`, crates/bench-cli/Cargo.toml's version, which is the
-# wheel's) and stages a copy of that package under stage/purelib/, which pip and uv install into the env's
-# site-packages, so `import synaptext` works in the env the wheel is installed in. Then runs maturin
+# wheel's) and synaptext/_vocabulary.txt (what synaptext.text_free reads outside the package), and stages a copy of that
+# package under stage/purelib/, which pip and uv install into the env's site-packages, so `import synaptext` works in the
+# env the wheel is installed in. Then runs maturin
 # ($MATURIN, default `maturin` on PATH) in packaging/synaptext/, which builds crates/bench-cli in release mode.
 # Needs cargo and maturin; nothing is installed. Exit status: maturin's, or 1 when staging failed.
 set -euo pipefail
@@ -16,8 +17,9 @@ out=${1:-$root/dist}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 # What `synaptext` reads from its home (docs/design/dev-layer.md §6, "Packaging"): pyproject.toml lists the core env.
-# pipeline/ holds protocols/, zoo/ and published/.
-paths=(pipeline families synaptext packaging/sdk examples/audit examples/datacard examples/plugin pyproject.toml)
+# pipeline/ holds protocols/, zoo/ and published/; `synaptext audit --export` makes its BibTeX entry from CITATION.cff.
+paths=(pipeline families synaptext packaging/sdk examples/audit examples/datacard examples/plugin pyproject.toml
+  CITATION.cff)
 stage="$root/packaging/synaptext/stage"
 snap="$stage/data/share/synaptext/snapshot"
 rm -rf "$stage"
@@ -43,6 +45,8 @@ version=$(awk -F'"' '/^\[/ { s = $0 } s == "[package]" && /^version *=/ { print 
 [[ -n "$version" ]] || { echo "no [package] version in crates/bench-cli/Cargo.toml" >&2; exit 1; }
 printf '"""Written by scripts/wheel/build.sh: the version of the wheel this copy of the package came in."""\n__version__ = "%s"\n' \
   "$version" >"$snap/synaptext/_version.py"
+# The files of synaptext/text_free.py's VOCAB_SOURCES that are not in the package, and the citation.
+(cd "$root" && cat crates/bench-cli/src/audit/{mod,spec,export}.rs CITATION.cff) >"$snap/synaptext/_vocabulary.txt"
 mkdir -p "$stage/purelib"
 cp -a "$snap/synaptext" "$stage/purelib/synaptext"
 echo "python package: synaptext $version, $(find "$stage/purelib" -type f | wc -l | tr -d ' ') files"

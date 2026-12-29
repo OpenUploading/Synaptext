@@ -589,10 +589,17 @@ fn stop_job(reg: &Registry, cfg: &Config, id: &str, grace: Duration, json: bool)
     let mut job = reg.load(id)?;
     match registry::liveness(&job, Utc::now()) {
         Live::Done => bail!("job {id} is not running (state {}); nothing to stop", job.state),
-        Live::Lost => bail!(
-            "job {id} is lost: neither its process (pid {}) nor its supervisor is alive; nothing to signal",
-            job.child_pid.map_or("none".into(), |p| p.to_string())
-        ),
+        Live::Lost => match job.child_pid.filter(|&p| registry::group_alive(p)) {
+            Some(p) => bail!(
+                "job {id} is lost: a process group {p} is alive, but neither its leader's start time nor the job id in a \
+                 member's environment shows that it is the job's, so nothing was signalled; look at its processes \
+                 before you end them yourself"
+            ),
+            None => bail!(
+                "job {id} is lost: neither its process (pid {}) nor its supervisor is alive; nothing to signal",
+                job.child_pid.map_or("none".into(), |p| p.to_string())
+            ),
+        },
         Live::Starting | Live::Running | Live::Finishing | Live::Orphaned => {}
     }
     let marker = reg.stop_marker(id);
@@ -851,8 +858,31 @@ mod tests {
         assert_eq!(reaper.join().unwrap().signal(), Some(libc::SIGKILL));
     }
 
+    /// The recorded pid now names the group of another program: the record has no start time to compare (or another
+    /// one), and no process of the group carries the job's id.
+    #[test]
+    fn stop_does_not_signal_a_group_it_cannot_confirm() {
+        let t = TestEnv::new();
+        let (mut job, pid, reaper) = fake_running_job(&t, "sleep 30 & sleep 30 & wait");
+        for ticks in [None, Some(1)] {
+            job.child_start_ticks = ticks;
+            t.reg.save(&job).unwrap();
+            assert_eq!(registry::liveness(&job, Utc::now()), Live::Lost);
+            let e = format!("{:#}", stop_job(&t.reg, &t.cfg, &job.id, Duration::ZERO, false).unwrap_err());
+            assert!(
+                e.contains(&format!("a process group {pid} is alive")) && e.contains("nothing was signalled"),
+                "{e}"
+            );
+            assert!(registry::group_alive(pid), "the group was left alone");
+            assert!(!t.reg.stop_marker(&job.id).exists());
+        }
+        sys::kill_group(pid, libc::SIGKILL).unwrap();
+        reaper.join().unwrap();
+    }
+
     /// `sh -c <script>` in its own process group with the job's SYNAPTEXT_JOB_ID, leader already reaped: a job whose
     /// main process exited and left workers behind. Returns the group id.
+    #[cfg(not(target_os = "macos"))]
     fn orphaned_group(id: &str, script: &str) -> u32 {
         let mut c =
             Command::new("sh").args(["-c", script]).env("SYNAPTEXT_JOB_ID", id).process_group(0).spawn().unwrap();
@@ -865,7 +895,10 @@ mod tests {
         std::fs::read_to_string(t.cfg.bench.gpu.reservations.as_ref().unwrap()).unwrap()
     }
 
+    /// The worker is `sleep`, whose environment macOS hides, so there the group cannot be confirmed as the job's and is left
+    /// alone (the test above).
     #[test]
+    #[cfg(not(target_os = "macos"))]
     fn a_lost_job_with_live_workers_holds_its_cores_and_can_be_stopped() {
         let t = TestEnv::new();
         let mut job = t.register("T-gpu1", &[4]);

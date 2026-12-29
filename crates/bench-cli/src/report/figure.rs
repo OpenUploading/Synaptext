@@ -30,6 +30,7 @@
 //! when a committed figure is stale. Text widths are estimated from character counts (no font is read), so long
 //! labels are cut with an ellipsis rather than overflowing.
 
+use super::markdown::cell;
 use super::plan::{Phase, Status};
 use super::readme;
 use super::records;
@@ -319,7 +320,7 @@ impl ControlType {
                 "whether the predictions identify the individual targets",
             ),
             ControlType::NoiseInput => (
-                "the trained model given Gaussian noise in place of the test input (the family's SPEC says how it is matched)",
+                "the trained model given noise in place of the test input: Gaussian (the family's SPEC says how it is made and whether it is matched to the recording), or uniform on [0, 1) in the Wang & Ji rows, as in their evaluation code",
                 "what remains once the recorded waveform is removed",
             ),
             ControlType::TimeShift => (
@@ -510,7 +511,7 @@ pub struct Row {
     pub measured: f64,
     pub spread: Option<f64>,
     pub controls: Vec<(Kind, f64)>,
-    /// The `note` of each control that has one, by kind (docs/research.md names a null by it).
+    /// The `note` of each control that has one, by kind (docs/research.md names a null by it; [`shuffled_text`]).
     pub notes: Vec<(Kind, String)>,
     /// The record the measured value comes from: its run id, and its directory under results/ (`<family>/<method>`).
     pub run_id: String,
@@ -1287,6 +1288,36 @@ pub fn controls_text_except(r: &Row, except: Option<Kind>) -> String {
     controls_text(&rest)
 }
 
+/// The sentence below the control types and in results/README.md's introduction that says what a shuffled input is: where
+/// a shuffled control has a `note`, it is not another test example's input, and the note and the experiments are
+/// named. None when no row has one.
+pub fn shuffled_text(f: &Figure) -> Option<String> {
+    let mut made: Vec<(&str, Vec<String>)> = Vec::new();
+    for (p, r) in f.rows() {
+        for (_, how) in r.notes.iter().filter(|(k, _)| *k == Kind::Shuffled) {
+            let name = cell(&p.name);
+            match made.iter_mut().find(|(h, _)| *h == how.as_str()) {
+                Some((_, names)) if !names.contains(&name) => names.push(name),
+                Some(_) => {}
+                None => made.push((how, vec![name])),
+            }
+        }
+    }
+    let list = made
+        .iter()
+        .map(|(how, names)| match names.split_last() {
+            Some((last, rest)) if !rest.is_empty() => format!("{how} ({} and {last})", rest.join(", ")),
+            _ => format!("{how} ({})", names.join(", ")),
+        })
+        .collect::<Vec<_>>();
+    (!list.is_empty()).then(|| {
+        format!(
+            "A *shuffled* input is another test example's, except where it is the same recording in another order: {}.",
+            list.join("; ")
+        )
+    })
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The README figure: one headline row per experiment, a dumbbell on one shared 0–1 axis.
 
@@ -1478,7 +1509,7 @@ pub fn svg(fig: &Figure, theme: Theme) -> String {
         notes.push(format!("Not yet run, experiments by family: {}.", list.join(", ")));
     }
     let mut more = format!(
-        "Every measured quantity, each with all its controls, is in the detail figure, {DETAIL_LIGHT}. Every experiment \
+        "Every measured quantity, each with its controls, is in the detail figure, {DETAIL_LIGHT}. Every experiment \
          run, with its run records, is in results/README.md"
     );
     if !fig.elsewhere.is_empty() {
@@ -1632,7 +1663,7 @@ fn headline_svg(s: &mut String, p: &Panel, r: &Row, y: f64, px: impl Fn(f64) -> 
 pub fn detail_svg(fig: &Figure, theme: Theme) -> String {
     let pal = theme.palette();
     let mut body = String::new();
-    let title = "Every measured quantity, each against all the controls we ran on the same split";
+    let title = "Every measured quantity, each against its controls on the same split";
     // A row with a negative value (a correlation can be) runs below 0; say so only when one does.
     let below = if fig.rows().any(|(_, r)| range(r).0 < 0.0) { " (below 0 where a value is negative)" } else { "" };
     let explain = format!(
@@ -3271,6 +3302,69 @@ controls = [{{ kind = "shuffled", at = "/cells/shuf/bleu1/mean"{control_record} 
         for id in ["E2.2", "E2.3", "E2.4", "E2.5"] {
             let n = name(id);
             assert!(!n.contains("NeuSpeech") && !n.to_lowercase().contains("unseen"), "{id}: {n}");
+        }
+    }
+
+    /// Each way of making a shuffled input is said once, with the experiments it holds for; a figure whose shuffled
+    /// inputs are all another test example's needs no sentence.
+    #[test]
+    fn a_shuffled_input_in_another_order_names_its_experiments() {
+        let mut f = figure();
+        let mut r = row("top-1", Direction::Higher, 0.5, None, &[(Kind::Shuffled, 0.2)]);
+        let panel = |id: &str, rows: Vec<Row>| Panel {
+            experiment: id.into(),
+            name: format!("{id} name"),
+            phase: Some(4),
+            datasets: vec![],
+            participants: None,
+            seeds: None,
+            rows,
+            headline: 0,
+        };
+        f.families[0].panels = vec![panel("E4.4", vec![r.clone()])];
+        assert_eq!(shuffled_text(&f), None);
+        r.notes = vec![(Kind::Chance, "2 classes".into()), (Kind::Shuffled, "the samples permuted in time".into())];
+        let mut other = r.clone();
+        other.notes = vec![(Kind::Shuffled, "the frames permuted".into())];
+        f.families[0].panels = vec![
+            panel("E4.1", vec![r.clone(), r.clone()]),
+            panel("E4.2", vec![r.clone()]),
+            panel("E4.6", vec![r]),
+            panel("E10.1", vec![other]),
+        ];
+        assert_eq!(
+            shuffled_text(&f).unwrap(),
+            "A *shuffled* input is another test example's, except where it is the same recording in another order: \
+             the samples permuted in time (E4.1 name, E4.2 name and E4.6 name); the frames permuted (E10.1 name)."
+        );
+    }
+
+    /// What the checkout's pages must be able to say about its controls: how each null is built, for every experiment
+    /// whose rows show one (`null` in pipeline/dashboard.toml); how a shuffled input is made, for every row but the
+    /// reading ones, whose shuffled input is another test example's; and E4.1's and E4.2's circular-shift null.
+    #[test]
+    fn the_checkout_says_how_its_nulls_and_shuffled_inputs_are_made() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let Ok(text) = std::fs::read_to_string(repo.join(SPEC)) else { return };
+        let spec: SpecFile = toml::from_str(&text).unwrap();
+        let page = readme::Page::load(&repo).unwrap();
+        for p in &spec.panel {
+            let of = |k: Kind| p.row.iter().flat_map(|r| &r.controls).filter(move |c| c.kind == k);
+            if of(Kind::Null).next().is_some() {
+                let null = page.experiments.get(&p.experiment).and_then(|e| e.null.as_deref());
+                assert!(null.is_some(), "{}: no `null` in pipeline/dashboard.toml", p.experiment);
+            }
+            if p.paradigm != Some(Paradigm::Reading) {
+                assert!(
+                    of(Kind::Shuffled).all(|c| c.note.is_some()),
+                    "{}: a shuffled input without a note",
+                    p.experiment
+                );
+            }
+            if ["E4.1", "E4.2"].contains(&p.experiment.as_str()) {
+                let notes: Vec<_> = of(Kind::Null).map(|c| c.note.as_deref()).collect();
+                assert_eq!(notes, [Some("circular-shift null")], "{}", p.experiment);
+            }
         }
     }
 

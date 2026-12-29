@@ -177,16 +177,13 @@ pub fn standing<'a>(rows: impl IntoIterator<Item = &'a Row>) -> Standing {
     }
 }
 
-/// A row's reference controls: its permutation null when it has one, else chance and a constant prediction. Random
-/// text in place of the prediction (E4.13, E4.14) is not one: those rows' open cells name each control.
+/// A row's reference controls: its permutation null when it has one, else chance; and a constant prediction where one
+/// was run, which can score above both (E4.1, E4.2). Random text in place of the prediction (E4.13, E4.14) is not one:
+/// those rows' open cells name each control.
 fn reference(r: &Row) -> Vec<(Kind, f64)> {
-    let pick = |ks: &[Kind]| r.controls.iter().copied().filter(|(k, _)| ks.contains(k)).collect::<Vec<_>>();
-    let null = pick(&[Kind::Null]);
-    if null.is_empty() {
-        pick(&[Kind::Chance, Kind::Constant])
-    } else {
-        null
-    }
+    let null = r.controls.iter().any(|(k, _)| *k == Kind::Null);
+    let first = if null { Kind::Null } else { Kind::Chance };
+    r.controls.iter().copied().filter(|(k, _)| *k == first || *k == Kind::Constant).collect()
 }
 
 /// What a reference control is called: a null by its `note` in pipeline/figure.toml when it has one.
@@ -201,15 +198,21 @@ fn reference_name(r: &Row, k: Kind) -> String {
 }
 
 /// " (2 of 3 quantities separated from their reference: pairing null within participant 0.064, 0.066)": how many
-/// of an experiment's quantities with a reference are separated from all of it, and the reference values of those
-/// (of all of them when none is). Empty when no quantity has a reference.
+/// of an experiment's quantities with a reference are separated from all of it, by the table's own rule ([`split`]), and
+/// the reference values of those (of all of them when none is). Empty when no quantity has a reference.
 pub fn reference_note(rows: &[Row]) -> String {
     let with: Vec<&Row> = rows.iter().filter(|r| !reference(r).is_empty()).collect();
     if with.is_empty() {
         return String::new();
     }
-    let clear: Vec<&Row> =
-        with.iter().copied().filter(|r| reference(r).iter().all(|(_, c)| better_by(r, *c) > margin(r))).collect();
+    let clear: Vec<&Row> = with
+        .iter()
+        .copied()
+        .filter(|r| {
+            let not = split(r).1;
+            !reference(r).iter().any(|(k, _)| not.iter().any(|(n, _)| n == k))
+        })
+        .collect();
     let shown = if clear.is_empty() { &with } else { &clear };
     // Each reference name with its distinct values, in first-seen order.
     let mut groups: Vec<(String, Vec<String>)> = Vec::new();
@@ -289,7 +292,7 @@ pub fn block(fig: Option<&Figure>) -> String {
          seed SD, and at least {MIN_MARGIN} on the metric's 0–1 scale (a single run has no SD, so its margin is \
          {MIN_MARGIN}). Where the record tests each participant, chance and the permutation null also need more \
          participants above their own null than no signal would often give (3 of 10 at p < 0.05). This is a screen, not a test; the records hold the tests. A quantity's *reference* is its \
-         permutation null when it has one, else chance (and a constant prediction where one was run): the lines \
+         permutation null when it has one, else chance, and a constant prediction where one was run: the lines \
          below say how many quantities of each experiment are separated from theirs, so an experiment without input \
          controls is not read as one without signal.\n"
     );
@@ -590,5 +593,42 @@ mod tests {
         assert_eq!(reference_note(&two), " (none of its 2 quantities is separated from its reference: chance 0.250)");
         let f = row(Direction::Higher, 0.3, None, &[(Kind::Noise, 0.2)]);
         assert_eq!(reference_note(&[f]), "");
+    }
+
+    /// E4.2's shape: the constant prediction scores above the circular-shift null, so the line names both and a value
+    /// between them is not separated.
+    #[test]
+    fn a_constant_prediction_stays_in_the_reference_beside_a_null() {
+        let controls = [(Kind::Chance, 0.044), (Kind::Null, 0.081), (Kind::Constant, 0.103)];
+        let mut a = row(Direction::Higher, 0.119, Some(0.0002), &controls);
+        a.notes = vec![(Kind::Null, "circular-shift null".into())];
+        assert_eq!(
+            reference_note(std::slice::from_ref(&a)),
+            " (1 of 1 quantity separated from its reference: circular-shift null 0.081; constant prediction 0.103)"
+        );
+        a.measured = 0.095;
+        assert_eq!(
+            reference_note(&[a]),
+            " (its quantity is not separated from its reference: circular-shift null 0.081; constant prediction 0.103)"
+        );
+    }
+
+    /// E1.1's shape: a mean 0.013 above the null with 1 of 10 participants above their own is not separated in the
+    /// table, so the line above it does not count it either.
+    #[test]
+    fn the_reference_line_counts_as_the_table_does() {
+        let mut few = row(Direction::Higher, 0.263, None, &[(Kind::Chance, 0.25), (Kind::Null, 0.25)]);
+        few.above_null = Some((1, 10));
+        let mut many = row(Direction::Higher, 0.321, None, &[(Kind::Chance, 0.25), (Kind::Null, 0.25)]);
+        many.above_null = Some((7, 10));
+        assert_eq!(open(&few), "Not yet separated from its chance and null controls.");
+        assert_eq!(
+            reference_note(std::slice::from_ref(&few)),
+            " (its quantity is not separated from its reference: permutation null 0.250)"
+        );
+        assert_eq!(
+            reference_note(&[few, many]),
+            " (1 of 2 quantities separated from their reference: permutation null 0.250)"
+        );
     }
 }

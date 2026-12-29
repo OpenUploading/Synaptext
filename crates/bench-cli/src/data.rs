@@ -302,6 +302,7 @@ pub fn run_module(paths: &Paths, python_flag: Option<&Path>, args: Vec<String>) 
             .args(args)
             .current_dir(&paths.repo)
             .env("PYTHONUNBUFFERED", "1")
+            .env("PYTHONUTF8", "1")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit()),
@@ -377,6 +378,20 @@ mod tests {
 
     fn parse(args: &[&str]) -> DataCmd {
         T::try_parse_from(std::iter::once("data").chain(args.iter().copied())).unwrap().cmd
+    }
+
+    /// Python's UTF-8 mode: the document comes out in UTF-8, in every locale.
+    #[test]
+    fn the_child_writes_utf8() {
+        use std::os::unix::fs::PermissionsExt;
+        let d = tempfile::tempdir().unwrap();
+        let py = d.path().join("python");
+        std::fs::write(&py, "#!/bin/sh\necho '{\"exit_code\": 0, \"utf8\": \"'\"$PYTHONUTF8\"'\"}'\n").unwrap();
+        std::fs::set_permissions(&py, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let paths = Paths::discover(Some(repo)).unwrap();
+        let (doc, code) = run_module(&paths, Some(&py), vec!["-m".into(), "synaptext.datacard".into()]).unwrap();
+        assert_eq!((doc["utf8"].as_str(), code), (Some("1"), 0));
     }
 
     #[test]

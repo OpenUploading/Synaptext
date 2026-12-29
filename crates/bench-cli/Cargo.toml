@@ -41,7 +41,9 @@ percent-encoding = "2"
 pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 regex = "1"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1.0.157"  # RUSTSEC-2026-0649, -0650, -0659 are fixed from 1.0.157 on
+# RUSTSEC-2026-0649, -0650, -0659 are fixed from 1.0.157 on. float_roundtrip: a number read back from JSON is the one
+# written; the default parser may miss it by one unit in the last place, and a tune's knobs are compared exactly.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 sha2 = "0.10"
 toml = "0.8"
 ureq = { version = "2", default-features = false, features = ["tls"] }

@@ -36,6 +36,13 @@ stable surface adds its line under "Unreleased".
   under or over a protected key path. `synaptext zoo show --json` has `protected.aliases`.
 - An audit record's `thresholds` have `perm_unit` and `n_perm_units`; `summary.null` has `unit`, `n_units`, `joint` and
   `arrangements`.
+- `synaptext audit --dry-run` reports a `trial` or, for classification, a held-out unit whose column is in neither the
+  predictions nor the split (not for generated text, nor with `perm_unit`).
+- The wheel carries `CITATION.cff` and the word list that `python -m synaptext.text_free` needs.
+- `synaptext submit` refuses an `--out` in a checkout's `results/submissions/` that is not the submission's own
+  `<family>/<slug>`, and names `--slug` and `--family`.
+- `synaptext dev check` and `synaptext train` warn about a config `description` over 500 characters, which `synaptext
+  submit` does not take.
 
 ### Changed
 
@@ -69,6 +76,37 @@ stable surface adds its line under "Unreleased".
 - A local split manifest names its key in `text_key`.
 - `synaptext data add` and `synaptext data check` refuse a word, sentence or story label without a letter or digit (rule
   `text_key_present`), and `synaptext protocol new` refuses a dataset that has one. Both name the items.
+- `synaptext audit`: a `trial` or, for classification, a held-out unit that the spec names in `[groups]` and only the
+  split file has is taken from it by `id`, so the null moves whole units. When neither file gives it for every
+  predicted row, that is an error. Before, the null moved single rows without saying so. This does not apply to
+  generated text or with `perm_unit`. `audit_files()` does it only for a unit named in `groups`.
+- `synaptext audit` refuses a tab-separated file with a value that holds both a tab and a line break, also when the
+  value is quoted. CSV and JSON Lines files may hold such values.
+- `synaptext audit`, generated text: vowel, tone and accent marks count in the reference text that is the unit.
+  References in ASCII are grouped as before.
+- `python -m synaptext.text_free` checks the keys of a record as well as its values, and finds sentences in scripts
+  without spaces and in scripts with vowel signs. A relative `--extra` file is looked up in the current directory
+  first.
+- The CLI starts Python in UTF-8 mode for `audit`, `data`, `protocol new`, `plugins`, `zoo`, `dev setup`, `compare`,
+  `submit` and `recompute`. Code of a plugin that these commands load runs in that mode too.
+- `synaptext data add` and `synaptext data check` refuse two recordings with the same participant, session and run
+  codes (rule `recordings_unique`): their items had the same ids, so labels were mixed. A dataset already stored with
+  such recordings is refused by `data check` too; give each recording a run code of its own and add it again with
+  `--replace`.
+- `synaptext data add` refuses a table with a value that starts with a double quote and takes in the rows or the cells
+  after it (rule `events_readable` for an events file). They were lost without a message. Quoted values read as
+  before, but a value may not hold both a tab and a line break. `synaptext data check --deep` refuses a dataset stored
+  with lost rows, and says why a file reads differently (docs/data.md).
+- `none`, `nan` and `na` are labels in `synaptext data add`; only an empty cell and `n/a` are missing labels. In
+  numbers and grouping columns they are still missing values.
+- `synaptext dev prereg` refuses a hypothesis over 500 characters, the longest text `synaptext submit` packages. A
+  preregistration already written stays valid.
+- Dev records no longer hold the name of the machine they ran on (`host`).
+- `synaptext check` refuses a submission whose fork or project remote holds a password.
+- `synaptext method check --json` gives `ready_to_measure: false` for a card with status `example`; `ok` and the exit
+  code are unchanged.
+- The MCP tool `synaptext_audit` takes at most 100,000 permutations and 10,000 refits, the limits of the audit itself;
+  its schema gave larger ones.
 
 ### Fixed
 
@@ -81,6 +119,62 @@ stable surface adds its line under "Unreleased".
 - The help of `--json` names the commands that have no document: `run`, `fetch`, `dashboard` and `mcp`.
 - `synaptext data add --task sentences` takes sentences written without spaces, such as Chinese, Japanese and Thai.
   The rule `task_shape` refused them as single tokens.
+- `synaptext audit`: in a tab-separated table, a value that starts with an unquoted double quote no longer swallows
+  the rows after it; it is an error that names the row.
+- `synaptext audit`: JSON Lines rows that hold U+2028, U+2029 or U+0085 are read.
+- `audit_files()`: a mapping of columns of unequal length is an error. Before, the rows beyond the shortest column
+  were left out.
+- The audit's spec, tables and records are UTF-8 in every locale.
+- `python -m synaptext.text_free` works from an installed wheel, and passes the `--no-text` record of a model-mode
+  audit.
+- `synaptext audit --export` from an installed wheel has its BibTeX entry.
+- `examples/bring_your_data/to_audit.py --entry my_decoder.py:fit_predict` writes a spec that finds the file.
+- `synaptext data add` reads tables that start with a byte-order mark, as Excel writes them. A dataset stored from
+  such a file may lack its first column. `data check --deep` now reports that for `duration` and `type`, but not for a
+  grouping or label column that `data add` chooses itself (such as `trial` or `label`). `data add --replace` stores
+  the dataset again with the column.
+- `synaptext data check --deep` on a dataset whose folder is gone, and `synaptext data add` on a table that is not
+  UTF-8 or on a minimal layout without `recordings.tsv`, give their JSON document with the reason.
+- `synaptext data add` on a BIDS MEG dataset leaves out a MEGIN system's `acq-crosstalk` and `acq-calibration` files,
+  which are not recordings. The dataset was refused before.
+- `synaptext data check` finds a stored path that starts with a double quote.
+- A wrong `[[card]]` or `[[template]]` entry in a TOML plugin registry, or a registry that is not UTF-8, is listed
+  under `problems` with the file's name. It stopped `synaptext plugins list` and `check` for every plugin.
+- A relative `--repo`, `--python`, run directory, `--against`, `SYNAPTEXT_ROOT`, `SYNAPTEXT_DATA`, `SYNAPTEXT_RUNS`,
+  `SYNAPTEXT_REPO`, `SYNAPTEXT_PYTHON` or `SYNAPTEXT_PROFILE` file is taken from the directory the command was started
+  in, also by the processes it starts.
+- `synaptext test --anchor` and `synaptext train --anchor --resume` accept an anchor that another project or a tuned
+  config trained, and a continued run keeps the config it was trained with.
+- A config's `[compare]` block may change until its first test use; the test and its comparison use the block frozen
+  then.
+- `synaptext submit` takes a generation audit that ran a noise or zero control. It refused every one before.
+- `synaptext submit` leaves the user name and password of an http(s) git remote out of a submission.
+- Numbers read from JSON are exactly the ones written, so a config chosen by a random search is no longer refused as
+  edited.
+- `synaptext dashboard`, `site`, `zoo show`, the time estimate of `measure` and the drift check of the dev layer read
+  a run record that holds a bare NaN or Infinity, as `check` and `report` do.
+- `synaptext stop` and the MCP task cancel confirm on macOS that a process belongs to the job before they signal it.
+  `stop` on a lost job whose process group is alive but cannot be confirmed says so and signals nothing. `synaptext
+  status` uses the same check on macOS: a job with processes left that cannot be confirmed shows as `lost`, and a
+  running job started by an earlier build, whose record has no start time, shows as `orphaned` or `lost`.
+- `synaptext fetch` writes a listed file of zero bytes; it ended in an error.
+- `synaptext fetch --dry-run` counts DRYAD_ID with DRYAD_SECRET as set credentials, as the download does.
+- The GPU gate of the CLI and of `synaptext/gpu.py` judges each card by its own readings. A card for which nvidia-smi
+  gives no memory value no longer refuses the others.
+- `synaptext pipeline run` stops its stages when the terminal closes (SIGHUP), except under nohup, and a closed output
+  no longer ends the runner while stages run.
+- docs/research.md counts the quantities separated from their reference by the rule of its table (E1.1: 2 of 6), and a
+  constant prediction stays in the reference beside a permutation null.
+- The results pages show the circular-shift null of E4.1 and E4.2, say which zero inputs were run without a value to
+  list, how a shuffled input is made in the listening, fMRI and sEEG rows, how the nulls of E10.1 and E10.2 are built,
+  and that the Wang & Ji rows use uniform noise.
+- `packaging/docker/install.sh runtime` puts uv in `~/.local/bin` when the prefix (default `/usr/local`) is not
+  writable, so it works without root as docs/docker.md shows it.
+- docs/compare.md states the whole rule of a difference-in-differences: it must also be larger than both arms' seed
+  SDs of (real - control). The rule itself is unchanged.
+- docs/releasing.md says to clone the tag of the installed release: the v0.1.0 binary cannot read the pipeline files
+  of `main`. README, docs/audit-python.md, docs/research.md and the wheel's README say that the v0.1.0 wheel installs
+  no Python package.
 
 ## [0.1.0] - 2026-12-15
 

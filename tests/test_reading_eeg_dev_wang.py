@@ -311,6 +311,7 @@ def test_dev_records_of_both_arms_are_what_compare_reads(world):
     for split in ("val", "test"):
         rec = json.loads((variant / split / "record.json").read_text())
         assert rec["kind"] == "dev" and rec["comparison"] == [] and rec["split"] == split
+        assert "host" not in rec, "dev records name no machine"
         assert rec["guards"] == {"ok": True, "failed": [], "checks": rec["guards"]["checks"]}
         assert rec["attestation"] == {"level": "ids", "eval_ids_match": True, "train_ids_subset": True,
                                       "text_overlap": 0}
