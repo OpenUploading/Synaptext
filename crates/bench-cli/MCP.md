@@ -25,7 +25,7 @@ claude mcp add synaptext -- synaptext mcp --repo /path/to/Synaptext
 ```
 
 ```json
-{"mcpServers": {"synaptext": {"command": "bench", "args": ["mcp", "--repo", "/path/to/Synaptext"]}}}
+{"mcpServers": {"synaptext": {"command": "synaptext", "args": ["mcp", "--repo", "/path/to/Synaptext"]}}}
 ```
 
 Add `"--allow-launch"` to the arguments to let the agent run experiments and download data.

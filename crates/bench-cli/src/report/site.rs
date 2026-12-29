@@ -952,8 +952,16 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
             "runs": runs,
         }));
     }
-    let records: Map<String, Value> =
-        ctx.recs.iter().map(|(k, (path, v))| (k.clone(), record_summary(k, path, v))).collect();
+    // the record of the run a re-score scores; its own time is that of the scoring step
+    let scored = |k: &str, v: &Value| {
+        let (dir, _) = k.rsplit_once('/')?;
+        ctx.recs.get(&format!("{dir}/{}", v.get("rescored_from")?.as_str()?)).map(|(_, r)| r)
+    };
+    let records: Map<String, Value> = ctx
+        .recs
+        .iter()
+        .map(|(k, (path, v))| (k.clone(), record_summary(k, path, v, scored(k, v).unwrap_or(v))))
+        .collect();
     json!({
         "schema_version": SCHEMA_VERSION,
         "generated_by": "synaptext site (crates/bench-cli); do not edit by hand",
@@ -1040,9 +1048,34 @@ fn measured_csv(rows: &[IRow], ctx: &Ctx) -> Result<String> {
     Ok(String::from_utf8(w.into_inner()?)?)
 }
 
+/// How long a run took, in seconds: the time during which at least one of its `invocations` ran (each ends at its
+/// `written_utc`; they can overlap, on separate cards, and after a resume the top-level `wall_secs` covers the resume
+/// only), else the record's `wall_secs`. An invocation that does not say when it ended counts in full.
+fn wall_secs(v: &Value) -> Option<f64> {
+    let (mut spans, mut total) = (Vec::new(), 0.0);
+    for i in v.get("invocations").and_then(Value::as_array).into_iter().flatten() {
+        let Some(secs) = i.get("wall_secs").and_then(Value::as_f64).filter(|w| *w > 0.0) else { continue };
+        let end = i.get("written_utc").and_then(Value::as_str);
+        match end.and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()) {
+            Some(t) => spans.push((t.timestamp() as f64 - secs, t.timestamp() as f64)),
+            None => total += secs,
+        }
+    }
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut until = f64::NEG_INFINITY;
+    for (start, end) in spans {
+        if end > until {
+            total += end - start.max(until);
+            until = end;
+        }
+    }
+    (total > 0.0).then_some(total).or_else(|| v.get("wall_secs").and_then(Value::as_f64).filter(|w| *w > 0.0))
+}
+
 /// The parts of a run record the drawer shows (code, patches, data, split, seeds, hardware, wall time) and the cells
-/// the control charts draw. Nothing of the record's comparison, criteria or criterion is taken.
-fn record_summary(key: &str, path: &Path, v: &Value) -> Value {
+/// the control charts draw. Nothing of the record's comparison, criteria or criterion is taken. The wall time is that
+/// of `run`: the record itself, or for a re-score the record of the run it scores.
+fn record_summary(key: &str, path: &Path, v: &Value, run: &Value) -> Value {
     let mut parts = key.splitn(3, '/');
     let (fam, method) = (parts.next().unwrap_or_default(), parts.next().unwrap_or_default());
     let file = path.file_name().and_then(|f| f.to_str()).unwrap_or_default();
@@ -1104,18 +1137,6 @@ fn record_summary(key: &str, path: &Path, v: &Value) -> Value {
         devices.extend(v.get("device").and_then(Value::as_str).map(str::to_string));
     }
     hardware.extend(devices);
-    // The record's wall time, else the sum over its invocations (run one after another). Per-seed times are left out:
-    // seeds can run at the same time, so their sum is not a wall time.
-    let wall = v.get("wall_secs").and_then(Value::as_f64).filter(|w| *w > 0.0).or_else(|| {
-        let inv: f64 = v
-            .get("invocations")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|i| i.get("wall_secs").and_then(Value::as_f64))
-            .sum();
-        (inv > 0.0).then_some(inv)
-    });
     let mut out = json!({
         "source_path": format!("results/{fam}/{method}/{file}"),
         "family": fam,
@@ -1130,7 +1151,7 @@ fn record_summary(key: &str, path: &Path, v: &Value) -> Value {
         "split": split,
         "seeds": seeds,
         "hardware": hardware,
-        "wall_secs": wall,
+        "wall_secs": wall_secs(run),
         "pipeline": str_of(v, "pipeline"),
     });
     if let Some(c) = chart_cells(v) {
@@ -1366,7 +1387,7 @@ mod tests {
                 "read",
                 "m2",
                 "20261203T000000Z-b.json",
-                r#"{"run_id":"20261203T000000Z-b","bench_commit":"ccccccc","criterion":"BLEU-1 within 2 points of 39.31","criteria":{"b_within_2_points_of_39.31":false},"reproduced":false,"summary":{"tf_eeg":{"bleu1_nltk_bpe":0.30,"bleu1_nltk_bpe_seed_sd":0.01}},"comparison":[{"target_id":"b","published":0.3931,"measured":0.30,"gap_points":-9.31,"tolerance_points":2}]}"#,
+                r#"{"run_id":"20261203T000000Z-b","bench_commit":"ccccccc","wall_secs":26397,"criterion":"BLEU-1 within 2 points of 39.31","criteria":{"b_within_2_points_of_39.31":false},"reproduced":false,"summary":{"tf_eeg":{"bleu1_nltk_bpe":0.30,"bleu1_nltk_bpe_seed_sd":0.01}},"comparison":[{"target_id":"b","published":0.3931,"measured":0.30,"gap_points":-9.31,"tolerance_points":2}]}"#,
             ),
             ("read", "m2", "20261203T000000Z-b-smoke.json", r#"{"run_id":"x","comparison":[]}"#),
         ] {
@@ -1585,7 +1606,7 @@ mod tests {
         let repo = &f.paths.repo;
         std::fs::write(
             records::method_dir(repo, "read", "m2").join("20261209T000000Z-b2.json"),
-            r#"{"run_id":"20261209T000000Z-b2","rescored_from":"20261203T000000Z-b","bench_commit":"ddddddd","written_utc":"2026-12-09T00:00:00Z","comparison":[{"target_id":"b","metric":"bleu1","published":0.3931,"measured":0.31,"gap_points":-8.31}]}"#,
+            r#"{"run_id":"20261209T000000Z-b2","rescored_from":"20261203T000000Z-b","wall_secs":58,"bench_commit":"ddddddd","written_utc":"2026-12-09T00:00:00Z","comparison":[{"target_id":"b","metric":"bleu1","published":0.3931,"measured":0.31,"gap_points":-8.31}]}"#,
         )
         .unwrap();
         let mut index: Value = serde_json::from_str(&std::fs::read_to_string(index::json_path(repo)).unwrap()).unwrap();
@@ -1604,6 +1625,22 @@ mod tests {
             json!([{"run_id": "20261209T000000Z-b2", "written": "2026-12-09T00:00:00Z", "commit": "ddddddd",
                     "measured": 0.31, "record": "read/m2/20261209T000000Z-b2"}])
         );
+        // its wall time is the run's, not the scoring step's
+        assert_eq!(site["records"]["read/m2/20261209T000000Z-b2"]["wall_secs"], json!(26397.0));
+    }
+
+    /// Two invocations at the same time count once, one after a pause on its own; after a resume the top-level
+    /// `wall_secs` is the resume's.
+    #[test]
+    fn a_runs_wall_time_is_the_time_its_invocations_ran() {
+        let inv = |secs: u64, end: &str| json!({"wall_secs": secs, "written_utc": format!("2026-12-09T{end}Z")});
+        let overlap = [inv(3600, "01:00:00"), inv(3600, "01:30:00"), inv(60, "03:00:00"), inv(600, "00:50:00")];
+        assert_eq!(wall_secs(&json!({"wall_secs": 1, "invocations": overlap})), Some(5460.0));
+        let undated = json!([{"wall_secs": 1711}, {"wall_secs": 54}, {"wall_secs": 0}, {}]);
+        assert_eq!(wall_secs(&json!({"wall_secs": 54, "invocations": undated})), Some(1765.0));
+        assert_eq!(wall_secs(&json!({"wall_secs": 1829, "invocations": []})), Some(1829.0));
+        assert_eq!(wall_secs(&json!({"wall_secs": 0})), None);
+        assert_eq!(wall_secs(&json!({})), None);
     }
 
     #[test]

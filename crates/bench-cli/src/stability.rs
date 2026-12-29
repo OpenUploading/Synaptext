@@ -194,6 +194,7 @@ pub const FLAGS: &[(&str, &str, Class)] = &[
     ("protocol new", "seed", E),
     ("protocol new", "template", S),
     ("protocol new", "name", E),
+    ("protocol new", "version", E),
     ("protocol new", "dry-run", E),
     ("protocol new", "python", E),
     ("protocol export", "dataset", S),
@@ -320,7 +321,8 @@ mod tests {
     fn surface() -> (BTreeSet<String>, BTreeSet<(String, String)>) {
         fn walk(c: &Command, path: &str, cmds: &mut BTreeSet<String>, flags: &mut BTreeSet<(String, String)>) {
             for a in c.get_arguments() {
-                if let Some(l) = a.get_long().filter(|l| !matches!(*l, "help" | "version")) {
+                // clap adds its own --help and --version only when the command is built, so a flag named here is ours.
+                if let Some(l) = a.get_long().filter(|l| *l != "help") {
                     flags.insert((path.to_string(), l.to_string()));
                 }
             }

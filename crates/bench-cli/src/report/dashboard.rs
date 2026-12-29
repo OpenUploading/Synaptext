@@ -678,6 +678,8 @@ fn measured_only_experiment(
     let _ = writeln!(s, "{}.\n", facts.join(" · "));
     null_line(s, null);
     controls_table(s, &p.rows);
+    let linked = p.rows.iter().map(|r| format!("{}/{}", r.record, r.run_id)).collect();
+    other_records(s, &p.rows, &linked);
     caveats(s, &p.rows);
 }
 
@@ -722,6 +724,21 @@ fn caveats(s: &mut String, rows: &[figure::Row]) {
     let mut seen = BTreeSet::new();
     for c in rows.iter().filter_map(|r| r.caveat.as_deref()).filter(|c| seen.insert(*c)) {
         let _ = writeln!(s, "\nWhat these controls leave open: {c}");
+    }
+}
+
+/// The run records the rows' values and controls come from that the section's heading does not link (`linked`:
+/// "family/method/run_id"), so that every value of the table leads to its record.
+fn other_records(s: &mut String, rows: &[figure::Row], linked: &BTreeSet<String>) {
+    let mut seen = linked.clone();
+    let links: Vec<String> = rows
+        .iter()
+        .flat_map(|r| r.runs.iter().map(|id| (&r.record, id)).chain(r.control_records.iter().map(|(d, id)| (d, id))))
+        .filter(|(dir, id)| seen.insert(format!("{dir}/{id}")))
+        .map(|(dir, id)| format!("[{id}](results/{dir}/{id}.json)"))
+        .collect();
+    if !links.is_empty() {
+        let _ = writeln!(s, "\nThis table also reads: {}.", links.join(", "));
     }
 }
 
@@ -856,6 +873,7 @@ fn experiment(
     if let Some(p) = more.panel {
         s.push_str("\nOur controls on the same split, as the README figure and the detail figure draw them:\n\n");
         controls_table(s, &p.rows);
+        other_records(s, &p.rows, &runs);
         caveats(s, &p.rows);
     }
     // The experiment's setup notes (`setup_differences`), without those that cite the paper's numbers.
@@ -907,6 +925,7 @@ pub(super) mod tests {
             record: "fam/m".into(),
             source: None,
             runs: vec!["r1".into()],
+            control_records: vec![],
             no_output: vec![NoOutput { kind: Kind::Noise, silent: 3, of: 3 }],
             above_null: None,
         };
@@ -915,6 +934,20 @@ pub(super) mod tests {
         let line = s.lines().nth(2).unwrap();
         assert!(line.contains("| time-shifted -0.040 · noise: no output (0 samples) |"), "{line}");
         assert!(!line.contains("noise 0"), "{line}");
+
+        // The records the heading does not link are linked once under the table: older runs of the row, and the
+        // records its controls come from.
+        let more = Row {
+            runs: vec!["r0".into(), "r1".into()],
+            control_records: vec![("fam/m_controls".into(), "c1".into())],
+            ..r.clone()
+        };
+        let mut s = String::new();
+        super::other_records(&mut s, &[more.clone(), more], &["fam/m/r1".to_string()].into());
+        assert_eq!(s, "\nThis table also reads: [r0](results/fam/m/r0.json), [c1](results/fam/m_controls/c1.json).\n");
+        let mut s = String::new();
+        super::other_records(&mut s, std::slice::from_ref(&r), &["fam/m/r1".to_string()].into());
+        assert_eq!(s, "");
 
         // A caveat two rows share is written once; rows without one write nothing.
         let mut s = String::new();

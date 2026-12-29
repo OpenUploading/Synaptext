@@ -147,7 +147,7 @@ Commands that only read the repository (`check`, `list`, `report`) never create 
 | `synaptext measure <experiment> [--gpu N] [--yes]` | From a fresh clone to a measured value: env, data, `synaptext run`, published vs. measured. `synaptext reproduce`, its old name, still works and prints a note |
 | `synaptext method new <id> --family <family> [--from <method>]` | Scaffold a method to add: its card (`status = "planned"`), a run-module stub, a SPEC section, an experiment entry, and target rows only for the `--target` values given; overwrites nothing, `--dry-run` writes nothing ([docs/extending.md](../../docs/extending.md)) |
 | `synaptext method check <id>` | List what a method still needs before `synaptext measure` can run it (experiment, run module, setup, data, upstream pin, licence, env lock, controls, targets, SPEC, docs/experiments.md row, status); reads the repository only; exit 1 while anything is missing |
-| `synaptext zoo list` (or `synaptext zoo`), `synaptext zoo show <method>` | The method cards the dev layer builds on (`pipeline/zoo/`, then the plugins' cards, each with its `origin`; [docs/plugins.md](../../docs/plugins.md)): `list` shows each card as measured or planned, with its experiments (and how many `results/` records each has), protocols and env. `show` gives one card in full: the upstream pins read from `upstream.lock`, the env lock's sha256, the driver, knobs, hooks, protected keys, controls, protocols, resources, and the experiments and record files behind it. Reads the checkout only; no published values (`synaptext report` has them); `show` of an unknown id exits 1 |
+| `synaptext zoo list` (or `synaptext zoo`), `synaptext zoo show <method>` | The method cards the dev layer builds on (`pipeline/zoo/`, then the plugins' cards, each with its `origin`; [docs/plugins.md](../../docs/plugins.md)): `list` shows each card as measured, planned or example, with its experiments (and how many `results/` records each has), protocols and env. `show` gives one card in full: the upstream pins read from `upstream.lock`, the env lock's sha256, the driver, knobs, hooks, protected keys, controls, protocols, resources, and the experiments and record files behind it. Reads the checkout only; no published values (`synaptext report` has them); `show` of an unknown id exits 1 |
 | `synaptext protocol [list]`, `synaptext protocol show <id>` | The locked protocols (`pipeline/protocols/`): `list` shows each with its datasets, held-out unit, headline metric, required controls, unit and participant counts and the cards that allow it. `show` gives one in full: view, exclusions, the split manifest (sha256 checked; units by role, task and participant), roles, labels, metrics, controls, the comparison rule and the anchor's drift rule. Reads the checkout only; `show` of an unknown id exits 1 |
 | `synaptext dev new <dir> --from <method> [--fork]` | Make a dev-layer project: a starter config (the card's recipe, empty delta), `records/`, and with `--fork` a fork of the pinned upstream tree |
 | `synaptext dev check <config> [--anchor] [--static]` | Resolve a dev config against its card and protocol and list its problems; start nothing |
@@ -233,6 +233,9 @@ The documents, field by field (values in angle brackets are placeholders):
   "procs", "cores_per_proc", "cores", "gpus", "gpu_mem_mib", "gpu_args", "methods", "tolerance_points", "finding", "datasets":
   [{"name", "manifest"}]}], "datasets": [{"name", "description", "license", "dest", "sources", "manifest"}]}`. A `manifest`
   is `{"state": "complete" | "partial" | "none" | "unknown" | "unreadable", "ok", "total", "size_only"}`.
+- `synaptext stop <job> [--grace N] --json`: `{"command": "stop", "ok": true, "job": {the fields of an entry of `jobs`
+  in `status --json`}, "signals": ["SIGTERM", "SIGKILL"], "grace_secs", "ended_within_grace", "warnings"}`. `signals`
+  holds those that were sent; `ended_within_grace` is false after a SIGKILL or when processes are left.
 - `synaptext status [--all] --json`: `{"command": "status", "ok": true, "all", "jobs": [{"id", "experiment", "live",
   "state", "holds_resources", "cores", "gpus", "created", "started", "ended", "wall_secs", "exit_code", "signal",
   "commit", "log", "note"}], "hidden_finished", "cpu": {"budget_cores", "in_use"}, "load_average", "jobs_dir",
@@ -246,20 +249,22 @@ The documents, field by field (values in angle brackets are placeholders):
   "detail"}], "card_problems": [...]}`; exit 1 while `missing` is not empty. `ready_to_measure` is true when `missing`
   is empty and the card is not an example, which `synaptext measure` refuses.
 - `synaptext zoo [list] --json`: `{"command": "zoo list", "ok": true, "measured", "planned", "methods": [{"id",
-  "family", "title", "paper", "status": "measured" | "planned", "experiments": [{"id", "role": "measured" |
+  "version", "family", "title", "paper", "status": "measured" | "planned" | "example", "experiments": [{"id", "role": "measured" |
   "control", "name", "status", "records"}], "protocols", "default_protocol", "upstream": ["owner/repo@sha"], "env",
   "python", "torch", "problems", "name", "origin": {"kind": "repo"} | {"kind": "plugin", "name", "source", "dist",
   "version", "sha256"}}], "unreadable": [{"dir", "error"}], "plugin_cards": {"read", "note"}}`. `problems` is the number
-  `synaptext check` reports for the card. A plugin card's `name` is `<plugin>:<card>`; `plugin_cards.read` is false, with
+  `synaptext check` reports for the card. An example card is in neither count (`measured`, `planned`). A plugin card's `name` is `<plugin>:<card>`; `plugin_cards.read` is false, with
   a `note`, when the core env could not list them (the repository's cards are listed all the same).
-- `synaptext zoo show <method> --json`: `{"command": "zoo show", "ok": true, "id", "family", "title", "paper", "status",
+- `synaptext zoo show <method> --json`: `{"command": "zoo show", "ok": true, "id", "name", "version", "origin" (as in `zoo list`), "family", "title", "paper", "status",
   "adapter_api", "experiments": [... with "record_files": [{"path", "run_id", "bench_commit", "written_utc"}]],
   "upstream": {<name>: {"lock_key", "commit", "series", "upstream_tree", "licence"}}, "env": {"name", "lock",
   "lock_sha256", "setup", "python", "torch", "cuda_archs"}, "driver", "knobs": {<name>: {"flag", "value"}}, "hooks",
-  "protected", "controls", "protocols": {"allowed", "default"}, "resources", "problems": [...], "next": [...]}`.
-- `synaptext protocol [list] --json`: `{"command": "protocol list", "ok": true, "protocols": [{"id", "datasets",
-  "held_out_unit", "decoding", "input", "headline", "required_controls", "units", "by_role", "participants",
-  "manifest_sha256_matches", "cards", "problems"}], "unreadable": [{"file", "error"}]}`.
+  "protected", "controls", "protocols": {"allowed", "default"}, "resources", "data": {"accepts": [{"modality", "task"}],
+  "view_builder", "view_builder_version", "manifest_builder", "needs"} | null, "problems": [...], "next": [...]}`.
+- `synaptext protocol [list] --json`: `{"command": "protocol list", "ok": true, "protocols": [{"id", "origin": {"kind"},
+  "datasets", "held_out_unit", "decoding", "input", "headline", "required_controls", "units", "by_role", "participants",
+  "manifest_sha256_matches", "cards", "problems"}], "unreadable": [{"file", "error"}], "local": [the local
+  protocols]}`.
 - `synaptext protocol show <id> --json`: `{"command": "protocol show", "ok": true, "id", "datasets", "view",
   "held_out_unit", "decoding", "input", "attestation", "exclude": {"reason", "units"}, "split": {"manifest", "sha256",
   "sha256_matches"}, "manifest": {"schema", "dataset", "units", "by_role", "by_task", "excluded", "participants":
@@ -267,8 +272,9 @@ The documents, field by field (values in angle brackets are placeholders):
   "next": [...]}`.
 - `synaptext report --json`: `{"schema_version": 2, "command": "report", "ok": true, "summary": {"within_tolerance",
   "outside_tolerance", "stale", "no_comparison_row", "not_run", "no_tolerance", "total", "by_kind": {"published":
-  {...}, "own_prior": {...}}}, "rows": [<index row>], "notes": [...]}`. An index row has the columns of
-  `results/index.csv` (see `synaptext dashboard`), with the state id in `state`. `--out` cannot be combined with
+  {...}, "own_prior": {...}}}, "rows": [<index row>], "notes": [...]}`. An index row has the keys of a row of
+  `results/index.json`: the columns of `results/index.csv` (see `synaptext dashboard`), with the state id in `state`, and
+  the lists `runs` and `setup_differences`. `--out` cannot be combined with
   `--json`.
 - `synaptext doctor --json`: `{"command": "doctor", "ok": true, "machine": {"os", "arch", "cpu_cores", "memory_bytes",
   "workspace", "env_vars_set", "disk": {"workspace_free_bytes", "floor_bytes"}, "gpus": [{"index", "name",
@@ -288,8 +294,8 @@ The documents, field by field (values in angle brackets are placeholders):
   lists every dataset a re-run with `--yes` downloads (`size` is `synaptext fetch --dry-run`'s listed size; `listing` is
   `ok`, `no_size` or `failed`, and `size` is null unless it is `ok`); otherwise it is empty. `estimate` is how long
   the run step takes, from the committed records of the experiment (src/measure/estimate.rs): the median of their
-  run times (each record's `invocations[].wall_secs` summed, else its `wall_secs`: steps in sequence), with the
-  count. Where records name their card model, only those of the first `--gpu` card's model count; where none does,
+  run times (each record's `invocations[].wall_secs` summed, else the times of its `seed_invocations` summed, else its
+  `wall_secs`: steps in sequence), with the count. Where records name their card model, only those of the first `--gpu` card's model count; where none does,
   every record counts and the line says "on GPUs not recorded" (`cards_recorded` false; no model is guessed).
   Null when no record states a run time. `measure`
   prints its `text` on stderr before the first step, and at exit 4 `error` ends with it.
@@ -349,9 +355,9 @@ What it checks:
     it (for example Tang's per-window scores). It holds flat `<run_id>.<what>.json` files only, each named after a
     `<run_id>.json` record beside units/ and checked like a record. A directory, a non-JSON file
     (`units.jsonl.gz`) or an export that no record names is an error.
-  - At the top of `results/`, only `index.json`, `index.csv`, family directories and, in the public repository,
-    the `REDACTIONS.md` its export writes. Only OS clutter
-    (`.DS_Store`) is skipped. JSON is read as `synaptext report` reads it, so Python's bare `NaN` is accepted.
+  - At the top of `results/`, only `index.json`, `index.csv`, the results page `README.md`, family directories,
+    `submissions/` (community submissions, checked apart) and, in the public repository, the `REDACTIONS.md` its export
+    writes. Only OS clutter (`.DS_Store`) is skipped. JSON is read as `synaptext report` reads it, so Python's bare `NaN` is accepted.
 - **Method cards and protocols of the dev layer** ([docs/design/dev-layer.md](../../docs/design/dev-layer.md) sections 3.3
   and 3.4). Every `pipeline/zoo/<method>/method.toml` and `pipeline/protocols/<id>.toml` is read with unknown keys refused. Errors:
   - a card whose `id` is not its directory, whose `measured_in` or `control_runs` name no experiment of its family,
@@ -370,8 +376,10 @@ What it checks:
     `compare.brain_specific`, a `brain_specific` control that is not required, `seeds_min` below 2, or a `drift`
     experiment that does not exist;
   - a split manifest:
-    - that is not `protocols/splits/<id>.json` (relative to `pipeline/`), or whose sha256 is not the protocol's `split.sha256`;
-    - whose header (schema, protocol, dataset, roles) disagrees with the protocol;
+    - that is neither `protocols/splits/<id>.json` (relative to `pipeline/`) nor the manifest of an earlier version of
+      the same protocol, or whose sha256 is not the protocol's `split.sha256`;
+    - whose header (schema, protocol, dataset, roles) disagrees with the protocol (an earlier version's manifest names
+      that version);
     - whose `source.tasks` lacks a task's role range, has one that is inverted or ends past the task's slots, or
       lets two overlap;
     - with a unit or excluded id that repeats, is not `<dataset>/<task>/<slot: four digits>/<subject>`, names
@@ -624,7 +632,7 @@ environment of its own tools, such as `/bin/sh`, so a group that holds only thos
 ```bash
 synaptext report                    # Markdown to stdout
 synaptext report --out report.md    # write a file; prints a one-line summary
-synaptext report --json             # the same rows as data (the columns of results/index.csv)
+synaptext report --json             # the same rows as data (the rows of results/index.json)
 ```
 
 `report` builds one row per line of `pipeline/published/targets.csv`:
@@ -701,11 +709,12 @@ synaptext dashboard --check    # write nothing; fail if any of them is out of da
 ```
 
 **Results as data.** Next to the page, `dashboard` writes `results/index.json` and `results/index.csv`: one row per
-target of `pipeline/published/targets.csv`, from the same report. Columns: `target_id`, `family`, `experiment`, `method`,
+target of `pipeline/published/targets.csv`, from the same report. Columns: `target_id`, `family`, `experiment`,
+`experiment_name`, `method`,
 `dataset`, `condition`, `metric`, `held_out_unit`, `n`, `published`, `computed_from`, `measured`, `gap`, `gap_unit` (`points` or
-`count`), `tolerance` (in the gap's unit), `state` (a state id: `within_tolerance`, `outside_tolerance`, `stale`,
-`no_comparison_row`, `not_run`, `no_tolerance`), `seed_sd_points`, `run_id`, `commit` (the record's
-`bench_commit`), `kind` and `source`. Missing values are empty in the CSV and `null` in the JSON. The CSV keeps
+`count`), `tolerance` (in the gap's unit), `criterion`, `tolerance_source`, `state` (a state id: `within_tolerance`, `outside_tolerance`, `stale`,
+`no_comparison_row`, `not_run`, `no_tolerance`), `seed_sd_points`, `run_id`, `n_runs`, `commit` (the record's
+`bench_commit`), `device`, `kind` and `source`. Missing values are empty in the CSV and `null` in the JSON. The CSV keeps
 `published` as written in targets.csv; `index.json` also carries `schema_version` (2), the column list, the state
 ids and the counts by state, in all and by kind (`published`, `own_prior`), for tools. The format is described in
 [docs/results-schema.md](../../docs/results-schema.md). With `--out`, only the page is written elsewhere and the
@@ -817,7 +826,7 @@ Above the table, three lines name the experiments by where they stand against th
 shuffled input: no quantity separated, no such control run yet, or at least one quantity separated from all of them.
 Each experiment there also says how many of its quantities are separated from their reference: the permutation null
 when the row has one (named by the control's `note` in `pipeline/figure.toml`, such as "pairing null within
-participant"), else chance and a constant prediction. No published value, gap or tolerance appears. `--check` fails when the table is stale.
+participant"), else chance, and in both cases a constant prediction where one was run. No published value, gap or tolerance appears. `--check` fails when the table is stale.
 
 **results/README.md.** `dashboard` writes one page of measured values only (`docs/protocol.md` §1): no published value,
 gap, tolerance or within/outside-tolerance state, and no plan. It has:
@@ -974,8 +983,8 @@ than the recorded run; each record lists the versions it ran with.
 
 **Supported experiments.**
 
-- Every experiment that is not `planned` and that a family `setup.sh` covers (the contract in
-  [families/SETUP.md](../../families/SETUP.md): `env`, `data`, `prepare`, which `measure` runs; `need`, which
+- Every experiment that is not `planned`, that the table below does not list and that a family `setup.sh` covers (the
+  contract in [families/SETUP.md](../../families/SETUP.md): `env`, `data`, `prepare`, which `measure` runs; `need`, which
   prints the tools, disk and CUDA version an experiment's setup needs; `lock`, for maintainers, never called by
   `synaptext`). Today:
   - E1.1–E1.8, inner-speech EEG, through `families/inner_speech_eeg/setup.sh`: dataset ds003626 from OpenNeuro,
@@ -1028,7 +1037,8 @@ The others are not wired, and `measure` and `doctor` say why:
 | E4.4, E4.6 | `families/listening_meg/setup.sh` covers them, but `synaptext run` runs `--stage all` (train, then eval), which needs the feature cache of run_brainmagick.py's CPU-only `--stage prepare`, a stage no step runs yet (`recipes::NOT_FINISHABLE`, checked before the status, so E4.6 stays here now that it is done) |
 | E4.5 | `families/listening_meg/setup.sh` sets it up as E4.4 (same env, data and prepare step), but `synaptext run E4.5` alone runs none of its controls: they are the stages of `pipeline/pipelines/e45_brainmagick.toml` and `run_e45_megxl.py`, which re-score E4.4's saved evaluations and E4.3's saved test predictions. E4.4 is not finishable yet, and `measure` has no step that runs an experiment's prerequisites first (`recipes::NOT_FINISHABLE`) |
 | E4.12 | `synaptext run E4.12` runs one part of it and stops when no part is named: the experiment is the stages of `pipeline/pipelines/e412.toml`, and its aggregate re-scores E4.3's saved test predictions (`recipes::NOT_FINISHABLE`) |
-| other `planned` experiments (E4.10, E9.2, …) | their runs are not set up yet |
+| E4.10 | a memory probe for E4.3 with no published value: a smoke run (1% of the training data, 1 epoch) that measures the training peak and writes a smoke record, and `measure` finishes only when the run writes a new non-smoke record. With `families/listening_meg/setup.sh`: `setup.sh env E4.10`, `SYNAPTEXT_YES=1 setup.sh data libribrain`, `setup.sh prepare E4.10`, then `synaptext run E4.10 --gpu N`, runs the probe itself (`recipes::NOT_FINISHABLE`) |
+| the `planned` experiments (E4.15, E9.2) | their runs are not set up yet |
 | an experiment its family's `setup.sh` does not cover | the script's usage line (its `--check` exits 2) |
 | a family without `setup.sh` | `families/<family>/setup.sh` does not exist |
 
@@ -1097,7 +1107,7 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
     for a record without cells) is compared with the protocol's real cell only.
   - `drift.state` is `checked`, with `outside` listing the cells outside the tolerance, or `unreferenced` with a
     `reason`: the protocol has no `[drift]`, its `drift.cells` has no entry for the method, or the checkout has no
-    record of the experiment.
+    record of the experiment whose summary has one of those cells.
 - **JSON.** `dev new`: `{"command": "dev new", "project", "dir", "config", "method", "protocol", "fork"}`;
   `dev check`: `{"problems", "warnings", "resolved"}` (exit 1 with problems); `dev setup`: `{"built", "method",
   "protocol", "dataset", "root", "setup"}`; `train`: `{"kind", "config", "run_id",
@@ -1105,7 +1115,8 @@ synaptext compare ~/proj/records/<c>/<run_id> --split test
   "run_id", "records", "record", "test_use"}`; `dev prereg`: `{"config", "written", "path", "preregistration"}`;
   `dev drift`: `{"ok", "exit_code", "anchor", "method", "protocol", "drift": {"state", "experiment", "record",
   "tolerance_points", "outside", "rows"}}`; `compare`: `{"exit_code", "variant", "against", "request", "result",
-  "drift", "preregistration"}`, where `result` is synaptext.compare's document ([docs/compare.md](../../docs/compare.md)). Progress
+  "drift", "preregistration", "tuning": {"tuned", "tunes", "trials", "attempts", "configs_on_val": {"variant",
+  "anchor"}}}`, where `result` is synaptext.compare's document ([docs/compare.md](../../docs/compare.md)). Progress
   lines go to stderr.
 - **Submit.** `synaptext submit <records/<config>/<run_id>>` packages the tested run for a pull request to
   `results/submissions/<family>/<slug>/` ([docs/submit.md](../../docs/submit.md)); `synaptext check` validates every submission, and

@@ -522,6 +522,8 @@ pub struct Row {
     /// pointer resolves in it (and, with `condition`, its summary has that key). Oldest first; `run_id` is among them.
     /// The "Runs" of the README table and the "runs" of results/README.md count the same thing.
     pub runs: Vec<String>,
+    /// The other records its controls come from (`record` of a control): (`<family>/<method>`, run id).
+    pub control_records: Vec<(String, String)>,
     /// The controls that produced nothing to score in some or all of the values they average. One with no output at
     /// all has no entry in `controls`; one with output in some has its mean over those there.
     pub no_output: Vec<NoOutput>,
@@ -1034,6 +1036,7 @@ fn panel(
         let mut controls = Vec::new();
         let mut notes = Vec::new();
         let mut no_output = Vec::new();
+        let mut control_records: Vec<(String, String)> = Vec::new();
         for c in &rs.controls {
             if let Some(n) = c.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
                 notes.push((c.kind, n.to_string()));
@@ -1054,6 +1057,10 @@ fn panel(
                             None => bail!("{}: no record in results/{cdir} for its {} control", what(), c.kind.word()),
                         },
                     };
+                    let from = (cdir.to_string(), crun.clone());
+                    if from != (dir.to_string(), run.clone()) && !control_records.contains(&from) {
+                        control_records.push(from);
+                    }
                     resolve_control(&cv, p, c.samples.as_ref(), &crun)
                         .with_context(|| format!("{}: its {} control", what(), c.kind.word()))?
                 }
@@ -1117,6 +1124,7 @@ fn panel(
             record: dir.to_string(),
             source,
             runs,
+            control_records,
             no_output,
             above_null,
         });
@@ -2216,6 +2224,7 @@ mod tests {
             record: "fam/m".into(),
             source: None,
             runs: vec!["r1".into()],
+            control_records: vec![],
             no_output: vec![],
             above_null: None,
         }
@@ -2604,6 +2613,8 @@ held_out = "trial"
         assert_eq!((r.measured, r.spread, r.run_id.as_str()), (0.41, Some(0.02), "20261202T000000Z-b"));
         let kinds: Vec<Kind> = r.controls.iter().map(|(k, _)| *k).collect();
         assert_eq!(kinds, vec![Kind::Chance, Kind::Null, Kind::Shuffled]);
+        // The null is in the row's own record; the shuffled input's record is another one, which the page links.
+        assert_eq!(r.control_records, vec![("fam/ctl".to_string(), "20261201T000000Z-ctl-a".to_string())]);
         for ((_, got), want) in r.controls.iter().zip([0.25, 0.25, 0.3]) {
             assert!((got - want).abs() < 1e-12, "{got} {want}");
         }

@@ -236,6 +236,8 @@ def rescored(old: dict) -> dict:
     """The payload of a new record for the run of record `old`, its controls pooled over samples again."""
     if old.get("rescored_from"):
         raise SystemExit(f"{old['run_id']} is itself a re-score; name the record of the run, {old['rescored_from']}")
+    if old["run_id"].endswith("-smoke"):
+        raise SystemExit(f"{old['run_id']} is a smoke run; score a full run again")
     new = {k: v for k, v in old.items() if k not in ("family", "method", "run_id", "bench_commit", "written_utc")}
     days = sorted({k.rsplit("-", 1)[0] for rows in old["per_seed"].values() for k in rows})
     summary = json.loads(json.dumps(old["summary"]))

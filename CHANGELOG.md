@@ -15,7 +15,8 @@ stable surface adds its line under "Unreleased".
   results site and `results/index.json` show the newer record and count the two as one run (docs/results-schema.md).
 - `synaptext stop <job> --json`: one document with the job, the signals sent and `ended_within_grace`.
 - macOS binaries of `synaptext` for Apple silicon and Intel (macOS 11 or newer), `synaptext-aarch64-apple-darwin.tar.gz`
-  and `synaptext-x86_64-apple-darwin.tar.gz`, each checked on a clean macOS runner before the release is made;
+  and `synaptext-x86_64-apple-darwin.tar.gz`. Before the release is made, each is run on the macOS runner that builds
+  it (the Intel one under Rosetta 2), and the Apple silicon one is also installed and run on a clean macOS runner.
   `scripts/install.sh` installs them on macOS (docs/releasing.md).
 - A `dryad` source of a dataset file may name `client_id_env` and `client_secret_env`: `synaptext fetch` then mints a
   fresh Dryad token from an API application's id and secret for every request, so a download that outlasts one token
@@ -61,9 +62,9 @@ stable surface adds its line under "Unreleased".
   different `y_true` for one id in two seeds, two-dimensional output of `fit_predict`, and `n_perm` or `n_refit` too
   small for alpha.
 - Two audits with one label in the same second write two records (`<run_id>-2`).
-- `synaptext list`'s text table has a TITLE column (each experiment's display name); `list --json` is unchanged. The
-  top-level `--help` lists the user commands first and the maintainer commands in a group of their own, and ends with
-  examples; every argument has a description.
+- `synaptext list`'s text table has a TITLE column (each experiment's display name). The top-level `--help` lists the
+  user commands first and the maintainer commands in a group of their own, and ends with examples; every argument has a
+  description.
 - `synaptext compare` gives `inconclusive` (exit 6), not `no_detectable_difference`, when there are too few units or texts
   for any p-value of the headline below alpha.
 - `synaptext recompute` takes the comparison's rule from the checkout's protocol file, not from the submission's
@@ -107,6 +108,10 @@ stable surface adds its line under "Unreleased".
   code are unchanged.
 - The MCP tool `synaptext_audit` takes at most 100,000 permutations and 10,000 refits, the limits of the audit itself;
   its schema gave larger ones.
+- E4.14 (MAD) is compared with the published BLEU-1 on a corpus BLEU-1, computed as in the notebook that the MAD README
+  gives as the source of its torchmetrics result. Before, it was compared on the mean of per-window scores that
+  upstream's `evaluation.py` saves. The metric was changed after the runs were scored; results/README.md (E4.14) gives
+  the values on both. The target is now `mad-megmasc-story-bleu1-corpus`, was `mad-megmasc-story-bleu1`.
 
 ### Fixed
 
@@ -175,6 +180,20 @@ stable surface adds its line under "Unreleased".
 - docs/releasing.md says to clone the tag of the installed release: the v0.1.0 binary cannot read the pipeline files
   of `main`. README, docs/audit-python.md, docs/research.md and the wheel's README say that the v0.1.0 wheel installs
   no Python package.
+- `synaptext dev drift` and the drift rows of `synaptext compare` read our record of the latest run, as `report` and
+  the pages do: a later re-score of an older run no longer hides a newer run.
+  An input-control record of the experiment is not taken for its measurement.
+- The time estimate of `synaptext measure` times the run, not the step that scored it again, and adds up the seeds of
+  a run that trained them at the same time on separate cards (E4.1).
+- The results site gives the wall time of the run, not of the step that scored it again or of the last resume, and
+  counts invocations that ran at the same time once (E2.1, E2.3 to E2.6 and E4.14).
+- `synaptext check` refuses a full record that scores a smoke run again.
+- results/README.md links, under each control table, the records of its values and controls that the heading does not
+  link.
+- `synaptext protocol new --version` is marked `[experimental]`, as docs/stability.md says of a flag that AGENTS.md does
+  not name.
+- docs/research.md names the current version of the EEG-To-Text card's protocol, and docs/experiments.md gives the
+  values of E10.1 and E10.2.
 
 ## [0.1.0] - 2026-12-15
 

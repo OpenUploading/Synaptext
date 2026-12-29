@@ -214,17 +214,20 @@ pub fn results_tree_problems(repo: &Path, cfg: &Config) -> Vec<String> {
 }
 
 /// A record that scores a run again (`rescored_from`) names an older run record beside it, and never another
-/// re-score, so that the pages can count the run once.
+/// re-score, so that the pages can count the run once; nor a smoke run, which no page counts, unless it is named as a
+/// smoke record itself.
 fn rescored_problem(f: &Path, rel: &str, method_dir: &Path) -> Option<String> {
     let r = records::Record::load(f).ok()?;
     let from = r.rescored_from.as_deref()?;
     if from.is_empty() || from.contains(['/', '\\']) {
         return Some(format!("{rel}: rescored_from {from:?} is not a run id"));
     }
+    let smoke = |name: &str| name.ends_with(records::SMOKE_SUFFIX);
     let why = match records::Record::load(&method_dir.join(format!("{from}.json"))) {
         Err(_) => "has no record beside it",
         Ok(o) if o.rescored_from.is_some() => "is itself a re-score; name the run it scored",
         Ok(o) if o.run_id() >= r.run_id() => "is not older than this record",
+        Ok(_) if smoke(&format!("{from}.json")) && !smoke(&file_name(f)) => "is a smoke run; score a full run again",
         Ok(_) => return None,
     };
     Some(format!("{rel}: rescored_from {from:?} {why}"))
@@ -1025,6 +1028,12 @@ mod tests {
         let err = rescore("20261210T000000Z-r", "20261209T000000Z-r");
         assert!(err.len() == 1 && err[0].contains("is itself a re-score"), "{err:?}");
         std::fs::remove_file(dir.join("20261209T000000Z-r.json")).unwrap();
+        // a smoke run is not scored again as a full one; a smoke record of it is
+        put("20261209T000000Z-r-smoke.json", &serde_json::json!({"run_id": "20261209T000000Z-r-smoke"}));
+        let err = rescore("20261210T000000Z-r", "20261209T000000Z-r-smoke");
+        assert!(err.len() == 1 && err[0].contains("is a smoke run"), "{err:?}");
+        assert_eq!(rescore("20261210T000000Z-r-smoke", "20261209T000000Z-r-smoke"), Vec::<String>::new());
+        std::fs::remove_file(dir.join("20261209T000000Z-r-smoke.json")).unwrap();
 
         // a dev run directory copied in, a sidecar, a method no experiment lists, a `_dev` directory
         let run = dir.join("20261220T0812Z-r3");

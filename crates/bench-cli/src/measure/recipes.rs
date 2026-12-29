@@ -83,9 +83,10 @@ pub const NOT_FINISHABLE: [(&str, &str); 10] = [
     ),
     (
         "E4.10",
-        "E4.10 is a memory probe for E4.3 with no published value: its smoke run reports the training peak only, and \
-         `synaptext measure` ends in a measured value compared with a published one. `setup.sh prepare E4.10`, then \
-         `synaptext run E4.10`, runs the probe itself",
+        "E4.10 is a memory probe for E4.3 with no published value: a smoke run (1% of the training data, 1 epoch) \
+         that measures the training peak and writes a smoke record, and `synaptext measure` finishes only when the run \
+         writes a new non-smoke record. With families/listening_meg/setup.sh: `setup.sh env E4.10`, \
+         `SYNAPTEXT_YES=1 setup.sh data libribrain`, `setup.sh prepare E4.10`, then `synaptext run E4.10 --gpu N`, runs the probe itself",
     ),
     (
         "E4.12",
