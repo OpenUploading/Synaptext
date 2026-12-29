@@ -21,7 +21,7 @@ before the loader runs, so upstream skips it as it skips a missing sample, and i
 80/10/10 cut does not move). The manifest lists them under ``excluded`` with the role their slot would have had.
 
 Labels that are not their slot's canonical sentence (the text most subjects have there, which make_disjoint_split.py
-grouped by) are listed under ``not_canonical``: id, role and the difflib ratio (``ratio``, below) between the loose
+grouped by) are listed under ``not_canonical``: id, role and the difflib ratio (``split_audit.ratio``) between the loose
 forms of the label and the canonical sentence. Ids and numbers only.
 
 Checked before anything is written:
@@ -77,7 +77,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.dirname(HERE))
 from make_disjoint_split import FUZZY, canonical  # noqa: E402
-from split_audit import loose, wang_dividers  # noqa: E402
+from split_audit import loose, ratio, wang_dividers  # noqa: E402
 
 TASKS = ("task1-SR", "task2-NR", "task3-TSR")  # the order train_decoding.py loads them for task1_task2_task3
 PHASES = (("train", "train"), ("val", "dev"), ("test", "test"))  # protocol role -> upstream phase
@@ -148,18 +148,6 @@ def exclude_units(dicts, tasks, ids):
         d[subject][slot] = None
         out[uid] = (task, slot)
     return out
-
-
-def ratio(a, b):
-    """difflib's ratio between two loose keys, scored without autojunk, the larger of the two orders.
-
-    With autojunk (difflib's default), a second sequence of 200 or more characters leaves out of its index every
-    character that occurs more than len // 100 + 1 times. ratio() can then fall far below the plain ratio: a
-    220-character key whose first word differs from the other's scores 0.005 with autojunk and 0.989 without. A loose
-    key has no spaces, so about 40 words is enough. Without autojunk the ratio can still depend on the order when
-    matching blocks tie, so both orders are scored."""
-    return max(difflib.SequenceMatcher(None, a, b, autojunk=False).ratio(),
-               difflib.SequenceMatcher(None, b, a, autojunk=False).ratio())
 
 
 def near(a, b, cutoff=FUZZY):

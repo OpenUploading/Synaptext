@@ -202,6 +202,10 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
      loader logic is unchanged since the paper. The cause is open (a different ZuCo release? a
      different NaN filter at the time?). E2.3 records its own `split_sizes` next to the paper's.
      [measured]
+     Note (2026-12-28): the total is the paper's. E2.3 trains on 3609 + 2645 + 4456 = 10710 rows, and Table 3 (v1 and
+     v3) prints 10710 for this row. Table 2's counts for SR, NR and NRv2 sum to 10253. Table 3's rows without NRv2
+     (3391, 5797 and 9169) follow Table 2. Jo et al. Table 1 lists the same 3609 and 2645. The likely reading is that
+     Wang & Ji trained their two 10710 rows on these per-task counts. [E2.3 record; papers read]
   3. Cross-task duplicates (48 NR/TSR sentences, section 1) can land in different splits when
      `task1_task2_task3` is used, and ZuCo 2.0 NR draws on the same Wikipedia pool as ZuCo 1.0
      NR / TSR. The recipe keeps the paper's per-task cut. The E2.2 and E2.3 records count the
@@ -209,6 +213,14 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
      unique test sentences whose loose key (make_disjoint_split's normalisation) is also in a
      training split of any task in the run, plus a superset with make_disjoint_split's 0.9
      fuzzy rule. [measured per run]
+     **Note (2026-12-28).** The fuzzy counts in the two records, 8 of 112 test sentences in E2.2 and
+     4 of 106 in E2.3 (`in_any_train_fuzzy_0.9`), are lower bounds, and so is the fuzzy count of 3 in
+     item 6. They were made with difflib's default autojunk and in one order. That score can fall far
+     below the plain ratio when the training key has 200 or more characters, so a near copy of a long
+     sentence can be missed (`split_audit.ratio`). `split_audit.best_fuzzy` now scores without autojunk,
+     in both orders. The records are not edited. The next aggregation of E2.2 and E2.3 counts again
+     once the run's saved `cross_task_overlap.json` is removed. The exact counts, 7 of 112 and 4 of 106,
+     do not use difflib.
   4. Order-based split: the split depends on the order of sentences in the converter output.
      Record the sentence list per split as a hash.
   5. `metrics.py` uses torchmetrics `BLEUScore(n_gram=i)` (uniform weights, cumulative), which is
@@ -314,6 +326,16 @@ with roughly 10^3 unique sentences per corpus. The exact counts per split were n
   logged `test/mean_*` values; retrieval = the mean over (task, dataset, subject, raw task) groups of the group-level
   top-1/top-5 among the first 24 samples (Table 1 caption: "average across subgroups of 24 sentences"; §4.1). The
   per-batch retrieval of `test_step` is reported beside it.
+  Note (2026-12-28): Table 1's retrieval is now read as the per-batch value, not as the group mean above. `test.py` tests
+  batches of 24 distinct texts. `GLIMSampler` (`data/datamodule.py` at e1f202c) drops the pairs that do not fill one, so
+  92 batches hold 2,208 of the 2,227 test pairs, and `test_step` logs the retrieval of each batch
+  (`test/retrieval_acc_top01-batch<i>`). All 16 ACC-1 and ACC-5 values of Table 1 are k/2208 to 4 decimals (180, 775, 81
+  and 457 for the rows Ours and Ours (N_in)); 5 of the 16 are k/1416, the denominator of the group mean (59 groups x 24).
+  The paper does not name the logged metric, so this is inferred from the denominators. Its Section 4.1 points the other
+  way: it describes the subgroups of 24 as grouped by reading task, subject, dataset and corpus source, which is the
+  group mean's wording. From this date the targets use `retrieval_acc1_batch` and `retrieval_acc5_batch`; the records
+  keep the group mean as `retrieval_acc1` and `retrieval_acc5`. Measured with EEG input, per batch (group mean): E2.1 ACC-1 7.97 (7.13), ACC-5 35.28 (36.23); E2.6 ACC-1 7.43 (7.20), ACC-5 32.43
+  (31.00). With noise input: E2.1 3.62 (3.67) and 20.43 (20.90); E2.6 4.53 (4.24) and 21.01 (21.47).
 - **SemKey's metrics** (SemKey arXiv 2603.03312v3; its code is not public, "will be released upon acceptance").
   SemKey leaves open the BLEU implementation, the embedding model and the distractor pool. Fixed here, before any run:
   original-reference BLEU-1 = GLIM's per-sample `BLEU1@RAW` (torchmetrics, whitespace tokens, the T5-decoded raw
@@ -381,10 +403,10 @@ SemKey): public code was **not checked** here; they are out of scope for this ru
 
 | # | Method | Metric | Value | Setting | Source locator | Cross-check |
 |---|---|---|---|---|---|---|
-| T1 | EEG-To-Text (Wang & Ji) | BLEU-1 | 40.1 | teacher-forced; `unique_sent` per task (not sentence-disjoint within NRv2, §2.1 pitfall 6); ZuCo1+NRv2 | arXiv 2112.02690 v1 and v3, Table 3, row "SR v1.0 + NR v1.0 + NR v2.0" [verified 2026-12-04: BLEU-1/2/3/4 40.1/23.1/12.5/6.8, ROUGE-1 P/R/F 31.7/28.8/30.1, 10710 training samples; identical in v1 and v3] | matches survey CSV and CET-MAE Table 1. E2.3 target `wang-e23-tf-bleu1`. Table 2 lists 3391 / 2406 / 4456 training samples for SR / NR / NRv2 (sum 10253, not 10710); the paper names no BLEU implementation |
+| T1 | EEG-To-Text (Wang & Ji) | BLEU-1 | 40.1 | teacher-forced; `unique_sent` per task (not sentence-disjoint within NRv2, §2.1 pitfall 6); ZuCo1+NRv2 | arXiv 2112.02690 v1 and v3, Table 3, row "SR v1.0 + NR v1.0 + NR v2.0" [verified 2026-12-04: BLEU-1/2/3/4 40.1/23.1/12.5/6.8, ROUGE-1 P/R/F 31.7/28.8/30.1, 10710 training samples; identical in v1 and v3] | matches survey CSV and CET-MAE Table 1. E2.3 target `wang-e23-tf-bleu1`. Table 2 lists 3391 / 2406 / 4456 training samples for SR / NR / NRv2 (sum 10253, not 10710); the paper names no BLEU implementation. Note 2026-12-28: E2.3's own counts, 3609 / 2645 / 4456, sum to 10710 (§2.1 pitfall 2) |
 | T2 | EEG-To-Text, autoregressive | BLEU-1 (original ref) | 11.90 (BLEU-2 1.58) | no teacher forcing; SemKey authors' rerun on the full ZuCo 1.0 + 2.0 (over 22K pairs) with GLIM's raw-EEG preprocessing (104 channels) and a unique-sentence split of 17,908 / 2,200 / 2,227; SemKey notes this baseline outputs identical sentences for all inputs | SemKey arXiv 2603.03312v3, Table 2 ("Prior Model (w/o tf)", "Standard (w/o MTV)" column) | paper re-read 2026-12-04. Context only, not a target: not Wang & Ji's word-level SR+NR+TSR on ZuCo1. E2.2's targets are T4/T6 BART EEG/EEG |
 | T3 | EEG-To-Text, autoregressive | 24-way generated-text accuracy | 4.17 (chance 4.17) | same SemKey setup as T2 | SemKey v3 Table 1 | matches survey CSV; context only |
-| T4 | BART/T5 on ZuCo, autoregressive | BLEU-1 | BART EEG/EEG 13.69; T5 EEG/EEG 16.64 (Table 2: SR v1.0 + NR v1.0 + TSR v1.0) | no TF; unique-sentence 80/10/10 (the same `unique_sent` code as Wang's repo); BLEU type not stated in the paper, the upstream eval computes NLTK corpus_bleu on subword tokens. BART EEG/EEG (13.69 AR, 39.31 TF, T6) is also E2.2's target | Jo et al. arXiv 2405.06459v4 Table 2 [all 16 BLEU-1 cells transcribed from the arXiv HTML on 2026-12-04 into `pipeline/published/targets.csv`; the journal PDF is still unread] | not in survey evidence; new row. Table 1 gives the test set: SR 456 + NR 350 + TSR 601 = 1,407 samples |
+| T4 | BART/T5 on ZuCo, autoregressive | BLEU-1 | BART EEG/EEG 13.69; T5 EEG/EEG 16.64 (Table 2: SR v1.0 + NR v1.0 + TSR v1.0) | no TF; unique-sentence 80/10/10 (the same `unique_sent` code as Wang's repo); BLEU type not stated in the paper, the upstream eval computes NLTK corpus_bleu on subword tokens. BART EEG/EEG (13.69 AR, 39.31 TF, T6) is also E2.2's target | Jo et al. arXiv 2405.06459v4 Table 2 [all 16 BLEU-1 cells transcribed from the arXiv HTML on 2026-12-04 into `pipeline/published/targets.csv`; the journal PDF is still unread] | not in survey evidence; new row. Table 1 gives the test set: SR 456 + NR 350 + TSR 601 = 1,407 samples. Note 2026-12-28: Table 1's rows for NR v2.0 and TSR v1.0 are exchanged. Its NR v2.0 row (3,697 training / 458 development) has our TSR v1.0 counts, and its TSR v1.0 row (4,456 / 522) our NR v2.0 counts. SR + NR + TSR has 456 + 350 + 392 = 1,198 test samples, as in the E2.2 and E2.4 records |
 | T5 | same, noise inputs | BLEU-1 | BART Random/Random 14.22; T5 Random/Random 15.54 (Table 2) | no TF | Jo et al. Table 2 | supports survey phrase "noise inputs scored similarly" |
 | T6 | same, teacher-forced | BLEU-1 | BART EEG/EEG 39.31; Random/Random 39.69; T5 43.50 vs 43.63 (Table 2) | TF | Jo et al. Table 2 | noise matches or exceeds EEG |
 | T7 | UniCoRN on ZuCo, split (a) | BLEU-1 | 58.09 on original test, 18.54 on leak-free additional test | Yin et al., "Rethinking Cross-Subject Data Splitting for Brain-to-Text Decoding", EMNLP 2025 (https://aclanthology.org/2025.emnlp-main.289, arXiv 2312.10987v4), Table 3; decoding mode: see mismatch 1 | the survey quotes "58.1 fell to 18.5" | numbers verified in the paper PDF; see mismatch 1 |
@@ -481,6 +503,11 @@ one sentence group. A group spanning two tasks is dropped from every task. A gro
 its first slot. File order is otherwise kept, so the upstream 80/10/10 cut gives a split in which no
 canonical sentence occurs twice. The script checks that no loose key or fuzzy match of the canonical sentences is
 shared between train, dev and test.
+
+**Note (2026-12-28).** The grouping and this check use difflib's default autojunk in one order, so they can miss a
+near copy of a sentence whose loose key has 200 or more characters. The rule is not changed: E2.5's record and the
+`zuco1-srnrtsr-disjoint` protocols rest on the split it gives. The script now also prints a warning with the pairs
+between two splits that match at 0.9 without autojunk, as hashes and ratios. It does not stop on them.
 
 On the provisional single-subject (ZAB) pickles, it drops:
 - 50 NR and 53 TSR cross-task slots. These are the sentences in `duplicate_sentences.csv` (48 rows) and
@@ -601,6 +628,19 @@ target.
    participants in every split; Yin et al.'s split (a) value is one model scored on its original test set minus a
    held-out zero-leakage test set. So the comparison is this step's direction-and-size check. E2.5's split also has
    the 32 ZKB units of the C4 note (§4.1).
+   Note (2026-12-28), which corrects two statements above and adds the scorer.
+   - Model and recipe. The Wang & Ji BART arm is the model Yin et al. call EEG2Text (T8; their Section 4.1). The T5 arm
+     (Jo et al.) is another model and has no published counterpart. What differs from Yin et al. for the BART arm is the
+     design above and the recipe: their 51.22 was trained for 50 epochs at learning rate 1e-4 (Table 8, row
+     50+1e-4+(a); 63.32 at 80 epochs), E2.2 and E2.5 train for 30 epochs at 5e-7.
+   - Data. Appendix B describes normal and task-specific reading of movie-review and Wikipedia sentences and does not
+     list the task files, so the task set is not a known difference.
+   - Scorer. Yin et al. name none. 51.22 is already in their arXiv v1 (2023-12-18). Until commit 81470f7 (2024-03-25) the
+     EEG-To-Text code scored BLEU only with NLTK `corpus_bleu` on BART subword tokens, so 51.22 is inferred to be that
+     score. 17.41 first appears in v4 (2025-08-25), and its scorer is not known. From this date the comparison and the
+     half-size test use `bleu1_nltk_bpe`. The drop of the BART arm is 0.36 points teacher-forced and -2.30
+     autoregressive; on torchmetrics word BLEU, used before, it is 0.46 and -0.97. T5's `bleu1` is NLTK on subword tokens
+     already (0.91 and 1.76).
 6. **GLIM retrain** from `train.py`. Criterion (T9): BLEU-1 and 24-way accuracy within the
    tolerances of step 1, using the same seed and label table. Do this last because it is the
    most expensive.

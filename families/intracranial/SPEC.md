@@ -72,6 +72,9 @@ Meta's NeuralBench (the harness of the foundation family, phase 9) has iEEG task
     spectrograms shifted against the features, per fold;
   - noise, zero and shuffled input: the same pipeline on features replaced by noise or zeros, and on features
     shuffled in time across folds;
+    Note (2026-12-28): the code does not refit and does not shuffle across folds. For each fold, the model fitted on
+    the real training frames is tested on that fold's own test frames in shuffled time order, and with its z-scored
+    test features replaced by N(0, 1) noise or by zeros (`run_e101.py`, `input_controls`);
   - shuffled pairing: each reconstructed word segment correlated with a different word's original spectrogram, so
     that speech-versus-silence structure alone is measured;
   - the authors' acoustic-contamination check is reported as published.
@@ -148,6 +151,11 @@ Meta's NeuralBench (the harness of the foundation family, phase 9) has iEEG task
   word, resampled to its length); noise input (each channel replaced by Gaussian noise of its mean and SD) and
   time-shifted input (the recording rolled by half its length against its audio), each replayed through the same
   decoder.
+  Note (2026-12-28): the first record's noise, time-shifted, same-word, different-word and class-mean values are means
+  of the three sessions' means. Sessions differ in samples (25, 7 and 62 with noise input and seed 0), so
+  `run_e102.py --rescore` pools them over samples, as the measured value and the pairing null are, and writes a second
+  record of the same run (`rescored_from`). Noise input goes from 0.0066 to 0.0047 and time-shifted input from -0.042 to
+  -0.044. The measured value, the pairing null and the class mean of 0.702 stay.
 - **Replay checks**: the decoder's raw log must be the streamed recording, sample for sample, to its end; a replay
   that drops a package runs again alone, once, and the run stops if it drops one again. Each decoder starts its own
   ezmsg servers (`EZMSG_PORT`), checked in its log, so replays running at once never share a graph.

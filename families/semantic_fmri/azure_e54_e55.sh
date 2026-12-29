@@ -31,7 +31,7 @@
 # marker and runs e55_s1.toml, whose other stages are marked done in the e56-s1 state, so nothing is decoded:
 #   E53_SUBJECTS=S1 E5X_ONLY=e54-s1 AZ_PASS="E53_SUBJECTS E5X_ONLY" scripts/azure/submit.sh e56-s1 <this script>
 # On Azure ML, S1 runs only in these two modes: S1's E5.2 decode is on the retired shared server, and the
-# e54/e54_e55 S1 stages record their decode as E5.2's (timepoints.py --source-experiment).
+# e54/e54_e55 S1 stages record their decode as E5.2's (timepoints.py and run_controls.py, --source-experiment).
 set -euo pipefail
 source "$SYNAPTEXT_ROOT/env.sh"
 for _sx_v in ${!BENCH_@}; do _sx_n="SYNAPTEXT_${_sx_v#*_}"; [[ -n "${!_sx_n:-}" || -z "${!_sx_v}" ]] || export "$_sx_n=${!_sx_v}"; done; unset _sx_v _sx_n  # BENCH_* until a later release; synaptext-rename: keep

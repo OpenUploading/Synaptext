@@ -7,6 +7,9 @@ accuracy and a null from `--perm` within-session label permutations:
                               5 folds; sessions pooled; seed = participant number), C = 1 / 0.01
   imbalanced_C001             folds_imbalanced: the balanced folds with 4 training trials of one class (rotating)
                               moved into each test fold, C = 0.01
+The folds are balanced for the observed labels and stay fixed while the labels are permuted within session. In a null
+draw they are not balanced for the permuted labels, so the null does not show whether class balance removes the
+below-chance null.
 
 The audit's h12_summary.json has no condition level; the summary here nests it under "inner" so that
 targets.csv rows carry a condition like the other runs.

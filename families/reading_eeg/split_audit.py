@@ -50,14 +50,27 @@ def loose(s):
     return re.sub(r"[^a-z0-9]", "", s.casefold())
 
 
+def ratio(a, b):
+    """difflib's ratio between two loose keys, scored without autojunk, the larger of the two orders.
+
+    With autojunk (difflib's default), a second sequence of 200 or more characters leaves out of its index every
+    character that occurs more than len // 100 + 1 times. ratio() can then fall far below the plain ratio: a
+    220-character key whose first word differs from the other's scores 0.005 with autojunk and 0.989 without. A loose
+    key has no spaces, so about 40 words is enough. Without autojunk the ratio can still depend on the order when
+    matching blocks tie, so both orders are scored."""
+    return max(difflib.SequenceMatcher(None, a, b, autojunk=False).ratio(),
+               difflib.SequenceMatcher(None, b, a, autojunk=False).ratio())
+
+
 def best_fuzzy(key, pool, cutoff=0.9):
-    """(index list, ratio) of the closest loose key in pool = {loose_key: [indices]}, if ratio >= cutoff."""
+    """(index list, ratio) of the closest loose key in pool = {loose_key: [indices]}, if ``ratio`` >= cutoff. The quick
+    bounds do not depend on autojunk or on the order, and bound the ratio from above."""
     best, best_r = None, 0.0
     for k in pool:
-        sm = difflib.SequenceMatcher(None, key, k)
+        sm = difflib.SequenceMatcher(None, key, k, autojunk=False)
         if sm.real_quick_ratio() < cutoff or sm.quick_ratio() < cutoff:
             continue
-        r = sm.ratio()
+        r = ratio(key, k)
         if r > best_r:
             best, best_r = k, r
     return (pool[best], best_r) if best is not None and best_r >= cutoff else ([], best_r)
@@ -302,7 +315,7 @@ def main():
                                          "pooled = tasks in order task1, task2, task3",
             "sha256_sentences_sorted_unique_normalised": "sha256 of '\\n'.join(sorted set of NFKC+whitespace+casefold strings)",
             "matching": "norm = NFKC + collapsed whitespace + casefold; loose = accents stripped, only [a-z0-9] kept; "
-                        "fuzzy = difflib ratio >= 0.9 on loose keys",
+                        "fuzzy = difflib ratio >= 0.9 on loose keys, without autojunk, the larger of the two orders",
             "sha256_kept_samples": "sha256 of '\\n'.join('<task>\\t<subject>\\t<index>') for samples kept by "
                                    "upstream get_input_sample, in ZuCo_dataset loop order",
         },

@@ -408,7 +408,7 @@ fn grouped_tables(s: &mut String, f: &figure::Figure) {
                 sources.push(format!("[method]({u})"));
             }
             sources.push(match &r.source {
-                Some(file) => format!("[re-score]({file}) of [{}](results/{}/{}.json)", r.run_id, r.record, r.run_id),
+                Some(s) => format!("[re-score]({}) of [{}](results/{}/{}.json)", s.file, s.run, r.record, s.run),
                 None => format!("[{}](results/{}/{}.json)", r.run_id, r.record, r.run_id),
             });
             let _ = writeln!(

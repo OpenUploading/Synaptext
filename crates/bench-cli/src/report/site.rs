@@ -161,6 +161,10 @@ struct IRow {
     /// How the run's setup differs from the paper's, as notes (the index carries them too); shown as setup notes.
     #[serde(default)]
     setup_differences: Option<Value>,
+    /// The runs of the quantity, newest first, as `synaptext report` counts them: a run scored again (`rescored_from`)
+    /// once, by its newest record, and no row that holds another metric.
+    #[serde(default)]
+    runs: Vec<Run>,
 }
 
 impl IRow {
@@ -179,12 +183,13 @@ impl IRow {
     }
 }
 
-/// One run of a measured quantity, from the records of its method.
-#[derive(Debug, Clone)]
+/// One run of a measured quantity, from the row's `runs` in the index. Its gap is not read.
+#[derive(Debug, Clone, Deserialize)]
 struct Run {
     run_id: String,
-    written: Option<String>,
+    #[serde(default)]
     commit: Option<String>,
+    #[serde(default)]
     measured: Option<f64>,
 }
 
@@ -214,27 +219,14 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
     let page = Page::load(repo)?;
     let repository = page.site.as_ref().map(|s| s.repository.trim_end_matches('/').to_string());
 
-    // Every run record, by family/method/run_id; and every run of each row, from the records' measured values.
+    // Every run record, by family/method/run_id.
     let mut recs: BTreeMap<String, (PathBuf, Value)> = BTreeMap::new();
-    let mut runs: BTreeMap<String, Vec<Run>> = BTreeMap::new();
     for (family, method, path) in all_records(repo)? {
         let v: Value = serde_json::from_str(&std::fs::read_to_string(&path)?)
             .with_context(|| format!("parsing {}", path.display()))?;
         let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default().to_string();
         let run_id = v.get("run_id").and_then(Value::as_str).unwrap_or(&stem).to_string();
-        for c in v.get("comparison").and_then(Value::as_array).into_iter().flatten() {
-            let Some(t) = c.get("target_id").and_then(Value::as_str) else { continue };
-            runs.entry(t.to_string()).or_default().push(Run {
-                run_id: run_id.clone(),
-                written: str_of(&v, "written_utc"),
-                commit: str_of(&v, "bench_commit"),
-                measured: c.get("measured").and_then(Value::as_f64),
-            });
-        }
         recs.insert(format!("{family}/{method}/{run_id}"), (path, v));
-    }
-    for v in runs.values_mut() {
-        v.sort_by(|a, b| b.run_id.cmp(&a.run_id));
     }
     // The data join: a row that names a run has its record.
     for r in &rows {
@@ -272,7 +264,7 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
     let commit = git(repo, &["rev-parse", "HEAD"]);
     let date = git(repo, &["show", "-s", "--format=%cs", "HEAD"]);
     let (audit, main_rows): (Vec<&IRow>, Vec<&IRow>) = rows.iter().partition(|r| r.kind == OWN_PRIOR);
-    let ctx = Ctx { cfg, page: &page, runs: &runs, recs: &recs, fig: fig.as_ref() };
+    let ctx = Ctx { cfg, page: &page, recs: &recs, fig: fig.as_ref() };
 
     let mut fill: BTreeMap<&str, String> = BTreeMap::new();
     fill.insert("meta", meta_line(&main_rows, &only, &audit, &ctx, commit.as_deref(), date.as_deref()));
@@ -385,7 +377,6 @@ pub fn build(repo: &Path, cfg: &Config, out: &Path) -> Result<Built> {
 struct Ctx<'a> {
     cfg: &'a Config,
     page: &'a Page,
-    runs: &'a BTreeMap<String, Vec<Run>>,
     recs: &'a BTreeMap<String, (PathBuf, Value)>,
     /// The README figure, whose panels hold the controls run on each experiment's split.
     fig: Option<&'a figure::Figure>,
@@ -428,8 +419,8 @@ impl Ctx<'_> {
         }
         names.join(" + ")
     }
-    fn runs_of(&self, r: &IRow) -> &[Run] {
-        self.runs.get(&r.target_id).map(Vec::as_slice).unwrap_or(&[])
+    fn runs_of<'b>(&self, r: &'b IRow) -> &'b [Run] {
+        &r.runs
     }
     fn seeds_of(&self, r: &IRow) -> Option<usize> {
         let (_, v) = self.recs.get(&r.record_key()?)?;
@@ -807,7 +798,7 @@ fn measured_only_html(s: &mut String, p: &figure::Panel, family: &str, ctx: &Ctx
         }
         // A re-scored row links the re-score file its values come from, not the record it re-scored.
         let (href, what) = match &r.source {
-            Some(f) => (f.clone(), "re-score"),
+            Some(f) => (f.file.clone(), "re-score"),
             None => (format!("results/{}/{}.json", r.record, r.run_id), "record"),
         };
         let _ = write!(
@@ -929,8 +920,9 @@ fn site_json(rows: &[IRow], ctx: &Ctx, commit: Option<&str>, repository: Option<
             .runs_of(r)
             .iter()
             .map(|x| {
-                json!({"run_id": x.run_id, "written": x.written, "commit": x.commit, "measured": x.measured,
-                       "record": format!("{}/{}/{}", r.family, r.method, x.run_id)})
+                let record = format!("{}/{}/{}", r.family, r.method, x.run_id);
+                let written = ctx.recs.get(&record).and_then(|(_, v)| str_of(v, "written_utc"));
+                json!({"run_id": x.run_id, "written": written, "commit": x.commit, "measured": x.measured, "record": record})
             })
             .collect();
         // An allowlist: nothing of the comparison with a published value is passed on.
@@ -1402,11 +1394,16 @@ mod tests {
                    "setup_differences": ["seeds 1, 2 and 3", "our test split has 1,428 segments (paper: 1,363)",
                                          "the published value is Someone 2020, Table 3: 71.22"]})
         };
-        let index = json!({"schema_version": SCHEMA_VERSION, "rows": [
+        let mut index = json!({"schema_version": SCHEMA_VERSION, "rows": [
             row("a", "fam", "E1", "m1", "inner", "loso", "own_prior", 0.7777, Some(0.2516), Some(-52.61), "outside_tolerance", Some("20261202T000000Z-a")),
             row("b", "read", "E2.10", "m2", "eeg", "bleu1", "paper", 0.3931, Some(0.30), Some(-9.31), "outside_tolerance", Some("20261203T000000Z-b")),
             row("c", "read", "E2.10", "m2", "noise", "bleu1", "paper", 0.1234, None, None, "not_run", None),
         ]});
+        index["rows"][0]["runs"] = json!([
+            {"run_id": "20261202T000000Z-a", "commit": "bbbbbbb", "measured": 0.2516, "gap": -52.61},
+            {"run_id": "20261201T000000Z-a", "commit": "aaaaaaa", "measured": 0.25, "gap": -52.77}]);
+        index["rows"][1]["runs"] =
+            json!([{"run_id": "20261203T000000Z-b", "commit": "ccccccc", "measured": 0.30, "gap": -9.31}]);
         std::fs::write(index::json_path(repo), serde_json::to_string_pretty(&index).unwrap()).unwrap();
         std::fs::write(
             repo.join(super::super::readme::PAGE),
@@ -1578,6 +1575,35 @@ mod tests {
         let csv = std::fs::read_to_string(out.join("data/measured.csv")).unwrap();
         assert_eq!(csv.lines().count(), 4);
         assert!(csv.contains("b,read,E2.10,m2,ds-read,eeg,bleu1,participant,10 participants,0.3,,,20261203T000000Z-b,,results/read/m2/20261203T000000Z-b.json"), "{csv}");
+    }
+
+    /// The runs come from the index, which counts a run scored again once; the records alone would give two, and the
+    /// first one's value under another metric.
+    #[test]
+    fn a_run_scored_again_is_shown_once() {
+        let f = checkout();
+        let repo = &f.paths.repo;
+        std::fs::write(
+            records::method_dir(repo, "read", "m2").join("20261209T000000Z-b2.json"),
+            r#"{"run_id":"20261209T000000Z-b2","rescored_from":"20261203T000000Z-b","bench_commit":"ddddddd","written_utc":"2026-12-09T00:00:00Z","comparison":[{"target_id":"b","metric":"bleu1","published":0.3931,"measured":0.31,"gap_points":-8.31}]}"#,
+        )
+        .unwrap();
+        let mut index: Value = serde_json::from_str(&std::fs::read_to_string(index::json_path(repo)).unwrap()).unwrap();
+        index["rows"][1]["measured"] = json!(0.31);
+        index["rows"][1]["run_id"] = json!("20261209T000000Z-b2");
+        index["rows"][1]["runs"] = json!([{"run_id": "20261209T000000Z-b2", "commit": "ddddddd", "measured": 0.31}]);
+        std::fs::write(index::json_path(repo), index.to_string()).unwrap();
+        let out = repo.join("../out");
+        build(repo, &f.cfg, &out).unwrap();
+        let html = std::fs::read_to_string(out.join("index.html")).unwrap();
+        assert!(html.contains("1 experiment, 2 quantities: 1 measured, 1 not yet run; 1 run"), "{html}");
+        let site: Value = serde_json::from_str(&std::fs::read_to_string(out.join("data/site.json")).unwrap()).unwrap();
+        let b = site["rows"].as_array().unwrap().iter().find(|r| r["id"] == "b").unwrap();
+        assert_eq!(
+            b["runs"],
+            json!([{"run_id": "20261209T000000Z-b2", "written": "2026-12-09T00:00:00Z", "commit": "ddddddd",
+                    "measured": 0.31, "record": "read/m2/20261209T000000Z-b2"}])
+        );
     }
 
     #[test]
@@ -1760,6 +1786,7 @@ mod tests {
             commit: None,
             kind: "paper".into(),
             setup_differences: None,
+            runs: vec![],
         };
         let (a, b, c) = (row(0.25, None), row(0.9, Some(5.0)), row(-0.03, Some(1.0)));
         assert_eq!(scale(&[&a, &b]), (0.0, 1.0));

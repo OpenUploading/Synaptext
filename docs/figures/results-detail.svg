@@ -142,7 +142,7 @@
 <text class="e" x="16" y="442">GLIM · released checkpoint<tspan class="tg" dx="6">E2.1</tspan></text>
 <text class="d" x="16" y="456">ZuCo 1.0 + ZuCo 2.0 · held out: sentence · 30 participants · 1 run</text>
 <g class="row">
-<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · chance 0.042 · null 0.086 · noise 0.048 · zero 0.044 · shuffled 0.074 · record 20261210T002926Z-e21</title>
+<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · chance 0.042 · null 0.086 · noise 0.048 · zero 0.044 · shuffled 0.074 · record 20261229T004749Z-e21-rescored</title>
 <text class="r" x="16" y="472.5">24-way sentence match after text</text>
 <text class="r" x="16" y="483.5">generation</text>
 <text class="ax" x="16" y="494.5">nway24 · higher is better</text>
@@ -163,7 +163,7 @@
 <text class="ax" x="550" y="494.5">shuffled 0.074</text>
 </g>
 <g class="row">
-<title>open-vocabulary sentence decoding · BLEU-1 (MTV) · bleu1_mtv (higher is better) · held out: sentence · measured 0.265 · noise 0.180 · zero 0.171 · shuffled 0.231 · record 20261210T002926Z-e21</title>
+<title>open-vocabulary sentence decoding · BLEU-1 (MTV) · bleu1_mtv (higher is better) · held out: sentence · measured 0.265 · noise 0.180 · zero 0.171 · shuffled 0.231 · record 20261229T004749Z-e21-rescored</title>
 <text class="r" x="16" y="513.5">BLEU-1 (MTV)</text>
 <text class="ax" x="16" y="524.5">bleu1_mtv · higher is better</text>
 <line class="base" x1="254" y1="510" x2="524" y2="510"/>
@@ -298,7 +298,7 @@
 <text class="d" x="16" y="944">validation label, sentence, revised ZuCo split: the 844 of 1,068 test rows that share no training or validation label · 12 participants · 1 run, 3</text>
 <text class="d" x="16" y="957">seeds</text>
 <g class="row">
-<title>controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows · bleu1 (higher is better) · held out: sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label · measured 0.242 ± 0.0036 · noise 0.246 · zero 0.240 · shuffled 0.241 · record 20261208T224706Z-e25</title>
+<title>controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows · bleu1 (higher is better) · held out: sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label · measured 0.242 ± 0.0036 · noise 0.246 · zero 0.240 · shuffled 0.241 · record 20261229T005432Z-e25-rescored</title>
 <text class="r" x="16" y="973.5">Wang &amp; Ji BART · teacher forcing ·</text>
 <text class="r" x="16" y="984.5">word BLEU-1 · all 1,068 test rows</text>
 <text class="ax" x="16" y="995.5">bleu1 · higher is better</text>
@@ -317,7 +317,7 @@
 <text class="ax" x="550" y="984.5">noise 0.246 · zero 0.240 · shuffled 0.241</text>
 </g>
 <g class="row">
-<title>controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored · bleu1 (higher is better) · held out: sentence, revised ZuCo split: the 844 of 1,068 test rows that share no training or validation label · measured 0.248 ± 0.012 · noise 0.252 · zero 0.246 · shuffled 0.247 · record 20261208T224706Z-e25</title>
+<title>controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · 844 test rows, re-scored · bleu1 (higher is better) · held out: sentence, revised ZuCo split: the 844 of 1,068 test rows that share no training or validation label · measured 0.248 ± 0.012 · noise 0.252 · zero 0.246 · shuffled 0.247 · re-score of 20261208T224706Z-e25</title>
 <text class="r" x="16" y="1014.5">Wang &amp; Ji BART · teacher forcing ·</text>
 <text class="r" x="16" y="1025.5">word BLEU-1 · 844 test rows,</text>
 <text class="r" x="16" y="1036.5">re-scored</text>
@@ -341,7 +341,7 @@
 <text class="e" x="16" y="1076">GLIM · trained from scratch<tspan class="tg" dx="6">E2.6</tspan></text>
 <text class="d" x="16" y="1090">ZuCo 1.0 + ZuCo 2.0 · held out: sentence · 30 participants · 1 run</text>
 <g class="row">
-<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · chance 0.042 · null 0.081 · noise 0.037 · zero 0.047 · shuffled 0.070 · record 20261210T044841Z-e26</title>
+<title>sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · chance 0.042 · null 0.081 · noise 0.037 · zero 0.047 · shuffled 0.070 · record 20261229T004749Z-e26-rescored</title>
 <text class="r" x="16" y="1106.5">24-way sentence match after text</text>
 <text class="r" x="16" y="1117.5">generation</text>
 <text class="ax" x="16" y="1128.5">nway24 · higher is better</text>
@@ -362,7 +362,7 @@
 <text class="ax" x="550" y="1128.5">shuffled 0.070</text>
 </g>
 <g class="row">
-<title>open-vocabulary sentence decoding · BLEU-1 (MTV) · bleu1_mtv (higher is better) · held out: sentence · measured 0.205 · noise 0.136 · zero 0.123 · shuffled 0.180 · record 20261210T044841Z-e26</title>
+<title>open-vocabulary sentence decoding · BLEU-1 (MTV) · bleu1_mtv (higher is better) · held out: sentence · measured 0.205 · noise 0.136 · zero 0.123 · shuffled 0.180 · record 20261229T004749Z-e26-rescored</title>
 <text class="r" x="16" y="1147.5">BLEU-1 (MTV)</text>
 <text class="ax" x="16" y="1158.5">bleu1_mtv · higher is better</text>
 <line class="base" x1="254" y1="1144" x2="524" y2="1144"/>
@@ -906,7 +906,7 @@
 <text class="e" x="16" y="2827">Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)<tspan class="tg" dx="6">E10.2</tspan></text>
 <text class="d" x="16" y="2841">Angrick et al. 2024 CortiCom ALS ECoG · held out: closed-loop session · 1 run, 3 seeds</text>
 <g class="row">
-<title>speech reconstruction · 3 closed-loop sessions · every sample · mel80_r (higher is better) · held out: closed-loop session · measured 0.601 ± 0.0097 · null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 · record 20261214T112304Z-e102</title>
+<title>speech reconstruction · 3 closed-loop sessions · every sample · mel80_r (higher is better) · held out: closed-loop session · measured 0.601 ± 0.0097 · null 0.341 · noise 0.0047 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.044 · record 20261229T004347Z-e102-rescored</title>
 <text class="r" x="16" y="2857.5">3 closed-loop sessions · every</text>
 <text class="r" x="16" y="2868.5">sample</text>
 <text class="ax" x="16" y="2879.5">mel80_r · higher is better</text>
@@ -918,13 +918,13 @@
 <text class="ax" x="248" y="2857" text-anchor="end">−0.1</text>
 <text class="ax" x="530" y="2857">1</text>
 <polygon class="k" points="362.2,2849.8 366.4,2854 362.2,2858.2 358,2854"/>
-<polygon class="k" points="280.2,2849.8 284.4,2857.4 276,2857.4"/>
-<polygon class="k" points="266.7,2850.6 273.1,2850.6 269.9,2857.4 263.5,2857.4"/>
+<polygon class="k" points="279.7,2849.8 283.9,2857.4 275.5,2857.4"/>
+<polygon class="k" points="266.3,2850.6 272.7,2850.6 269.5,2857.4 263.1,2857.4"/>
 <line class="sd" x1="423.7" y1="2854" x2="428.5" y2="2854"/>
 <circle class="m measured" cx="426.1" cy="2854" r="4.2"/>
 <text class="v" x="550" y="2857.5">0.601 ± 0.0097</text>
-<text class="ax" x="550" y="2868.5">null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0</text>
-<text class="ax" x="550" y="2879.5">samples) · time-shifted -0.042</text>
+<text class="ax" x="550" y="2868.5">null 0.341 · noise 0.0047 (mean of 1 of 3; 2 gave no output, 0</text>
+<text class="ax" x="550" y="2879.5">samples) · time-shifted -0.044</text>
 </g>
 </g>
 <text class="ft" x="16" y="2910">Also measured, not drawn here: Below-chance trial-CV null, Class-balanced folds, Overlapping-window leakage, Transfer across conditions, EEGNet vs</text>

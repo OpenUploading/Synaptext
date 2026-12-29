@@ -231,6 +231,16 @@ def test_the_patch_is_off_by_default_and_follows_the_resume_patch():
     assert "from families.listening_meg.synthetic_windows import segment_seed, synthetic_subsegments" in diff
 
 
+def test_a_permutation_that_ties_the_score_up_to_rounding_counts_in_p(monkeypatch):
+    """0.1 + 0.2 is one rounding step above 0.3. The old `null >= obs` lost such a tie and gave p = 1 / 21."""
+    assert 0.1 + 0.2 > 0.3
+    values = iter(v for _ in re412.KS for v in [0.1 + 0.2] + [0.3] * 20)  # per k: the score, then 20 permutations
+    monkeypatch.setattr(rx, "balanced_topk", lambda *a: next(values))
+    y = np.arange(4)
+    s = re412.scores(np.zeros((4, 2)), y, np.zeros((4, 2)), np.random.default_rng(0), n_perm=20)
+    assert [s[f"top{k}"]["null"]["p"] for k in re412.KS] == [1.0] * len(re412.KS)
+
+
 def test_e412_is_registered_with_its_finding():
     exps = {e["id"]: e for e in tomllib.loads((REPO / "pipeline" / "experiments.toml").read_text())["experiment"]}
     e = exps["E4.12"]

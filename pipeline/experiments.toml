@@ -61,7 +61,7 @@ setup_differences = [
 ]
 tolerance_points = 0.5
 status = "done"
-finding = "Inner speech, 10 participants, trial CV, 200 within-session label permutations each. Exactly class-balanced folds: 22.6% (C = 1) and 19.8% (C = 0.01), permutation null 22.7% and 20.5%. Deliberately imbalanced folds (C = 0.01): 19.8%, permutation null 20.6%. Nominal chance is 25%."
+finding = "Inner speech, 10 participants, trial CV, 200 within-session label permutations each. Exactly class-balanced folds: 22.6% (C = 1) and 19.8% (C = 0.01), permutation null 22.7% and 20.5%. Deliberately imbalanced folds (C = 0.01): 19.8%, permutation null 20.6%. Nominal chance is 25%. The folds are balanced for the observed labels and stay fixed while the labels are permuted, so the null does not show whether class balance removes the below-chance null."
 
 [[experiment]]
 id = "E1.4"
@@ -458,7 +458,8 @@ finding = "Segment top-1 4.81% (seeds 5.73 / 4.25 / 4.45, SD 0.80 points); top-1
 # (setup_openvocab.sh) and scores every method with the same scorer and controls; pipeline/pipelines/
 # megmasc_openvocab.toml runs prepare, one seed per card, the test passes and the aggregate. E4.13 and E4.14 compare
 # with MAD Table 2 (pipeline/published/targets.csv), on the same story split, through upstream's own BLEU-1 code
-# (torchmetrics, as the published values were computed); the tolerance, 2 BLEU-1 points, is the bench's, fixed before
+# (torchmetrics; the source does not state which BLEU code or aggregation gave NeuSpeech's published value, SPEC section
+# 5, note of 2026-12-28); the tolerance, 2 BLEU-1 points, is the bench's, fixed before
 # the run. The bench's own scorer (one tokenizer and unit rule for all three methods, the two text controls) is in the
 # record beside it, never in its place. E4.15 is measured only: its paper's MEG-MASC comparison names another
 # validation/test assignment in one caption (SPEC). gpu_mem_mib and cores_per_proc are estimates; replace them with the
@@ -480,6 +481,8 @@ datasets = ["gwilliams2022"]
 methods = ["neuspeech_megmasc_story"]
 setup_differences = [
     "split: the MAD story split, not the paper's random 8:1:1 split of sentence-recording pairs",
+    "unit: 5,632 gold-bounded MEG-MASC sequences at test; the MAD paper, the source of the published value, describes 4 s windows with a 1 s stride and 31,115 test segments",
+    "text: upstream's BLEU-1 is scored on text with case and punctuation (NeuSpeech's evaluation.py without --post_processing, as its README runs it); MAD's evaluation.py first keeps only letters and spaces and lower-cases the text; the source does not state which script or which BLEU code gave the published value",
     "early stopping on the validation loss with patience 5, as the paper's section 4 says; the published code has none (patch neuspeech1_01, off by default); the checkpoint evaluated is the saved checkpoint with the lowest validation loss",
     "save_total_limit 7 instead of the 5 that upstream's finetune.py fixes (patch neuspeech1_01 adds the flag, default 5); upstream saves a checkpoint only after a new lowest validation loss, so either limit keeps the step with the lowest validation loss whenever that step was saved",
     "8 DataLoader workers per seed (upstream README: 16), sized so the nine seeds of E4.13-E4.15 fit one node's 96 cores",
@@ -489,7 +492,7 @@ setup_differences = [
 ]
 seed_values = "/real/upstream_own_metrics/bleu-1"   # its record predates seed_sd_points (docs/results-schema.md)
 status = "done"
-finding = "Corpus BLEU-1 (the bench's scorer) 0.0742 (seeds 0.0853 / 0.0737 / 0.0635, SD 0.0109) on 5,632 test sequences of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0750 (1,000 draws), random words 0.0175 (1,000 draws), the trained model given noise input 0.0097. By the separation rule of docs/research.md (more than max(2 x seed SD, 0.01) above the control), it separates from random words and noise input, not from a random test reference. Upstream's own BLEU-1 (torchmetrics): 0.0647 (seeds 0.0745 / 0.0646 / 0.0549, SD 0.0098). Each seed trained once, without a checkpoint resume."
+finding = "Corpus BLEU-1 (the bench's scorer) 0.0742 (seeds 0.0853 / 0.0737 / 0.0635, SD 0.0109) on 5,632 test sequences of the held-out story; no test reference text is identical to a training one. Controls on the same references: random test reference 0.0750 (1,000 draws), random words 0.0175 (1,000 draws), the trained model given noise input 0.0097. By the separation rule of docs/research.md (more than max(2 x seed SD, 0.01) above the control), it separates from random words and noise input, not from a random test reference. On noise input the model writes 12,938 / 29,231 / 17,813 words, on MEG 75,726 / 64,908 / 57,911, for 67,964 reference words: brevity penalty 0.01 / 0.27 / 0.06 on noise and 1.00 / 0.95 / 0.84 on MEG. The noise fills the padded 30 s input, so it also hides the sequence length. The gap to noise input does not show that the recorded waveform is used. Upstream's own BLEU-1 (torchmetrics): 0.0647 (seeds 0.0745 / 0.0646 / 0.0549, SD 0.0098). Each seed trained once, without a checkpoint resume."
 
 [[experiment]]
 id = "E4.14"
@@ -646,7 +649,7 @@ setup_differences = [
 # It is stored as 77 +- 15 points; 77 is the band's midpoint, not a published value.
 tolerance_points = 15.0
 status = "done"
-finding = "Share of the 563 windows with BERTScore above the null at BH q < 0.05: S1 70.9% on E5.2's decode and 52.9% on the E5.6 S1 models' decode, S2 75.3%, S3 77.3%. Same computation path as E5.3, so the shares equal E5.3's by construction; only the window grid (check_grid) is independent. WER, BLEU-1 and METEOR show 0%: these metrics cannot reach q < 0.05 with 200 nulls (BH needs at least 57 windows at the p floor 1/201; S2 and S3 have 29 to 48)."
+finding = "Share of the 563 windows with BERTScore above the null at BH q < 0.05: S1 70.9% on E5.2's decode and 52.9% on the E5.6 S1 models' decode, S2 75.3%, S3 77.3%. Same computation path as E5.3, so the shares equal E5.3's by construction; only the window grid (check_grid) is independent. WER, BLEU-1 and METEOR show 0%: no window reached q < 0.05, and the smallest q is 0.056 to 0.097 (S1 on the E5.6 S1 models' decode, S2, S3)."
 
 [[experiment]]
 id = "E5.5"
@@ -699,7 +702,7 @@ setup_differences = [
     "S1's word-rate and perceived-speech models refitted on the GPU in its own job; S2 and S3 with E5.3's models",
 ]
 status = "done"
-finding = "BERTScore against 200 nulls per scan; share of 20 s windows at BH q < 0.05 within each scan, pooled over the subject's scans. Imagined speech (10 scans, 410 windows): S1 34.2%, S2 43.7%, S3 31.0%; identification among five transcripts (chance 2 of 10): S1 5, S2 5, S3 4 of 10. Movies (3 clips, 829 windows): S1 16.3%, S2 34.0%, S3 29.1%. Multi-speaker (315 windows a cell), attended story: female S1 44.4%, S2 54.3%, S3 65.1%; male 54.9%, 73.0%, 79.7%; unattended story 0.0% for every subject and speaker. Imagined decodes against the other four transcripts: S1 0.9%, S2 0.0%, S3 1.1%."
+finding = "BERTScore against 200 nulls per scan; share of 20 s windows at BH q < 0.05 within each scan, pooled over the subject's scans. Imagined speech (10 scans, 410 windows): S1 34.1%, S2 43.7%, S3 31.0%; identification among five transcripts by raw story BERTScore, as preregistered (chance 2 of 10): S1 5, S2 5, S3 4 of 10. Of these 30 picks, 28 are bravo (17) or delta (11), the two transcripts with the highest null mean (0.805 and 0.801; alpha 0.794, charlie 0.785, echo 0.781). Ranked by story z against the same nulls (post hoc, not preregistered): 10 of 10 for each subject. Movies (3 clips, 829 windows): S1 16.3%, S2 34.0%, S3 29.1%. Multi-speaker (315 windows a cell), attended story: female S1 44.4%, S2 54.3%, S3 65.1%; male 54.9%, 73.0%, 79.7%; unattended story 0.0% for every subject and speaker. Imagined decodes against the other four transcripts: S1 0.9%, S2 0.0%, S3 1.1%."
 
 # Phase 2 (reading EEG -> text, ZuCo). The run scripts run in the core env and start the pinned upstream code
 # in envs/reading_eeg_wang (Python 3.8, torch 1.9) one subprocess at a time through upstream_shim.py. A job is an
@@ -728,7 +731,7 @@ methods = ["glim_e21"]
 setup_differences = [
     "Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)",
     "upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input",
-    "retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
+    "retrieval (`test_step`'s value per batch of 24 distinct sentences, mean over 92 batches; GLIM's paper averages over subgroups of 24 sentences and does not name the logged metric) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)",
     "env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added",
 ]
 # Published values: GLIM arXiv 2505.17099 v1 Table 1 (rows Ours and Ours (N_in)) and SemKey arXiv 2603.03312v3 (Table 2
@@ -792,7 +795,7 @@ setup_differences = [
     "env as E2.2",
     "zero and shuffled input added",
     "Matlab files from the HF mirror where they equal OSF's",
-    "training rows SR 3,609 / NR 2,645 / NRv2 4,456 (paper Table 2: 3,391 / 2,406 / 4,456)",
+    "training rows SR 3,609 + NR 2,645 + NRv2 4,456 = 10,710, the total in the paper's Table 3 for this row (its Table 2: 3,391 / 2,406 / 4,456, sum 10,253)",
 ]
 # Published values: Wang & Ji arXiv 2112.02690 Table 3, SR v1.0 + NR v1.0 + NR v2.0, teacher-forced BLEU-1 40.1
 # (wang-e23-tf-bleu1) and BLEU-4 6.8 (wang-e23-tf-bleu4). The tolerances are the bench's: 2 points
@@ -856,13 +859,16 @@ setup_differences = [
     "Yin et al.'s split (a) holds out subjects, with a text-stimuli leakage ratio of 22.50%",
     "the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split",
     "on Yin et al.'s split (f), EEG2Text scores 24.49 on the original test set and 23.71 on the additional one",
-    "the models are Wang & Ji BART (E2.2 recipe) and Jo et al.'s T5 (E2.4 recipe), where Yin et al.'s value is for EEG2Text",
+    "the Wang & Ji BART arm is the model Yin et al. call EEG2Text; the T5 arm (Jo et al.) is another model and has no published counterpart",
+    "Yin et al.'s 51.22 was trained for 50 epochs at learning rate 1e-4 (Table 8, row 50+1e-4+(a); 63.32 at 80 epochs); E2.2 and E2.5's BART arm train for 30 epochs at 5e-7",
+    "Yin et al. name no BLEU scorer; the comparison uses NLTK corpus BLEU on BART subword tokens (`bleu1_nltk_bpe`), inferred from dates: 51.22 is in arXiv v1 (2023-12-18), and until 81470f7 (2024-03-25) the EEG-To-Text code scored BLEU only this way; 17.41 first appears in v4 (2025-08-25) and its scorer is not known",
     "T5 with gradient checkpointing",
     "seeds, env and data as E2.2 and E2.4",
 ]
 # E2.5's comparison value, 33.81, is computed by the bench: Yin et al. 2025, Table 3, split (a), EEG2Text BLEU-1 51.22
 # on the original test set minus 17.41 on the additional test set. Yin et al. score one model on two test sets; E2.5
-# trains one model per split, and its difference is E2.2's teacher-forced BLEU-1 minus E2.5's. Yin et al.'s 51.22
+# trains one model per split, and its difference is E2.2's teacher-forced BLEU-1 minus E2.5's, both NLTK corpus BLEU on
+# BART subword tokens since 2026-12-28 (word BLEU before; the record holds both). Yin et al.'s 51.22
 # equals the teacher-forced column of their Appendix E Table 6 (inferred, not stated for Table 3). The record also
 # reports the autoregressive difference, which has no published value.
 # The criterion is the bench's: our difference has the same sign as 33.81 and at least half its
@@ -871,7 +877,7 @@ setup_differences = [
 criterion = "relative"
 relative_fraction = 0.5
 status = "done"
-finding = "Teacher-forced BLEU-1, a model trained on the E2.2 split minus a model trained on the revised ZuCo split, each scored on its own test set: 0.46 (Wang & Ji BART) and 0.91 (Jo et al.'s T5). Autoregressive: -0.97 (Wang & Ji BART) and 1.76 (Jo et al.'s T5). 3 seeds. On the revised split, by the separation rule of docs/research.md (better by more than twice the seed SD, and by at least 0.01), EEG input is not separated from noise, zero or shuffled input for either model or decoding mode: the largest difference is 0.0072 (Wang & Ji BART, autoregressive, EEG minus zero)."
+finding = "BLEU-1 of a model trained on the E2.2 split minus a model trained on the revised ZuCo split, each scored on its own test set, 3 seeds. With NLTK corpus BLEU on subword tokens: teacher-forced 0.36 (Wang & Ji BART) and 0.91 (Jo et al.'s T5), autoregressive -2.30 (Wang & Ji BART) and 1.76 (Jo et al.'s T5). With torchmetrics BLEU on words, Wang & Ji BART only: teacher-forced 0.46, autoregressive -0.97. On the revised split, by the separation rule of docs/research.md (better by more than twice the seed SD, and by at least 0.01), EEG input is not separated from noise, zero or shuffled input for either model, decoding mode or scorer: the largest difference is 0.0101 (Wang & Ji BART, autoregressive, NLTK, EEG minus zero), where twice the seed SD is 0.0508."
 
 # GLIM trained from scratch: upstream train.py as written (8 GPUs DDP, batch 72 per GPU, 200 epochs) through
 # glim_shim.py train (file logger, resume after preemption), then E2.1's four test passes and scoring on the
@@ -906,7 +912,7 @@ setup_differences = [
 # 2 below.
 tolerance_points = 2.0
 status = "done"
-finding = "Trained from scratch with GLIM's train.py as written (8 GPUs, 200 epochs; 49,600 optimizer steps, the count in the released checkpoint's name), then tested as E2.1 on 2208 test pairs of 182 sentences, 30 participants, sentence held out: BLEU1@MTV 20.54 (the released checkpoint in E2.1: 26.46), BLEU2@MTV 5.99, retrieval ACC-1 7.20, ACC-5 31.00, corpus accuracy 52.40; with noise input, BLEU1@MTV 13.62 and corpus accuracy 69.29. EEG input scores above noise, zero and shuffled-EEG input on BLEU1@MTV, BLEU1@RAW and 24-way identification (sign-flip by sentence: p = 0.011 for BLEU1@RAW against noise, p < 0.001 for the others). It also scores above both pairing nulls. With the sentences of a dataset exchanged, p = 0.001 for BLEU1@RAW and 24-way, and 22 and 18 of 30 participants are at p < 0.05, uncorrected for multiple comparisons. With sentences exchanged within one task only, p is 0.001 and 0.002, 16 and 9 of 30, and the 24-way null mean is 8.07, above chance (4.17): the generated text tells the task. Noise input scores above EEG on ROUGE1@RAW (12.54 against 10.88), sentiment accuracy (42.45 against 38.85) and corpus accuracy (69.29 against 52.40)."
+finding = "Trained from scratch with GLIM's train.py as written (8 GPUs, 200 epochs; 49,600 optimizer steps, the count in the released checkpoint's name), then tested as E2.1 on 2208 test pairs of 182 sentences, 30 participants, sentence held out: BLEU1@MTV 20.54 (the released checkpoint in E2.1: 26.46), BLEU2@MTV 5.99, retrieval per batch of 24 ACC-1 7.43, ACC-5 32.43, corpus accuracy 52.40; with noise input, BLEU1@MTV 13.62 and corpus accuracy 69.29. EEG input scores above noise, zero and shuffled-EEG input on BLEU1@MTV, BLEU1@RAW and 24-way identification (sign-flip by sentence: p = 0.011 for BLEU1@RAW against noise, p < 0.001 for the others). It also scores above both pairing nulls. With the sentences of a dataset exchanged, p = 0.001 for BLEU1@RAW and 24-way, and 22 and 18 of 30 participants are at p < 0.05, uncorrected for multiple comparisons. With sentences exchanged within one task only, p is 0.001 and 0.002, 16 and 9 of 30, and the 24-way null mean is 8.07, above chance (4.17): the generated text tells the task. Noise input scores above EEG on ROUGE1@RAW (12.54 against 10.88), sentiment accuracy (42.45 against 38.85) and corpus accuracy (69.29 against 52.40)."
 
 # Phase 9: foundation encoders through NeuralBench (families/foundation/SPEC.md). The run module runs in the core
 # env and starts NeuralBench in envs/foundation_ubm (Python 3.12, universal-brain 0.1.1, neuralbench 0.5.0), one
@@ -937,7 +943,7 @@ setup_differences = [
     "test predictions collected by a bench callback (families/foundation/nb_driver.py) in place of NeuralBench's own writer, with the trigger fields the audit needs; two extra test passes of the same model on noise and on zero input",
 ]
 status = "done"
-finding = "Balanced accuracy over 29 keys on NeuralBench's split (similar sentences share a partition; the same 20 participants in each), 28,096 test keystrokes, against the pairing null within participant: AP-FT 8.69% (seeds 8.14 / 9.16 / 8.77, SD 0.51 points) against a null mean of 6.43%; frozen linear probe 8.65% (8.74 / 8.45 / 8.74, SD 0.17) against 6.55%; every seed above it (p = 0.001). Within participant and typed sentence the null means are 6.39% and 6.71% (every seed p ≤ 0.002); over all test windows 3.45% (nominal chance 3.448%, 1/29). Noise input 3.69% and 3.45%, zero input 3.45%; AP-FT trained on shuffled labels 3.66% (its participant null 3.48%); AP-FT with 4 participants held out 4.56% (its participant null 3.71%)."
+finding = "Balanced accuracy over 29 keys on NeuralBench's split (similar sentences share a partition; the same 20 participants in each), 28,096 test keystrokes, against the pairing null within participant: AP-FT 8.69% (seeds 8.14 / 9.16 / 8.77, SD 0.51 points) against a null mean of 6.43%; frozen linear probe 8.65% (8.74 / 8.45 / 8.74, SD 0.17) against 6.55%; every seed above it (p = 0.001). Within participant and typed sentence the null means are 6.39% and 6.71% (every seed p ≤ 0.002); over all test windows 3.45% (nominal chance 3.448%, 1/29). Noise input 3.69% and 3.45%, zero input 3.45%; AP-FT trained on shuffled labels 3.66% (one seed; its participant null 3.48%, p = 0.032); AP-FT with 4 participants held out 4.56% (one seed; its participant null 3.71%, p = 0.001; NeuralBench's own value for this unit 4.39%)."
 
 [[experiment]]
 id = "E9.2"
@@ -1052,4 +1058,4 @@ setup_differences = [
 # with about 178 samples its standard error is about 0.014.
 tolerance_points = 5.0
 status = "done"
-finding = "Pearson r of the original and synthesized 80-band log-mel spectrograms per sample, over every synthesized sample of the three closed-loop sessions replayed offline: mean 0.601 over 3 seeds (0.609, 0.605 and 0.590; SD over samples 0.236; 191 to 199 samples per seed, 210 trials). Samples that overlap a trial: 0.625, 0.633 and 0.617. Shuffled pairing within session: null mean 0.324 to 0.352 (largest 0.400 in 1,000 permutations per seed), p = 0.001 in each seed; against another sample of the same word 0.455 to 0.491, of a different word 0.355 to 0.374. The mean spectrogram of the other spoken samples of the same word scores 0.670 to 0.735 against each original. Noise input: no speech detected with seeds 1 and 2, 94 samples at 0.007 with seed 0; time-shifted input -0.043 to -0.039. All 27 replays received the recording sample for sample, none run twice."
+finding = "Pearson r of the original and synthesized 80-band log-mel spectrograms per sample, over every synthesized sample of the three closed-loop sessions replayed offline: mean 0.601 over 3 seeds (0.609, 0.605 and 0.590; SD over samples 0.236; 191 to 199 samples per seed, 210 trials). Samples that overlap a trial: 0.625, 0.633 and 0.617. Shuffled pairing within session: null mean 0.324 to 0.352 (largest 0.400 in 1,000 permutations per seed), p = 0.001 in each seed; against another sample of the same word 0.454 to 0.491, of a different word 0.354 to 0.374. The mean spectrogram of the other spoken samples of the same word scores 0.670 to 0.735 against each original. Noise input: no speech detected with seeds 1 and 2, 94 samples at 0.005 with seed 0; time-shifted input -0.046 to -0.041. All 27 replays received the recording sample for sample, none run twice."

@@ -18,30 +18,30 @@ Data: ZuCo 1.0 and 2.0.
 
 ### GLIM · released checkpoint <sub>E2.1</sub>
 
-Method: GLIM, released checkpoint (Liu, Shen & Liu 2025) · Data: ZuCo 1.0 + ZuCo 2.0 · held-out unit: sentence · 18 measured · run: [20261210T002926Z-e21](reading_eeg/glim_e21/20261210T002926Z-e21.json).
+Method: GLIM, released checkpoint (Liu, Shen & Liu 2025) · Data: ZuCo 1.0 + ZuCo 2.0 · held-out unit: sentence · 18 measured · run: [20261229T004749Z-e21-rescored](reading_eeg/glim_e21/20261229T004749Z-e21-rescored.json).
 
-How the null is built: the pairing of generated text and reference sentence deranged within each participant, 1,000 times, for BLEU-1 on the original reference and 24-way identification.
+How the null is built: the sentences read in one dataset and task exchanged, none kept, the same exchange for every reader, 1,000 times (the null shown; the records also hold the exchange within a whole dataset), for BLEU-1 on the original reference and 24-way identification.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| eeg | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.2646 | — | 1 | 20261210T002926Z-e21 |
-| eeg | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1068 | — | 1 | 20261210T002926Z-e21 |
-| eeg | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.124 | — | 1 | 20261210T002926Z-e21 |
-| eeg | retrieval_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0713 | — | 1 | 20261210T002926Z-e21 |
-| eeg | retrieval_acc5 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.3623 | — | 1 | 20261210T002926Z-e21 |
-| eeg | sentiment_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.4269 | — | 1 | 20261210T002926Z-e21 |
-| eeg | relation_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.3173 | — | 1 | 20261210T002926Z-e21 |
-| eeg | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.9352 | — | 1 | 20261210T002926Z-e21 |
-| noise | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1802 | — | 1 | 20261210T002926Z-e21 |
-| noise | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0439 | — | 1 | 20261210T002926Z-e21 |
-| noise | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1098 | — | 1 | 20261210T002926Z-e21 |
-| noise | retrieval_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0367 | — | 1 | 20261210T002926Z-e21 |
-| noise | retrieval_acc5 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.209 | — | 1 | 20261210T002926Z-e21 |
-| noise | sentiment_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.3525 | — | 1 | 20261210T002926Z-e21 |
-| noise | relation_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.151 | — | 1 | 20261210T002926Z-e21 |
-| noise | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.6259 | — | 1 | 20261210T002926Z-e21 |
-| eeg | bleu1_orig | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0787 | — | 1 | 20261210T002926Z-e21 |
-| eeg | nway24 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1013 | — | 1 | 20261210T002926Z-e21 |
+| eeg | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.2646 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1068 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.124 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | retrieval_acc1_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.0797 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | retrieval_acc5_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.3528 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | sentiment_acc1 | sentence | 417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants | 0.4269 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | relation_acc1 | sentence | 980 test pairs with a relation label (TSR) of 2208 tested, 30 participants | 0.3173 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.9352 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1802 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0439 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1098 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | retrieval_acc1_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.0362 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | retrieval_acc5_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.2043 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | sentiment_acc1 | sentence | 417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants | 0.3525 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | relation_acc1 | sentence | 980 test pairs with a relation label (TSR) of 2208 tested, 30 participants | 0.151 | — | 1 | 20261229T004749Z-e21-rescored |
+| noise | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.6259 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | bleu1_orig | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0787 | — | 1 | 20261229T004749Z-e21-rescored |
+| eeg | nway24 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1013 | — | 1 | 20261229T004749Z-e21-rescored |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
@@ -54,8 +54,8 @@ Setup:
 
 - Matlab files from the Hugging Face mirror usst-ziyi/ZuCo1.0 and ZuCo2.0 where sha256 and size equal OSF's (task_materials from OSF)
 - upstream `test.py` runs through `glim_shim.py`, which adds a file logger in place of WandbLogger, notes each sample's text uid, and adds zero and shuffled input
-- retrieval (mean over subgroups of 24) and SemKey's original-reference BLEU-1 and 24-way scored by our `glim_scores.py`, with the choices SemKey leaves open fixed by us (BLEU-1 = GLIM's per-sample BLEU1@RAW; all-MiniLM-L6-v2 @ 1110a24; distractors from the other unique test sentences)
 - env: torch 2.3.1 (commented out in environment.yml), wandb, ipykernel and h5py added
+- 1 more note compares the setup with the paper's; it is in results/index.json.
 
 <a id="E2.2"></a>
 
@@ -157,20 +157,20 @@ Setup:
 
 ### Wang & Ji BART · revised ZuCo split <sub>E2.5</sub>
 
-Method: Wang & Ji BART (Wang & Ji 2022) on the revised ZuCo split (Synaptext: families/reading_eeg/SPEC.md, C4 split); compared with Yin et al. 2025 · Data: ZuCo 1.0 · held-out unit: sentence · 1 measured · run: [20261208T224706Z-e25](reading_eeg/disjoint_split_e25/20261208T224706Z-e25.json) · 3 seeds.
+Method: Wang & Ji BART (Wang & Ji 2022) on the revised ZuCo split (Synaptext: families/reading_eeg/SPEC.md, C4 split); compared with Yin et al. 2025 · Data: ZuCo 1.0 · held-out unit: sentence · 1 measured · run: [20261229T005432Z-e25-rescored](reading_eeg/disjoint_split_e25/20261229T005432Z-e25-rescored.json) · 3 seeds.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split (a difference) | bleu1 | sentence | 12 participants | 0.0046 | — | 1 | 20261208T224706Z-e25 |
+| Wang & Ji BART · teacher forcing · BLEU-1, NLTK on subwords: E2.2 split minus revised ZuCo split (a difference) | bleu1_nltk_bpe | sentence | 12 participants | 0.0036 | — | 1 | 20261229T005432Z-e25-rescored |
 
 Also in the run record:
 
 | quantity | measured | run |
 |---|---:|---|
-| Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split | 0.46 points | 20261208T224706Z-e25 |
-| T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split | 0.91 points | 20261208T224706Z-e25 |
-| Wang & Ji BART · generation · word BLEU-1: E2.2 split minus revised ZuCo split | −0.97 points | 20261208T224706Z-e25 |
-| T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split | 1.76 points | 20261208T224706Z-e25 |
+| Wang & Ji BART · teacher forcing · word BLEU-1: E2.2 split minus revised ZuCo split | 0.46 points | 20261229T005432Z-e25-rescored |
+| T5 · teacher forcing · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split | 0.91 points | 20261229T005432Z-e25-rescored |
+| Wang & Ji BART · generation · word BLEU-1: E2.2 split minus revised ZuCo split | −0.97 points | 20261229T005432Z-e25-rescored |
+| T5 · generation · BLEU-1, NLTK on subwords: E2.4 split minus revised ZuCo split | 1.76 points | 20261229T005432Z-e25-rescored |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
@@ -186,34 +186,34 @@ Setup:
 - the E2.2 split holds out sentences within each task, and seven of its 112 test sentences occur in another task's training split
 - T5 with gradient checkpointing
 - seeds, env and data as E2.2 and E2.4
-- 5 more notes compare the setup with the paper's; they are in results/index.json.
+- 7 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E2.6"></a>
 
 ### GLIM · trained from scratch <sub>E2.6</sub>
 
-Method: GLIM, trained from scratch (Liu, Shen & Liu 2025) · Data: ZuCo 1.0 + ZuCo 2.0 · held-out unit: sentence · 16 measured · run: [20261210T044841Z-e26](reading_eeg/glim_e26/20261210T044841Z-e26.json).
+Method: GLIM, trained from scratch (Liu, Shen & Liu 2025) · Data: ZuCo 1.0 + ZuCo 2.0 · held-out unit: sentence · 16 measured · run: [20261229T004749Z-e26-rescored](reading_eeg/glim_e26/20261229T004749Z-e26-rescored.json).
 
-How the null is built: the pairing of generated text and reference sentence deranged within each participant, 1,000 times, for BLEU-1 on the original reference and 24-way identification.
+How the null is built: the sentences read in one dataset and task exchanged, none kept, the same exchange for every reader, 1,000 times (the null shown; the records also hold the exchange within a whole dataset), for BLEU-1 on the original reference and 24-way identification.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| eeg | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.2054 | — | 1 | 20261210T044841Z-e26 |
-| eeg | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0599 | — | 1 | 20261210T044841Z-e26 |
-| eeg | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1088 | — | 1 | 20261210T044841Z-e26 |
-| eeg | retrieval_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.072 | — | 1 | 20261210T044841Z-e26 |
-| eeg | retrieval_acc5 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.31 | — | 1 | 20261210T044841Z-e26 |
-| eeg | sentiment_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.3885 | — | 1 | 20261210T044841Z-e26 |
-| eeg | relation_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.2612 | — | 1 | 20261210T044841Z-e26 |
-| eeg | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.524 | — | 1 | 20261210T044841Z-e26 |
-| noise | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1362 | — | 1 | 20261210T044841Z-e26 |
-| noise | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0235 | — | 1 | 20261210T044841Z-e26 |
-| noise | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1254 | — | 1 | 20261210T044841Z-e26 |
-| noise | retrieval_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0424 | — | 1 | 20261210T044841Z-e26 |
-| noise | retrieval_acc5 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.2147 | — | 1 | 20261210T044841Z-e26 |
-| noise | sentiment_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.4245 | — | 1 | 20261210T044841Z-e26 |
-| noise | relation_acc1 | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.199 | — | 1 | 20261210T044841Z-e26 |
-| noise | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.6929 | — | 1 | 20261210T044841Z-e26 |
+| eeg | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.2054 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0599 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1088 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | retrieval_acc1_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.0743 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | retrieval_acc5_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.3243 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | sentiment_acc1 | sentence | 417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants | 0.3885 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | relation_acc1 | sentence | 980 test pairs with a relation label (TSR) of 2208 tested, 30 participants | 0.2612 | — | 1 | 20261229T004749Z-e26-rescored |
+| eeg | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.524 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | bleu1_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1362 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | bleu2_mtv | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.0235 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | rouge1_raw | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.1254 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | retrieval_acc1_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.0453 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | retrieval_acc5_batch | sentence | 2208 tested of 2227 test pairs in 92 batches of 24, 30 participants | 0.2101 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | sentiment_acc1 | sentence | 417 test pairs with a sentiment label (ZuCo 1.0 SR) of 2208 tested, 12 participants | 0.4245 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | relation_acc1 | sentence | 980 test pairs with a relation label (TSR) of 2208 tested, 30 participants | 0.199 | — | 1 | 20261229T004749Z-e26-rescored |
+| noise | corpus_acc | sentence | 2208 tested of 2227 test pairs, 30 participants | 0.6929 | — | 1 | 20261229T004749Z-e26-rescored |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
@@ -414,6 +414,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | open-vocabulary sentence decoding | corpus BLEU-1 (bench scorer) | bleu1_corpus | story | 0.0742 | 0.0109 | random sentence 0.075 · random words 0.018 · noise 0.0097 | 1 |
 
+What these controls leave open: On noise input the model writes far fewer words than on MEG (brevity penalty 0.01 to 0.27 on noise, 0.84 to 1.00 on MEG), and the noise also hides the sequence length, so the gap to noise does not show that the recorded waveform is used.
+
 Setup:
 
 - save_total_limit 7 instead of the 5 that upstream's finetune.py fixes (patch neuspeech1_01 adds the flag, default 5); upstream saves a checkpoint only after a new lowest validation loss, so either limit keeps the step with the lowest validation loss whenever that step was saved
@@ -421,7 +423,7 @@ Setup:
 - pinned environment: MAD's own requirements.txt freeze (Python 3.12, torch 2.3.0 +cu121); NeuSpeech gives no versions
 - patch neuspeech1_02: the preprocessing script imports random and torch, which its set_random_seed uses and the published file never imports
 - patch neuspeech1_03: evaluation.py gives generate() English and transcribe, the prefix the labels were trained with; given none, transformers 4.39.3 detects a language per sample and refuses a batch where they differ
-- 2 more notes compare the setup with the paper's; they are in results/index.json.
+- 4 more notes compare the setup with the paper's; they are in results/index.json.
 
 <a id="E4.14"></a>
 
@@ -602,19 +604,19 @@ Method: Verwoert et al. 2022 · Data: Verwoert et al. 2022 SingleWordProductionD
 
 ### Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) <sub>E10.2</sub>
 
-Method: Angrick et al. 2024 · Data: Angrick et al. 2024 CortiCom ALS ECoG · held-out unit: day · 1 measured · run: [20261214T112304Z-e102](intracranial/angrick_delayed_synthesis/20261214T112304Z-e102.json) · 3 seeds.
+Method: Angrick et al. 2024 · Data: Angrick et al. 2024 CortiCom ALS ECoG · held-out unit: day · 1 measured · run: [20261229T004347Z-e102-rescored](intracranial/angrick_delayed_synthesis/20261229T004347Z-e102-rescored.json) · 3 seeds.
 
 | condition | metric | held-out unit | n | measured | ± SD across seeds | runs | latest run |
 |---|---|---|---|---:|---:|---:|---|
-| online | mel80_r | day | 1 participant, 3 closed-loop sessions | 0.6011 | 0.0097 | 1 | 20261214T112304Z-e102 |
+| online | mel80_r | day | 1 participant, 3 closed-loop sessions | 0.6011 | 0.0097 | 1 | 20261229T004347Z-e102-rescored |
 
 Our controls on the same split, as the README figure and the detail figure draw them:
 
 | task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---|---:|---:|---|---:|
-| speech reconstruction | 3 closed-loop sessions · every sample | mel80_r | closed-loop session | 0.6011 | 0.0097 | null 0.341 · noise 0.0066 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.042 | 1 |
+| speech reconstruction | 3 closed-loop sessions · every sample | mel80_r | closed-loop session | 0.6011 | 0.0097 | null 0.341 · noise 0.0047 (mean of 1 of 3; 2 gave no output, 0 samples) · time-shifted -0.044 | 1 |
 
-What these controls leave open: Told which word was spoken, the mean spectrogram of that word's other samples scores 0.702, more than the measured 0.601, so this score alone does not show detail beyond which word it was.
+What these controls leave open: Told which word was spoken, the mean spectrogram of that word's other samples scores 0.702, more than the 0.625 measured on the samples of a word, so this score alone does not show detail beyond which word it was.
 
 Setup:
 

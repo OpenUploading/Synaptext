@@ -1,19 +1,22 @@
 """H4 model vs split unit on Nieto 2022: EEGNet under trial-CV and session held-out, against the H1 Riemannian numbers.
 
-Port of leakage_audit experiments/h4-model-vs-split/run.py. Seed k = 0 uses the audit's seed (= participant id)
-and is the number compared with pipeline/published/targets.csv; --extra-seeds K adds seeds s + 1000*k (k = 1..K) to
-measure how far the 10-participant mean moves with the training seed alone.
+Port of leakage_audit experiments/h4-model-vs-split/run.py. Seed k = 0 uses the audit's seed (= participant id) and
+is the value in the record's `comparison` rows. --extra-seeds K adds seeds s + 1000*k (k = 1..K) to measure how far
+the 10-participant mean moves with the training seed alone. `synaptext report` compares the mean over all seeds (the
+summary's `<metric>_all_seeds_mean`, and `<metric>_all_seeds` for a difference; docs/results-schema.md, `measured`).
 
 Raw output goes to $SYNAPTEXT_RUNS/inner_speech_eeg/eegnet_h4/<run_id>/; the summary record goes to
 results/inner_speech_eeg/eegnet_h4/<run_id>.json.
 
+Every fit runs on a GPU (docs/protocol.md §2). A run whose card is refused does not start: it does not fall back to
+the CPU and does not wait for a card.
+
 Usage:
-  CPU: nice -n 10 python -m families.inner_speech_eeg.run_h4 --jobs 5 --extra-seeds 4
-       (each job runs torch with OMP_NUM_THREADS = 2 threads from env.sh, so 5 jobs use about 10 cores)
-  GPU: SYNAPTEXT_GPU_APPROVED=<owner-approved cards> python -m families.inner_speech_eeg.run_h4 --device cuda --gpu N --jobs 5
-       (refused unless card N is approved and idle; see synaptext/gpu.py; never waits for a card. A refused card falls
-       back to CPU. Sharing a busy card needs SYNAPTEXT_GPU_SHARED=N (card sharing); then at most
-       5 jobs, each capped at SYNAPTEXT_GPU_MEM_GIB of GPU memory.)
+  synaptext run E1.6 --gpu N
+  by hand: SYNAPTEXT_GPU_APPROVED=<approved cards> python -m families.inner_speech_eeg.run_h4 --gpu N --jobs 5 --extra-seeds 4
+       (synaptext/gpu.py says when card N is refused. On a card that other processes use, at most 5 jobs, each capped at
+       SYNAPTEXT_GPU_MEM_GIB of GPU memory. Each job runs torch with OMP_NUM_THREADS = 2 threads from env.sh, so 5 jobs
+       use about 10 cores.)
 """
 import argparse
 import csv
@@ -117,8 +120,8 @@ def main():
     ap.add_argument("--extra-seeds", type=int, default=0)
     ap.add_argument("--epochs", type=int, default=150, help="lower only for smoke tests")
     ap.add_argument("--jobs", type=int, default=5, help="processes; each uses OMP_NUM_THREADS (2) torch threads")
-    ap.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    ap.add_argument("--gpu", type=int, default=None, help="card index; required with --device cuda")
+    ap.add_argument("--device", choices=["cuda"], default="cuda", help="no CPU training (docs/protocol.md §2)")
+    ap.add_argument("--gpu", type=int, default=None, help="card index; required outside `synaptext run`")
     ap.add_argument("--h1-record", default=None, help="Riemannian reference; default: latest H1 record in results/")
     ap.add_argument("--tag", default="h4")
     ap.add_argument("--log", default=None, help="launch log path, quoted in the GPU reservation note")
@@ -126,9 +129,13 @@ def main():
     from synaptext import gpu as guard
     try:
         grant = guard.bench_grant()
-        if grant is not None:  # launched by `synaptext run`: bench has gated, noted and registered the card (or no card)
-            args.device = guard.bench_device(args.device, args.gpu, grant)
-    except guard.GpuRefused as e:  # a wrong --device/--gpu under bench is a usage error, not a reason to fall back
+        if grant is not None:  # launched by `synaptext run`: bench has gated, noted and registered the card
+            args.device = guard.bench_device(args.device, args.gpu, grant)  # refuses a job without a card
+        elif args.gpu is None:
+            raise SystemExit("needs a GPU: `synaptext run E1.6 --gpu <card>`, or --gpu <index> by hand")
+        else:
+            got = guard.acquire(args.gpu)  # refuses a card that is not approved, or busy and full
+    except guard.GpuRefused as e:  # no CPU fallback and no waiting (docs/protocol.md §2)
         raise SystemExit(f"refused: {e}")
 
     subjects = [int(x) for x in args.subjects.split(",")]
@@ -139,35 +146,22 @@ def main():
     raw = runs_root() / FAMILY / METHOD / run_id
     raw.mkdir(parents=True, exist_ok=True)
 
-    gpu = None
+    took_gpu = False
     if grant:
         gpu = {"bench_granted": grant, "bench_job": os.environ["SYNAPTEXT_JOB_ID"]}
-    if args.device == "cpu":
-        os.environ["CUDA_VISIBLE_DEVICES"] = ""  # workers inherit this: a CPU run never initialises CUDA on shared cards
-    took_gpu = False
-    if args.device == "cuda" and grant is None:
+    else:
         from families.inner_speech_eeg.eegnet import GPU_MEM_GIB
-        if args.gpu is None:
-            raise SystemExit("--device cuda needs --gpu <index>")
-        try:
-            got = guard.acquire(args.gpu)  # refuses unless approved and idle (or shared under the override)
-        except guard.GpuRefused as e:  # no waiting: fall back to CPU at once
-            print(f"GPU refused, running on CPU instead: {e}", flush=True)
-            gpu = {"index": args.gpu, "refused": str(e)}
-            args.device = "cpu"
-            os.environ["CUDA_VISIBLE_DEVICES"] = ""
-        else:
-            mem_gib = float(os.environ.get("SYNAPTEXT_GPU_MEM_GIB", GPU_MEM_GIB))
-            if got["shared"] and (args.jobs > 5 or mem_gib > 3.5):
-                raise SystemExit(f"shared GPU: at most 5 jobs x 3.5 GiB allocator cap (got {args.jobs} x {mem_gib})")
-            (raw / "pid").write_text(str(os.getpid()))
-            how = ("shared with foreign processes " + ", ".join(f"pid {p['pid']} {p['used_mib']} MiB" for p in got["foreign_procs"])
-                   + " under the card-sharing rule" if got["shared"] else "idle")
-            guard.note(f"took GPU {args.gpu} ({how}) for H4 EEGNet (inner_speech_eeg, run {run_id}); <= {args.jobs} procs x "
-                       f"<= {mem_gib + 0.5:g} GiB; pid file {raw / 'pid'}; log {args.log or raw}; one-shot, no restart")
-            took_gpu = True
-            gpu = {**got, "approved": sorted(guard.approved()), "shared_allowed": sorted(guard.shared_allowed()),
-                   "per_process_allocator_cap_gib": mem_gib}
+        mem_gib = float(os.environ.get("SYNAPTEXT_GPU_MEM_GIB", GPU_MEM_GIB))
+        if got["shared"] and (args.jobs > 5 or mem_gib > 3.5):
+            raise SystemExit(f"shared GPU: at most 5 jobs x 3.5 GiB allocator cap (got {args.jobs} x {mem_gib})")
+        (raw / "pid").write_text(str(os.getpid()))
+        how = ("shared with foreign processes " + ", ".join(f"pid {p['pid']} {p['used_mib']} MiB" for p in got["foreign_procs"])
+               + " under the card-sharing rule" if got["shared"] else "idle")
+        guard.note(f"took GPU {args.gpu} ({how}) for H4 EEGNet (inner_speech_eeg, run {run_id}); <= {args.jobs} procs x "
+                   f"<= {mem_gib + 0.5:g} GiB; pid file {raw / 'pid'}; log {args.log or raw}; one-shot, no restart")
+        took_gpu = True
+        gpu = {**got, "approved": sorted(guard.approved()), "shared_allowed": sorted(guard.shared_allowed()),
+               "per_process_allocator_cap_gib": mem_gib}
 
     t0 = time.time()
     tasks = [(s, c, k) for c in conds for s in subjects for k in range(args.extra_seeds + 1)]
@@ -182,7 +176,6 @@ def main():
             (raw / "h4_results.json").write_text(json.dumps(res, indent=1))
     finally:
         if took_gpu:
-            from synaptext import gpu as guard
             guard.note(f"released GPU {args.gpu} (H4 EEGNet run {run_id} ended)")
 
     summary = summarise(res, h1)

@@ -98,7 +98,7 @@ fn quantities(repo: &Path, cfg: &Config, page: &readme::Page) -> Result<BTreeMap
             .iter()
             .find(|x| &x.id == id)
             .with_context(|| format!("{id}: pipeline/dashboard.toml names quantities of an unknown experiment"))?;
-        // Every non-smoke record of the experiment's methods, by file name (which starts with the run's UTC time).
+        // Every non-smoke record of the experiment's methods, oldest run first.
         let mut files: Vec<(String, PathBuf)> = Vec::new();
         for m in &exp.methods {
             for p in records::all(&records::method_dir(repo, &exp.family, m))? {
@@ -106,7 +106,7 @@ fn quantities(repo: &Path, cfg: &Config, page: &readme::Page) -> Result<BTreeMap
                 files.push((name, p));
             }
         }
-        files.sort();
+        files.sort_by_cached_key(|(_, p)| (records::order(p), p.clone()));
         let mut cache: BTreeMap<PathBuf, Value> = BTreeMap::new();
         let mut shown = Vec::new();
         for q in &e.quantities {
@@ -724,7 +724,7 @@ fn caveats(s: &mut String, rows: &[figure::Row]) {
 
 /// One row per figure row (pipeline/figure.toml): the quantity, its measured value and spread, and every control we
 /// ran on the same split, with the number of run records that measured it.
-fn controls_table(s: &mut String, rows: &[figure::Row]) {
+pub(super) fn controls_table(s: &mut String, rows: &[figure::Row]) {
     s.push_str(
         "| task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |\n\
          |---|---|---|---|---:|---:|---|---:|\n",
@@ -751,8 +751,8 @@ fn controls_table(s: &mut String, rows: &[figure::Row]) {
     // A re-scored row's values are not in its run record: say where they are.
     let mut seen = std::collections::BTreeSet::new();
     for r in rows {
-        if let Some(f) = r.source.as_deref().filter(|f| seen.insert(*f)) {
-            let _ = writeln!(s, "\nRe-scored from run {}'s saved outputs, with no retraining: [{f}]({f}).", r.run_id);
+        if let Some(figure::Rescored { file: f, run }) = r.source.as_ref().filter(|x| seen.insert(x.file.as_str())) {
+            let _ = writeln!(s, "\nRe-scored from run {run}'s saved outputs, with no retraining: [{f}]({f}).");
         }
     }
 }
@@ -1242,6 +1242,19 @@ pub(super) mod tests {
         std::fs::write(repo.join(readme::PAGE), page.replace("/summary/tf/bleu1", "/summary/tf/bleu9")).unwrap();
         let e = format!("{:#}", cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap_err());
         assert!(e.contains("/summary/tf/bleu9 is not a number in results/read/m3/20261204T000000Z-x.json"), "{e}");
+        // The latest record is that of the latest run: a re-score of an older run, written later, does not replace it;
+        // a re-score of the latest run does.
+        std::fs::write(repo.join(readme::PAGE), &page).unwrap();
+        let shown = |from: &str| {
+            let r = format!(
+                r#"{{"run_id":"r4","rescored_from":"{from}","summary":{{"drop":{{"bleu1":0.5}},"tf":{{"bleu1":0.0057}}}}}}"#
+            );
+            std::fs::write(d.join("20261209T000000Z-y.json"), r).unwrap();
+            cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap();
+            std::fs::read_to_string(path(repo)).unwrap()
+        };
+        assert!(shown("20261201T000000Z-w").contains("| tf | 0.0046 | r3 |"));
+        assert!(shown("20261204T000000Z-x").contains("| tf | 0.0057 | r4 |"));
     }
 
     #[test]

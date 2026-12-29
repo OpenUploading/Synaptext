@@ -166,6 +166,12 @@ its language-model stage is not in the released code.
   `save_test_predictions: true`.
 - **Metric**: balanced accuracy over the test keystrokes, as NeuralBench reports it, and recomputed by the bench from the
   saved logits (the two must agree to 4 decimals).
+  Note (2026-12-28): the bench's value is the mean recall over the keys present among the test labels
+  (`run_ubm.balanced_accuracy`). In the record `20261211T061206Z-ubm.json` seven of the eight units agree with
+  NeuralBench's `test/bal_acc` within 1e-8. The participant-held-out unit does not: 0.04556 against 0.04393, a ratio
+  of 27/28. That ratio fits an average that also counts one key which is predicted but absent from the test labels;
+  NeuralBench's metric code was not read to confirm it. The unit is above its null mean (0.0371, 95th percentile
+  0.0396) by either value.
 - **Pretraining overlap**: DECOMEG EEG and MEG are UBM pretraining studies, with NeuralBench's test sentences (and the
   sentences of the five people recorded on both devices) removed [V, `neuralbench_holdout.py`]. Whether the v0.1
   weights' "cleared for release" studies include DECOMEG is not stated [U]. Either way the test sentences were not in
@@ -261,8 +267,9 @@ that the unchanged path gives the same predictions as upstream.
 - GPU memory: no value for Base on EEG is published. Base's encoder is about a quarter of Large's; `gpu_mem_mib` =
   40,960 until a measured peak replaces it (a whole A100 80GB per run on Azure ML in any case).
 - Time: NeuralBench gives no per-task time for Base. A100 estimate 1–3 h per (adaptation, seed) [U]; E9.1's 6 runs plus
-  4 control runs (3 participant-held-out seeds, 1 shuffled-label) fit on one 8-card low-priority node in about one
-  working day, the 12.8 GB download included.
+  2 control runs (1 participant-held-out, 1 shuffled-label; corrected 2026-12-28, this line said 4 with 3
+  participant-held-out seeds, where section 7 has the first seed only) fit on one 8-card low-priority node in about
+  one working day, the 12.8 GB download included.
 - Disk: data 12.8 GB; NeuralBench's preprocessed cache at 200 Hz about the data's size or less [U]; env about 10 GB
   [U]; weights 0.52 GB.
 - E9.3: data 2.89 GB plus w2v-BERT 2.0 (2.32 GB); the w2v-BERT extraction over the story's 12 minutes of audio runs in

@@ -33,7 +33,12 @@ Per subject and experiment (SPEC.md section 9c, fixed before any run):
                   attend-M (attended) and attend-F (unattended)
   also reported, no criterion: per-scan shares, the share with BH across the subject's pooled windows instead of
   per scan, story-level p and z per scan with BH across the experiment's scans, the mismatched-reference shares.
-Criterion (docs/experiments.md E5.6): each share within the published range across S1-S3 widened by 10 points on each
+Added on 2026-12-28, not preregistered, no criterion:
+  identification_null_relative  imagined: as identification, by the story z against each transcript (the story score
+                  minus the mean of that transcript's 200 null scores, over their SD) instead of the raw score. The
+                  null means differ by transcript, and the raw score contains them. A scan with a missing z (null SD 0)
+                  is not ranked and not counted
+Criterion (SPEC.md section 9d): each share within the published range across S1-S3 widened by 10 points on each
 side (as E5.4); identification at least 9 of 10 scans. pipeline/published/targets.csv has no rows for these: each published
 value is a range across subjects (the same reason as E5.4), so the record carries the range and its source.
 
@@ -154,6 +159,30 @@ def pooled_bh_share(pairs):
     return round(100.0 * float(np.mean(rec.bh(p) < ALPHA)), 2)
 
 
+def top1(values, own):
+    """(the transcript with the highest value, whether it is `own` and no other transcript ties with it)."""
+    best = max(STORIES, key=lambda r: values[r])  # ties: the first in STORIES order
+    return best, bool(best == own and sum(v == values[best] for v in values.values()) == 1)
+
+
+def identification_null_relative(scans):
+    """The imagined-speech identification by story z, beside the registered one by raw story score: {n_correct, the
+    scans it is counted over, each scan's five z and top-1}. A scan without a z for every transcript gets no top-1."""
+    rows = []
+    for t, scan in scans.items():
+        z = {r: scan["by_reference"][r]["story_z"] for r in STORIES}
+        best, ok = (None, None) if any(v is None for v in z.values()) else top1(z, scan["own_reference"])
+        rows.append({"scan": t, "story_z": z, "top1": best, "correct": ok})
+    ranked = [r for r in rows if r["top1"] is not None]
+    return {
+        "preregistered": False,
+        "similarity": "story z: (story score - mean) / SD over the scan's null sequences scored against the same "
+                      "transcript",
+        "candidate_set": len(STORIES), "chance": round(1 / len(STORIES), 4), "n_scans": len(rows),
+        "n_scans_ranked": len(ranked), "n_correct": sum(r["correct"] for r in ranked), "scans": rows,
+    }
+
+
 def judged(value_pct, key):
     published, source = PUBLISHED[key]
     lo, hi = band(published)
@@ -225,10 +254,9 @@ def summarise_experiment(experiment, paths, segments):
         rows, correct = [], 0
         for t in TASKS[experiment]:
             sims = {r: scans[t]["by_reference"][r]["story"] for r in STORIES}
-            best = max(STORIES, key=lambda r: sims[r])  # ties: the first in STORIES order
-            ok = best == scans[t]["own_reference"] and sum(v == sims[best] for v in sims.values()) == 1
+            best, ok = top1(sims, scans[t]["own_reference"])
             correct += ok
-            rows.append({"scan": t, "story_similarity": sims, "top1": best, "correct": bool(ok)})
+            rows.append({"scan": t, "story_similarity": sims, "top1": best, "correct": ok})
         lo = ID_MIN_CORRECT
         out["identification"] = {
             "similarity": "story score: mean window BERTScore between the scan's decode and each transcript",
@@ -236,6 +264,7 @@ def summarise_experiment(experiment, paths, segments):
             "n_correct": correct, "published_correct": ID_PUBLISHED[0], "published_of": ID_PUBLISHED[1],
             "source": ID_PUBLISHED[2], "criterion_min_correct": lo, "within_criterion": correct >= lo, "scans": rows,
         }
+        out["identification_null_relative"] = identification_null_relative(scans)
         mism = [scans[t]["by_reference"][r] for t in TASKS[experiment] for r in STORIES
                 if r != scans[t]["own_reference"]]
         out["mismatched_reference_control"] = {

@@ -8,7 +8,9 @@ changes nothing else:
 
   1. every sentence slot of every task gets the canonical sentence of its index (the text most subjects have);
   2. slots are joined into groups of the same sentence: equal loose keys (split_audit.loose: accents, case,
-     punctuation and spacing ignored) or a difflib ratio >= 0.9 between loose keys;
+     punctuation and spacing ignored) or a difflib ratio >= 0.9 between loose keys (difflib's default autojunk, in
+     one order: it can miss a pair when a loose key has 200 or more characters. The rule stays, because E2.5's split
+     and the protocols built on it rest on it; missed_near_matches reports the pairs it left in two splits);
   3. a group that spans two or more tasks is dropped from every task (docs/experiments.md E2.5: "dropping the 48
      NR/TSR duplicate sentences");
   4. a group inside one task keeps its first slot; the later repeats are dropped;
@@ -41,7 +43,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from split_audit import loose, norm, sha, wang_dividers  # noqa: E402
+from split_audit import loose, norm, ratio, sha, wang_dividers  # noqa: E402
 
 TASKS = [("task1", "task1-SR"), ("task2", "task2-NR"), ("task3", "task3-TSR")]
 FUZZY = 0.9
@@ -141,6 +143,30 @@ def check_disjoint(split_sents, cutoff=FUZZY):
     return bad
 
 
+def missed_near_matches(split_sents, cutoff=FUZZY):
+    """Pairs of loose keys in two splits that match at split_audit.ratio >= cutoff (no autojunk, the larger of the two
+    orders) and that check_disjoint's own ratio leaves out: [(split a, split b, key a, key b, ratio)], each key as the
+    first 12 hex digits of its sha256 (no sentence text)."""
+    def short(key):
+        return hashlib.sha256(key.encode("utf-8")).hexdigest()[:12]
+
+    out = []
+    names = list(split_sents)
+    keys = {n: sorted({loose(s) for s in split_sents[n]}) for n in names}
+    for a in range(len(names)):
+        for b in range(a + 1, len(names)):
+            for ka in keys[names[a]]:
+                for kb in keys[names[b]]:
+                    sm = difflib.SequenceMatcher(None, ka, kb)
+                    if ka == kb or sm.real_quick_ratio() < cutoff or sm.quick_ratio() < cutoff \
+                            or sm.ratio() >= cutoff:
+                        continue
+                    r = ratio(ka, kb)
+                    if r >= cutoff:
+                        out.append((names[a], names[b], short(ka), short(kb), round(r, 3)))
+    return out
+
+
 def sha256_file(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -196,10 +222,17 @@ def main():
     bad = check_disjoint(split_sents)
     if bad:
         raise SystemExit(f"split is not sentence-disjoint: {bad[:10]}")
+    missed = missed_near_matches(split_sents)
+    if missed:  # a warning only: E2.5's split is fixed by its record's sha256 sums, and a stricter one is a new split
+        print(f"WARNING: {len(missed)} near match(es) between two splits at a difflib ratio >= {FUZZY} without "
+              "autojunk, which the grouping rule missed. The first 10, as (split, split, sha256 of each loose key, "
+              f"ratio): {missed[:10]}", flush=True)
     reasons = collections.Counter(x["reason"] for x in dropped)
     manifest = {"script": "families/reading_eeg/make_disjoint_split.py", "fuzzy_cutoff": FUZZY,
                 "inputs": src, "tasks": per_task, "dropped": dropped, "dropped_by_reason": dict(reasons),
-                "check": "no loose key or difflib >= 0.9 match shared between train, dev and test (all tasks pooled)",
+                "check": "no loose key or difflib >= 0.9 match (difflib's default autojunk, as the grouping rule) shared "
+                         "between train, dev and test (all tasks pooled)",
+                "near_matches_missed": len(missed),  # pairs at >= 0.9 without autojunk, which the rule does not see
                 "secs": round(time.time() - t0)}
     with open(os.path.join(args.out_root, "split_manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)

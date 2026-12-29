@@ -15,12 +15,12 @@ the number of samples actually tested; the record gives it.
 
 Targets (pipeline/published/targets.csv glim-e21-*, glim-e21-noise-*, semkey-glim-e21-*):
   GLIM arXiv 2505.17099 v1 Table 1, rows "Ours" and "Ours (N_in)": BLEU1@MTV, BLEU2@MTV, ROUGE1@RAW, retrieval
-  ACC-1 and ACC-5 (24 candidates), sentiment ACC-1, relation ACC-1, corpus ACC;
+  ACC-1 and ACC-5 (24 candidates, per batch of 24: glim_scores.py), sentiment ACC-1, relation ACC-1, corpus ACC;
   SemKey arXiv 2603.03312v3 (its run of this checkpoint): original-reference BLEU-1 7.84 (Table 2) and generated-
   text 24-way identification 10.74 (Table 1).
-Criteria (docs/experiments.md E2.1): BLEU values within 1.0 point (their rows carry tolerance_points 1.0), accuracies within
-2 points (the experiment's tolerance_points). Scoring choices SemKey leaves open are fixed in glim_scores.py and
-SPEC.md §2.3 before any number was measured.
+Criteria: BLEU and ROUGE values within 1.0 point (tolerance_points of their rows in targets.csv), accuracies within 2
+points (tolerance_points of E2.1 in pipeline/experiments.toml). Scoring choices SemKey leaves open are fixed in
+glim_scores.py and SPEC.md §2.3 before any number was measured.
 Controls and nulls (docs/protocol.md §3): noise / zero / shuffled input on the same checkpoint, the permutation null of the
 output-reference pairing with per-participant p values, the leak-free subset (test sentences that are in no training
 split of any group), and the chance level of every N-way and retrieval number. The noise row is also the model's
@@ -50,8 +50,10 @@ HERE = REPO / "families" / "reading_eeg"
 VARIANTS = ("eeg", "noise", "zero", "shuffled")
 CKPT_NAME = "glim-zuco-epoch=199-step=49600.ckpt"
 CKPT_SHA256 = "25fcd31d1d6cafc9a0656c50a4916ba6ee106884b269d347284784cc0522c8ba"
-GLIM_KEYS = ("bleu1_mtv", "bleu2_mtv", "rouge1_raw", "retrieval_acc1", "retrieval_acc5", "sentiment_acc1",
-             "relation_acc1", "corpus_acc")
+# Table 1's metrics. Its retrieval values are the per-batch ones, retrieval_acc{1,5}_batch (glim_scores.py); the mean
+# over subject-level groups, retrieval_acc{1,5}, is kept beside them.
+GLIM_KEYS = ("bleu1_mtv", "bleu2_mtv", "rouge1_raw", "retrieval_acc1", "retrieval_acc5", "retrieval_acc1_batch",
+             "retrieval_acc5_batch", "sentiment_acc1", "relation_acc1", "corpus_acc")
 ALPHA = 0.05
 
 
@@ -121,8 +123,7 @@ def flat(s: dict) -> dict:
     """The summary entry of one variant: the values targets.csv rows look up, plus the main controls."""
     g = s["glim"]
     out = {k: g.get(k) for k in GLIM_KEYS}
-    out.update({k: g.get(k) for k in ("retrieval_acc10", "retrieval_acc1_batch", "retrieval_acc5_batch",
-                                      "retrieval_acc1_n_groups", "relation_acc3", "rouge1_mtv")})
+    out.update({k: g.get(k) for k in ("retrieval_acc10", "retrieval_acc1_n_groups", "relation_acc3", "rouge1_mtv")})
     out["bleu1_orig"] = s["orig_ref"]["bleu1"]
     out["bleu2_orig"] = s["orig_ref"]["bleu2"]
     out["bleu1_orig_corpus"] = s["orig_ref"]["bleu1_corpus"]
@@ -225,7 +226,8 @@ def main():
                      "flan-t5-large generate(num_beams=2, max_length=64), autoregressive"),
         "split_units": {"all": ("sentence (text uid) within each (dataset, task) group: GLIM STEP4, 8:1:1 of unique "
                                 "texts, numpy seed 42, recurring texts in train; participants shared across splits")},
-        "metric": ("glim: GLIM's own test metrics (cal_and_log), as its Table 1; bleu*_orig: GLIM's per-sample "
+        "metric": ("glim: GLIM's own test metrics (cal_and_log), as its Table 1, whose retrieval is read as test_step's "
+                   "per-batch value (retrieval_acc1_batch, retrieval_acc5_batch); bleu*_orig: GLIM's per-sample "
                    "BLEU1@RAW / BLEU2@RAW (torchmetrics, the raw sentence as the only reference), averaged, for "
                    "SemKey's 'Standard (w/o MTV)'; nwayN: SemKey Eq. 3 generated-text identification, exact "
                    "expectation over distractor draws from the other unique test sentences (glim_scores.py). All "

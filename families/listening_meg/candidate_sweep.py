@@ -132,7 +132,7 @@ def size_sweep(probs, col, sizes, draws, rng, ks=KS):
             e[f"top{k}_sd"] = float(o.std(ddof=1)) if d > 1 else None
             e[f"chance_top{k}"] = min(1.0, k / n)
             e[f"null_top{k}_mean"] = float(q.mean())
-            e[f"p_top{k}_paired"] = float((1 + (q >= o).sum()) / (1 + d))
+            e[f"p_top{k}_paired"] = float((1 + (q >= o - 1e-12).sum()) / (1 + d))   # a tie counts
         out.append(e)
     return out
 

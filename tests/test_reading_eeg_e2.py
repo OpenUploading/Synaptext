@@ -152,6 +152,65 @@ def test_disjoint_plan_merges_fuzzy_near_duplicates():
                              "b": ["Württemberg is a region in Germany with a long history."]})
 
 
+# An invented sentence whose loose key has 219 characters, and the same with its first word changed (220). difflib's
+# default autojunk scores the two keys 0.005 when the 219-character one comes second (tests/test_reading_eeg_units.py).
+LONG_SENTENCE = ("The committee met on Tuesday to review the budget for the coming year and after a long debate it "
+                 "agreed to fund the new library the repairs to the old bridge and a study of traffic on the main "
+                 "road through the town centre while the remaining money was set aside for parks.")
+LONG_EDIT_SENTENCE = "Kept" + LONG_SENTENCE[len("The"):]
+SHORT_SENTENCES = ["Red foxes run far.", "Blue whales swim deep.", "Grey owls fly at night.", "Ten ships left port.",
+                   "Snow fell in June.", "Her piano was out of tune.", "Goats climb cliffs."]
+
+
+def test_best_fuzzy_scores_long_keys_without_autojunk_and_in_both_orders():
+    from families.reading_eeg import split_audit as A
+    long, edit = A.loose(LONG_SENTENCE), A.loose(LONG_EDIT_SENTENCE)
+    for key, other in ((edit, long), (long, edit)):  # the old call missed the first: ([], 0.0)
+        idx, r = A.best_fuzzy(key, {other: [7], "short": [1]})
+        assert idx == [7] and r >= 0.98
+    a, b = "aabeeececce", "aabeecece"  # 0.8 in this order and 0.9 in the other: the old call missed it
+    assert A.best_fuzzy(a, {b: [1]})[0] == [1] and A.best_fuzzy(b, {a: [1]})[0] == [1]
+    assert A.best_fuzzy(long, {long[::-1]: [1]})[0] == []
+
+
+def test_cross_task_overlap_counts_a_near_copy_of_a_long_training_sentence():
+    """The training key has 219 characters: the old call scored the pair 0.005 and counted 0."""
+    from families.reading_eeg import cross_task_overlap as X
+    # 10 slots a task: Wang's cut gives train 0-7, dev 8, test 9
+    canons = {"task1": [LONG_SENTENCE] + SHORT_SENTENCES + [None, None],
+              "task2": [None] * 9 + [LONG_EDIT_SENTENCE]}
+    t = X.overlap(canons)["total"]
+    assert (t["test_sentences"], t["in_any_train"], t["in_any_train_fuzzy_0.9"]) == (1, 0, 1)
+    assert "without autojunk" in X.NORMALISATION
+
+
+def test_disjoint_split_keeps_its_rule_and_warns_about_the_long_pairs_it_misses(tmp_path, monkeypatch, capsys):
+    """E2.5's split rests on the grouping rule, so the rule stays; the pairs it misses are reported, without text."""
+    import pickle
+    slots = [LONG_EDIT_SENTENCE] + SHORT_SENTENCES + ["One quiet dev slot.", LONG_SENTENCE]  # train 0-7, dev 8, test 9
+    assert S.sentence_groups([("t", i, s) for i, s in enumerate(slots)]) == list(range(10))
+    split = {"train": slots[:8], "dev": slots[8:9], "test": slots[9:]}
+    assert S.check_disjoint(split) == []
+    [(a, b, ka, kb, r)] = S.missed_near_matches(split)
+    assert (a, b) == ("train", "test") and r >= 0.98 and len(ka) == len(kb) == 12
+    found = {"a": ["Wurttemberg is a region of Germany with a long history."],
+             "b": ["Württemberg is a region in Germany with a long history."]}
+    assert S.check_disjoint(found) and S.missed_near_matches(found) == []  # check_disjoint stops on this one itself
+
+    d = tmp_path / "in" / "task1-SR" / "pickle"
+    d.mkdir(parents=True)
+    with open(d / "task1-SR-dataset.pickle", "wb") as f:
+        pickle.dump({"ZAB": [{"content": s} for s in slots]}, f)
+    monkeypatch.setattr("sys.argv", ["make_disjoint_split.py", "--pickle-root", str(tmp_path / "in"), "--out-root",
+                                     str(tmp_path / "out"), "--tasks", "task1-SR"])
+    S.main()  # a warning, not a stop: the split is written
+    out = capsys.readouterr().out
+    assert "WARNING: 1 near match(es) between two splits" in out and ka in out
+    assert "committee" not in out
+    man = json.loads((tmp_path / "out" / "split_manifest.json").read_text())
+    assert man["tasks"]["task1-SR"]["n_slots_kept"] == 10
+
+
 def test_train_log_parsers(tmp_path):
     log = tmp_path / "train.log"
     log.write_text("Best val loss: 2.345600\n[shim] CUDA peak reserved 15872 MiB, peak allocated 14001 MiB\n")
@@ -428,6 +487,25 @@ def test_e22_criteria_use_the_published_targets():
                     "tf_eeg": {"bleu1_nltk_bpe": 0.3700, "bleu1": 0.3931}}, {})
     assert c == {"ar_bleu1_nltk_bpe_within_2_points_of_13.69": True,
                  "tf_bleu1_nltk_bpe_within_2_points_of_39.31": False}
+
+
+def test_e25_drops_hold_both_scorers_and_the_yin_test_uses_the_matched_one():
+    from families.reading_eeg import run_e25 as R
+    old = {"bleu1": 0.50, "bleu1_nltk_bpe": 0.40}
+    wang = R.drop_entry(old, {"bleu1": 0.25, "bleu1_nltk_bpe": 0.375}, "e22.json")
+    assert wang == {"bleu1": 0.25, "original_split": 0.50, "new_split": 0.25,
+                    "bleu1_nltk_bpe": pytest.approx(0.025), "original_split_nltk_bpe": 0.40, "new_split_nltk_bpe": 0.375,
+                    "original_record": "e22.json"}
+    # half of 33.81 is 16.905 points: the word-BLEU drop of 25 points would pass, the matched drop of 2.5 does not
+    assert R.drop_criteria("wang", "tf", wang) == {"wang_tf_drop_points": 25.0, "wang_tf_drop_points_nltk_bpe": 2.5,
+                                                   "wang_tf_drop_same_sign_and_at_least_half_of_yin": False}
+    assert R.drop_criteria("wang", "ar", wang) == {"wang_ar_drop_points": 25.0, "wang_ar_drop_points_nltk_bpe": 2.5}
+    # T5: *_nltk_bpe is null, and its own bleu1 is NLTK on subword tokens
+    t5 = R.drop_entry({"bleu1": 0.50, "bleu1_nltk_bpe": None}, {"bleu1": 0.25, "bleu1_nltk_bpe": None}, "e24.json")
+    assert t5 == {"bleu1": 0.25, "original_split": 0.50, "new_split": 0.25, "original_record": "e24.json"}
+    assert R.drop_criteria("t5", "tf", t5) == {"t5_tf_drop_points": 25.0,
+                                               "t5_tf_drop_same_sign_and_at_least_half_of_yin": True}
+    assert R.drop_entry({}, {"bleu1": 0.25}, "x") is None and R.drop_entry({"bleu1": 0.5}, {"bleu1": None}, "x") is None
 
 
 def test_shim_decode_kind_tells_targets_from_predictions():

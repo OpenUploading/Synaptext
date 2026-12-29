@@ -60,7 +60,7 @@ name = "e55-s1-record"
 select = "S1"
 needs = ["e55-s1-shuffle-evaluate", "e55-s1-substitute-evaluate"]
 command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--controls",
-           "shuffle", "substitute", "--stage", "record", "--note",
+           "shuffle", "substitute", "--stage", "record", "--source-experiment", "E5.2", "--note",
            "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
 
 # --- S2 ---
@@ -106,7 +106,7 @@ name = "e55-s2-record"
 select = "S2"
 needs = ["e55-s2-shuffle-evaluate", "e55-s2-substitute-evaluate"]
 command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S2", "--controls",
-           "shuffle", "substitute", "--stage", "record", "--note",
+           "shuffle", "substitute", "--stage", "record", "--source-experiment", "E5.3", "--note",
            "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]
 
 # --- S3 ---
@@ -152,5 +152,5 @@ name = "e55-s3-record"
 select = "S3"
 needs = ["e55-s3-shuffle-evaluate", "e55-s3-substitute-evaluate"]
 command = ["{python:tang2023}", "-m", "families.semantic_fmri.run_controls", "--subjects", "S3", "--controls",
-           "shuffle", "substitute", "--stage", "record", "--note",
+           "shuffle", "substitute", "--stage", "record", "--source-experiment", "E5.3", "--note",
            "Run on Azure ML (A100-SXM4-80GB, node not shared); inputs from the E5.3 run state."]

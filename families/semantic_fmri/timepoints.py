@@ -32,9 +32,9 @@ against 200 null sequences, FDR-corrected):
 These are the same formulas record_tang2023.py applies to the E5.2/E5.3 record (frac_windows_q05), imported from it,
 so the BERTScore share here must equal that record's frac_windows_bertscore_q05 for the same score file.
 
-Criterion (docs/experiments.md E5.4): the BERTScore share within 62-92% (72-82% published, 10 points either side).
-pipeline/published/targets.csv has no row for it: the paper's value is a range across S1-S3, not a per-subject number, and its
-source (ED Fig. 5a) is not yet checked against the PDF (SPEC.md section 4a, tagged [U]).
+Criterion (SPEC.md section 8): the BERTScore share within 62-92% (72-82% published, 10 points either side).
+pipeline/published/targets.csv has no row for it: the paper's value is a range across S1-S3, not a per-subject number. Its
+source is ED Fig. 5a, read from the paper's full text on 2026-12-10 (SPEC.md section 4a).
 
 Writes results/semantic_fmri/tang2023_timepoints/<run_id>.json per subject (synaptext.records.write_record).
 
@@ -65,7 +65,7 @@ SOURCES = ("E5.2", "E5.3", "E5.6")  # experiments whose models a decode read her
 WINDOW = 20  # seconds, upstream decoding/config.py WINDOW
 ALPHA = rec.ALPHA
 HEADLINE = "BERT"  # the paper's time-point metric
-CRITERION = (0.62, 0.92)  # docs/experiments.md E5.4: 72-82% published, within 62-92%
+CRITERION = (0.62, 0.92)  # SPEC.md section 8: 72-82% published, 10 points either side
 
 
 def windows(start_time, end_time, duration=WINDOW, step=1):
@@ -120,10 +120,10 @@ def window_significance(observed, null):
         "frac_p05": round(float(np.mean(p < ALPHA)), 4),
         "mean_percentile_rank": round(float(np.mean(np.mean(null < observed, axis=0))), 4),
         "min_p": round(float(p.min()), 6),
-        # Why a share is what it is: BH passes no window unless some k windows have p < ALPHA * k / n_windows, so
-        # with p >= floor it needs more than floor * n_windows / ALPHA windows at the floor (57 of 563, 200 nulls).
-        # A window whose score equals one of its nulls' (frequent for word-count metrics on few words) cannot
-        # reach the floor.
+        # Why a share is what it is: BH passes a window only when some k windows have p < ALPHA * k / n_windows. With
+        # 563 windows and 200 nulls that is, for example, 57 windows at the floor 1/201, or 113 with p <= 2/201. A
+        # window whose score equals one of its nulls' (frequent for word-count metrics on few words) cannot reach
+        # the floor.
         "min_q": round(float(q.min()), 6),
         "n_p_floor": int(np.sum(np.isclose(p, floor))),
         "frac_tied_with_a_null": round(float(np.mean(np.any(null == observed, axis=0))), 4),
@@ -214,9 +214,10 @@ def main(argv=None):
             "windowing": grid,
             s: per_metric,
             "frac_windows_bertscore_q05": frac,
-            # Records keep this text as earlier runs wrote it (the plan was EXPERIMENTS.md then).
+            # Records keep this text as earlier runs wrote it (the plan was EXPERIMENTS.md then), less the clause
+            # "not yet checked against the PDF" that the records written before 2026-12-28 end with.
             "criterion": f"BERTScore share within {CRITERION[0]:.0%}-{CRITERION[1]:.0%} (EXPERIMENTS.md E5.4; "
-                         "72-82% published, ED Fig. 5a, not yet checked against the PDF)",
+                         "72-82% published, ED Fig. 5a)",
             "within_criterion": within,
             "comparison": [],
             "comparison_note": "no row in published/targets.csv: the published value is a range across S1-S3",

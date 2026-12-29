@@ -40,7 +40,7 @@
 <line class="rule" x1="16" y1="187" x2="864" y2="187"/>
 <text class="fh" x="16" y="199">Reading · EEG → text</text>
 <g class="row" data-experiment="E2.1">
-<title>GLIM · released checkpoint · sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · strongest control: null 0.086 · difference +0.015 · record 20261210T002926Z-e21</title>
+<title>GLIM · released checkpoint · sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.101 · strongest control: null 0.086 · difference +0.015 · record 20261229T004749Z-e21-rescored</title>
 <text class="r" x="16" y="214.5">GLIM · released checkpoint<tspan class="q" dx="7">24-way sentence match after text generation</tspan></text>
 <circle class="m measured" cx="483.9" cy="211" r="4.5"/>
 <circle class="ring" cx="480.6" cy="211" r="4.5"/>
@@ -72,7 +72,7 @@
 <text class="k" x="748" y="262.5">vs noise-trained</text>
 </g>
 <g class="row" data-experiment="E2.5">
-<title>Wang &amp; Ji BART · revised ZuCo split · controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows · bleu1 (higher is better) · held out: sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label · measured 0.242 ± 0.0036 · strongest control: noise 0.246 · difference −0.003 · record 20261208T224706Z-e25</title>
+<title>Wang &amp; Ji BART · revised ZuCo split · controlled sentence decoding · Wang &amp; Ji BART · teacher forcing · word BLEU-1 · all 1,068 test rows · bleu1 (higher is better) · held out: sentence, revised ZuCo split: canonical sentences disjoint; 27 of the 1,068 test rows share a training label, 197 a validation label · measured 0.242 ± 0.0036 · strongest control: noise 0.246 · difference −0.003 · record 20261229T005432Z-e25-rescored</title>
 <text class="r" x="16" y="278.5">Wang &amp; Ji BART · revised ZuCo split<tspan class="q" dx="7">Wang &amp; Ji BART · teacher forcing…</tspan></text>
 <circle class="m measured" cx="514.7" cy="275" r="4.5"/>
 <circle class="ring" cx="515.4" cy="275" r="4.5"/>
@@ -80,7 +80,7 @@
 <text class="k" x="748" y="278.5">vs noise</text>
 </g>
 <g class="row" data-experiment="E2.6">
-<title>GLIM · trained from scratch · sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · strongest control: null 0.081 · difference +0.019 · record 20261210T044841Z-e26</title>
+<title>GLIM · trained from scratch · sentence retrieval · 24-way sentence match after text generation · nway24 (higher is better) · held out: sentence · measured 0.100 · strongest control: null 0.081 · difference +0.019 · record 20261229T004749Z-e26-rescored</title>
 <text class="r" x="16" y="294.5">GLIM · trained from scratch<tspan class="q" dx="7">24-way sentence match after text generation</tspan></text>
 <circle class="m measured" cx="483.6" cy="291" r="4.5"/>
 <circle class="ring" cx="479.4" cy="291" r="4.5"/>
@@ -204,7 +204,7 @@
 <text class="k" x="748" y="578.5">vs null</text>
 </g>
 <g class="row" data-experiment="E10.2">
-<title>Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) · speech reconstruction · 3 closed-loop sessions · every sample · mel80_r (higher is better) · held out: closed-loop session · measured 0.601 ± 0.0097 · strongest control: null 0.341 · difference +0.260 · record 20261214T112304Z-e102</title>
+<title>Angrick 2024 · ECoG → speech synthesis (ALS, 6 words) · speech reconstruction · 3 closed-loop sessions · every sample · mel80_r (higher is better) · held out: closed-loop session · measured 0.601 ± 0.0097 · strongest control: null 0.341 · difference +0.260 · record 20261229T004347Z-e102-rescored</title>
 <text class="r" x="16" y="594.5">Angrick 2024 · ECoG → speech synthesis (ALS, 6 words)<tspan class="q" dx="7">3 closed-loop…</tspan></text>
 <line class="dl" x1="540.7" y1="591" x2="588.5" y2="591"/>
 <circle class="m measured" cx="593" cy="591" r="4.5"/>

@@ -113,7 +113,7 @@ def test_no_option_trips_bench_run_filters():
 
 
 def test_plan_under_bench_runs_both_controls_through_run_gpu_sh():
-    steps = run_plan(["--subjects", "S1"], SYNAPTEXT_ENV)
+    steps = run_plan(["--subjects", "S1", "--source-experiment", "E5.2"], SYNAPTEXT_ENV)
     gpu_steps, (rec_env, rec_cmd) = steps[:-1], steps[-1]
     assert [c[6] for _, c in gpu_steps] == [str(FAM / "run_controls.py"), "evaluate_predictions.py"] * 2
     assert [c[c.index("--out") + 1] for _, c in gpu_steps[::2]] == [
@@ -131,6 +131,7 @@ def test_plan_under_bench_runs_both_controls_through_run_gpu_sh():
     assert all(c[c.index("--seed") + 1] == "0" for c in decodes)
     assert rec_env == {} and rec_cmd[1:3] == [str(FAM / "run_controls.py"), "_record"]
     assert rec_cmd[rec_cmd.index("--run-id") + 1].endswith("-controls-s1")
+    assert rec_cmd[rec_cmd.index("--source-experiment") + 1] == "E5.2"
 
 
 def test_plan_by_hand_one_control_one_stage():
@@ -140,12 +141,12 @@ def test_plan_by_hand_one_control_one_stage():
     e, c = steps[0]
     assert c[2:4] == ["3", str(rt.gpu_mem_mib("E5.5"))]  # by hand: E5.5's gpu_mem_mib is the default peak
     assert c[c.index("--seed") + 1] == "5" and c[c.index("--substitute-story") + 1] == "avatar"
-    steps = run_plan(["--subjects", "S1", "S2", "--stage", "record"], {})  # CPU only: no card needed
-    assert [c[c.index("--subject") + 1] for _, c in steps] == ["S1", "S2"]
+    steps = run_plan(["--subjects", "S2", "S3", "--stage", "record", "--source-experiment", "E5.3"], {})  # CPU: no card
+    assert [c[c.index("--subject") + 1] for _, c in steps] == ["S2", "S3"]
 
 
 def test_plan_another_seed_gets_its_own_dirs_and_run_id():
-    steps = run_plan(["--subjects", "S2", "--seed", "2"], SYNAPTEXT_ENV)
+    steps = run_plan(["--subjects", "S2", "--seed", "2", "--source-experiment", "E5.3"], SYNAPTEXT_ENV)
     gpu_steps, (_, rec_cmd) = steps[:-1], steps[-1]
     seed_dir = RUNS / "controls" / "S2" / "seed2"
     assert [c[c.index("--out") + 1] for _, c in gpu_steps[::2]] == [str(seed_dir / "shuffle"),
@@ -178,11 +179,22 @@ def test_extra_seeds_pick_the_stories_stated_before_the_run():
         assert perm[:10].tolist() == sh["permutation_head"]  # and its TR permutation
 
 
+def test_a_record_needs_the_experiment_whose_models_decoded():
+    """The old plan ran record and all without it, and every record then said "the subject's E5.2/E5.3 models"."""
+    for stage in ("record", "all"):
+        with pytest.raises(SystemExit, match="--source-experiment is required"):
+            run_plan(["--subjects", "S1", "--stage", stage], SYNAPTEXT_ENV)
+    for stage in ("decode", "evaluate"):  # these write no record
+        assert len(run_plan(["--subjects", "S1", "--stage", stage], SYNAPTEXT_ENV)) == 2
+    with pytest.raises(SystemExit):  # argparse: E5.5 is not an experiment that fits models
+        run_plan(["--subjects", "S1", "--source-experiment", "E5.5"], SYNAPTEXT_ENV)
+
+
 def test_plan_refusals():
     with pytest.raises(SystemExit, match="--card"):
-        run_plan(["--subjects", "S1"], {})
+        run_plan(["--subjects", "S1", "--source-experiment", "E5.2"], {})
     with pytest.raises(SystemExit, match="differs"):
-        run_plan(["--subjects", "S1", "--card", "0"], SYNAPTEXT_ENV)
+        run_plan(["--subjects", "S1", "--card", "0", "--source-experiment", "E5.2"], SYNAPTEXT_ENV)
     with pytest.raises(SystemExit, match="one subject"):
         run_plan(["--subjects", "S1", "S2", "--run-id", "x", "--card", "1"], {})
     with pytest.raises(SystemExit, match="another story"):
@@ -194,7 +206,8 @@ def test_plan_refusals():
 def test_dry_run_smoke():
     env = {k: v for k, v in os.environ.items() if not k.startswith("SYNAPTEXT_GPU") and k != "SYNAPTEXT_JOB_ID"}
     r = subprocess.run([sys.executable, "-m", "families.semantic_fmri.run_controls", "--subjects", "S1", "--card", "0",
-                        "--dry-run"], cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
+                        "--source-experiment", "E5.2", "--dry-run"],
+                       cwd=REPO, env=env, capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stderr
     lines = [line for line in r.stdout.splitlines() if line.startswith("[run_controls] ")]
     assert len(lines) == 5  # (decode, evaluate) x 2 controls, then one record
@@ -234,20 +247,24 @@ def test_record_end_to_end(tmp_path):
         _score_file(d / "scores" / "S1" / "perceived_speech" / f"{TASK}.npz", offset)
         (d / "control.json").write_text(json.dumps({"control": c, "seed": 0}))
     assert rc.main(["_record", "--subject", "S1", "--controls", "shuffle", "substitute", "--runs", str(runs),
-                    "--run-id", "t1", "--results-root", str(tmp_path / "res"), "--note", "n"]) == 0
+                    "--source-experiment", "E5.6", "--run-id", "t1", "--results-root", str(tmp_path / "res"),
+                    "--note", "n"]) == 0
     r = json.loads((tmp_path / "res" / "semantic_fmri" / "tang2023_controls" / "t1.json").read_text())
     assert r["method"] == "tang2023_controls" and r["notes"] == ["n"] and r["uncontrolled"] is None
+    assert r["source_experiment"] == "E5.6"  # the caller's: the old text named E5.2/E5.3 for S1's E5.6 models too
+    assert "the subject's E5.6 models" in r["pipeline"] and "E5.2/E5.3" not in r["pipeline"]
     sh, sub = r["S1"]["shuffle"], r["S1"]["substitute"]
     assert sh["control"] == {"control": "shuffle", "seed": 0} and sh["n_null"] == 50
     assert all(m["z"] == pytest.approx(0.5, abs=1e-3) for m in sh["metrics"].values()) and sh["falls_to_null"]
     assert all(m["z"] == pytest.approx(3.0, abs=1e-3) for m in sub["metrics"].values()) and not sub["falls_to_null"]
     assert r["passed"] is False and r["comparison"] == [] and r["seed"] == 0
     # seed 0 is the pre-registered run: E5.5's criterion and its result, in the pre-registered records' layout (which
-    # had no top-level "seed", added later) and with their criterion string
+    # had no top-level "seed" and no "source_experiment", added later) and with their criterion string
     pre = json.loads((REPO / "results" / "semantic_fmri" / "tang2023_controls" /
                       "20261210T035537Z-controls-s2.json").read_text())
     # (records no longer name the machine they ran on: "host" later left synaptext/records.py)
-    assert [k for k in r if k != "seed"] == [k if k != "S2" else "S1" for k in pre if k != "host"]
+    assert [k for k in r if k not in ("seed", "source_experiment")] == [
+        k if k != "S2" else "S1" for k in pre if k != "host"]
     assert r["criterion"] == pre["criterion"] == rc.CRITERION and "exploratory" not in r
 
 
@@ -258,7 +275,7 @@ def test_record_of_another_seed(tmp_path):
         _score_file(d / "scores" / "S2" / "perceived_speech" / f"{TASK}.npz", 0.5)
         (d / "control.json").write_text(json.dumps({"control": c, "seed": 3}))
     args = ["_record", "--subject", "S2", "--controls", *rc.CONTROLS, "--runs", str(runs),
-            "--results-root", str(tmp_path / "res")]
+            "--source-experiment", "E5.3", "--results-root", str(tmp_path / "res")]
     assert rc.main(args + ["--seed", "3", "--run-id", "t3"]) == 0
     r = json.loads((tmp_path / "res" / "semantic_fmri" / "tang2023_controls" / "t3.json").read_text())
     # exploratory: no result under E5.5's criterion (docs/experiments.md's E5.5 sub-line); the per-control descriptions

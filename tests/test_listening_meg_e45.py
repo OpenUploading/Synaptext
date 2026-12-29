@@ -106,6 +106,15 @@ def test_size_sweep_draws_subsets_and_the_full_size_is_the_full_set():
     assert rows[1]["p_top1_paired"] == pytest.approx(1 / 21)
 
 
+def test_a_paired_draw_that_ties_the_score_up_to_rounding_counts_in_p(monkeypatch):
+    """0.1 + 0.2 is one rounding step above 0.3. The old `q >= o` lost such a tie and gave p = 1 / 6."""
+    probs, col = probs_case()
+    values = iter([0.1 + 0.2, 0.3] * 5)  # per draw: the true pairs' score, then the shuffled pairs'
+    monkeypatch.setattr(cs, "score_sets", lambda *a: ({k: v for v in [next(values)] for k in cs.KS}, 0))
+    [row] = cs.size_sweep(probs, col, [10], 5, np.random.RandomState(0))
+    assert row["draws"] == 5 and [row[f"p_top{k}_paired"] for k in cs.KS] == [1.0] * len(cs.KS)
+
+
 def test_groups_split_the_full_set_and_weight_back_to_it():
     probs, col = probs_case()
     groups = np.arange(600) % 3
@@ -274,6 +283,10 @@ def test_summarise_passes_when_both_shuffled_controls_stay_below_twice_chance():
     body = e45.summarise(e44, ctl, res)
     assert body["criterion_threshold_top1"] == pytest.approx(2 / 1428)
     assert body["passed"] is True
+    # the old text said that the MEG-XL side "is not yet run"; its record is in the directory named now
+    scope, megxl = body["passed_scope"], "results/listening_meg/megxl_word_retrieval_controls/"
+    assert scope.startswith("brainmagick side of E4.5 only") and megxl in scope and "not yet run" not in scope
+    assert list((REPO / megxl).glob("*.json"))
     h = body["controls"]["participant_heldout"]
     assert h["all_folds_sample_weighted"]["top1"] == pytest.approx(0.05)
     f0 = h["folds"]["heldout_f0"]

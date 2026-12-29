@@ -115,6 +115,7 @@ PERM_SEED = 20261210
 N_PERM = 1000
 CHANCE_RETRIEVAL = 0.5   # inverse normalized rank of a random ranking
 TOP_K = 5                # the audit's top-k (NeuralBench reports top-1 and top-5)
+METRIC_TOL = 1e-4        # the recomputed metric and NeuralBench's must agree to 4 decimals (SPEC.md section 6)
 FILES = ("result.json", "pred_main.npz", "pred_main.csv", "pred_noise.npz", "pred_noise.csv", "pred_zero.npz",
          "pred_zero.csv", "events_split.csv")
 
@@ -475,6 +476,18 @@ def summarise_unit(d: Path, n_classes: int, rng) -> dict:
             "neuralbench_metrics": result.get("metrics", {})}
 
 
+def metric_mismatches(per_unit: dict, score: str) -> list[str]:
+    """One line per unit whose metric recomputed from the saved predictions differs from the one NeuralBench printed by
+    more than METRIC_TOL. SPEC.md section 6 expects the two to agree to 4 decimals."""
+    out = []
+    for name, s in per_unit.items():
+        diff = s["recompute_minus_neuralbench"]
+        if diff is not None and not abs(diff) <= METRIC_TOL:  # a NaN is named too
+            out.append(f"{name}: {score} recomputed from the saved predictions is {s[score]:.6f}, NeuralBench printed "
+                       f"{s[score] - diff:.6f} (difference {diff:+.6f}, more than {METRIC_TOL:g})")
+    return out
+
+
 def spread(values: list[float]) -> dict:
     v = np.asarray(values, float)
     return {"mean": float(v.mean()), "sd": float(v.std(ddof=1)) if len(v) > 1 else None, "n": int(len(v)),
@@ -608,6 +621,8 @@ def aggregate(raw: Path, run_id: str, args, units, gpu) -> Path:
     for u in units:
         rng = np.random.default_rng([PERM_SEED, *u[2:], sum(map(ord, u[0] + u[1]))])
         per_unit[":".join(map(str, u))] = summarise(unit_dir(raw, u), task, rng)
+    for line in metric_mismatches(per_unit, score):  # the record holds the recomputed value and the difference
+        print(f"[run_ubm] WARNING {line}", flush=True)
     summary, audit = {}, {}
     adaptations = list(dict.fromkeys(a for a, c, _ in units if c == "main"))
     for a in adaptations:
