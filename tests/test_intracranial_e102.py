@@ -73,3 +73,5 @@ def test_a_rescored_record_changes_the_controls_only():
         assert new[k] == old[k], k
     with pytest.raises(SystemExit):
         e.rescored({**old, "rescored_from": "x"})
+    with pytest.raises(SystemExit):
+        e.rescored({**old, "run_id": "20261214T112304Z-e102-smoke"})

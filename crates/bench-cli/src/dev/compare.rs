@@ -11,6 +11,7 @@ use super::resolve::{load_protocol_at, manifest_path};
 use crate::output;
 use crate::paths::Paths;
 use crate::protocol::Protocol;
+use crate::report::records;
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 use std::io::Write;
@@ -118,29 +119,35 @@ pub fn run_python(paths: &Paths, req: &Value) -> Result<Value> {
     }
 }
 
-/// Our measured record of `experiment` in results/<family>/ (the latest by run id, smoke runs skipped), by the
-/// dashboard's rule: a record that names the experiment, or one without an `experiment` field under a method directory
-/// that only this experiment lists in pipeline/experiments.toml (E4.1's records name none).
-pub fn measured_record(repo: &Path, family: &str, experiment: &str) -> Result<(PathBuf, Value)> {
+/// Our measured record of `experiment` in results/<family>/: that of the latest run ([`records::order`]: a re-score
+/// takes the place of the run it scores), smoke runs skipped. A record counts, as on the dashboard, when it names the
+/// experiment, or when it has no `experiment` field and lies under a method directory that only this experiment lists
+/// in pipeline/experiments.toml (E4.1's records name none). A record whose summary has none of `cells` (an
+/// input-control record of the experiment) is not the measurement and is skipped; no `cells`, no such rule.
+pub fn measured_record(repo: &Path, family: &str, experiment: &str, cells: &[String]) -> Result<(PathBuf, Value)> {
     let fam = repo.join("results").join(family);
     let own = sole_methods(repo, family, experiment);
-    let mut best: Option<(String, PathBuf, Value)> = None;
+    let mut best: Option<((String, String), PathBuf, Value)> = None;
     for m in std::fs::read_dir(&fam).with_context(|| format!("reading {}", fam.display()))?.flatten() {
         let method = m.file_name().to_string_lossy().into_owned();
-        for p in crate::report::records::all(&m.path()).unwrap_or_default() {
+        for p in records::all(&m.path()).unwrap_or_default() {
             // read as `check` and `report` read a record: Python's bare NaN is a missing value
-            let v = std::fs::read_to_string(&p).ok().and_then(|t| crate::report::records::parse_value(&t).ok());
+            let v = std::fs::read_to_string(&p).ok().and_then(|t| records::parse_value(&t).ok());
             if let Some(v) = v {
-                let run = v["run_id"].as_str().unwrap_or_default().to_string();
+                let place = records::order(&p);
                 let named = v.get("experiment").and_then(Value::as_str);
                 let ours = named == Some(experiment) || (named.is_none() && own.contains(&method));
-                if ours && best.as_ref().is_none_or(|(r, _, _)| run > *r) {
-                    best = Some((run, p, v));
+                let has_cells = cells.is_empty() || cells.iter().any(|c| !v["summary"][c].is_null());
+                if ours && has_cells && best.as_ref().is_none_or(|(b, _, _)| place > *b) {
+                    best = Some((place, p, v));
                 }
             }
         }
     }
-    best.map(|(_, p, v)| (p, v)).with_context(|| format!("no record of {experiment} under {}", fam.display()))
+    best.map(|(_, p, v)| (p, v)).with_context(|| {
+        let with = if cells.is_empty() { String::new() } else { format!(" with a summary of {}", cells.join(", ")) };
+        format!("no record of {experiment}{with} under {}", fam.display())
+    })
 }
 
 /// The method directories of `family` that `experiment` lists and no other experiment does (empty when
@@ -190,7 +197,8 @@ pub fn native_cells(anchor: &Value) -> Vec<String> {
 /// - within or outside the experiment's tolerance, on the `native` value.
 ///
 /// `state` is `checked` (with `outside`: the cells outside the tolerance) or `unreferenced`, with the reason: the
-/// protocol has no `[drift]`, names no record cell for the method, or the checkout has no record of the experiment.
+/// protocol has no `[drift]`, names no record cell for the method, or the checkout has no record of the
+/// experiment whose summary has one of those cells.
 pub fn drift_rows(repo: &Path, p: &Protocol, method: &str, family: &str, anchor: &Value) -> Value {
     let unreferenced = |reason: String| json!({"state": "unreferenced", "reason": reason});
     let Some(d) = &p.drift else {
@@ -199,19 +207,23 @@ pub fn drift_rows(repo: &Path, p: &Protocol, method: &str, family: &str, anchor:
     let Some(pattern) = d.cells.get(method) else {
         return unreferenced(format!("protocol {}: drift.cells has no entry for {method}", p.id));
     };
-    let (path, rec) = match measured_record(repo, family, &d.experiment) {
-        Ok(x) => x,
-        Err(e) => return unreferenced(format!("{e:#}")),
-    };
     let n_seeds = anchor["native"].as_object().map_or(0, |m| m.len());
     // a fixed key (E4.1's `all`) is the record's real cell: the anchor's real cell only is compared with it
     let fixed = !pattern.contains('{');
     let cells: Vec<String> = native_cells(anchor).into_iter().filter(|c| !fixed || *c == p.real_cell()).collect();
+    let record_cell = |cell: &str| {
+        let (dec, input) = cell.split_once('_').unwrap_or((cell, ""));
+        pattern.replace("{input}", input).replace("{decoding}", dec)
+    };
+    let theirs: Vec<String> = cells.iter().map(|c| record_cell(c)).collect();
+    let (path, rec) = match measured_record(repo, family, &d.experiment, &theirs) {
+        Ok(x) => x,
+        Err(e) => return unreferenced(format!("{e:#}")),
+    };
     let mut rows = Vec::new();
     for (metric, field) in &d.metric {
         for cell in &cells {
-            let (dec, input) = cell.split_once('_').unwrap_or((cell, ""));
-            let theirs = pattern.replace("{input}", input).replace("{decoding}", dec);
+            let theirs = record_cell(cell);
             let measured = rec["summary"][&theirs][field].as_f64();
             let seeds: Vec<f64> = anchor["native"]
                 .as_object()
@@ -563,7 +575,7 @@ mod tests {
     fn drift_rows_compare_the_anchors_native_cells_with_e25() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let p = protocol();
-        let (_, e25) = measured_record(&repo, "reading_eeg", "E2.5").unwrap();
+        let (_, e25) = measured_record(&repo, "reading_eeg", "E2.5", &[]).unwrap();
         let want = e25["summary"]["wang_eeg_ar"]["bleu1"].as_f64().unwrap();
         let native = |d: f64| {
             let mut m = serde_json::Map::new();
@@ -634,9 +646,30 @@ mod tests {
             drift_rows(fx.path(), &p, "libribrain_speech", "listening_meg", &far)["outside"],
             json!(["cls_meg"])
         );
+        // a newer input-control record of the experiment has no `all`: it is not the measurement
+        let controls = fx.path().join("results/listening_meg/libribrain_speech_input_controls");
+        std::fs::create_dir_all(&controls).unwrap();
+        let inputs = json!({"run_id": "20261230T000000Z-input-controls", "experiment": "E4.1",
+                            "summary": {"real": {"f1_speech": 0.90}, "noise": {"f1_speech": 0.5}}});
+        std::fs::write(controls.join("20261230T000000Z-input-controls.json"), inputs.to_string()).unwrap();
+        let d = drift_rows(fx.path(), &p, "libribrain_speech", "listening_meg", &far);
+        assert_eq!(d["record"], "results/listening_meg/libribrain_speech/20261204T000000Z-speech.json", "{d}");
+        assert_eq!(d["outside"], json!(["cls_meg"]));
+        // a re-score of that run, written after a newer run, does not hide the newer run; without the newer run it
+        // stands for the run it scores
+        let id = |r: Result<(PathBuf, Value)>| r.unwrap().1["run_id"].as_str().unwrap().to_string();
+        let again = json!({"run_id": "20261229T000000Z-speech-rescored", "rescored_from": "20261204T000000Z-speech",
+                           "summary": {"all": {"f1_speech": 0.90}}});
+        let all = ["all".to_string()];
+        std::fs::write(dir.join("20261229T000000Z-speech-rescored.json"), again.to_string()).unwrap();
+        let newer = dir.join("20261220T000000Z-speech.json");
+        std::fs::write(&newer, rec("20261220T000000Z-speech", 0.91)).unwrap();
+        assert_eq!(id(measured_record(fx.path(), "listening_meg", "E4.1", &all)), "20261220T000000Z-speech");
+        std::fs::remove_file(newer).unwrap();
+        assert_eq!(id(measured_record(fx.path(), "listening_meg", "E4.1", &all)), "20261229T000000Z-speech-rescored");
         // a method directory that two experiments list is not enough: the record must name its experiment
         std::fs::write(fx.path().join("pipeline/experiments.toml"), exp("E4.1") + &exp("E4.9")).unwrap();
-        assert!(measured_record(fx.path(), "listening_meg", "E4.1").is_err());
+        assert!(measured_record(fx.path(), "listening_meg", "E4.1", &all).is_err());
     }
 
     /// The newest record counts when it holds Python's bare NaN too, and not an older one in its place.
@@ -649,7 +682,7 @@ mod tests {
             let text = format!(r#"{{"run_id":"{run}","experiment":"E1"{rest}}}"#);
             std::fs::write(dir.join(format!("{run}.json")), text).unwrap();
         }
-        let (path, v) = measured_record(fx.path(), "fam", "E1").unwrap();
+        let (path, v) = measured_record(fx.path(), "fam", "E1", &[]).unwrap();
         assert!(path.ends_with("20261205T000000Z-b.json"), "{}", path.display());
         assert_eq!(v["p"], Value::Null);
     }
@@ -658,7 +691,7 @@ mod tests {
     #[test]
     fn the_checkout_has_a_record_of_e41() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let (path, _) = measured_record(&repo, "listening_meg", "E4.1").unwrap();
+        let (path, _) = measured_record(&repo, "listening_meg", "E4.1", &["all".into()]).unwrap();
         assert!(!path.to_string_lossy().ends_with("-smoke.json"), "{}", path.display());
     }
 

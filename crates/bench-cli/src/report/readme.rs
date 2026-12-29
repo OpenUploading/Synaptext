@@ -626,6 +626,51 @@ mod tests {
         assert!(read(&f, figure::DETAIL_LIGHT).contains("trained on shuffled labels"));
     }
 
+    /// A control read from another record: results/README.md links that record under the controls table, in a section
+    /// with published values and in one without.
+    #[test]
+    fn a_section_links_the_other_records_its_controls_come_from() {
+        let f = checkout_with(&format!(
+            "{EXPS}\n[[experiment]]\nid = \"E2.2\"\ntitle = \"GLIM: test only\"\nname = \"GLIM · measured only\"\n\
+             family = \"fam\"\nenv = \"core\"\nmodule = \"families.fam.run\"\nprocs = 1\nmethods = [\"m5\"]\n\
+             criterion = \"measured_only\"\nstatus = \"done\"\n"
+        ));
+        let repo = &f.paths.repo;
+        let row = |label: &str, dir: &str| {
+            format!(
+                "[[panel.row]]\nlabel = \"{label}\"\nmetric = \"accuracy\"\ndirection = \"higher\"\nmeasured = \"/acc\"\n\
+                 controls = [{{ kind = \"noise\", record = \"{dir}\", at = \"/noise\" }}]\n"
+            )
+        };
+        let panel = |id: &str, dir: &str| {
+            format!(
+                "[[panel]]\nexperiment = \"{id}\"\ntask = \"controlled_sentence_decoding\"\nrecord = \"fam/{dir}\"\n\
+                 held_out = \"sentence\"\n"
+            )
+        };
+        let fig = panel("E2.1", "m2") + &row("a", "fam/ctl-a") + &panel("E2.2", "m5") + &row("b", "fam/ctl-b");
+        std::fs::write(repo.join(figure::SPEC), fig).unwrap();
+        for (dir, body) in [
+            (
+                "m2",
+                r#"{"run_id":"20261204T000000Z-x","acc":0.4,"comparison":[{"target_id":"b","measured":0.90,"gap_points":-7.77}]}"#,
+            ),
+            ("m5", r#"{"run_id":"20261204T000000Z-x","acc":0.5}"#),
+            ("ctl-a", r#"{"run_id":"20261204T000000Z-x","noise":0.1}"#),
+            ("ctl-b", r#"{"run_id":"20261204T000000Z-x","noise":0.2}"#),
+        ] {
+            let d = records::method_dir(repo, "fam", dir);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("20261204T000000Z-x.json"), body).unwrap();
+        }
+        cmd_dashboard(&f.paths, &f.cfg, None, false).unwrap();
+        let md = std::fs::read_to_string(super::super::dashboard::path(repo)).unwrap();
+        for dir in ["ctl-a", "ctl-b"] {
+            let line = format!("\nThis table also reads: [20261204T000000Z-x](fam/{dir}/20261204T000000Z-x.json).\n");
+            assert_eq!(md.matches(&line).count(), 1, "{dir}: {md}");
+        }
+    }
+
     #[test]
     fn dashboard_writes_the_readme_section() {
         let f = checkout();

@@ -253,6 +253,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | speech detection | speech vs silence · F1 | f1_speech | session | 0.9004 | 0.0009 | chance 0.774 · null 0.801 · constant 0.869 · noise 0.879 · shuffled 0.878 | 2 |
 
+This table also reads: [20261211T153304Z-input-controls](listening_meg/libribrain_speech_input_controls/20261211T153304Z-input-controls.json).
+
 What these controls leave open: Zero input was run too and is not listed, because its three seeds have no common value: two models then predict speech for every test window (F1 0.869, the constant prediction's score) and one predicts it for none (F1 0.000).
 
 Setup:
@@ -283,6 +285,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | phoneme classification | 39 phonemes · micro-F1 | f1_micro | session | 0.1189 | 0.0002 | chance 0.044 · null 0.081 · constant 0.103 · noise 0.085 · zero 0.103 · shuffled 0.087 | 1 |
 
+This table also reads: [20261211T153304Z-input-controls](listening_meg/libribrain_phoneme_input_controls/20261211T153304Z-input-controls.json).
+
 Setup:
 
 - patches as E4.1
@@ -310,6 +314,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | word retrieval | 100% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.6175 | 0.0022 | chance 0.200 · null 0.200 · noise 0.200 · timing-only 0.634 | 1 |
 | word retrieval | 13% of training · top-10 of 50 | balanced_top10_accuracy_retrieval50 | segment | 0.5600 | 0.0126 | chance 0.200 · null 0.200 · noise 0.199 · timing-only not yet run | 1 |
+
+This table also reads: [20261216T115004Z-e412](listening_meg/megxl_synthetic_control/20261216T115004Z-e412.json).
 
 What these controls leave open: Each segment's 50 word windows go to the model together, and the samples that neighbouring windows share show when each word began. Trained and tested on a synthetic signal that keeps these overlaps and holds no brain activity (E4.12), MEG-XL scores as high as on MEG at 100% of training. So the score at 100% does not show that the words were decoded from brain activity. The 13% level has not been given this control. MEG-XL's authors described the same timing cue in another joint decoder (arXiv 2609.40359).
 
@@ -346,6 +352,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | audio retrieval | segment retrieval · top-10 | top10 | segment | 0.6961 | 0.0031 | chance 0.0070 · null 0.0070 · noise 0.0074 · zero 0.0070 · shuffled 0.0074 | 1 |
 
+This table also reads: [20261211T144255Z-input-controls](listening_meg/brainmagick_gwilliams_input_controls/20261211T144255Z-input-controls.json).
+
 Setup:
 
 - two GPUs emulated on one card per seed: patch `brainmagick_emulate_gpus.diff`, `optim.emulate_gpus=2`, splits the batch of 256 into micro-batches of 128 and averages gradients per update
@@ -373,6 +381,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 | task | quantity | metric | held-out unit | measured | ± SD across seeds | our controls on the same split | runs |
 |---|---|---|---|---:|---:|---|---:|
 | audio retrieval | segment retrieval · top-10 | top10 | segment | 0.2442 | 0.0591 | chance 0.053 · null 0.053 · noise 0.055 · zero 0.053 · shuffled 0.055 | 2 |
+
+This table also reads: [20261214T054254Z-input-controls](listening_meg/brainmagick_brennan_input_controls/20261214T054254Z-input-controls.json).
 
 Setup:
 
@@ -443,6 +453,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | open-vocabulary sentence decoding | corpus BLEU-1 (bench scorer) | bleu1_corpus | story | 0.0533 | 0.0023 | random sentence 0.066 · random words 0.011 · noise 0.052 | 2 |
 
+This table also reads: [20261216T153156Z-mad](listening_meg/mad_megmasc_story/20261216T153156Z-mad.json), [20261218T124207Z-mad](listening_meg/mad_megmasc_story/20261218T124207Z-mad.json).
+
 Setup:
 
 - labels from upstream's whisperX large-v2 pipeline on the story audio, as the code does
@@ -488,6 +500,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 | continuous semantic decoding | S1 · WER | wer | story | 0.9342 | — | null 0.966 | 1 |
 | continuous semantic decoding | S1 · BERTScore · models refit on the GPU | bertscore | story | 0.8048 | — | shuffled 0.791 · substitute 0.790 | 1 |
 
+This table also reads: [20261211T174158Z-controls-s1](semantic_fmri/tang2023_controls/20261211T174158Z-controls-s1.json).
+
 Setup:
 
 - patches 0001–0005 to HuthLab/semantic-decoding@6b25dd5: 0001 CPU device default and output-dir overrides
@@ -532,6 +546,8 @@ Our controls on the same split, as the README figure and the detail figure draw 
 |---|---|---|---|---:|---:|---|---:|
 | continuous semantic decoding | S2 · BERTScore | bertscore | story | 0.8086 | — | null 0.790 · shuffled 0.793 · substitute 0.791 | 1 |
 | continuous semantic decoding | S3 · BERTScore | bertscore | story | 0.8109 | — | null 0.790 · shuffled 0.794 · substitute 0.791 | 1 |
+
+This table also reads: [20261210T035537Z-controls-s2](semantic_fmri/tang2023_controls/20261210T035537Z-controls-s2.json), [20261210T041758Z-controls-s3](semantic_fmri/tang2023_controls/20261210T041758Z-controls-s3.json).
 
 Setup:
 

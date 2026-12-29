@@ -111,7 +111,7 @@ covers its subcommands.
 | `synaptext mcp` | stable | experimental: `--timeout-s` |
 | `synaptext reproduce` | deprecated | deprecated: `--gpu`, `--yes` |
 | `synaptext method new` | stable | experimental: `--experiment`, `--title`, `--display-name`, `--paper`, `--dataset`, `--env`, `--upstream`, `--n`, `--source`, `--held-out-unit` |
-| `synaptext protocol new` | stable | experimental: `--seed`, `--name`, `--dry-run`, `--python` |
+| `synaptext protocol new` | stable | experimental: `--seed`, `--name`, `--version`, `--dry-run`, `--python` |
 | `synaptext dev check` | stable | experimental: `--static` |
 | `synaptext train` | stable | experimental: `--resume`, `--dry-run` |
 | `synaptext test` | stable | experimental: `--split` |

@@ -1,6 +1,6 @@
 //! Read-only views of the dev layer (docs/design/dev-layer.md 2.5 and 5): `synaptext zoo [list|show <method>]` and
 //! `synaptext protocol [list|show <id>]`. They show a newcomer what the bench offers to build on:
-//! - the method cards under `pipeline/zoo/`, measured or planned;
+//! - the method cards under `pipeline/zoo/`, measured, planned or example;
 //! - the experiments and `results/` records behind each card;
 //! - the locked protocols under `pipeline/protocols/`, with their split manifests' counts.
 //!
@@ -24,7 +24,8 @@ use std::path::Path;
 
 #[derive(Subcommand, Clone, Debug)]
 pub enum ZooCmd {
-    /// Every method card (pipeline/zoo/<method>/method.toml): measured or planned, its experiments, protocols and env.
+    /// Every method card (pipeline/zoo/<method>/method.toml): measured, planned or example, its experiments,
+    /// protocols and env.
     List,
     /// One card in full: upstream pins, env and its lock, driver, knobs, hooks, protected keys, controls, protocols,
     /// resources, and the experiments and results/ records behind it.

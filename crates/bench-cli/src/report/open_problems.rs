@@ -365,6 +365,7 @@ mod tests {
             record: "fam/m".into(),
             source: None,
             runs: vec!["r1".into()],
+            control_records: vec![],
             no_output: vec![],
             above_null: None,
         }

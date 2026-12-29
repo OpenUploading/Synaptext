@@ -17,11 +17,11 @@ Read `AGENTS.md` at the repository root for the full command list and the rules.
 ## Read the reference numbers (no run needed)
 
 1. Open `results/index.csv` (or `results/index.json`, same rows, with `"schema_version": 2`). One row per
-   comparison: `target_id`, `family`, `experiment`, `method`, `dataset`, `condition`, `metric`, `held_out_unit`,
+   comparison: `target_id`, `family`, `experiment`, `experiment_name`, `method`, `dataset`, `condition`, `metric`, `held_out_unit`,
    `n`, `published`, `computed_from` (set when the bench computed the published value from printed ones; say
-   "computed by the bench" when you quote it), `measured`, `gap`, `gap_unit` (`points` = 100 x the difference, or `count`), `tolerance`,
+   "computed by the bench" when you quote it), `measured`, `gap`, `gap_unit` (`points` = 100 x the difference, or `count`), `tolerance`, `criterion`, `tolerance_source`,
    `state` (`within_tolerance`, `outside_tolerance`, `not_run`, `stale`, `no_comparison_row`, `no_tolerance`),
-   `seed_sd_points`, `run_id`, `commit`, `kind` (`own_prior` = our own earlier values, listed apart from
+   `seed_sd_points`, `run_id`, `n_runs`, `commit`, `device`, `kind` (`own_prior` = our own earlier values, listed apart from
    published values), `source` (paper and table or figure). Report each comparison's state on its own row; do
    not summarise them as a share or a total.
 2. Or run `synaptext report --json` and read `rows` and `summary`.
@@ -51,8 +51,8 @@ Read `AGENTS.md` at the repository root for the full command list and the rules.
    Exit 3: this machine cannot run it, or `measure` does not support it yet (`error` says which).
 
 Wired today: E1.1, E1.2, E1.3, E1.4, E1.5, E1.7, E1.8 (inner-speech EEG, no GPU, about 7 GB from OpenNeuro;
-E1.1 took about 30 minutes with 10 worker processes), and on a GPU every experiment that is not `planned` and that
-its family's `setup.sh` covers, which `measure` calls: E2.1–E2.6 (reading EEG, ZuCo from OSF and its Hugging Face
+E1.1 took about 30 minutes with 10 worker processes), and on a GPU these, through their
+family's `setup.sh`, which `measure` calls: E2.1–E2.6 (reading EEG, ZuCo from OSF and its Hugging Face
 mirror, 31 GB, with ZuCo 2.0 99 GB; E2.6 needs eight cards), E4.1–E4.3 (listening MEG, LibriBrain about 60 GB; E4.3 a whole 80 GB card),
 E1.6 (inner-speech EEG, EEGNet), E9.1 and E9.3 (an EEG foundation model's released checkpoint), and E10.1 and E10.2
 (intracranial sEEG and ECoG, 2.79 GB and 4.06 GB from OSF; E10.2 also needs 48 cores and a C compiler).

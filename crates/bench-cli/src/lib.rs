@@ -217,8 +217,8 @@ enum Cmd {
         #[command(subcommand)]
         cmd: method::MethodCmd,
     },
-    /// The method cards the dev layer builds on (pipeline/zoo/): `list` (the default) shows each, measured or
-    /// planned; `show <method>` gives one in full with the experiments and results/ records behind it. Reads the
+    /// The method cards the dev layer builds on (pipeline/zoo/): `list` (the default) shows each, measured,
+    /// planned or example; `show <method>` gives one in full with the experiments and results/ records behind it. Reads the
     /// checkout only.
     Zoo {
         #[command(subcommand)]
