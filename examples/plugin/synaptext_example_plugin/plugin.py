@@ -5,7 +5,7 @@ from pathlib import Path
 from synaptext.plugins import Control, Metric, Plugin, Splitter
 from synaptext.unit_stats import edit_distance
 
-from .controls import flip_time
+from .controls import flip_time, shuffle_channels
 
 HERE = Path(__file__).resolve().parent
 
@@ -46,7 +46,10 @@ plugin = Plugin(
         "wer.example@1": Metric({"agg": "ratio"}, wer_unit, False, WORDS, "word error rate"),
     },
     splitters={"block@1": Splitter("block", by_block, "whole blocks (the dataset's `block` column)")},
-    controls={"flip_time@1": Control(flip_time, "the time axis reversed")},
+    controls={
+        "flip_time@1": Control(flip_time, "the time axis reversed"),
+        "shuffle_channels@1": Control(shuffle_channels, "the channel order permuted"),
+    },
     templates=[HERE / "templates" / "sentences-cer@1.toml"],
     cards=[HERE / "cards" / "example_cer"],
 )
