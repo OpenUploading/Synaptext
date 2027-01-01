@@ -701,6 +701,7 @@ fn json_main(cli: Cli) -> ! {
 #[cfg(test)]
 mod tests {
     use clap::CommandFactory;
+    use std::collections::BTreeSet;
 
     /// clap's own consistency checks over every subcommand (conflicting flags, bad defaults), here rather than in a
     /// user's shell.
@@ -825,6 +826,37 @@ mod tests {
         assert!(offered.len() >= 25, "{offered:?}");
         let missing: Vec<&&str> = offered.iter().filter(|n| !named(n)).collect();
         assert!(missing.is_empty(), "commands the CLI offers but AGENTS.md does not name: {missing:?}");
+    }
+
+    /// The `--json` help names the commands that have no JSON document: every command the CLI shows in its help, less
+    /// those whose row in AGENTS.md's Commands table shows `--json`. A command missing from that list, or still on it
+    /// after its row gained `--json`, fails here.
+    #[test]
+    fn the_json_help_names_every_command_without_a_json_row_in_agents_md() {
+        let doc = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../AGENTS.md")).unwrap();
+        let cmd = super::Cli::command();
+        let json = cmd.get_arguments().find(|a| a.get_id() == "json").unwrap();
+        let help = json.get_help().unwrap().to_string();
+        let (list, _) = help.split_once(" have none").expect("the --json help says which commands have no document");
+        let tick = regex::Regex::new(r"`([a-z-]+)`").unwrap();
+        let named: BTreeSet<&str> = tick.captures_iter(list).map(|c| c.get(1).unwrap().as_str()).collect();
+
+        // Cells split at ` | `, which an escaped `\|` inside a cell never matches.
+        let row = regex::Regex::new(r"`synaptext ([a-z-]+)(?: [^`]*)? --json`").unwrap();
+        let with_json: BTreeSet<&str> = doc
+            .lines()
+            .filter(|l| l.starts_with("| `synaptext "))
+            .flat_map(|l| row.captures_iter(l.trim_start_matches('|').split(" | ").next().unwrap()))
+            .map(|c| c.get(1).unwrap().as_str())
+            .collect();
+        assert!(with_json.len() >= 20, "{with_json:?}");
+        let without: BTreeSet<&str> = cmd
+            .get_subcommands()
+            .filter(|c| !c.is_hide_set())
+            .map(|c| c.get_name())
+            .filter(|n| *n != "help" && !with_json.contains(n))
+            .collect();
+        assert_eq!(named, without, "left: the commands the --json help names; right: those without a --json row");
     }
 
     /// The top-level help: audit, measure and dev first; the maintainers' commands under their own heading; every
