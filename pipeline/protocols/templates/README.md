@@ -10,6 +10,20 @@
 
 The default template for each task is the newest version of the one whose `tasks` lists it. A template changes only as a new version (`@2`), by pull request. The protocols built from `@1` keep `@1`.
 
+The templates, each read from its TOML file:
+
+| Template | Tasks | Held-out units | `disjoint_on` | Decoding | Headline metric | Required controls |
+|---|---|---|---|---|---|---|
+| `classes@1` | `classes` | `participant`, `session`, `run`, `trial` | `none` | `classify` | `bal_acc.macro@1` | `shuffled`, `noise` |
+| `phonemes-classification@1` | `phonemes` | `participant`, `session`, `run`, `story` | `story` | `classify` | `f1_micro.phoneme@1` | `noise`, `shuffled` |
+| `sentences-generation@1` | `sentences` | `participant`, `session`, `run`, `story`, `sentence`, `trial` | `text` | `autoregressive` | `bleu1.torchmetrics_word@1` | `noise`, `zero`, `shuffled` |
+| `sentences-generation@2` | `sentences` | `participant`, `session`, `run`, `story`, `sentence`, `trial` | `text` | `autoregressive` | `bleu1.torchmetrics_word@1` | `noise`, `zero`, `shuffled` |
+| `speech-detection@1` | `speech` | `participant`, `session`, `run`, `story` | `story` | `classify` | `f1_speech.binary@1` | `noise`, `shuffled` |
+| `words-retrieval@1` | `words` | `participant`, `session`, `run`, `story`, `sentence`, `trial` | `text` | `classify` | `top10_of_50.balanced@1` | `noise`, `shuffled` |
+| `words-retrieval@2` | `words` | `participant`, `session`, `run`, `story`, `sentence`, `trial` | `text` | `classify` | `top10_of_50.balanced@1` | `noise`, `shuffled` |
+
+Version 2 of a template here differs from version 1 in the comparison's unit only (`[compare] unit`: `text`, where version 1 has `sample`).
+
 `disjoint_on`:
 
 | Value | Meaning |
