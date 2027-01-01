@@ -35,7 +35,7 @@ The contract tests check the interface, not whether a method is good: they run t
 
 ## 2. Writing one
 
-[`examples/plugin/`](../examples/plugin/) is a package with contributions of each kind (two metrics), to copy:
+[`examples/plugin/`](../examples/plugin/) is a package with contributions of each kind (two metrics, two controls), to copy:
 
 ```toml
 # pyproject.toml
@@ -55,7 +55,7 @@ plugin = Plugin(
         "wer.example@1": Metric({"agg": "ratio"}, wer_unit, False, wer_examples),
     },
     splitters={"block@1": Splitter("block", by_block)},
-    controls={"flip_time@1": Control(flip_time)},
+    controls={"flip_time@1": Control(flip_time), "shuffle_channels@1": Control(shuffle_channels)},
     templates=[HERE / "templates" / "sentences-cer@1.toml"],
     cards=[HERE / "cards" / "example_cer"],
 )

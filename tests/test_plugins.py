@@ -70,12 +70,12 @@ def test_the_example_plugin_is_discovered_and_keeps_its_contracts(example, capsy
     assert reg.problems == []
     mine = {c.name: c for c in reg.contributions.values() if c.plugin == "example"}
     assert set(mine) == {"example:cer.example@1", "example:wer.example@1", "example:block@1", "example:flip_time@1",
-                         "example:sentences-cer@1", "example:example_cer"}
+                         "example:shuffle_channels@1", "example:sentences-cer@1", "example:example_cer"}
     cer = mine["example:cer.example@1"].provenance()
     assert (cer["source"], cer["dist"], cer["version"]) == ("entry_point", "synaptext-example-plugin", "0.1.0")
     assert cer["sha256"] == sha(EXAMPLE / "synaptext_example_plugin" / "plugin.py")
     code, doc = run(capsys, "--repo", REPO, "check", "example")
-    assert code == 0 and len(doc["results"]) == 6 and all(r["ok"] for r in doc["results"]), doc["lines"]
+    assert code == 0 and len(doc["results"]) == 7 and all(r["ok"] for r in doc["results"]), doc["lines"]
     code, doc = run(capsys, "--repo", REPO, "list", "--kind", "splitter")
     assert code == 0 and {c["name"] for c in doc["contributions"]} >= {"example:block@1", "trial@1"}
     assert [c["unit"] for c in doc["contributions"] if c["name"] == "example:block@1"] == ["block"]
@@ -223,6 +223,21 @@ def test_the_built_in_method_env_controls_are_listed_with_their_familys_code():
         assert (c.kind, c.source, c.obj.native) == ("control", "builtin", "listening_meg")
         assert c.provenance()["sha256"] == sha(REPO / "families/listening_meg/dev/controls.py")
         assert C.check(c, reg) == []
+
+
+def test_the_examples_channel_shuffle_keeps_every_channel_and_follows_the_seed(example):
+    """Each channel comes back once, in a new order, and the same seed gives the same order."""
+    import importlib
+    shuffle = importlib.import_module("synaptext_example_plugin.controls").shuffle_channels
+    x = np.random.default_rng(0).standard_normal((3, 5, 8)).astype(np.float32)
+    meta = {"seed": 11, "index": list(range(len(x)))}
+    y = shuffle(x, dict(meta), np.random.default_rng(11))
+    assert np.array_equal(y, shuffle(x, dict(meta), np.random.default_rng(11)))
+    assert not np.array_equal(y, x)
+    order = [next(j for j in range(x.shape[-2]) if np.array_equal(y[..., i, :], x[..., j, :])) for i in range(5)]
+    assert sorted(order) == list(range(5))
+    one = x[..., :1, :]  # a single channel cannot be permuted: it comes back as it was
+    assert np.array_equal(shuffle(one, dict(meta), np.random.default_rng(11)), one)
 
 
 def test_a_plugins_method_env_controls_are_the_ones_it_lists(example, capsys):
