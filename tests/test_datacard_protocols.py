@@ -5,6 +5,7 @@ Datasets come from examples/datacard/make_synthetic.py; the BIDS MEG ones need M
 import gzip
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,19 @@ def test_every_template_is_complete():
         assert t["decoding"] in ("autoregressive", "classify"), n
         null = t["controls"].get("null")
         assert null is None or (null["kind"] == "pairing_derangement" and null["n"] >= 100), n
+
+
+def test_the_readme_has_a_row_for_every_template():
+    """The table of templates in their README: one row per TOML file, with the values of the file."""
+    want = []
+    for p in P.templates_dir(REPO).glob("*.toml"):
+        t, _ = P.load_template(REPO, p.stem)
+        cells = ([t["id"]], t["tasks"], t["held_out"], [t["disjoint_on"]], [t["decoding"]], [t["metrics"]["headline"]],
+                 t["controls"]["required"])
+        want.append("| " + " | ".join(", ".join(f"`{v}`" for v in c) for c in cells) + " |")
+    readme = (P.templates_dir(REPO) / "README.md").read_text(encoding="utf-8")
+    rows = [line for line in readme.splitlines() if re.match(r"\| `[^`]+@\d+` ", line)]
+    assert sorted(rows) == sorted(want)
 
 
 def test_sentences_held_out_by_sentence(reading, capsys):
